@@ -1,0 +1,136 @@
+---
+/**
+ * FilmStrip — a strip of 35 mm film, a positive on its dark base. Real proportions in one unit,
+ * --film-u: 35 tall, 38 per frame, the photo 36 × 24, eight perforations per frame. The perforations
+ * are holes, so the table shows through them and the drop-shadow follows them: one mask path over the
+ * whole strip, because a repeated tile of a fractional width leaves hairlines at its joins. The rim
+ * carries only a frame number and a triangle, drawn as paths: no word, no brand. Sizes follow the
+ * figure's own width, in cqi.
+ */
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import type { Lift, Tilt } from './types';
+import { assertLift, castLift, defaultTiltSign, pageSeed, svgMask } from './types';
+import './materials.css';
+
+interface Props {
+  /** one to four frames */
+  frames: { src: ImageMetadata | string; alt: string }[];
+  lift?: Lift;
+  /** lift of the piece this one lies on: the shadow is cast by the difference (spec § 4.3) */
+  onLift?: Lift;
+  tilt?: Tilt;
+  tiltSign?: 1 | -1;
+  /** picks the frame numbers */
+  seed?: number;
+  static?: boolean;
+  class?: string;
+}
+
+const {
+  frames,
+  lift = 2,
+  onLift = 0,
+  tilt = 'sm',
+  seed = pageSeed(Astro),
+  tiltSign = defaultTiltSign(seed),
+  static: isStatic = false,
+  class: className,
+} = Astro.props;
+if (frames.length < 1 || frames.length > 4) {
+  throw new Error('FilmStrip: takes 1 to 4 frames (DESIGN.md § Materials)');
+}
+assertLift(lift, isStatic, 'FilmStrip');
+
+const PITCH = 38;
+const HEIGHT = 35;
+const HOLE = { width: 2.8, height: 1.98, radius: 0.5, step: 4.75, inset: 1 };
+const n = frames.length;
+const fmt = (v: number) => +v.toFixed(3);
+
+const hole = (x: number, y: number) => {
+  const { width: w, height: h, radius: r } = HOLE;
+  return (
+    `M${fmt(x + r)} ${fmt(y)}h${fmt(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${fmt(h - 2 * r)}` +
+    `a${r} ${r} 0 0 1 -${r} ${r}h-${fmt(w - 2 * r)}a${r} ${r} 0 0 1 -${r} -${r}v-${fmt(h - 2 * r)}` +
+    `a${r} ${r} 0 0 1 ${r} -${r}z`
+  );
+};
+const holes = Array.from({ length: n * 8 }, (_, i) => {
+  const x = (HOLE.step - HOLE.width) / 2 + i * HOLE.step;
+  return hole(x, HOLE.inset) + hole(x, HEIGHT - HOLE.inset - HOLE.height);
+}).join('');
+const mask = svgMask(`M0 0H${PITCH * n}V${HEIGHT}H0Z${holes}`, PITCH * n, HEIGHT, 'evenodd');
+
+/** digits are drawn, not typed, in a box 1 wide and 1.6 tall */
+const DIGITS = [
+  'M0 0H1V1.6H0Z',
+  'M.5 0V1.6',
+  'M0 0H1V.8H0V1.6H1',
+  'M0 0H1V1.6H0M0 .8H1',
+  'M0 0V.8H1M1 0V1.6',
+  'M1 0H0V.8H1V1.6H0',
+  'M1 0H0V1.6H1V.8H0',
+  'M0 0H1V1.6',
+  'M0 0H1V1.6H0ZM0 .8H1',
+  'M1 .8H0V0H1V1.6H0',
+];
+const first = 1 + (Math.abs(seed) % 30);
+const rim = frames.map((_, i) => ({
+  x: i * PITCH + 2,
+  triangle: i * PITCH + PITCH / 2,
+  digits: [...String(first + i)].map((d) => DIGITS[Number(d)]),
+}));
+---
+
+<figure
+  class:list={[
+    'm',
+    'm-film',
+    `lift-${lift}`,
+    `cast-${castLift(lift, onLift)}`,
+    `tilt-${tilt}`,
+    { static: isStatic },
+    className,
+  ]}
+  style={`--tilt-sign: ${tiltSign}; --film-frames: ${n}; --film-mask: ${mask}`}
+>
+  <div class="m__lift">
+    <div class="m__frame m__glass">
+      {frames.map(({ src, alt }) => (
+        <div class="m__photo">
+          {typeof src === 'string' ? (
+            <img src={src} alt={alt} loading="lazy" decoding="async" />
+          ) : (
+            <Picture
+              src={src}
+              alt={alt}
+              formats={['avif', 'webp']}
+              widths={[320, 640, 960]}
+              sizes="(max-width: 640px) 60vw, 480px"
+            />
+          )}
+        </div>
+      ))}
+      <svg
+        class="m-film__rim"
+        viewBox={`0 0 ${PITCH * n} ${HEIGHT}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {rim.map(({ x, triangle, digits }) => (
+          <g>
+            {digits.map((d, i) => (
+              <path d={d} transform={`translate(${x + i * 1.5} 29.95)`} />
+            ))}
+            <path
+              class="m-film__triangle"
+              d="M0 0L1.4 .8L0 1.6Z"
+              transform={`translate(${triangle} 29.95)`}
+            />
+          </g>
+        ))}
+      </svg>
+    </div>
+  </div>
+</figure>

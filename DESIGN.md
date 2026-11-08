@@ -31,6 +31,8 @@ colors:
   # kov (hardware): teplá ocel sponek
   metal-steel: "#A8A196"
   metal-steel-dark: "#6E675E"
+  # film: tmavý podklad pozitivu, skoro černá s teplým nádechem stolu
+  film-base: "#1A1613"
   # inkousty
   ink: "#2B1D14"
   ink-soft: "#5A4636"
@@ -199,6 +201,9 @@ components:
   drone-bezel:
     backgroundColor: "{colors.plastic-graphite-dark}"
     textColor: "{colors.on-dark}"
+  film-strip:
+    backgroundColor: "{colors.film-base}"
+    textColor: "{colors.paper-sand}"
   hardware-clip:
     backgroundColor: "{colors.metal-steel}"
     textColor: "{colors.ink}"
@@ -429,6 +434,7 @@ Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním*
 | **Průtrh** | `Rip` | stůl utržený nad listem: pod dírou list `torn` bez liftu s vnitřním stínem `inset 0 0 28px shadow/.2`; horní hrana (ke světlu) vrhá dovnitř dva srpky z téže trhliny (`rip-shade-near` 3,5 px · L, α .40; `rip-shade-far` 8 px · L, α .14 místo rozostření), spodní hrana (osvětlená) ukazuje lem stolu (`rip-rim` 2,5 px · L, `paper-rim` 30 % `paper-table` + `fibre`); pásy sdílejí seed, variantu i fázi s listem | 0 (díra), přes okraj ≥ 3 | sekce Příběh, jediný na stránce |
 | **GoPro** | `GoProShot` | fotka na zadní straně kamery, bez objektivu, vše v `cqi` figury: pouzdro `plastic-graphite` s `--rounded-device`, skleněný panel inset 3,5 (`plastic-graphite-dark`, `--rounded-device-screen`, jeden hotspot z `--light-x/y`), obrazovka 4 : 3 76 × 57 s `rounded.soft`, spoušť 14 × 1,4 na horní hraně s vlastním zkosením, tloušťka 2,5 (levá fazeta osvětlená, jas `--face-left-plastic-light`, spodní stinná, `--face-bottom-light`). Tloušťka je jeden obrys s tečnami a zrnem plastu, spodní fazeta leží celá pod levou, takže v pokosu neprosvítá stůl; panel má na hraně odlesk ke světlu a linku stínu od něj. Nahrávací HUD: baterie vlevo (7 × 3,6, výplň 70 %, `paper-gloss` 85 % s podtahem), červená pilulka `paper-coral` výšky 6 s číslicemi „00:01“ jako SVG cesty, nahrávací tečka na panelu Ø 1,8 s odleskem ke světlu. Pilulka je jediný akcent, zelená není. Stín `filter: var(--lift-N)` na `.m__lift`, sleduje fazety i spoušť | 4, `static`; 3 s `static={false}` jen ve vrstvě, která se hýbe | akční fotky z her a vody |
 | **Zrcadlovka** | `DslrShot` | fotka na zadní straně zrcadlovky, vše v `cqi` figury 100 × 72 (čelo 98 × 68): silueta s hrbolem hranolu a rameny jako jedna maska (`--device-face`), tloušťka 2 jako `sweptHull` (tatáž cesta 17× po tažení, `--device-hull`), zkosení je tatáž cesta tahem posunutým ke světlu, tělo `plastic-graphite` s gumovým úchopem `plastic-graphite-dark`, očnice s okénkem hledáčku, volič zasunutý pod ramenem, sáňky `metal-steel-dark`, skleněný panel 64 × 44 s obrazovkou 3 : 2 60 × 40 (fotka zabírá třetinu figury), kolečko Ø 23 s vroubkovaným lemem, dvě klávesy, tři tlačítka a jedna tečka `paper-coral`. HUD jsou jen piktogramy (zaostřovací závorky, baterie na spodním pruhu), **žádné slovo a žádná značka**. Stín je `drop-shadow` celé siluety. Bez pohybu | 4 | fotky z foťáku |
+| **Film** | `FilmStrip` | pruh 35mm filmu, pozitiv na podkladu `film-base`, 1 až 4 políčka, vše ve skutečných proporcích přes `--film-u` (`100cqi / (38 × políčka)`): výška 35, rozteč 38, fotka 36 × 24 (3 : 2), 8 děr na políčko po 4,75, díra 2,8 × 1,98 s rohem 0,5, 1 od okraje. **Díry jsou skutečné díry**, prosvítá jimi stůl a `drop-shadow` je sleduje: jedna cesta `evenodd` přes celý pruh, protože opakovaná dlaždice zlomkové šířky dělá na spojích vlásečnice. Na okraji jen číslo políčka (od `1 + seed % 30`) a trojúhelník jako cesty v `paper-sand` α 0,8, **žádné slovo a žádná značka**. Jeden hotspot jako sklo a linka na osvětlené hraně | 1–3 | fotky z foťáku, reportáž, proužek mezi sekcemi |
 
 Pravidla:
 - Fotky nikdy přímo na kartonu; mezi fotkou a kartonem je vždy papír (list) nebo páska.

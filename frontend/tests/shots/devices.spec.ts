@@ -423,3 +423,138 @@ test('its bevel, glass and wheel turn with the light', async ({ page }) => {
   expect(firstX(day.wheel), 'the wheel casts away from the light').toBeGreaterThan(0);
   expect(firstX(flip.wheel)).toBeLessThan(0);
 });
+
+test.describe('film', () => {
+  /** the strip's own layout boxes: not the box around a tilted figure */
+  const measure = (figure: Locator, width: number) =>
+    figure.evaluate((el, w) => {
+      (el as HTMLElement).style.inlineSize = `${w}px`;
+      (el as HTMLElement).style.maxInlineSize = 'none';
+      const size = (sel: string) => {
+        const c = getComputedStyle(el.querySelector(sel)!);
+        return [parseFloat(c.width), parseFloat(c.height)];
+      };
+      return {
+        frame: size('.m__frame'),
+        photo: size('.m__photo'),
+        count: el.querySelectorAll('.m__photo').length,
+      };
+    }, width);
+
+  test('the film keeps real proportions at any width and frame count', async ({ page }) => {
+    await open(page);
+    for (const strip of ['#film .m-film >> nth=0', '#film .m-film >> nth=1']) {
+      for (const width of [160, 320, 640]) {
+        const r = await measure(page.locator(strip), width);
+        const pitch = width / r.count;
+        expect(r.frame[0], 'the whole width').toBeCloseTo(width, 0);
+        expect(r.frame[1] / width, `35 / (38 × ${r.count})`).toBeCloseTo(35 / (38 * r.count), 2);
+        expect(r.photo[0] / r.photo[1], '3 : 2').toBeCloseTo(1.5, 1);
+        expect(r.photo[0] / pitch, '36 of 38').toBeCloseTo(36 / 38, 2);
+      }
+    }
+  });
+
+  test('the perforations are holes: the table shows through them', async ({ page }) => {
+    await open(page);
+    const figure = page.locator('#film .m-film').first();
+    await figure.evaluate((el) => {
+      (el as HTMLElement).style.rotate = 'none';
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    const box = await figure.locator('.m__frame').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const n = el.querySelectorAll('.m__photo').length;
+      return { x: r.x, y: r.y, width: r.width, height: r.height, u: r.width / (38 * n) };
+    });
+    const buffer = await page.screenshot({
+      clip: { x: box.x, y: box.y, width: box.width, height: box.height },
+    });
+    const { data, info } = await sharp(buffer).raw().toBuffer({ resolveWithObject: true });
+    const scale = info.width / box.width;
+    const brightness = (u: [number, number]) => {
+      const x = Math.round(u[0] * box.u * scale);
+      const y = Math.round(u[1] * box.u * scale);
+      const at = (y * info.width + x) * info.channels;
+      return (data[at] + data[at + 1] + data[at + 2]) / 3;
+    };
+    // 180, not the plan's 200: on a phone a hole is 8 × 6 px and the strip's own shadow falls into it
+    expect(brightness([0.975 + 1.4, 1.99]), 'in a hole').toBeGreaterThanOrEqual(180);
+    expect(
+      brightness([0.975 + 1.4, 35 - 1.99]),
+      'in a hole of the lower row',
+    ).toBeGreaterThanOrEqual(180);
+    expect(brightness([4.75, 1.99]), 'between two holes').toBeLessThanOrEqual(40);
+  });
+
+  test('the rim marks sit clear of the photo above and the holes below', async ({ page }) => {
+    await open(page);
+    const boxes = await page
+      .locator('#film .m-film')
+      .first()
+      .evaluate((el) =>
+        [...el.querySelectorAll<SVGPathElement>('.m-film__rim path')].map((path) => {
+          const y = Number(
+            /translate\([\d.]+ ([\d.]+)\)/.exec(path.getAttribute('transform')!)![1],
+          );
+          const box = path.getBBox();
+          const stroke = path.classList.contains('m-film__triangle') ? 0 : 0.14;
+          return { top: y + box.y - stroke, bottom: y + box.y + box.height + stroke };
+        }),
+      );
+    const [photoFoot, holeTop] = [5.5 + 24, 35 - 1 - 1.98];
+    for (const { top, bottom } of boxes) {
+      expect(top - photoFoot, 'under the photo').toBeGreaterThanOrEqual(0.2);
+      expect(holeTop - bottom, 'over the holes').toBeGreaterThanOrEqual(0.2);
+    }
+  });
+
+  test('the shadow is a drop-shadow, the hotspot turns with the light', async ({ page }) => {
+    await open(page);
+    const read = (root: string) =>
+      page.evaluate((r) => {
+        const fig = document.querySelector(`${r} .m-film`)!;
+        const frame = fig.querySelector('.m__frame')!;
+        return {
+          lift: getComputedStyle(fig.querySelector('.m__lift')!).filter,
+          frame: getComputedStyle(frame).boxShadow,
+          hotspot: getComputedStyle(frame, '::after').backgroundImage,
+        };
+      }, root);
+    const day = await read('#film');
+    const flip = await read('#flip-film');
+    expect(day.lift).toContain('drop-shadow');
+    expect(day.frame.split('inset').length, 'the frame only has its lit edge').toBe(2);
+    expect(day.hotspot).toContain('radial-gradient');
+    expect(day.hotspot).not.toBe(flip.hotspot);
+    const firstX = (v: string) => parseFloat(v.match(/(-?[\d.]+)px/)![1]);
+    expect(firstX(day.frame)).toBeGreaterThan(0);
+    expect(firstX(flip.frame)).toBeLessThan(0);
+  });
+
+  test('a broken frame keeps its size and shows its alt', async ({ page }) => {
+    await open(page);
+    const figure = page.locator('#film .m-film').first();
+    const before = await measure(figure, 640);
+    // a lazy image far off screen would never finish decoding
+    await figure.scrollIntoViewIfNeeded();
+    await setPhoto(figure, '/does-not-exist.jpg');
+    await page.waitForTimeout(100);
+    expect(await measure(figure, 640)).toEqual(before);
+    const c = await figure.evaluate((el) => {
+      const toHex = (v: string) =>
+        `#${v
+          .match(/\d+/g)!
+          .slice(0, 3)
+          .map((n) => (+n).toString(16).padStart(2, '0'))
+          .join('')}`;
+      return {
+        alt: el.querySelector('img')!.alt,
+        text: toHex(getComputedStyle(el.querySelector('img')!).color),
+        screen: toHex(getComputedStyle(el.querySelector('.m__photo')!).backgroundColor),
+      };
+    });
+    expect(c.alt.length).toBeGreaterThan(0);
+    expect(contrastRatio(c.text, c.screen)).toBeGreaterThanOrEqual(4.5);
+  });
+});

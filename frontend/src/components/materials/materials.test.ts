@@ -4,6 +4,7 @@ import PaperButton from '../PaperButton.astro';
 import Cardboard from './Cardboard.astro';
 import DroneShot from './DroneShot.astro';
 import DslrShot from './DslrShot.astro';
+import FilmStrip from './FilmStrip.astro';
 import GoProShot from './GoProShot.astro';
 import Instax from './Instax.astro';
 import Paper from './Paper.astro';
@@ -629,5 +630,44 @@ describe('sweptHull', () => {
   it('is deterministic, and fills the box it is given', () => {
     expect(sweptHull(PATH, 100, 70, 2, 2)).toBe(sweptHull(PATH, 100, 70, 2, 2));
     expect(svg(sweptHull(PATH, 100, 70, 2, 2))).toContain(`viewBox='0 0 100 70'`);
+  });
+});
+
+describe('FilmStrip', () => {
+  const frames = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ src: `/m${i}.jpg`, alt: `Políčko ${i + 1}` }));
+
+  it('takes one to four frames', async () => {
+    await expect(render(FilmStrip, { frames: [] })).rejects.toThrow(/1 to 4/);
+    await expect(render(FilmStrip, { frames: frames(5) })).rejects.toThrow(/1 to 4/);
+    expect(await render(FilmStrip, { frames: frames(4) })).toContain('m-film');
+  });
+
+  it('shows every frame with its own alt, lies on lift 2 by default', async () => {
+    const html = await render(FilmStrip, { frames: frames(3) });
+    expect(html.match(/<img/g)).toHaveLength(3);
+    for (const i of [1, 2, 3]) expect(html).toContain(`alt="Políčko ${i}"`);
+    expect(html).toMatch(/class="[^"]*\blift-2\b[^"]*\bcast-2\b[^"]*\btilt-sm\b/);
+  });
+
+  it('has one mask path over the strip: the outline and 16 holes per frame', async () => {
+    const html = await render(FilmStrip, { frames: frames(3) });
+    const url = /--film-mask:\s*url\((?:&quot;|&#34;|")data:image\/svg\+xml,([^&"]*)/.exec(
+      html,
+    )![1];
+    const svg = decodeURIComponent(url);
+    expect(svg).toContain(`viewBox='0 0 114 35'`);
+    expect(svg).toContain(`fill-rule='evenodd'`);
+    expect(svg.match(/<path/g)).toHaveLength(1);
+    expect(svg.match(/M/g)).toHaveLength(1 + 16 * 3);
+  });
+
+  it('numbers its frames from the seed, with drawn digits and no text', async () => {
+    const a = await render(FilmStrip, { frames: frames(2), seed: 7 });
+    expect(await render(FilmStrip, { frames: frames(2), seed: 7 })).toBe(a);
+    expect(await render(FilmStrip, { frames: frames(2), seed: 8 })).not.toBe(a);
+    expect(a).not.toMatch(/<text/);
+    expect(a.replace(/<[^>]*>/g, '').trim()).toBe('');
+    expect(a.match(/m-film__triangle/g)).toHaveLength(2);
   });
 });

@@ -95,9 +95,9 @@ const svgUrl = (width: number, height: number, body: string): string =>
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}' preserveAspectRatio='none'>${body}</svg>`,
   )}")`;
 
-/** one path as a CSS mask */
-export const svgMask = (path: string, width: number, height: number): string =>
-  svgUrl(width, height, `<path d='${path}'/>`);
+/** one path as a CSS mask; `evenodd` makes the inner subpaths holes */
+export const svgMask = (path: string, width: number, height: number, rule?: 'evenodd'): string =>
+  svgUrl(width, height, `<path${rule ? ` fill-rule='${rule}'` : ''} d='${path}'/>`);
 
 const HULL_STEPS = 16;
 

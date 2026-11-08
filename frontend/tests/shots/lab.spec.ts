@@ -34,6 +34,15 @@ for (const page of Object.keys(labPages)) {
 
     // one crop per section so a reviewer can judge detail at device resolution
     const sections = browser.locator('section[id]');
+    // a lazy photo far down the page would come out as its dark placeholder
+    await browser.evaluate(() =>
+      Promise.all(
+        [...document.images].map((img) => {
+          img.loading = 'eager';
+          return img.decode().catch(() => undefined);
+        }),
+      ),
+    );
     for (let i = 0; i < (await sections.count()); i++) {
       const section = sections.nth(i);
       const id = await section.getAttribute('id');

@@ -193,6 +193,16 @@
     padding: var(--space-m);
   }
 
+  .lab-hardware__film {
+    display: grid;
+    gap: var(--space-l);
+    justify-items: start;
+  }
+
+  .lab-hardware__film-single {
+    max-inline-size: 22rem;
+  }
+
   /* lab/hardware: a device is used about 1.25× wider than a print */
   .lab-hardware__devices {
     display: grid;

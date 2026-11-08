@@ -57,52 +57,52 @@
   }
 
   /* ---------- cast (lift minus onLift): paper, cardboard, devices (drop-shadow on the static wrapper) ---------- */
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-0 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr, .m-film).cast-0 > .m__lift {
     filter: var(--lift-0);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-1 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr, .m-film).cast-1 > .m__lift {
     filter: var(--lift-1);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-2 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr, .m-film).cast-2 > .m__lift {
     filter: var(--lift-2);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-3 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr, .m-film).cast-3 > .m__lift {
     filter: var(--lift-3);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-4 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr, .m-film).cast-4 > .m__lift {
     filter: var(--lift-4);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-5 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr, .m-film).cast-5 > .m__lift {
     filter: var(--lift-5);
   }
 
   /* ---------- cast: photo frames (box-shadow twins) ---------- */
-  :not(.m-drone, .m-gopro, .m-dslr).cast-0 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr, .m-film).cast-0 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-0);
   }
 
-  :not(.m-drone, .m-gopro, .m-dslr).cast-1 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr, .m-film).cast-1 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-1);
   }
 
-  :not(.m-drone, .m-gopro, .m-dslr).cast-2 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr, .m-film).cast-2 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-2);
   }
 
-  :not(.m-drone, .m-gopro, .m-dslr).cast-3 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr, .m-film).cast-3 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-3);
   }
 
-  :not(.m-drone, .m-gopro, .m-dslr).cast-4 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr, .m-film).cast-4 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-4);
   }
 
-  :not(.m-drone, .m-gopro, .m-dslr).cast-5 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr, .m-film).cast-5 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-5);
   }
 
@@ -1571,6 +1571,61 @@
   .m-dslr__charge {
     fill: var(--paper-gloss);
     fill-opacity: 0.85;
+    stroke: none;
+  }
+
+  /*
+   * film: every length is a number of --film-u, the width of the figure over its frames. It is
+   * resolved on the children, where cqi means this figure. The shadow comes from .m__lift, so it
+   * follows the holes; the frame has only its lit edge.
+   */
+  .m-film {
+    --film-u: calc(100cqi / (38 * var(--film-frames)));
+
+    container-type: inline-size;
+    inline-size: 100%;
+  }
+
+  .m-film > .m__lift > .m__frame {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--film-frames), 1fr);
+    place-items: center;
+    width: 100cqi;
+    height: calc(35 * var(--film-u));
+    background-color: var(--color-film-base);
+    mask-image: var(--film-mask);
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    box-shadow: inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 0
+      rgb(var(--light-rgb) / 0.16);
+  }
+
+  .m-film .m__photo {
+    width: calc(36 * var(--film-u));
+    height: calc(24 * var(--film-u));
+    border-radius: var(--rounded-soft);
+    background-color: var(--ink);
+    color: var(--color-on-dark);
+    font-size: clamp(0.75rem, calc(2 * var(--film-u)), 1rem);
+    text-align: center;
+  }
+
+  .m-film__rim {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--paper-sand);
+    stroke-opacity: 0.8;
+    stroke-width: 0.28;
+    pointer-events: none;
+  }
+
+  .m-film__rim > g > .m-film__triangle {
+    fill: var(--paper-sand);
+    fill-opacity: 0.8;
     stroke: none;
   }
 }

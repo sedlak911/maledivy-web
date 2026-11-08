@@ -9,6 +9,7 @@ import Clip from '../components/hardware/Clip.astro';
 import Pin from '../components/hardware/Pin.astro';
 import DroneShot from '../components/materials/DroneShot.astro';
 import DslrShot from '../components/materials/DslrShot.astro';
+import FilmStrip from '../components/materials/FilmStrip.astro';
 import GoProShot from '../components/materials/GoProShot.astro';
 import Instax from '../components/materials/Instax.astro';
 import Paper from '../components/materials/Paper.astro';
@@ -260,6 +261,42 @@ import './lab.css';
       <div class="lab-hardware__device">
         <DslrShot src={instaxSample} alt="Ukázková fotka: západ slunce nad mořem" tilt="none" />
       </div>
+    </div>
+  </section>
+
+  <section class="lab__section" id="film">
+    <h2 class="display-md">Film</h2>
+    <div class="lab-hardware__film">
+      <FilmStrip
+        frames={[
+          { src: instaxSample, alt: 'Ukázková fotka: západ slunce nad mořem' },
+          { src: droneSample, alt: 'Ukázková fotka: tábořiště z výšky' },
+          { src: goproSample, alt: 'Ukázková fotka: akce ve vodě' },
+        ]}
+        seed={7}
+      />
+      <FilmStrip
+        class="lab-hardware__film-single"
+        frames={[{ src: goproSample, alt: 'Ukázková fotka: akce ve vodě' }]}
+        seed={18}
+      />
+    </div>
+  </section>
+
+  <section
+    class="lab__section lab-light-flip"
+    id="flip-film"
+    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
+  >
+    <h2 class="display-md">Film, světlo zprava</h2>
+    <div class="lab-hardware__film">
+      <FilmStrip
+        frames={[
+          { src: droneSample, alt: 'Ukázková fotka: tábořiště z výšky' },
+          { src: instaxSample, alt: 'Ukázková fotka: západ slunce nad mořem' },
+        ]}
+        seed={9}
+      />
     </div>
   </section>
 </div>
