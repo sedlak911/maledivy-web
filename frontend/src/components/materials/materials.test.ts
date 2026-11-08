@@ -6,6 +6,7 @@ import DroneShot from './DroneShot.astro';
 import GoProShot from './GoProShot.astro';
 import Instax from './Instax.astro';
 import Paper from './Paper.astro';
+import { castLift } from './types';
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -373,5 +374,25 @@ describe('PaperButton', () => {
     const html = await render(PaperButton, { variant: 'secondary', type: 'submit' });
     expect(html).toMatch(/^\s*<button /);
     expect(html).toContain('type="submit"');
+  });
+});
+
+describe('relative lift (spec § 4.3)', () => {
+  it('casts by the difference to the piece it lies on', async () => {
+    expect(await render(Instax, { src: '/x.jpg', alt: 'a', lift: 3, onLift: 2 })).toMatch(
+      /\bcast-1\b/,
+    );
+    expect(await render(Paper, { lift: 2 })).toMatch(/\bcast-2\b/);
+    expect(await render(Cardboard, { lift: 4, static: true, onLift: 4 })).toMatch(/\bcast-0\b/);
+  });
+
+  it('keeps the lift class for z-order and depth', async () => {
+    expect(await render(Instax, { src: '/x.jpg', alt: 'a', lift: 3, onLift: 2 })).toMatch(
+      /\blift-3\b/,
+    );
+  });
+
+  it('castLift never goes below the table', () => {
+    expect(castLift(1, 3)).toBe(0);
   });
 });

@@ -6,7 +6,7 @@
  */
 import { Picture } from 'astro:assets';
 import type { PhotoProps } from './types';
-import { assertLift } from './types';
+import { assertLift, castLift } from './types';
 import './materials.css';
 
 type Props = Omit<PhotoProps, 'caption' | 'fastener'>;
@@ -15,6 +15,7 @@ const {
   src,
   alt,
   lift = 3,
+  onLift = 0,
   tilt = 'xs',
   tiltSign = 1,
   static: isStatic = false,
@@ -24,7 +25,15 @@ assertLift(lift, isStatic, 'DroneShot');
 ---
 
 <figure
-  class:list={['m', 'm-drone', `lift-${lift}`, `tilt-${tilt}`, { static: isStatic }, className]}
+  class:list={[
+    'm',
+    'm-drone',
+    `lift-${lift}`,
+    `cast-${castLift(lift, onLift)}`,
+    `tilt-${tilt}`,
+    { static: isStatic },
+    className,
+  ]}
   style={`--tilt-sign: ${tiltSign}`}
 >
   <div class="m__lift">

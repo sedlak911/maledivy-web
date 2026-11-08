@@ -369,6 +369,7 @@ Jediný zdroj světla **vlevo nahoře**, stín padá vpravo dolů. Výška papí
 - **Rozmazání ≤ 10 px na čemkoli, co se hýbe.** Vrstvy lift 4–5 se proto hýbou jen jako celek ve statickém wrapperu (viz Build).
 - Papír a karton (listy i tvary) nesou stín jako `filter: drop-shadow` (`--lift-N`) na **statickém** wrapperu `.m__lift` — list má nůžkový `clip-path`, který by `box-shadow` zrušil. Rámečky fotek (instax, dron, GoPro) zůstávají obdélníky a používají `box-shadow` dvojče `--sheet-lift-N` ze stejných čísel (test `tools/tokens-css.test.ts`). Tlačítko má stín na statickém `span.paper-button__lift` stejně jako materiál.
 - Hover zvedá o jeden lift (2 → 3) a posouvá o `translate: 0 -2px`. Stisk vrací na lift 1. Nic jiného se při hoveru nemění (žádná změna barvy, žádný glow).
+- **Stín je relativní.** Kus, který leží na jiném kusu, vrhá stín jen o rozdíl výšek: `onLift` je lift podkladu a třída `cast-N` = max(0, lift − onLift) vybírá stín (`--lift-N` / `--sheet-lift-N`); `lift-N` dál řídí z-pořadí a `depth`. Fotka (lift 3) na kartě (lift 2) má `onLift={2}` a vrhá stín liftu 1 (1,5 px); na stole by tatáž fotka vrhala plný lift 3. Štítek na kartonu (lift 4) s `onLift={4}` vrhá jen hranu liftu 0. Bez `onLift` vrhá kus na kartě stín jako na stole a plave nad ní.
 - Z-pásma: `hero-back 0`, `sheet 1`, `hero-front 2`, `nav 10`, `dialog 20`. Uvnitř pásma rozhoduje lift.
 
 **Osvětlení jako vrstva (příprava na noc).** Vše, co souvisí se světlem, je oddělená skupina tokenů `--light-*` (`--light-x`, `--light-y` = poloha světla nad stránkou pro odlesky; `--light-dx`, `--light-dy` = směr vrhání stínu; `--shadow-rgb`, `--paper-brightness`, `--ambient-alpha`) nastavená na `html[data-lighting="day"]`. Slunce v hero je slot `hero-light-source`, který může nést i měsíc. Noční varianta (ztlumené světlo, měsíc místo slunce, lampičky nad textem) se **neimplementuje**, ale komponenty nikdy nečtou barvu stínu ani směr světla napevno, jen z těchto tokenů, aby `data-lighting="night"` šel přidat bez přepisu komponent. Odlesky (instax) čtou polohu světla z `--light-x`/`--light-y`; na telefonu může pozdější fáze tyto dva tokeny posouvat podle `DeviceOrientation` (lesk se hne s nakloněním telefonu, pár řádků JS, žádný 3D engine ani WebGL).
@@ -416,6 +417,7 @@ Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním*
 
 Pravidla:
 - Fotky nikdy přímo na kartonu; mezi fotkou a kartonem je vždy papír (list) nebo páska.
+- Co leží na jiném kusu, dostane `onLift` = lift podkladu (viz Elevation & Depth): fotka na kartě `onLift={2}`, štítek na kartonu `onLift={4}`.
 - Dva kusy vedle sebe (tlačítka, fotky) nikdy nesdílejí náklon: `tiltSign` se střídá ze seedu, a kde je nastavený ručně, je u sousedů opačný.
 - Fotky, pásky a kolíčky leží přes rohy karet, nikdy přes ovládací prvky: od tlačítka, odkazu nebo pole drží **≥ 12 px** (na mobilu se fotka v koláži posouvá pod tlačítko, ne přes něj).
 - Odlesk na instaxu se nehýbe, ani na hover. Hover zvedá, nekleští.

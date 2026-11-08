@@ -7,7 +7,15 @@
  */
 import { Picture } from 'astro:assets';
 import type { PhotoProps } from './types';
-import { TILT_DEG, assertLift, defaultTiltSign, glossStyle, pageSeed, tapeStyle } from './types';
+import {
+  TILT_DEG,
+  assertLift,
+  castLift,
+  defaultTiltSign,
+  glossStyle,
+  pageSeed,
+  tapeStyle,
+} from './types';
 import './materials.css';
 
 type Props = PhotoProps;
@@ -18,6 +26,7 @@ const {
   caption,
   fastener = 'tape',
   lift = 3,
+  onLift = 0,
   tilt = 'md',
   static: isStatic = false,
   seed = pageSeed(Astro),
@@ -32,6 +41,7 @@ assertLift(lift, isStatic, 'Instax');
     'm',
     'm-instax',
     `lift-${lift}`,
+    `cast-${castLift(lift, onLift)}`,
     `tilt-${tilt}`,
     `fastener-${fastener}`,
     { static: isStatic },

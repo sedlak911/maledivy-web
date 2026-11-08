@@ -9,7 +9,7 @@
 import { cutPolygon } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio, shapeRimDataUri } from './shapes';
 import type { MaterialProps } from './types';
-import { assertLift, defaultTiltSign, hasRim, materialStyle, pageSeed } from './types';
+import { assertLift, castLift, defaultTiltSign, hasRim, materialStyle, pageSeed } from './types';
 import './materials.css';
 
 type Props = MaterialProps;
@@ -19,6 +19,7 @@ const {
   cutout,
   color = 'cream',
   lift = 1,
+  onLift = 0,
   tilt = 'none',
   edge = 'cut',
   seed = pageSeed(Astro),
@@ -60,6 +61,7 @@ const rim = hasRim(edge) && !cutout;
     'm-paper',
     variant,
     `lift-${lift}`,
+    `cast-${castLift(lift, onLift)}`,
     `tilt-${tilt}`,
     `edge-${edge}`,
     { static: isStatic, 'm-paper--relief': relief },

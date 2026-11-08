@@ -35,6 +35,8 @@ export interface MaterialProps {
   cutout?: string;
   color?: PaperColor;
   lift?: Lift;
+  /** lift of the piece this one lies on: the shadow is cast by the difference (spec § 4.3) */
+  onLift?: Lift;
   tilt?: Tilt;
   tiltSign?: 1 | -1;
   edge?: Edge;
@@ -60,6 +62,8 @@ export interface PhotoProps {
   caption?: string;
   fastener?: Fastener;
   lift?: Lift;
+  /** lift of the piece this one lies on: the shadow is cast by the difference (spec § 4.3) */
+  onLift?: Lift;
   tilt?: Tilt;
   tiltSign?: 1 | -1;
   /** lift 4–5 must be static, same as for paper */
@@ -70,6 +74,9 @@ export interface PhotoProps {
 }
 
 export const MAX_MOVING_LIFT: Lift = 3;
+
+/** the lift a shadow is cast from: the step down to the piece beneath, never below the table */
+export const castLift = (lift: Lift, onLift: Lift = 0): Lift => Math.max(0, lift - onLift) as Lift;
 
 /** FNV-1a of a string, 32-bit */
 const hash32 = (text: string): number => {

@@ -55,53 +55,53 @@
     height: 100%;
   }
 
-  /* ---------- lift: paper and cardboard (drop-shadow on the static wrapper) ---------- */
-  :is(.m-paper, .m-cardboard).lift-0 > .m__lift {
+  /* ---------- cast (lift minus onLift): paper and cardboard (drop-shadow on the static wrapper) ---------- */
+  :is(.m-paper, .m-cardboard).cast-0 > .m__lift {
     filter: var(--lift-0);
   }
 
-  :is(.m-paper, .m-cardboard).lift-1 > .m__lift {
+  :is(.m-paper, .m-cardboard).cast-1 > .m__lift {
     filter: var(--lift-1);
   }
 
-  :is(.m-paper, .m-cardboard).lift-2 > .m__lift {
+  :is(.m-paper, .m-cardboard).cast-2 > .m__lift {
     filter: var(--lift-2);
   }
 
-  :is(.m-paper, .m-cardboard).lift-3 > .m__lift {
+  :is(.m-paper, .m-cardboard).cast-3 > .m__lift {
     filter: var(--lift-3);
   }
 
-  :is(.m-paper, .m-cardboard).lift-4 > .m__lift {
+  :is(.m-paper, .m-cardboard).cast-4 > .m__lift {
     filter: var(--lift-4);
   }
 
-  :is(.m-paper, .m-cardboard).lift-5 > .m__lift {
+  :is(.m-paper, .m-cardboard).cast-5 > .m__lift {
     filter: var(--lift-5);
   }
 
-  /* ---------- lift: photo frames (box-shadow twins) ---------- */
-  .lift-0 > .m__lift > .m__frame {
+  /* ---------- cast: photo frames (box-shadow twins) ---------- */
+  .cast-0 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-0);
   }
 
-  .lift-1 > .m__lift > .m__frame {
+  .cast-1 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-1);
   }
 
-  .lift-2 > .m__lift > .m__frame {
+  .cast-2 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-2);
   }
 
-  .lift-3 > .m__lift > .m__frame {
+  .cast-3 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-3);
   }
 
-  .lift-4 > .m__lift > .m__frame {
+  .cast-4 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-4);
   }
 
-  .lift-5 > .m__lift > .m__frame {
+  .cast-5 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-5);
   }
 

@@ -601,3 +601,20 @@ test('the table is relief, not grain: paper-table colour, ≈2.5 levels of modul
     }
   expect(nd / (info.height * (info.width - 1)), 'no speckle').toBeLessThan(sd);
 });
+
+/** Spec § 4.3: a shadow is cast by the step down to the piece beneath, not by the height above the table. */
+test('a photo on a card casts a one-step shadow, a piece on the table casts its full lift', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const f = await page.evaluate(() => ({
+    photo: getComputedStyle(document.querySelector('.lab-collage__photo > .m__lift > .m__frame')!)
+      .boxShadow,
+    photoClasses: document.querySelector('.lab-collage__photo')!.className,
+    card: getComputedStyle(document.querySelector('.lab-collage__card > .m__lift')!).filter,
+  }));
+  expect(f.photoClasses).toMatch(/\blift-3\b/);
+  expect(f.photoClasses).toMatch(/\bcast-1\b/);
+  expect(f.photo, 'Δ1 over the card: 1.5 px throw').toMatch(/0\.825px 1\.275px/); // 1.5 × (.55, .85)
+  expect(f.card).toMatch(/drop-shadow/);
+});
