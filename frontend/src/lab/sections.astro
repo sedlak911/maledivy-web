@@ -3,10 +3,12 @@
  * lab/sections — the states of the page's sections that the real content does not show right now.
  * Everything here is a fixture, marked as a sample, and never reaches production.
  */
+import DocumentEnvelope from '../components/DocumentEnvelope.astro';
 import NoticeBar from '../components/NoticeBar.astro';
 import PhotoFrame from '../components/PhotoFrame.astro';
 import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
+import FaqList from '../components/sections/FaqList.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
 import OtherEvents from '../components/sections/OtherEvents.astro';
 import Quote from '../components/sections/Quote.astro';
@@ -229,6 +231,31 @@ const cards: Record<string, EventData> = {
           />
         </div>
       ))}
+    </div>
+  </section>
+
+  <section class="lab__section" id="documents">
+    <h2 class="display-md">Dokumenty</h2>
+    <div data-fixture="dokumenty">
+      <DocumentEnvelope
+        documents={[
+          {
+            nazev: 'Ukázka přihlášky',
+            soubor: 'https://example.com/ukazka.pdf',
+            rocnik: 2027,
+            velikost: '236 kB',
+          },
+          {
+            nazev: 'Ukázka pokynů k odjezdu',
+            soubor: 'https://example.com/ukazka-2.pdf',
+            rocnik: 2027,
+            velikost: '84 kB',
+          },
+        ]}
+      />
+    </div>
+    <div data-empty="faq-prazdne">
+      <FaqList faq={[]} />
     </div>
   </section>
 

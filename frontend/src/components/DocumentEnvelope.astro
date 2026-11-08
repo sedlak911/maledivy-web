@@ -1,0 +1,95 @@
+---
+/**
+ * Documents to download (DESIGN.md § Dokumenty): an envelope with sheets peeking out, a strip of
+ * paper for each document with its name, year and size. The caller gives it only the documents of
+ * the year that counts; with none there is no envelope.
+ */
+import type { DocumentData } from '../lib/schemas';
+import Paper from './materials/Paper.astro';
+
+interface Props {
+  documents: DocumentData[];
+}
+
+const { documents } = Astro.props;
+---
+
+{documents.length > 0 && (
+  <div class="envelope">
+    <div class="envelope__peek" aria-hidden="true">
+      <Paper color="cream" lift={1} tilt="sm" tiltSign={-1} class="envelope__sheet" />
+      <Paper color="cream" lift={1} tilt="xs" tiltSign={1} class="envelope__sheet" />
+    </div>
+    <Paper color="parchment" lift={2} class="envelope__body">
+      <h3 class="body envelope__title">Dokumenty</h3>
+      <ul class="envelope__list">
+        {documents.map(({ nazev, soubor, rocnik, velikost }) => (
+          <li>
+            <Paper color="cream" lift={3} onLift={2} class="envelope__strip">
+              <a href={soubor}>{nazev}</a>
+              <p class="body-sm">
+                ročník {rocnik}, {velikost}
+              </p>
+            </Paper>
+          </li>
+        ))}
+      </ul>
+    </Paper>
+  </div>
+)}
+
+<style>
+  @layer components {
+    .envelope {
+      position: relative;
+      max-inline-size: 36rem;
+      padding-block-start: var(--space-m);
+    }
+
+    /* the sheets stick out over the envelope's top edge, and it lies over the rest of them */
+    .envelope__peek {
+      position: absolute;
+      inset: 0 var(--space-m) auto;
+      block-size: 4rem;
+    }
+
+    .envelope :global(.envelope__sheet) {
+      position: absolute;
+      inset: 0 0 auto;
+    }
+
+    .envelope :global(.envelope__sheet > .m__lift > .m__paper) {
+      block-size: 4rem;
+      padding: 0;
+    }
+
+    .envelope :global(.envelope__sheet:last-child) {
+      inset: var(--space-2xs) var(--space-s) auto;
+    }
+
+    .envelope :global(.envelope__body) {
+      position: relative;
+    }
+
+    .envelope :global(.envelope__body > .m__lift > .m__paper) {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .envelope__title {
+      font-weight: 700;
+    }
+
+    .envelope__list {
+      display: grid;
+      gap: var(--space-2xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .envelope :global(.envelope__strip > .m__lift > .m__paper) {
+      padding: var(--space-2xs) var(--space-s);
+    }
+  }
+</style>

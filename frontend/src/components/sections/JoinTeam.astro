@@ -1,0 +1,45 @@
+---
+/**
+ * For the next instructors: a few words and one way to reach us. Without text, no section.
+ */
+import type { PublishedLanding } from '../../lib/content';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+import PaperButton from '../PaperButton.astro';
+
+interface Props {
+  doTymu: PublishedLanding['doTymu'];
+}
+
+const { doTymu } = Astro.props;
+---
+
+{doTymu && (
+  <section class="join" id="do-tymu">
+    <Paper color="sand" lift={1} tilt="sm" tiltSign={-1}>
+      {doTymu.draft && <DraftNote />}
+      <h2 class="display-md">{doTymu.nadpis}</h2>
+      {doTymu.text.map((paragraph) => (
+        <p class="body">{paragraph}</p>
+      ))}
+      <PaperButton href={doTymu.odkaz.href} variant="secondary" tiltSign={1}>
+        {doTymu.odkaz.text}
+      </PaperButton>
+    </Paper>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .join {
+      max-inline-size: 44rem;
+    }
+
+    .join :global(.m__paper) {
+      display: grid;
+      gap: var(--space-s);
+      justify-items: start;
+      padding: var(--space-l);
+    }
+  }
+</style>

@@ -602,7 +602,7 @@ test.describe('about, one day and the team', () => {
     const hrefs = await page
       .locator('.site-nav__items a')
       .evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
-    for (const href of hrefs.filter((h) => h.startsWith('/#') && h !== '/#pro-rodice')) {
+    for (const href of hrefs.filter((h) => h.startsWith('/#'))) {
       await expect(page.locator(href.slice(1)), href).toHaveCount(1);
     }
   });
@@ -787,5 +787,120 @@ test.describe('gallery preview, other events, references', () => {
     await open(page, '/lab/sections/');
     const link = page.locator('[data-frame="drone"] a');
     await expect(link).toHaveAccessibleName(/Ukázka/);
+  });
+});
+
+test.describe("parents' information, FAQ, articles, joining the team", () => {
+  test('storno is there with its stamp, and only there', async ({ page }) => {
+    await open(page);
+    const parents = plain(await page.locator('#pro-rodice').textContent());
+    for (const share of ['100 %', '50 %', '25 %']) expect(parents).toContain(share);
+    await expect(page.locator('.stamp')).toHaveCount(1);
+    await expect(page.locator('[data-block="storno"] .stamp')).toHaveText('Důležité');
+  });
+
+  test('the cards of the calmest section lie straight', async ({ page }) => {
+    await open(page);
+    const turns = await page
+      .locator('.parents__block > .m')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).rotate));
+    expect(turns.length).toBeGreaterThanOrEqual(5);
+    for (const turn of turns) expect(['none', '0deg']).toContain(turn);
+  });
+
+  test('a document of another year is not on the page', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.envelope')).toHaveCount(0);
+    expect(await page.content()).not.toContain('prihlaska_tabor');
+
+    await open(page, '/lab/sections/');
+    const envelope = page.locator('[data-fixture="dokumenty"] .envelope');
+    await expect(envelope).toContainText('Ukázka přihlášky');
+    await expect(envelope).toContainText('2027');
+    await expect(envelope).toContainText('236 kB');
+    await expect(envelope.locator('a').first()).toHaveAttribute(
+      'href',
+      'https://example.com/ukazka.pdf',
+    );
+  });
+
+  test("parents' checklist", async ({ page }) => {
+    await open(page);
+    const text = plain(await page.locator('main').textContent());
+    for (const fact of [
+      'IČO',
+      '14185946',
+      'Marek Holčák',
+      'Vendula Poláčková',
+      'Borač',
+      '2402166539/2010',
+    ]) {
+      expect(text, fact).toContain(fact);
+    }
+  });
+
+  test('FAQ is real details, 8 to 12', async ({ page }) => {
+    await open(page);
+    const count = await page.locator('#faq details.faq').count();
+    expect(count).toBeGreaterThanOrEqual(8);
+    expect(count).toBeLessThanOrEqual(12);
+    await expect(page.locator('#faq')).toContainText('Návrh, čeká na potvrzení');
+  });
+
+  test('without FAQ there is no section', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const html = await page.locator('[data-empty="faq-prazdne"]').evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('a question still opens', async ({ page }) => {
+      await page.goto('/');
+      const first = page.locator('#faq details.faq').first();
+      await expect(first).not.toHaveAttribute('open');
+      await first.locator('summary').click();
+      await expect(first).toHaveAttribute('open');
+    });
+  });
+
+  test('latest three articles, newest first', async ({ page }) => {
+    await open(page);
+    const items = page.locator('#clanky .articles__item');
+    await expect(items).toHaveCount(3);
+    const dates = await items
+      .locator('time')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('datetime')!));
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const link of await items.locator('a').all()) {
+      await expect(link).toHaveAttribute('href', /^\/clanky\/[a-z0-9-]+\/$/);
+    }
+    await expect(page.locator('#clanky > a, #clanky p > a')).toHaveAttribute('href', '/clanky/');
+  });
+
+  test('join the team has one way to reach us', async ({ page }) => {
+    await open(page);
+    const links = page.locator('#do-tymu a');
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveAttribute('href', /^mailto:/);
+  });
+
+  test('the sections come in the order PRODUCT gives', async ({ page }) => {
+    await open(page);
+    const ids = await page
+      .locator('.landing > section, .landing > [id]')
+      .evaluateAll((els) => els.map((el) => el.id));
+    expect(ids).toEqual([
+      'termin',
+      'o-tabore',
+      'den',
+      'tym',
+      'galerie',
+      'pro-rodice',
+      'faq',
+      'clanky',
+      'do-tymu',
+    ]);
   });
 });

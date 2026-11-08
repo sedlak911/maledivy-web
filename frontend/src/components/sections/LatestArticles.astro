@@ -1,0 +1,69 @@
+---
+/**
+ * The three newest articles, and the way to the rest. The caller gives them newest first. Without
+ * articles, no section.
+ */
+import { formatDate } from '../../lib/format';
+import type { ArticleData } from '../../lib/schemas';
+
+const SHOWN = 3;
+
+interface Props {
+  articles: (ArticleData & { id: string })[];
+}
+
+const articles = Astro.props.articles.slice(0, SHOWN);
+---
+
+{articles.length > 0 && (
+  <section class="articles" id="clanky">
+    <h2 class="display-md">Články</h2>
+    <ul class="articles__list">
+      {articles.map(({ id, titulek, datum }) => (
+        <li class="articles__item">
+          <time class="note" datetime={datum}>
+            {formatDate(datum)}
+          </time>
+          <h3 class="body articles__title">
+            <a href={`/clanky/${id}/`}>{titulek}</a>
+          </h3>
+        </li>
+      ))}
+    </ul>
+    <p>
+      <a href="/clanky/">Všechny články</a>
+    </p>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .articles {
+      display: grid;
+      gap: var(--space-m);
+    }
+
+    .articles__list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: var(--space-m) var(--space-l);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .articles__item {
+      display: grid;
+      align-content: start;
+      gap: var(--space-3xs);
+    }
+
+    .articles__title {
+      font-weight: 700;
+    }
+
+    .articles time {
+      color: var(--color-text-muted);
+    }
+  }
+</style>

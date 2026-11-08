@@ -1,0 +1,151 @@
+---
+/**
+ * A question and its answer (DESIGN.md § FAQ): a native <details>, so it opens without a script. The
+ * one layout exception of the catalogue (it changes the page's height), so a plain rectangle with a
+ * box-shadow rather than a cut sheet: a clip-path and a filter would repaint on every frame of the
+ * unfolding. Where interpolate-size is missing it simply opens at once. Global styles, because the
+ * answer comes through the slot.
+ */
+interface Props {
+  otazka: string;
+  /** questions with the same name open one at a time */
+  name?: string;
+}
+
+const { otazka, name } = Astro.props;
+---
+
+<details class="faq" name={name}>
+  <summary class="faq__tab">{otazka}</summary>
+  <div class="faq__answer">
+    <slot />
+  </div>
+</details>
+
+<style is:global>
+  @layer components {
+    .faq {
+      --color-heading: var(--ink-navy);
+      --color-link: var(--ink-navy);
+      --color-focus-ring: var(--ink-navy);
+      --wave-1: var(--edge-underline-1);
+      --wave-2: var(--edge-underline-2);
+      --wave-3: var(--edge-underline-3);
+
+      isolation: isolate;
+      border-radius: var(--rounded-soft);
+      background-color: var(--paper-cream);
+      background-image:
+        linear-gradient(color-mix(in srgb, var(--paper-cream) 75%, transparent) 0 0),
+        var(--tex-grain);
+      background-size: auto, var(--tex-size);
+      background-blend-mode: normal, var(--tex-blend);
+      box-shadow: var(--sheet-lift-1);
+      color: var(--color-text);
+    }
+
+    /* the row: the marker in a column of its own, so a question that wraps stays clear of it */
+    .faq__tab {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.25rem 1fr;
+      padding: var(--space-s) var(--space-m);
+      border-radius: var(--rounded-soft);
+      list-style: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .faq__tab::-webkit-details-marker {
+      display: none;
+    }
+
+    /* a small cut triangle; it is switched when the card opens */
+    .faq__tab::after {
+      content: '';
+      grid-area: 1 / 1;
+      align-self: center;
+      inline-size: 0.6rem;
+      block-size: 0.7rem;
+      background-color: var(--color-heading);
+      clip-path: polygon(4% 0, 100% 52%, 0 100%);
+    }
+
+    .faq[open] > .faq__tab::after {
+      rotate: 90deg;
+    }
+
+    /* an index tab sticking out of the card's left edge. Under the card, so it is never over the
+       focus ring. It is what moves: the row's text stays where it can be read sharply */
+    .faq__tab::before {
+      content: '';
+      position: absolute;
+      inset: var(--space-xs) auto var(--space-xs) -14px;
+      z-index: -1;
+      inline-size: 14px;
+      border-radius: var(--rounded-soft) 0 0 var(--rounded-soft);
+      background-color: var(--paper-sea);
+      box-shadow: var(--sheet-lift-1);
+      translate: 0 0;
+      transition: translate var(--dur-fast) var(--ease-out);
+    }
+
+    .faq__tab:focus-visible::before {
+      translate: var(--lift-shift);
+    }
+
+    .faq:has(> .faq__tab:focus-visible) {
+      box-shadow: var(--sheet-lift-2);
+    }
+
+    .faq__answer {
+      padding: 0 var(--space-m) var(--space-m) calc(var(--space-m) + 1.25rem);
+      transition:
+        opacity var(--dur-base) var(--ease-out),
+        translate var(--dur-base) var(--ease-out);
+    }
+
+    .faq:not([open]) .faq__answer {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+
+    .faq[open] .faq__answer {
+      opacity: 1;
+      translate: 0 0;
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 -6px;
+      }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .faq__tab:hover::before {
+        translate: var(--lift-shift);
+      }
+
+      .faq:has(> .faq__tab:hover) {
+        box-shadow: var(--sheet-lift-2);
+      }
+    }
+
+    @supports (interpolate-size: allow-keywords) {
+      .faq {
+        interpolate-size: allow-keywords;
+      }
+
+      .faq::details-content {
+        block-size: 0;
+        overflow: clip;
+        transition:
+          block-size var(--dur-base) var(--ease-out),
+          content-visibility var(--dur-base) allow-discrete;
+      }
+
+      .faq[open]::details-content {
+        block-size: auto;
+      }
+    }
+  }
+</style>

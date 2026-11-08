@@ -1,0 +1,47 @@
+---
+/**
+ * The questions parents ask, in the order of the data. A list of real <details>: one open at a time,
+ * and none of it needs a script. Without questions, no section.
+ */
+import type { FaqData } from '../../lib/schemas';
+import DraftNote from '../DraftNote.astro';
+import Faq from '../Faq.astro';
+
+interface Props {
+  faq: FaqData[];
+}
+
+const { faq } = Astro.props;
+---
+
+{faq.length > 0 && (
+  <section class="faq-list" id="faq">
+    <h2 class="display-md">Časté otázky</h2>
+    <div class="faq-list__items">
+      {faq.map(({ otazka, odpoved, draft }) => (
+        <Faq otazka={otazka} name="faq">
+          {draft && <DraftNote />}
+          {odpoved.map((paragraph) => (
+            <p class="body">{paragraph}</p>
+          ))}
+        </Faq>
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .faq-list {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    /* the tabs stick out to the left, 14 px: they have the room of the sheet's padding */
+    .faq-list__items {
+      display: grid;
+      gap: var(--space-m);
+      max-inline-size: 44rem;
+    }
+  }
+</style>

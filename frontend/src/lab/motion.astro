@@ -4,6 +4,7 @@
  * of the catalogue, real or temporary. The motion tests in tests/shots/motion.spec.ts read this.
  */
 import Clothesline from '../components/Clothesline.astro';
+import Faq from '../components/Faq.astro';
 import PaperButton from '../components/PaperButton.astro';
 import PaperMenu from '../components/PaperMenu.astro';
 import Instax from '../components/materials/Instax.astro';
@@ -134,27 +135,18 @@ import './motion.css';
   <section class="lab__section" id="faq">
     <h2 class="display-md">Časté otázky</h2>
     <div class="lab-motion__faqs">
-      <details class="faq" name="lab-faq">
-        <summary class="faq__tab">Co když se dítěti bude stýskat?</summary>
-        <div class="faq__answer">
-          <p>
-            Oddílový vedoucí je s dětmi od rána do večera a stesk zná. Volat se dá kdykoli, když je
-            potřeba, a většinou to druhý den přejde.
-          </p>
-        </div>
-      </details>
-      <details class="faq" name="lab-faq">
-        <summary class="faq__tab">Kdy se platí záloha?</summary>
-        <div class="faq__answer">
-          <p>Do dvou týdnů od přihlášení, zbytek nejpozději měsíc před odjezdem.</p>
-        </div>
-      </details>
-      <details class="faq" name="lab-faq">
-        <summary class="faq__tab">Co s sebou na tábor?</summary>
-        <div class="faq__answer">
-          <p>Seznam pošleme s pokyny před odjezdem. Telefon nechte raději doma.</p>
-        </div>
-      </details>
+      <Faq otazka="Co když se dítěti bude stýskat?" name="lab-faq">
+        <p>
+          Oddílový vedoucí je s dětmi od rána do večera a stesk zná. Volat se dá kdykoli, když je
+          potřeba, a většinou to druhý den přejde.
+        </p>
+      </Faq>
+      <Faq otazka="Kdy se platí záloha?" name="lab-faq">
+        <p>Do dvou týdnů od přihlášení, zbytek nejpozději měsíc před odjezdem.</p>
+      </Faq>
+      <Faq otazka="Co s sebou na tábor?" name="lab-faq">
+        <p>Seznam pošleme s pokyny před odjezdem. Telefon nechte raději doma.</p>
+      </Faq>
     </div>
   </section>
 
@@ -204,12 +196,9 @@ import './motion.css';
       <PaperButton href="#flip" variant="secondary">
         Přihlásit dítě
       </PaperButton>
-      <details class="faq" name="lab-faq-flip">
-        <summary class="faq__tab">Záložka se pohne ke světlu zprava</summary>
-        <div class="faq__answer">
-          <p>A stín karty padne doleva.</p>
-        </div>
-      </details>
+      <Faq otazka="Záložka se pohne ke světlu zprava" name="lab-faq-flip">
+        <p>A stín karty padne doleva.</p>
+      </Faq>
       <Clothesline single>
         <Instax
           src={photo}
@@ -235,12 +224,9 @@ import './motion.css';
       <div class="lab-motion__dark-print">
         <Instax src={photo} alt="Fotka na tmavém papíru" href="#on-dark" onLift={2} seed={41} />
       </div>
-      <details class="faq" name="lab-faq-dark">
-        <summary class="faq__tab">Karta FAQ na tmavém papíru</summary>
-        <div class="faq__answer">
-          <p>Text zůstává inkoustový a kroužek navy.</p>
-        </div>
-      </details>
+      <Faq otazka="Karta FAQ na tmavém papíru" name="lab-faq-dark">
+        <p>Text zůstává inkoustový a kroužek navy.</p>
+      </Faq>
     </Paper>
   </section>
 </div>

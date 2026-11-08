@@ -1,0 +1,97 @@
+---
+/**
+ * What a parent needs to know (DESIGN.md § Pro rodiče): the calmest part of the site, cream cards
+ * with a scissor cut and no lean. The stamp belongs to the storno alone. The caller gives it only
+ * the documents of the year that counts. Used here and on /pro-rodice/.
+ */
+import { telHref } from '../../lib/format';
+import type { DocumentData, LandingData, SiteData } from '../../lib/schemas';
+import DocumentEnvelope from '../DocumentEnvelope.astro';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+import Stamp from '../Stamp.astro';
+
+interface Props {
+  bloky: LandingData['proRodice'];
+  documents: DocumentData[];
+  poradatel: SiteData['poradatel'];
+  kontakt: SiteData['kontakt'];
+}
+
+const { bloky, documents, poradatel, kontakt } = Astro.props;
+---
+
+<section class="parents" id="pro-rodice">
+  <h2 class="display-md">Pro rodiče</h2>
+  <div class="parents__blocks">
+    {bloky.map(({ id, nadpis, text, razitko, draft }) => (
+      <div class="parents__block" id={`pro-rodice-${id}`} data-block={id}>
+        <Paper color="cream" lift={1}>
+          {draft && <DraftNote />}
+          {razitko && (
+            <span class="parents__stamp">
+              <Stamp text="Důležité" />
+            </span>
+          )}
+          <h3 class="body parents__title">{nadpis}</h3>
+          {text.map((paragraph) => (
+            <p class="body">{paragraph}</p>
+          ))}
+        </Paper>
+      </div>
+    ))}
+    <div class="parents__block" data-block="poradatel">
+      <Paper color="cream" lift={1}>
+        <h3 class="body parents__title">Pořadatel a kontakt</h3>
+        <p class="body">
+          {poradatel.nazev}, IČO {poradatel.ico}
+          {poradatel.adresa && `, ${poradatel.adresa}`}
+        </p>
+        <p class="body">
+          {kontakt.jmeno}, <a href={telHref(kontakt.telefon)}>{kontakt.telefon}</a>,{' '}
+          <a href={`mailto:${kontakt.email}`}>{kontakt.email}</a>
+          {kontakt.doba && ` (${kontakt.doba})`}
+        </p>
+      </Paper>
+    </div>
+  </div>
+  <DocumentEnvelope documents={documents} />
+</section>
+
+<style>
+  @layer components {
+    .parents {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .parents__blocks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: var(--space-m);
+      align-items: start;
+    }
+
+    .parents__block :global(.m__paper) {
+      display: flow-root;
+      padding: var(--space-m);
+    }
+
+    .parents__title {
+      margin-block-end: var(--space-2xs);
+      font-weight: 700;
+    }
+
+    .parents__block p + p {
+      margin-block-start: var(--space-xs);
+    }
+
+    /* the words flow around it, so it covers nothing and the cut does not take its corner */
+    .parents__stamp {
+      float: inline-end;
+      margin-block-end: var(--space-2xs);
+      margin-inline-start: var(--space-s);
+      padding: var(--space-2xs);
+    }
+  }
+</style>

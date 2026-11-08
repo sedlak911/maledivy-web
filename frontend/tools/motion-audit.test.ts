@@ -76,7 +76,7 @@ describe('what may animate (spec § 4.8)', () => {
   });
 
   it('the height animation hides behind @supports, so Safari just opens at once', () => {
-    const css = stripComments(readFileSync(resolve(src, 'lab/motion.css'), 'utf8'));
+    const css = stripComments(readFileSync(resolve(src, 'components/Faq.astro'), 'utf8'));
     const uses = [...css.matchAll(/::details-content|(?<!\()interpolate-size/g)];
     expect(uses.length).toBeGreaterThan(0);
     for (const use of uses) {

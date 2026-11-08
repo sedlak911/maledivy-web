@@ -2,18 +2,25 @@
 import AboutCamp from '../components/sections/AboutCamp.astro';
 import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
+import FaqList from '../components/sections/FaqList.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
+import JoinTeam from '../components/sections/JoinTeam.astro';
 import LandingHero from '../components/sections/LandingHero.astro';
+import LatestArticles from '../components/sections/LatestArticles.astro';
 import OtherEvents from '../components/sections/OtherEvents.astro';
+import ParentsInfo from '../components/sections/ParentsInfo.astro';
 import Quote from '../components/sections/Quote.astro';
 import References from '../components/sections/References.astro';
 import Team from '../components/sections/Team.astro';
 import Sheet from '../components/Sheet.astro';
 import Layout from '../layouts/Layout.astro';
-import { ctaFor, mainEvent } from '../lib/content';
+import { ctaFor, currentDocuments, mainEvent } from '../lib/content';
 import { formatTermin } from '../lib/format';
 import {
+  loadArticles,
+  loadDocuments,
   loadEvents,
+  loadFaq,
   loadGallery,
   loadLanding,
   loadReferences,
@@ -21,14 +28,18 @@ import {
   loadTeam,
 } from '../lib/load';
 
-const [site, events, team, references, landing, gallery] = await Promise.all([
-  loadSite(),
-  loadEvents(),
-  loadTeam(),
-  loadReferences(),
-  loadLanding(),
-  loadGallery(),
-]);
+const [site, events, team, references, landing, gallery, documents, faq, articles] =
+  await Promise.all([
+    loadSite(),
+    loadEvents(),
+    loadTeam(),
+    loadReferences(),
+    loadLanding(),
+    loadGallery(),
+    loadDocuments(),
+    loadFaq(),
+    loadArticles(),
+  ]);
 const event = mainEvent(events);
 const cta = ctaFor(event);
 const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
@@ -53,6 +64,15 @@ const reference = references[0];
       <OtherEvents events={events} />
       {/* the first quote is already up by the card */}
       <References references={references.slice(1)} />
+      <ParentsInfo
+        bloky={landing.proRodice}
+        documents={currentDocuments(documents, event)}
+        poradatel={site.poradatel}
+        kontakt={site.kontakt}
+      />
+      <FaqList faq={faq} />
+      <LatestArticles articles={articles} />
+      <JoinTeam doTymu={landing.doTymu} />
     </div>
   </Sheet>
 </Layout>

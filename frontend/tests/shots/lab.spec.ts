@@ -10,6 +10,8 @@ for (const page of Object.keys(labPages)) {
   test(`lab/${page} renders without console errors or missing assets`, async ({
     page: browser,
   }, testInfo) => {
+    // a crop per section: lab/sections has many, each with its fixtures
+    test.setTimeout(90_000);
     const errors: string[] = [];
     const missing: string[] = [];
     browser.on('console', (msg: ConsoleMessage) => {
