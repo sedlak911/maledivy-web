@@ -68,6 +68,8 @@ export interface PhotoProps {
   alt: string;
   caption?: string;
   fastener?: Fastener;
+  /** colour of a pin or clip; left out, a pin takes one from the seed and a clip is steel */
+  fastenerColor?: 'coral' | 'sea' | 'palm' | 'deep' | 'wine' | 'steel';
   lift?: Lift;
   /** lift of the piece this one lies on: the shadow is cast by the difference (spec § 4.3) */
   onLift?: Lift;

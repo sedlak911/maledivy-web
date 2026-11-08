@@ -28,6 +28,9 @@ colors:
   # plasty (objekty, ne papír): pouzdro GoPro, rám ovladače dronu
   plastic-graphite: "#3B3D40"
   plastic-graphite-dark: "#26282A"
+  # kov (hardware): teplá ocel sponek
+  metal-steel: "#A8A196"
+  metal-steel-dark: "#6E675E"
   # inkousty
   ink: "#2B1D14"
   ink-soft: "#5A4636"
@@ -195,6 +198,12 @@ components:
     textColor: "{colors.on-dark}"
   drone-bezel:
     backgroundColor: "{colors.plastic-graphite-dark}"
+    textColor: "{colors.on-dark}"
+  hardware-clip:
+    backgroundColor: "{colors.metal-steel}"
+    textColor: "{colors.ink}"
+  hardware-clip-shade:
+    backgroundColor: "{colors.metal-steel-dark}"
     textColor: "{colors.on-dark}"
   instax-frame:
     # coated print: no grain, gloss from --light-*

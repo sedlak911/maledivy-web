@@ -1,0 +1,40 @@
+---
+/**
+ * Clip — a paper clip gripping the top edge of a sheet or print: a 1.6 px wire in steel or PVC with
+ * a 0.5 px highlight toward the light. The paper edge lies at y 12: the inner loop runs behind the
+ * paper, so only what is above the edge shows. Inert, like all hardware.
+ */
+import { clipStyle, hardwareColorVar, type HardwareColor } from './hardware';
+import './hardware.css';
+
+interface Props {
+  color?: HardwareColor | 'steel';
+  seed?: number;
+  class?: string;
+}
+
+const { color = 'steel', seed = 0, class: className } = Astro.props;
+
+const isSteel = color === 'steel';
+const colorStyle = isSteel
+  ? '--hw-color: var(--color-metal-steel)'
+  : hardwareColorVar(color, 'Clip');
+const clipId = `hw-clip-${seed}`;
+const OUTER = 'M11 6a4.5 4.5 0 0 0-9 0V36a6.5 6.5 0 0 0 13 0V12';
+const INNER = 'M5.5 14V34a2.75 2.75 0 0 0 5.5 0V6';
+---
+
+<svg
+  class:list={['hw', 'hw-clip', { 'hw-clip--steel': isSteel }, className]}
+  style={`${colorStyle}; ${clipStyle(seed)}`}
+  viewBox="0 0 16 44"
+  aria-hidden="true"
+>
+  <clipPath id={clipId}>
+    <rect width="16" height="12"></rect>
+  </clipPath>
+  <path class="hw-clip__inner" d={INNER} clip-path={`url(#${clipId})`}></path>
+  <path class="hw-clip__shade" d={OUTER}></path>
+  <path class="hw-clip__body" d={OUTER}></path>
+  <path class="hw-clip__gloss" d={OUTER}></path>
+</svg>

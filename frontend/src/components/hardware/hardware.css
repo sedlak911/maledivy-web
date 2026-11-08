@@ -1,0 +1,115 @@
+/*
+ * Hardware (DESIGN.md § Hardware): small inert things on the table that are not paper. Never more
+ * than two kinds and six pieces on a screen, ≥ 12 px from any control. Every highlight and shadow
+ * reads the light tokens, so a local light turns them with the paper.
+ */
+@layer components {
+  .hw {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* ---------- pin ---------- */
+  .hw-pin {
+    top: var(--hw-top, 12px);
+    left: var(--hw-left, 50%);
+    width: 12px;
+    height: 12px;
+    translate: -50% -50%;
+  }
+
+  .hw-pin__shadow {
+    position: absolute;
+    inset: 1px -1px -1px;
+    display: block;
+    border-radius: var(--rounded-pill);
+    background-image: radial-gradient(
+      closest-side,
+      rgb(var(--shadow-rgb) / 0.42),
+      rgb(var(--shadow-rgb) / 0)
+    );
+    translate: calc(var(--light-dx) * 10px * var(--light-length, 1))
+      calc(var(--light-dy) * 10px * var(--light-length, 1));
+  }
+
+  /* the needle's shadow from the rim of the head; the bearing is on screen, whatever the tilt */
+  .hw-pin__needle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    width: calc(10px * var(--light-length, 1) + 6px);
+    height: 1px;
+    margin-block-start: -0.5px;
+    background-image: linear-gradient(
+      to right,
+      rgb(var(--shadow-rgb) / 0.5) 60%,
+      rgb(var(--shadow-rgb) / 0.12)
+    );
+    transform-origin: 0 50%;
+    rotate: calc(atan2(var(--light-dy), var(--light-dx)) - var(--tilt, 0deg) * var(--tilt-sign, 1));
+  }
+
+  /* a dome: one hard 1 px highlight and a falloff, both from the point facing the light */
+  .hw-pin__head {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: var(--rounded-pill);
+    background-color: var(--hw-color);
+    background-image:
+      radial-gradient(
+        circle 1px at var(--spec-x) var(--spec-y),
+        rgb(var(--light-rgb) / 0.95) 99%,
+        rgb(var(--light-rgb) / 0)
+      ),
+      radial-gradient(
+        circle at var(--spec-x) var(--spec-y),
+        rgb(var(--light-rgb) / 0.32),
+        rgb(var(--light-rgb) / 0) 42%,
+        rgb(var(--shadow-rgb) / 0.32) 92%
+      );
+    box-shadow: 0 0 0.5px rgb(var(--shadow-rgb) / 0.6);
+  }
+
+  /* ---------- clip ---------- */
+  .hw-clip {
+    --hw-shade: color-mix(in oklab, var(--hw-color) 70%, var(--ink));
+
+    top: var(--hw-top, -12px);
+    left: var(--hw-left, 30%);
+    width: 16px;
+    height: 44px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--hw-color);
+    stroke-linecap: round;
+    translate: -50% 0;
+    rotate: var(--hw-rotate, 0deg);
+    transform-origin: 50% 12px;
+    filter: var(--lift-1);
+  }
+
+  .hw-clip--steel {
+    --hw-shade: var(--color-metal-steel-dark);
+  }
+
+  .hw-clip__inner,
+  .hw-clip__body {
+    stroke-width: 1.6px;
+  }
+
+  /* the wire's far side, under the body: gives it a round section */
+  .hw-clip__shade {
+    stroke: var(--hw-shade);
+    stroke-width: 1.6px;
+    translate: calc(var(--light-dx) * 0.3px) calc(var(--light-dy) * 0.3px);
+  }
+
+  .hw-clip__gloss {
+    stroke: rgb(var(--light-rgb) / 0.75);
+    stroke-width: 0.5px;
+    translate: calc(var(--light-dx) * -0.6px) calc(var(--light-dy) * -0.6px);
+  }
+}

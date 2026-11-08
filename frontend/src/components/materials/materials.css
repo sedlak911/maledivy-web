@@ -527,6 +527,11 @@
    * (one of three whole masks per instance via --tape-mask). The fibre sits on a blended pseudo
    * so the tape never turns opaque. No drop-shadow: tape lies flat.
    */
+  /* hardware is inert: on hover the paper moves, never what holds it */
+  .m__fastener {
+    pointer-events: none;
+  }
+
   .m__fastener--tape {
     position: absolute;
     top: 0;
@@ -619,6 +624,34 @@
     translate: -50%;
     fill: var(--paper-wood);
     filter: var(--lift-1);
+  }
+
+  /* two lines of grain and the shine of the edge facing the light */
+  .m__peg-grain {
+    --peg-grain: color-mix(in oklab, var(--paper-wood) 72%, var(--ink));
+
+    fill: none;
+    stroke: var(--peg-grain);
+    stroke-width: 0.6;
+  }
+
+  .m__peg-gloss {
+    fill: none;
+    stroke: rgb(var(--light-rgb) / 1);
+    stroke-width: 0.6;
+  }
+
+  .m__peg-gloss--left {
+    stroke-opacity: calc(0.45 * max(var(--light-side), 0));
+  }
+
+  .m__peg-gloss--right {
+    stroke-opacity: calc(0.45 * max(-1 * var(--light-side), 0));
+  }
+
+  /* a pin sits in the print's top border, whatever size the print has */
+  .m__fastener--pin {
+    --hw-top: 3.5cqi;
   }
 
   .m__fastener-spring {

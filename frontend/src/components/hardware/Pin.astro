@@ -1,0 +1,27 @@
+---
+/**
+ * Pin — a plastic dome holding a piece down: the head with one hard highlight toward the light, the
+ * shadow of the needle from its rim and a soft shadow thrown L × 10 px away. Inert: on hover the
+ * paper moves, never the pin. Painted, no filter, so it costs nothing where the paper does move.
+ */
+import { hardwareColorVar, pinStyle, seededHardwareColor, type HardwareColor } from './hardware';
+import './hardware.css';
+
+interface Props {
+  color?: HardwareColor;
+  seed?: number;
+  class?: string;
+}
+
+const { seed = 0, color = seededHardwareColor(seed), class: className } = Astro.props;
+---
+
+<span
+  class:list={['hw', 'hw-pin', className]}
+  style={`${hardwareColorVar(color, 'Pin')}; ${pinStyle(seed)}`}
+  aria-hidden="true"
+>
+  <span class="hw-pin__shadow"></span>
+  <span class="hw-pin__needle"></span>
+  <span class="hw-pin__head"></span>
+</span>

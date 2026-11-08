@@ -4,9 +4,11 @@
  * section keeping to the budget of two kinds and six pieces (DESIGN.md § Hardware). Screenshots
  * land in lab-shots/ (npm run shots).
  */
+import Pin from '../components/hardware/Pin.astro';
 import DroneShot from '../components/materials/DroneShot.astro';
 import GoProShot from '../components/materials/GoProShot.astro';
 import Instax from '../components/materials/Instax.astro';
+import Paper from '../components/materials/Paper.astro';
 import droneSample from '../assets/lab/sample-drone.jpg';
 import goproSample from '../assets/lab/sample-gopro.jpg';
 import instaxSample from '../assets/lab/sample-instax.jpg';
@@ -60,6 +62,139 @@ import './lab.css';
         alt="Ukázková fotka: západ slunce nad mořem"
         fastener="tape"
         seed={36}
+      />
+    </div>
+  </section>
+
+  <section class="lab__section" id="pins">
+    <h2 class="display-md">
+      Špendlík <small>nejvýš čtyři</small>
+    </h2>
+    <div class="lab-hardware__prints">
+      <Instax
+        src={instaxSample}
+        alt="Ukázková fotka: západ slunce nad mořem"
+        fastener="pin"
+        fastenerColor="coral"
+        tilt="none"
+        seed={41}
+      />
+      <Instax
+        src={instaxSample}
+        alt="Ukázková fotka: západ slunce nad mořem"
+        fastener="pin"
+        fastenerColor="sea"
+        tilt="md"
+        tiltSign={-1}
+        seed={42}
+      />
+      <Paper color="parchment" lift={1} tilt="xs" class="lab-hardware__notice" seed={43}>
+        <Pin color="wine" seed={43} />
+        <p class="body">
+          Oznámení připíchnuté ke stolu. Špendlík drží na hlavičce, papír se může hýbat.
+        </p>
+      </Paper>
+    </div>
+  </section>
+
+  <section class="lab__section" id="clips">
+    <h2 class="display-md">
+      Sponka <small>nejvýš tři, jen na dopis a dokumenty</small>
+    </h2>
+    <div class="lab-hardware__letters">
+      <div class="lab-hardware__letter">
+        <Paper color="cream" lift={1} class="lab-hardware__sheet" seed={51}>
+          <p class="body">Dopis s fotkou přicvaknutou k hornímu okraji.</p>
+        </Paper>
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          fastener="clip"
+          tilt="none"
+          onLift={1}
+          class="lab-hardware__clipped"
+          seed={52}
+        />
+      </div>
+      <div class="lab-hardware__letter">
+        <Paper color="cream" lift={1} class="lab-hardware__sheet" seed={53}>
+          <p class="body">Stejný dopis, sponka z barevného plastu.</p>
+        </Paper>
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          fastener="clip"
+          fastenerColor="coral"
+          tilt="xs"
+          tiltSign={-1}
+          onLift={1}
+          class="lab-hardware__clipped"
+          seed={54}
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="lab__section" id="pegs">
+    <h2 class="display-md">
+      Kolíček <small>letokruhy a odlesk hrany</small>
+    </h2>
+    <div class="lab-hardware__prints">
+      <Instax
+        src={instaxSample}
+        alt="Ukázková fotka: západ slunce nad mořem"
+        fastener="peg"
+        tilt="none"
+        seed={61}
+      />
+      <Instax
+        src={instaxSample}
+        alt="Ukázková fotka: západ slunce nad mořem"
+        fastener="peg"
+        tilt="sm"
+        seed={62}
+      />
+    </div>
+  </section>
+
+  <section
+    class="lab__section lab-light-flip"
+    id="flip-fasteners"
+    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
+  >
+    <h2 class="display-md">Špendlík a sponka, světlo zprava</h2>
+    <div class="lab-hardware__prints">
+      <Instax
+        src={instaxSample}
+        alt="Ukázková fotka: západ slunce nad mořem"
+        fastener="pin"
+        fastenerColor="coral"
+        tilt="none"
+        seed={41}
+      />
+      <Instax
+        src={instaxSample}
+        alt="Ukázková fotka: západ slunce nad mořem"
+        fastener="clip"
+        tilt="none"
+        seed={52}
+      />
+    </div>
+  </section>
+
+  <section
+    class="lab__section lab-light-flip"
+    id="flip-peg"
+    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
+  >
+    <h2 class="display-md">Kolíček, světlo zprava</h2>
+    <div class="lab-hardware__prints">
+      <Instax
+        src={instaxSample}
+        alt="Ukázková fotka: západ slunce nad mořem"
+        fastener="peg"
+        tilt="none"
+        seed={61}
       />
     </div>
   </section>

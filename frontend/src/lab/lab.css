@@ -208,6 +208,36 @@
     padding-block-start: var(--space-s);
   }
 
+  .lab-hardware__notice > .m__lift > .m__paper {
+    padding: var(--space-l) var(--space-m) var(--space-m);
+  }
+
+  .lab-hardware__letters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-xl) var(--space-l);
+    padding-block-start: var(--space-m);
+  }
+
+  /* the print's top edge lies on the letter's top edge: the clip grips both */
+  .lab-hardware__letter {
+    position: relative;
+    max-inline-size: 26rem;
+    padding-block-end: var(--space-l);
+  }
+
+  .lab-hardware__sheet > .m__lift > .m__paper {
+    min-block-size: 22rem;
+    padding: 15rem var(--space-m) var(--space-m);
+  }
+
+  .lab-hardware__clipped {
+    position: absolute;
+    top: 0;
+    left: var(--space-l);
+    inline-size: 11rem;
+  }
+
   .lab-hardware__device {
     max-inline-size: 30rem;
   }
