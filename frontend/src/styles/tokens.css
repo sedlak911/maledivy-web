@@ -7,9 +7,9 @@
 @layer tokens {
   :root {
     /* texture */
-    --tex-grain: url("/textures/grain-512.avif");
-    --tex-fibre: url("/textures/fibre-512.avif");
-    --tex-cardboard: url("/textures/cardboard-512.avif");
+    --tex-grain: url('/textures/grain-512.avif');
+    --tex-fibre: url('/textures/fibre-512.avif');
+    --tex-cardboard: url('/textures/cardboard-512.avif');
     --tex-size: 512px;
     --tex-blend: multiply;
     --tex-strength-deco: 1;
@@ -29,11 +29,16 @@
       drop-shadow(8px 24px 36px rgb(var(--shadow-rgb) / 0.25)); /* static pieces only */
 
     /* box-shadow twins for rectangular sheets and cards */
-    --sheet-lift-1: 0 0.5px 0.5px rgb(var(--shadow-rgb) / 0.3), 0.5px 1px 2px rgb(var(--shadow-rgb) / 0.14);
-    --sheet-lift-2: 0 1px 1px rgb(var(--shadow-rgb) / 0.28), 1px 3px 6px rgb(var(--shadow-rgb) / 0.16);
-    --sheet-lift-3: 0 1px 2px rgb(var(--shadow-rgb) / 0.26), 2px 6px 12px rgb(var(--shadow-rgb) / 0.18);
-    --sheet-lift-4: 0 2px 2px rgb(var(--shadow-rgb) / 0.24), 4px 12px 20px rgb(var(--shadow-rgb) / 0.2);
-    --sheet-lift-5: 0 3px 3px rgb(var(--shadow-rgb) / 0.2), 8px 24px 36px rgb(var(--shadow-rgb) / 0.24);
+    --sheet-lift-1:
+      0 0.5px 0.5px rgb(var(--shadow-rgb) / 0.3), 0.5px 1px 2px rgb(var(--shadow-rgb) / 0.14);
+    --sheet-lift-2:
+      0 1px 1px rgb(var(--shadow-rgb) / 0.28), 1px 3px 6px rgb(var(--shadow-rgb) / 0.16);
+    --sheet-lift-3:
+      0 1px 2px rgb(var(--shadow-rgb) / 0.26), 2px 6px 12px rgb(var(--shadow-rgb) / 0.18);
+    --sheet-lift-4:
+      0 2px 2px rgb(var(--shadow-rgb) / 0.24), 4px 12px 20px rgb(var(--shadow-rgb) / 0.2);
+    --sheet-lift-5:
+      0 3px 3px rgb(var(--shadow-rgb) / 0.2), 8px 24px 36px rgb(var(--shadow-rgb) / 0.24);
 
     /* parallax depth factor per lift (hero) */
     --depth-0: 0.05;
@@ -57,16 +62,16 @@
     --edge-torn-depth: 24px;
     --edge-rim-width: 3px;
     --edge-rim-color: var(--paper-rim);
-    --edge-torn-top-1: url("/edges/torn-top-1.svg");
-    --edge-torn-top-2: url("/edges/torn-top-2.svg");
-    --edge-torn-top-3: url("/edges/torn-top-3.svg");
-    --edge-torn-bottom-1: url("/edges/torn-bottom-1.svg");
-    --edge-torn-bottom-2: url("/edges/torn-bottom-2.svg");
-    --edge-torn-bottom-3: url("/edges/torn-bottom-3.svg");
-    --edge-deckle-top-1: url("/edges/deckle-top-1.svg");
-    --edge-deckle-bottom-1: url("/edges/deckle-bottom-1.svg");
-    --edge-pinking-top-1: url("/edges/pinking-top-1.svg");
-    --edge-pinking-bottom-1: url("/edges/pinking-bottom-1.svg");
+    --edge-torn-top-1: url('/edges/torn-top-1.svg');
+    --edge-torn-top-2: url('/edges/torn-top-2.svg');
+    --edge-torn-top-3: url('/edges/torn-top-3.svg');
+    --edge-torn-bottom-1: url('/edges/torn-bottom-1.svg');
+    --edge-torn-bottom-2: url('/edges/torn-bottom-2.svg');
+    --edge-torn-bottom-3: url('/edges/torn-bottom-3.svg');
+    --edge-deckle-top-1: url('/edges/deckle-top-1.svg');
+    --edge-deckle-bottom-1: url('/edges/deckle-bottom-1.svg');
+    --edge-pinking-top-1: url('/edges/pinking-top-1.svg');
+    --edge-pinking-bottom-1: url('/edges/pinking-bottom-1.svg');
     --edge-cardboard: 5px; /* visible thickness of cardboard on the left and bottom */
     --tape-color: rgb(246 196 69 / 0.72);
 
@@ -113,7 +118,7 @@
   }
 
   /* everything about light lives here so a `night` lighting can be added without touching components */
-  html[data-lighting="day"] {
+  html[data-lighting='day'] {
     --light-x: 0.35; /* light from top-left: shadows fall right and down */
     --light-y: 1;
     --shadow-rgb: 60 38 20; /* warm brown, never black */

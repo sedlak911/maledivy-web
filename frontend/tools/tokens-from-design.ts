@@ -49,7 +49,9 @@ export function parseDesignMd(md: string): DesignTokens {
 
   const fluid: Record<string, string> = {};
   const typographySection = md.split(/^## Typography\s*$/m)[1]?.split(/^## /m)[0] ?? '';
-  for (const row of typographySection.matchAll(/^\|\s*([^|`]+?)\s*\|\s*`(clamp\([^`]+\))`\s*\|/gm)) {
+  for (const row of typographySection.matchAll(
+    /^\|\s*([^|`]+?)\s*\|\s*`(clamp\([^`]+\))`\s*\|/gm,
+  )) {
     for (const role of row[1].split('/')) fluid[role.trim()] = row[2];
   }
 
