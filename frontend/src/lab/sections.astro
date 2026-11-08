@@ -4,7 +4,42 @@
  * Everything here is a fixture, marked as a sample, and never reaches production.
  */
 import NoticeBar from '../components/NoticeBar.astro';
+import EventCard from '../components/sections/EventCard.astro';
+import Quote from '../components/sections/Quote.astro';
+import { ctaFor } from '../lib/content';
+import type { EventData } from '../lib/schemas';
 import './lab.css';
+
+const sample: EventData = {
+  typ: 'tabor',
+  nazev: 'Ukázka tábora',
+  rok: 2027,
+  stav: 'prihlasky-otevreny',
+  od: '2027-08-01',
+  do: '2027-08-14',
+  delkaDni: 14,
+  misto: 'Ukázkové místo',
+  vek: { od: 6, do: 16 },
+  kapacita: 50,
+  cena: { castka: 5000, rok: 2027 },
+  zahrnuje: ['Ukázka první věci', 'Ukázka druhé věci'],
+  prihlaskaUrl: 'https://example.com/ukazka',
+};
+const cards: Record<string, EventData> = {
+  otevrene: sample,
+  mista: { ...sample, volnaMista: 7 },
+  plno: { ...sample, stav: 'plno' },
+  navrh: {
+    ...sample,
+    stav: 'pripravujeme',
+    od: undefined,
+    do: undefined,
+    delkaDni: undefined,
+    kapacita: undefined,
+    cena: undefined,
+    draft: true,
+  },
+};
 ---
 
 <div class="lab lab-sections">
@@ -45,6 +80,31 @@ import './lab.css';
         text: 'Ukázka delší zprávy, kterou správce napsal bez ohledu na šířku telefonu: pruh se pak natáhne a nic neusekne, i když má jen dva řádky navíc.',
         typ: 'info',
         odkaz: { text: 'Přečíst si víc', href: '#notice' },
+      }}
+    />
+  </section>
+
+  <section class="lab__section" id="event">
+    <h2 class="display-md">Karta turnusu</h2>
+    {Object.entries(cards).map(([name, event]) => (
+      <div data-card={name}>
+        <EventCard
+          event={event}
+          cta={ctaFor(event)}
+          vedouci={{ jmeno: 'Ukázka Vedoucí', telefon: '000 000 000' }}
+          anchors={false}
+        />
+      </div>
+    ))}
+  </section>
+
+  <section class="lab__section" id="quote">
+    <h2 class="display-md">Citace</h2>
+    <Quote
+      reference={{
+        text: 'Ukázka citace, skutečné čekají na svolení rodičů.',
+        jmeno: 'Ukázka',
+        rok: 2026,
       }}
     />
   </section>

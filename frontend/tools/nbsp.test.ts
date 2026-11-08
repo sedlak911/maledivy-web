@@ -21,6 +21,12 @@ describe('nbspText (Czech typography)', () => {
     expect(nbspText('viz str. 12 a č. 4')).toBe(`viz str.${NB}12 a${NB}č.${NB}4`);
   });
 
+  it('keeps a date in one piece', () => {
+    expect(nbspText('Aktualizováno 8. 11. 2026.')).toBe('Aktualizováno 8.\u00a011.\u00a02026.');
+    expect(nbspText('1.–14. 8. 2027')).toBe('1.–14.\u00a08.\u00a02027');
+    expect(nbspText('Konec věty 3. Další věta')).toBe('Konec věty 3. Další věta');
+  });
+
   it('leaves everything else alone', () => {
     expect(nbspText('')).toBe('');
     expect(nbspText('Tady ostrov není')).toBe('Tady ostrov není');

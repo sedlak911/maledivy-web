@@ -1,0 +1,173 @@
+---
+/**
+ * The camp in figures (DESIGN.md § Karta turnusu). What it says depends on the event's state and
+ * nothing else: without a date it says so and the button asks for one, a price from an older year
+ * names that year. The anchors #termin and #prihlaska are where the menu and the old addresses lead
+ * (ops/redirects.map); a fixture with several cards on a page turns them off.
+ */
+import cs from '../../i18n/cs.json';
+import { formatDny, formatKc, formatMista, formatTermin, telHref } from '../../lib/format';
+import type { EventData } from '../../lib/schemas';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+import PaperButton from '../PaperButton.astro';
+
+interface Props {
+  event: EventData;
+  cta: { text: string; href: string };
+  vedouci?: { jmeno: string; telefon: string } | undefined;
+  anchors?: boolean;
+}
+
+const { event, cta, vedouci, anchors = true } = Astro.props;
+const t = cs.event;
+
+const older = (rok: number) => (rok === event.rok ? undefined : rok);
+const cenaRok = event.cena && older(event.cena.rok);
+const nastupRok = event.nastup && older(event.nastup.rok);
+const facts: { label: string; value: string; note?: string | undefined }[] = [
+  { label: t.kdy, value: formatTermin(event.od, event.do) },
+  ...(event.delkaDni ? [{ label: t.delka, value: formatDny(event.delkaDni) }] : []),
+  { label: t.kde, value: event.misto },
+  { label: t.vek, value: `${event.vek.od}–${event.vek.do} let` },
+  {
+    label: t.cena,
+    value: event.cena ? formatKc(event.cena.castka) : t.cenaUpresnime,
+    note: cenaRok ? `${t.cenaZRoku} ${cenaRok}` : undefined,
+  },
+  ...(event.kapacita ? [{ label: t.kapacita, value: `${event.kapacita} ${t.deti}` }] : []),
+];
+const sticker =
+  event.stav === 'prihlasky-otevreny' && event.volnaMista
+    ? formatMista(event.volnaMista)
+    : undefined;
+---
+
+<section class="event" id={anchors ? 'termin' : undefined}>
+  <Paper color="parchment" lift={2} tilt="xs" tiltSign={1} class="event-card">
+    {event.draft && <DraftNote />}
+    <h2 class="display-md">{event.nazev}</h2>
+    <p class="event-card__state">{t.stav[event.stav]}</p>
+    <dl class="event-card__facts">
+      {facts.map(({ label, value, note }) => (
+        <div class="event-card__fact">
+          <dt class="body-sm">{label}</dt>
+          <dd class="display-sm flat-ink">{value}</dd>
+          {note && <dd class="body-sm event-card__note">{note}</dd>}
+        </div>
+      ))}
+    </dl>
+    <div class="event-card__more">
+      <div class="event-card__who">
+        {vedouci && (
+          <p class="event-card__leader">
+            {t.vede} {vedouci.jmeno}, {t.tel}{' '}
+            <a href={telHref(vedouci.telefon)}>{vedouci.telefon}</a>
+          </p>
+        )}
+        {event.nastup && (
+          <p class="body-sm">
+            {t.nastup}: {event.nastup.misto}
+            {nastupRok && ` (${t.vRoce} ${nastupRok})`}
+          </p>
+        )}
+      </div>
+      {event.zahrnuje.length > 0 && (
+        <div class="event-card__life">
+          <h3 class="body event-card__life-title">{t.naTabore}</h3>
+          <ul class="body-sm">
+            {event.zahrnuje.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+    {sticker && (
+      <span slot="hardware" class="note event-card__sticker">
+        {sticker}
+      </span>
+    )}
+  </Paper>
+  <div class="event__cta" id={anchors ? 'prihlaska' : undefined}>
+    <PaperButton href={cta.href} tiltSign={-1}>
+      {cta.text}
+    </PaperButton>
+  </div>
+</section>
+
+<style>
+  @layer components {
+    .event {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .event :global(.event-card > .m__lift > .m__paper) {
+      display: grid;
+      gap: var(--space-s);
+      padding: var(--space-l);
+    }
+
+    .event-card__facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+      gap: var(--space-m);
+      margin: 0;
+    }
+
+    .event-card__more {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: var(--space-m) var(--space-l);
+    }
+
+    .event-card__who {
+      display: grid;
+      align-content: start;
+      gap: var(--space-xs);
+    }
+
+    .event-card__fact dd {
+      margin: 0;
+    }
+
+    .event-card__fact dt,
+    .event-card__note {
+      color: var(--color-text-muted);
+    }
+
+    .event-card__leader {
+      font-weight: 700;
+    }
+
+    .event-card__life-title {
+      margin: 0 0 var(--space-2xs);
+      font-weight: 700;
+    }
+
+    .event-card__life ul {
+      margin: 0;
+      padding-inline-start: var(--space-m);
+    }
+
+    /* a sticker over the corner: beside the sheet, so the scissor cut does not take its end */
+    .event-card__sticker {
+      position: absolute;
+      inset-block-start: calc(-1 * var(--space-s));
+      inset-inline-end: var(--space-s);
+      padding: 6px 14px;
+      border: 2px solid var(--paper-rim);
+      border-radius: var(--rounded-pill);
+      background-color: var(--paper-sun);
+      color: var(--ink);
+      rotate: var(--tilt-md);
+      filter: var(--lift-1);
+    }
+
+    .event__cta {
+      display: flex;
+      justify-content: center;
+    }
+  }
+</style>

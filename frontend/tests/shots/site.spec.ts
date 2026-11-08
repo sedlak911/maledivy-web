@@ -198,6 +198,17 @@ test('the 404 stays bare: no navigation, no footer', async ({ page }) => {
   await expect(page.locator('.site-footer')).toHaveCount(0);
 });
 
+test('the note in the footer lines up with its columns', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const left = await page.evaluate(() =>
+    ['.site-footer__columns', '.site-footer__note'].map(
+      (sel) => document.querySelector(sel)!.getBoundingClientRect().left,
+    ),
+  );
+  expect(left[1]).toBe(left[0]);
+});
+
 test.describe('the notice bar', () => {
   const bar = (name: string) => `[data-notice="ukazka-${name}"]`;
   const info = bar('info');
@@ -386,5 +397,193 @@ test.describe('the notice bar', () => {
     );
     expect(z[0]).toBeGreaterThan(z[1]!);
     expect(z[1]).toBeGreaterThan(z[2]!);
+  });
+});
+
+test.describe('the top of the page', () => {
+  test("in preparation the card says so and does not send parents to last year's form", async ({
+    page,
+  }) => {
+    await open(page);
+    await expect(page.locator('#termin')).toContainText('Termín upřesníme');
+    for (const cta of ['#prihlaska .paper-button', '.site-nav__cta']) {
+      const button = page.locator(cta);
+      await expect(button).toHaveText('Zeptat se na termín');
+      await expect(button).toHaveAttribute('href', '/kontakt/');
+    }
+    const links = await page.evaluate(() =>
+      [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),
+    );
+    expect(links.filter((l) => /prihlaska_tabor|docs\.google\.com\/forms/.test(l))).toEqual([]);
+  });
+
+  test('the card names the year of an older price', async ({ page }) => {
+    await open(page);
+    const text = plain(await page.locator('#termin').textContent());
+    expect(text).toContain('5 000 Kč');
+    expect(text).toContain('2026');
+  });
+
+  test('the four states of the card', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const card = (name: string) => page.locator(`[data-card="${name}"]`);
+    await expect(card('otevrene').locator('.paper-button')).toHaveText('Přihlásit dítě');
+    await expect(card('otevrene')).not.toContainText('Termín upřesníme');
+    await expect(card('plno').locator('.paper-button')).toHaveText('Zapsat do pořadníku');
+    await expect(card('mista').locator('.event-card__sticker')).toHaveText('zbývá 7 míst');
+    await expect(card('otevrene').locator('.event-card__sticker')).toHaveCount(0);
+    await expect(card('plno').locator('.event-card__sticker')).toHaveCount(0);
+  });
+
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    test(`parent finds date, price and the leader one scroll below the hero at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      await page.evaluate(() => {
+        const bottom = document.querySelector('.landing-hero')!.getBoundingClientRect().bottom;
+        window.scrollTo({ top: bottom + window.scrollY, behavior: 'instant' });
+      });
+      for (const text of ['Termín upřesníme', '5 000 Kč', 'Marek Holčák']) {
+        const box = await page.evaluate((wanted) => {
+          const walker = document.createTreeWalker(document.querySelector('#termin')!, 4);
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if ((node.textContent ?? '').replace(/\u00a0/g, ' ').includes(wanted)) {
+              const r = node.parentElement!.getBoundingClientRect();
+              return { top: r.top, bottom: r.bottom };
+            }
+          }
+          return null;
+        }, text);
+        expect(box, text).not.toBeNull();
+        expect(box!.top, text).toBeGreaterThanOrEqual(72); // not under the sticky navigation
+        expect(box!.bottom, text).toBeLessThanOrEqual(height);
+      }
+    });
+  }
+
+  test('there is one h1 and it is the logo', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1 img')).toHaveAttribute('alt', 'Dětský tábor Maledivy');
+    expect(plain(await page.locator('.landing-hero').textContent())).toContain(
+      'Pro zážitky na celý život nemusíte na konec světa.',
+    );
+    const buttons = page.locator('.landing-hero .paper-button');
+    await expect(buttons).toHaveCount(2);
+    await expect(buttons.nth(0)).toHaveAttribute('href', '/kontakt/');
+    await expect(buttons.nth(1)).toHaveAttribute('href', '/#pro-rodice');
+    await expect(buttons.nth(1)).toHaveText('Informace pro rodiče');
+  });
+
+  test('the hero fills at least 70 % of a screen and nothing in it moves', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const hero = document.querySelector('.landing-hero')!;
+      return {
+        height: hero.getBoundingClientRect().height,
+        moving: hero.getAnimations({ subtree: true }).length,
+      };
+    });
+    expect(m.height).toBeGreaterThanOrEqual(630);
+    expect(m.moving).toBe(0);
+  });
+
+  test('the anchor #prihlaska exists', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#prihlaska')).toHaveCount(1);
+    await expect(page.locator('#termin')).toHaveCount(1);
+  });
+
+  test('facts lie flat and sharp', async ({ page }) => {
+    await open(page);
+    const value = page.locator('.event-card__fact dd').first();
+    await expect(value).toHaveClass(/flat-ink/);
+    const card = page.locator('.event-card');
+    await expect(card).toHaveClass(/lift-2/);
+    await expect(card).toHaveClass(/tilt-xs/);
+    const label = await page
+      .locator('.event-card__fact dt')
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(label).toContain('Nunito');
+  });
+
+  test('the card has four to six facts in every state', async ({ page }) => {
+    await open(page);
+    const facts = await page.locator('.event-card__fact').count();
+    expect(facts).toBeGreaterThanOrEqual(4);
+    expect(facts).toBeLessThanOrEqual(6);
+    await open(page, '/lab/sections/');
+    for (const card of await page.locator('[data-card]').all()) {
+      const n = await card.locator('.event-card__fact').count();
+      expect(n).toBeGreaterThanOrEqual(4);
+      expect(n).toBeLessThanOrEqual(6);
+    }
+  });
+
+  test('a draft says it is a draft', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    await expect(page.locator('[data-card="navrh"]')).toContainText('Návrh, čeká na potvrzení');
+    await expect(page.locator('[data-card="otevrene"]')).not.toContainText('Návrh');
+  });
+
+  test('a quote is on the page only when a reference exists', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.quote')).toHaveCount(0);
+    await open(page, '/lab/sections/');
+    const quote = page.locator('.quote');
+    await expect(quote).toHaveCount(1);
+    await expect(quote.locator('figcaption')).toContainText('Ukázka');
+    await expect(quote.locator('.m__fastener--tape')).toHaveCount(1);
+  });
+
+  test('neighbours do not lean the same way', async ({ page }) => {
+    await open(page);
+    const signs = await page.evaluate(() =>
+      [
+        '.landing-hero .logo',
+        '.landing-hero__slogan',
+        '.landing-hero .paper-button:first-child',
+        '.landing-hero .paper-button:last-child',
+      ].map((sel) =>
+        getComputedStyle(document.querySelector(sel)!).getPropertyValue('--tilt-sign'),
+      ),
+    );
+    for (let i = 1; i < signs.length; i++) expect(signs[i], String(i)).not.toBe(signs[i - 1]);
+  });
+
+  test('the slogan label hugs its words', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const label = document.querySelector('.landing-hero__slogan')!;
+      const range = document.createRange();
+      range.selectNodeContents(label.querySelector('p')!);
+      return {
+        label: label.getBoundingClientRect().width,
+        words: range.getBoundingClientRect().width,
+      };
+    });
+    expect(m.label - m.words).toBeLessThanOrEqual(120);
+  });
+
+  test('a fact stays on one line on a wide screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const heights = await page
+      .locator('.event-card__fact dd.display-sm')
+      .evaluateAll((els) =>
+        els.map(
+          (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+        ),
+      );
+    for (const lines of heights) expect(Math.round(lines)).toBe(1);
   });
 });

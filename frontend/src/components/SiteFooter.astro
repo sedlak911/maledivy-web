@@ -3,13 +3,13 @@
  * Deep paper under a wave (DESIGN.md § Patička): who runs the camp, a person to call, and when the
  * page last changed. One palm is its only decoration.
  */
-import { formatDate } from '../lib/format';
+import { formatDate, telHref } from '../lib/format';
 import { loadSite } from '../lib/load';
 import Paper from './materials/Paper.astro';
 
 const site = await loadSite();
 const { poradatel, kontakt } = site;
-const tel = `tel:+420${kontakt.telefon.replace(/\s/g, '')}`;
+const tel = telHref(kontakt.telefon);
 ---
 
 <footer class="site-footer on-dark">
@@ -23,7 +23,16 @@ const tel = `tel:+420${kontakt.telefon.replace(/\s/g, '')}`;
     <path class="site-footer__wave-deep" d="M0 30Q200 14 400 28T800 26T1200 24V48H0Z"></path>
   </svg>
   <div class="site-footer__palm" aria-hidden="true">
-    <Paper shape="palm-leaf" color="palm-dark" lift={1} tilt="md" tiltSign={-1} static />
+    <Paper shape="palm-tree-trunk" color="palm-dark" lift={1} static class="site-footer__trunk" />
+    {[1, 2, 3, 4, 5].map((leaf) => (
+      <Paper
+        shape="palm-leaf"
+        color="palm-dark"
+        lift={1}
+        static
+        class={`site-footer__leaf site-footer__leaf--${leaf}`}
+      />
+    ))}
   </div>
   <div class="site-footer__columns">
     <section>
@@ -92,8 +101,44 @@ const tel = `tel:+420${kontakt.telefon.replace(/\s/g, '')}`;
     .site-footer__palm {
       position: absolute;
       inset: auto auto var(--space-s) var(--sheet-pad-inline);
-      inline-size: 8rem;
+      inline-size: 7rem;
+      block-size: 5.5rem;
       pointer-events: none;
+    }
+
+    /* one small silhouette, a crown of leaves on a trunk: a single leaf alone reads as a stain */
+    .site-footer__palm :global(.site-footer__trunk) {
+      position: absolute;
+      inset: auto auto 0 calc(50% - 1rem);
+      inline-size: 2rem;
+    }
+
+    .site-footer__palm :global(.site-footer__leaf) {
+      position: absolute;
+      inset: 10% auto auto 50%;
+      inline-size: 3.25rem;
+      transform-origin: 0 50%;
+    }
+
+    .site-footer__palm :global(.site-footer__leaf--1) {
+      rotate: -12deg;
+    }
+
+    .site-footer__palm :global(.site-footer__leaf--2) {
+      rotate: 34deg;
+    }
+
+    .site-footer__palm :global(.site-footer__leaf--3) {
+      rotate: 192deg;
+    }
+
+    .site-footer__palm :global(.site-footer__leaf--4) {
+      rotate: 146deg;
+    }
+
+    .site-footer__palm :global(.site-footer__leaf--5) {
+      rotate: -84deg;
+      inline-size: 2.5rem;
     }
 
     .site-footer__columns {
@@ -115,7 +160,7 @@ const tel = `tel:+420${kontakt.telefon.replace(/\s/g, '')}`;
       margin: var(--space-xs) 0 0;
     }
 
-    .site-footer__note {
+    .site-footer .site-footer__note {
       position: relative;
       max-inline-size: 72rem;
       margin-block-start: var(--space-l);

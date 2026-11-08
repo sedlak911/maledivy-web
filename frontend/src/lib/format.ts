@@ -22,3 +22,20 @@ export function formatTermin(od?: string, do_?: string): string {
 export function formatKc(castka: number): string {
   return `${String(castka).replace(/\B(?=(\d{3})+$)/g, ' ')} Kč`;
 }
+
+/** Czech plural for the seats left on the card's sticker */
+export function formatMista(n: number): string {
+  if (n === 1) return 'zbývá 1 místo';
+  if (n >= 2 && n <= 4) return `zbývají ${n} místa`;
+  return `zbývá ${n} míst`;
+}
+
+export function formatDny(n: number): string {
+  if (n === 1) return '1 den';
+  if (n >= 2 && n <= 4) return `${n} dny`;
+  return `${n} dní`;
+}
+
+export function telHref(telefon: string): string {
+  return `tel:+420${telefon.replace(/\s/g, '')}`;
+}

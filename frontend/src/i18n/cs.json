@@ -11,5 +11,28 @@
     "ariaMain": "Hlavní menu"
   },
   "notice": { "label": "Oznámení", "close": "Zavřít oznámení" },
+  "hero": { "proRodice": "Informace pro rodiče" },
+  "event": {
+    "kdy": "Kdy",
+    "delka": "Délka",
+    "kde": "Kde",
+    "vek": "Věk",
+    "cena": "Cena",
+    "cenaUpresnime": "Upřesníme",
+    "cenaZRoku": "cena z roku",
+    "kapacita": "Kapacita",
+    "deti": "dětí",
+    "vede": "Vede",
+    "tel": "tel.",
+    "naTabore": "Na táboře",
+    "nastup": "Nástup",
+    "vRoce": "v roce",
+    "stav": {
+      "pripravujeme": "Přihlášky připravujeme.",
+      "prihlasky-otevreny": "Přihlášky jsou otevřené.",
+      "plno": "Místa jsou obsazená, zapisujeme do pořadníku.",
+      "probehlo": "Tento tábor už proběhl."
+    }
+  },
   "draft": "Návrh, čeká na potvrzení"
 }

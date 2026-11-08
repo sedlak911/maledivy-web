@@ -9,12 +9,15 @@ const UNIT =
   /(\d) +(?=(?:%|Kč|dní|dnů|den|let|rok[yů]?|km|m|cm|mm|h|hod|min|°C|tis\.?)(?!\p{L}))/gu;
 const THOUSANDS = /(\d) +(?=\d{3}(?!\d))/g;
 /** a word that announces a number keeps it: "z roku 2026", "str. 12", "č. 4", "tel. 777" */
+/** a date in Czech has spaces in it, and half of it on the next line is no date: "8. 11. 2026" */
+const DATE = /(?<=\d\.) +(?=\d)/g;
 const ANNOUNCER = /(?<=^|\s)((?:roku|rok|let|léta|str\.|č\.|tel\.|kap\.|s\.)) +(?=\d)/g;
 
 export function nbspText(text: string): string {
   return text
     .replace(THOUSANDS, `$1${NBSP}`)
     .replace(UNIT, `$1${NBSP}`)
+    .replace(DATE, NBSP)
     .replace(ANNOUNCER, `$1${NBSP}`)
     .replace(PREPOSITION, `$1${NBSP}`);
 }

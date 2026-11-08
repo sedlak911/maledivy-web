@@ -1,0 +1,17 @@
+---
+/**
+ * Marks text the owner has not confirmed yet. A draft reaches a page only under LAB_ENABLED (see
+ * published() in lib/content.ts), so a production build never renders this.
+ */
+import cs from '../i18n/cs.json';
+---
+
+<p class="note draft-note">{cs.draft}</p>
+
+<style>
+  @layer components {
+    .draft-note {
+      color: var(--color-danger);
+    }
+  }
+</style>

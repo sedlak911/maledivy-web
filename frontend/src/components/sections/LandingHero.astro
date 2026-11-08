@@ -1,0 +1,66 @@
+---
+/**
+ * The top of the page until the collage arrives (plan 2B): the logo as the page's one h1, the slogan
+ * on a paper label and two ways on. Nothing here moves. The date is said only once it is known; the
+ * card right below says that it is not.
+ */
+import cs from '../../i18n/cs.json';
+import Logo from '../brand/Logo.astro';
+import Paper from '../materials/Paper.astro';
+import PaperButton from '../PaperButton.astro';
+
+interface Props {
+  slogan: string;
+  termin?: string | undefined;
+  cta: { text: string; href: string };
+}
+
+const { slogan, termin, cta } = Astro.props;
+---
+
+<section class="landing-hero">
+  <h1 class="landing-hero__title">
+    <Logo variant="hero" priority />
+  </h1>
+  <Paper color="cream" lift={2} tilt="xs" tiltSign={-1} class="landing-hero__slogan">
+    <p class="display-sm flat-ink">{slogan}</p>
+    {termin && <p class="body landing-hero__date">{termin}</p>}
+  </Paper>
+  <div class="landing-hero__actions">
+    <PaperButton href={cta.href} tiltSign={1}>
+      {cta.text}
+    </PaperButton>
+    <PaperButton href="/#pro-rodice" variant="secondary" tiltSign={-1}>
+      {cs.hero.proRodice}
+    </PaperButton>
+  </div>
+</section>
+
+<style>
+  @layer components {
+    .landing-hero {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: var(--space-l);
+      min-block-size: 70svh;
+      padding: var(--space-xl) var(--sheet-pad-inline);
+    }
+
+    .landing-hero__title {
+      margin: 0;
+    }
+
+    .landing-hero :global(.landing-hero__slogan) {
+      max-inline-size: 28rem;
+      text-align: center;
+    }
+
+    .landing-hero__actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-s) var(--space-m);
+    }
+  }
+</style>

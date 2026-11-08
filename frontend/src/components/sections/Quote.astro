@@ -1,0 +1,73 @@
+---
+/**
+ * One parent's words (DESIGN.md § Citace): handwriting on a scrap of parchment torn on two sides,
+ * the name and year in plain type, tape at the corner, no decorative quotation mark. It exists only
+ * for a real reference: the caller renders nothing without one.
+ */
+import type { ReferenceData } from '../../lib/schemas';
+import Paper from '../materials/Paper.astro';
+import { pageSeed, tapeStyle, TILT_DEG } from '../materials/types';
+
+interface Props {
+  reference: ReferenceData;
+}
+
+const { text, jmeno, rok } = Astro.props.reference;
+const seed = pageSeed(Astro);
+const tiltSign = -1;
+---
+
+<div class="quote-wrap">
+  <Paper
+    as="figure"
+    color="parchment"
+    edge="torn"
+    lift={1}
+    tilt="sm"
+    tiltSign={tiltSign}
+    seed={seed}
+    class="quote"
+  >
+    <blockquote class="note">{text}</blockquote>
+    <figcaption class="body-sm">
+      {jmeno}, {rok}
+    </figcaption>
+    <span
+      slot="hardware"
+      class="m__fastener m__fastener--tape"
+      style={tapeStyle(seed, TILT_DEG.sm * tiltSign)}
+      aria-hidden="true"
+    >
+      <span class="m__tape"></span>
+    </span>
+  </Paper>
+</div>
+
+<style>
+  @layer components {
+    .quote-wrap {
+      display: grid;
+      justify-items: center;
+    }
+
+    .quote-wrap :global(.quote) {
+      max-inline-size: 36rem;
+      margin: 0;
+    }
+
+    .quote-wrap blockquote {
+      margin: 0 0 var(--space-xs);
+    }
+
+    .quote-wrap figcaption {
+      color: var(--color-text-muted);
+    }
+
+    /* in the corner, at a size that does not grow with a long quote */
+    .quote-wrap :global(.m__fastener--tape) {
+      inset-inline-start: 88%;
+      inline-size: 5.5rem;
+      block-size: 1.5rem;
+    }
+  }
+</style>

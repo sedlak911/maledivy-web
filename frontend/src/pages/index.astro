@@ -1,11 +1,45 @@
 ---
+import EventCard from '../components/sections/EventCard.astro';
+import LandingHero from '../components/sections/LandingHero.astro';
+import Quote from '../components/sections/Quote.astro';
 import Sheet from '../components/Sheet.astro';
 import Layout from '../layouts/Layout.astro';
+import { ctaFor, mainEvent } from '../lib/content';
+import { formatTermin } from '../lib/format';
+import { loadEvents, loadReferences, loadSite, loadTeam } from '../lib/load';
+
+const [site, events, team, references] = await Promise.all([
+  loadSite(),
+  loadEvents(),
+  loadTeam(),
+  loadReferences(),
+]);
+const event = mainEvent(events);
+const cta = ctaFor(event);
+const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
+const vedouci = leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
+const reference = references[0];
 ---
 
 <Layout title="DT Maledivy — letní dětský tábor">
-  <h1 class="display-hero">Maledivy</h1>
+  <LandingHero
+    slogan={site.slogan}
+    termin={event?.od ? formatTermin(event.od, event.do) : undefined}
+    cta={cta}
+  />
   <Sheet>
-    <p class="note">Pro zážitky na celý život nemusíte na konec světa.</p>
+    <div class="landing">
+      {event && <EventCard event={event} cta={cta} vedouci={vedouci} />}
+      {reference && <Quote reference={reference} />}
+    </div>
   </Sheet>
 </Layout>
+
+<style>
+  @layer components {
+    .landing {
+      display: grid;
+      gap: var(--space-3xl);
+    }
+  }
+</style>

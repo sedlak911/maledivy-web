@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatKc, formatTermin } from './format';
+import { formatDate, formatDny, formatKc, formatMista, formatTermin, telHref } from './format';
 
 describe('formatTermin', () => {
   it('one month: the month once', () => {
@@ -27,5 +27,30 @@ describe('formatKc and formatDate', () => {
   });
   it('a date has no leading zeros', () => {
     expect(formatDate('2026-09-01')).toBe('1. 9. 2026');
+  });
+});
+
+describe('formatMista', () => {
+  it('declines the seats left', () => {
+    expect(formatMista(1)).toBe('zbývá 1 místo');
+    expect(formatMista(2)).toBe('zbývají 2 místa');
+    expect(formatMista(3)).toBe('zbývají 3 místa');
+    expect(formatMista(4)).toBe('zbývají 4 místa');
+    expect(formatMista(5)).toBe('zbývá 5 míst');
+    expect(formatMista(7)).toBe('zbývá 7 míst');
+  });
+});
+
+describe('formatDny', () => {
+  it('declines the days', () => {
+    expect(formatDny(1)).toBe('1 den');
+    expect(formatDny(3)).toBe('3 dny');
+    expect(formatDny(14)).toBe('14 dní');
+  });
+});
+
+describe('telHref', () => {
+  it('makes a phone link without the spaces', () => {
+    expect(telHref('736 210 687')).toBe('tel:+420736210687');
   });
 });
