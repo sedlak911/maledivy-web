@@ -23,8 +23,8 @@
     --tex-formation: url('/textures/formation-1024.avif');
     --tex-formation-size: 701px; /* coprime with the 512 px relief: the repeat disappears */
     --tex-strength-table: 0.2; /* with the relief at SD 2.5 the table lands at ≈ 2.8 overall */
-    --tex-relief-shade: url('/textures/relief-shade-512.webp');
-    --tex-relief-light: url('/textures/relief-light-512.webp');
+    --tex-relief-shade: url('/textures/relief-shade-1024.webp');
+    --tex-relief-light: url('/textures/relief-light-1024.webp');
     --relief-shade-alpha: 0.03;
     --relief-light-alpha: 0.35;
     /* parallax depth factor per lift (hero) */

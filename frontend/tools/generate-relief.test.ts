@@ -16,7 +16,7 @@ async function amount(buf: Buffer, flat: 0 | 255): Promise<{ a: Buffer; size: nu
 }
 
 describe('generateRelief (height map → two full-amplitude blend tiles, spec § 4.1)', () => {
-  it('writes two 512² RGB tiles: shade white → shadow colour, light black → light colour', async () => {
+  it('writes two 1024² RGB tiles: shade white → shadow colour, light black → light colour', async () => {
     const { shade, light } = await tiles;
     for (const [buf, flat, rgb] of [
       [shade, 255, RELIEF.shadeRgb],
@@ -121,14 +121,14 @@ describe('generateRelief (height map → two full-amplitude blend tiles, spec §
     expect(away / nAway).toBeGreaterThan((toward / nToward) * 2);
   });
 
-  it('is deterministic, each webp stays under 40 kB and keeps the relief after decoding', async () => {
+  it('is deterministic, each webp stays under 110 kB and keeps the relief after decoding', async () => {
     const one = await tiles;
     const two = await generateRelief(height, RELIEF);
     expect(one.shade.equals(two.shade)).toBe(true);
     const shadeWebp = await encodeRelief(one.shade);
     const lightWebp = await encodeRelief(one.light);
     for (const webp of [shadeWebp, lightWebp]) {
-      expect(webp.byteLength).toBeLessThan(40_000);
+      expect(webp.byteLength).toBeLessThan(110_000);
       expect((await sharp(webp).metadata()).hasAlpha).toBe(false);
     }
     const png = await compositeStats(one.shade, one.light, TABLE);

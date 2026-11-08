@@ -585,10 +585,10 @@ test('the table is relief, not grain: paper-table colour, ≈2.5 levels of modul
       lightOpacity: a.opacity,
     };
   });
-  expect(before.shade).toContain('relief-shade-512.webp');
+  expect(before.shade).toContain('relief-shade-1024.webp');
   expect(before.shadeBlend).toBe('multiply');
   expect(+before.shadeOpacity).toBeCloseTo(0.03, 3);
-  expect(before.light).toContain('relief-light-512.webp');
+  expect(before.light).toContain('relief-light-1024.webp');
   expect(before.lightBlend).toBe('screen');
   expect(+before.lightOpacity).toBeCloseTo(0.35, 3);
 

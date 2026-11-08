@@ -9,8 +9,9 @@
  * opacity sets the strength. Low-amplitude tiles were flattened by WebP below q90; alpha tiles
  * cost 230–540 kB because libwebp stores alpha near-losslessly.
  *
- * 512 texels shown at --tex-size 512 px: one texel per CSS px, so the paper's bumps read at
- * 4–6 px like cold-press paper at arm's length, not as 1 px grain.
+ * 1024 texels shown at --tex-size 512 px: two texels per CSS px, sharp on 2× displays, so the
+ * paper's tooth reads at 2–4 px like drawing paper at arm's length (512 texels at 512 px were a
+ * blurred 2×2 block per texel and read as stucco).
  *
  * These tiles are the one exception to the grey-centred-at-0x80 rule and to the light contract:
  * they are baked for the day light. A lighting from another side would need a mirrored set.
@@ -48,9 +49,9 @@ export interface ReliefSpec {
 
 export const RELIEF: ReliefSpec = {
   height: 'sources/paper001-ambientcg-1k-displacement.jpg',
-  highPass: 12,
+  highPass: 24,
   smooth: 2,
-  size: 512,
+  size: 1024,
   heightScale: 1.2,
   shadeAlpha: 0.03,
   lightAlpha: 0.35,
@@ -60,9 +61,10 @@ export const RELIEF: ReliefSpec = {
   url: 'https://ambientcg.com/view?id=Paper001',
 };
 
-/* q25 is enough: the tiles are full-amplitude and read through a .03 / .35 opacity, so block
-   artefacts vanish; q60 cost 83 + 92 kB, q25 costs 33 + 37 kB with the same decoded modulation */
-export const RELIEF_WEBP = { quality: 25, effort: 6 } as const;
+/* q12 is enough: the tiles are full-amplitude and read through a .03 / .35 opacity, so block
+   artefacts vanish; at 1024² q25 cost 117 + 129 kB and q10 87 + 98 kB with the same 98 % of the
+   decoded modulation. No PNG reference is written: 1 MB each, and the tests build the tiles */
+export const RELIEF_WEBP = { quality: 12, effort: 6 } as const;
 
 const clamp8 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
 const wrap = (v: number, size: number) => ((v % size) + size) % size;
@@ -224,9 +226,8 @@ async function writeAll(outDir: string): Promise<void> {
     ['relief-light', light],
   ] as const) {
     const base = join(outDir, `${name}-${RELIEF.size}`);
-    writeFileSync(`${base}.png`, png);
     writeFileSync(`${base}.webp`, await encodeRelief(png));
-    console.log(`wrote ${base}.{png,webp} from ${RELIEF.height} (${RELIEF.license})`);
+    console.log(`wrote ${base}.webp from ${RELIEF.height} (${RELIEF.license})`);
   }
 }
 
