@@ -200,7 +200,7 @@ test('the GoPro shadow follows the whole block, facets and shutter included', as
   expect(s.lift).toContain('drop-shadow');
 });
 
-for (const device of ['.m-drone', '.m-gopro']) {
+for (const device of ['.m-drone', '.m-gopro', '.m-dslr']) {
   test(`${device} is one block: a hull with tangents, grain, no seam at the mitre`, async ({
     page,
   }) => {
@@ -266,7 +266,7 @@ test('the shutter sits on the case without notching its lit edge, clamp and shut
   expect(s.glass, 'glass is the glossy thing').toContain('0.16');
 });
 
-for (const device of ['.m-drone', '.m-gopro']) {
+for (const device of ['.m-drone', '.m-gopro', '.m-dslr']) {
   test(`${device} keeps its size and a readable alt when the photo is broken`, async ({ page }) => {
     await open(page);
     const figure = page.locator(`#devices ${device}`);
@@ -296,9 +296,10 @@ for (const device of ['.m-drone', '.m-gopro']) {
     expect(contrastRatio(c.text, c.screen)).toBeGreaterThanOrEqual(4.5);
     const alt = await figure.evaluate((el) => {
       const screen = el.querySelector('.m__photo')!.getBoundingClientRect();
-      const marks = [...el.querySelectorAll('.m__hud rect, .m__hud-ticks')].map(
-        (n) => n.getBoundingClientRect().bottom - screen.top,
-      );
+      // what lies in the way of the first line: a strip along the foot of the screen does not
+      const marks = [...el.querySelectorAll('.m__hud rect, .m__hud-ticks')]
+        .map((n) => n.getBoundingClientRect().bottom - screen.top)
+        .filter((bottom) => bottom < screen.height / 2);
       return {
         firstLine: parseFloat(getComputedStyle(el.querySelector('img')!).lineHeight) / 2,
         hudBottom: Math.max(...marks),
@@ -340,4 +341,85 @@ test('devices flip with the light', async ({ page }) => {
   expect(brightness(s.day.left), 'the left facet is lit by day').toBeGreaterThan(1.2);
   expect(brightness(s.flip.left), 'and turned away from a light on the right').toBeLessThan(1);
   expect(brightness(s.day.bottom)).toBeLessThan(1);
+});
+
+test('the DSLR keeps its geometry at any width', async ({ page }) => {
+  await open(page);
+  const figure = page.locator('#devices .m-dslr');
+  for (const width of [160, 320, 640]) {
+    const r = await figure.evaluate((el, w) => {
+      (el as HTMLElement).style.inlineSize = `${w}px`;
+      const box = (sel: string) => {
+        const c = el.querySelector(sel)!.getBoundingClientRect();
+        return { width: c.width, height: c.height };
+      };
+      const f = el.getBoundingClientRect();
+      return {
+        width: f.width,
+        height: f.height,
+        screen: box('.m__photo'),
+        panel: box('.m-dslr__panel'),
+        wheel: box('.m-dslr__wheel'),
+        container: getComputedStyle(el).containerType,
+      };
+    }, width);
+    const tilt = Math.abs(Math.sin((0.5 * Math.PI) / 180)) * 1.5; // the box of a tilted figure
+    expect(r.container).toBe('inline-size');
+    expect(r.height / width, `height at ${width}`).toBeGreaterThan(0.72 - 0.015);
+    expect(r.height / width).toBeLessThan(0.72 + 0.015 + tilt);
+    expect(r.screen.width / width, 'screen').toBeCloseTo(0.6, 1);
+    expect(r.screen.width / r.screen.height, 'the sensor 3:2').toBeCloseTo(1.5, 0);
+    expect(r.panel.width / width, 'panel').toBeCloseTo(0.64, 1);
+    expect(r.wheel.width / width, 'wheel').toBeCloseTo(0.23, 1);
+    const share = (r.screen.width * r.screen.height) / (r.width * r.height);
+    expect(share, 'the photo takes a third of the camera').toBeGreaterThan(0.31);
+    expect(share).toBeLessThan(0.35);
+  }
+});
+
+test('the DSLR shadow follows the hump, the dial and the shoe', async ({ page }) => {
+  await open(page);
+  const s = await page.locator('#devices .m-dslr').evaluate((el) => ({
+    frame: getComputedStyle(el.querySelector('.m__frame')!).boxShadow,
+    lift: getComputedStyle(el.querySelector('.m__lift')!).filter,
+    bodyMask: getComputedStyle(el.querySelector('.m-dslr__body')!).maskImage,
+  }));
+  expect(s.frame).toBe('none');
+  expect(s.lift).toContain('drop-shadow');
+  expect(s.bodyMask, 'the silhouette is a drawn shape').toContain('svg');
+});
+
+test('the small buttons stand out from the rubber they sit on', async ({ page }) => {
+  await open(page);
+  const s = await page.locator('#devices .m-dslr').evaluate((el) => ({
+    button: getComputedStyle(el.querySelector('.m-dslr__button')!).backgroundColor,
+    grip: getComputedStyle(el.querySelector('.m-dslr__grip')!).backgroundColor,
+    shadow: getComputedStyle(el.querySelector('.m-dslr__button')!).boxShadow,
+  }));
+  expect(s.button).not.toBe(s.grip);
+  expect(s.shadow.split('inset').length, 'one cast, one lit edge').toBe(2);
+  expect(s.shadow.startsWith('rgb')).toBe(true);
+});
+
+test('its bevel, glass and wheel turn with the light', async ({ page }) => {
+  await open(page);
+  const read = (root: string) =>
+    page.evaluate((r) => {
+      const q = (sel: string, pseudo?: string) =>
+        getComputedStyle(document.querySelector(`${r} .m-dslr ${sel}`)!, pseudo);
+      return {
+        bevel: q('.m-dslr__bevel').translate,
+        glass: q('.m-dslr__panel', '::after').backgroundImage,
+        wheel: q('.m-dslr__wheel').boxShadow,
+        spot: q('.m-dslr__dot').backgroundImage,
+      };
+    }, root);
+  const day = await read('#devices');
+  const flip = await read('#flip-devices');
+  const firstX = (value: string) => parseFloat(value.match(/(-?[\d.]+)px/)![1]);
+  expect(firstX(day.bevel), 'the bevel sits on the lit side').toBeGreaterThan(0);
+  expect(firstX(flip.bevel)).toBeLessThan(0);
+  expect(day.glass, 'the hotspot moves').not.toBe(flip.glass);
+  expect(firstX(day.wheel), 'the wheel casts away from the light').toBeGreaterThan(0);
+  expect(firstX(flip.wheel)).toBeLessThan(0);
 });

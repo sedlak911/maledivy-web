@@ -3,11 +3,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import PaperButton from '../PaperButton.astro';
 import Cardboard from './Cardboard.astro';
 import DroneShot from './DroneShot.astro';
+import DslrShot from './DslrShot.astro';
 import GoProShot from './GoProShot.astro';
 import Instax from './Instax.astro';
 import Paper from './Paper.astro';
 import Rip from './Rip.astro';
-import { castLift } from './types';
+import { castLift, sweptHull } from './types';
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -562,5 +563,71 @@ describe('Instax as a link', () => {
       const figure = /<figure[^>]*style="([^"]*)"/.exec(html)![1];
       expect(figure, fastener).toMatch(/--hw-left: [\d.]+%/);
     }
+  });
+});
+
+describe('DslrShot', () => {
+  it('is a heavy object like the other devices: lift 4, static, with one thickness', async () => {
+    const html = await render(DslrShot, { src: '/m.jpg', alt: 'x' });
+    expect(html).toMatch(/class="[^"]*\bm-dslr\b/);
+    expect(html).toMatch(/class="[^"]*\blift-4\b/);
+    expect(html).toMatch(/class="[^"]*\bcast-4\b/);
+    expect(html).toMatch(/class="[^"]*\btilt-xs\b/);
+    expect(html).toMatch(/class="[^"]*\bstatic\b/);
+    expect(html.indexOf('m__edge-bottom')).toBeGreaterThan(-1);
+    expect(html.indexOf('m__edge-bottom')).toBeLessThan(html.indexOf('m__edge-left'));
+    await expect(
+      render(DslrShot, { src: '/m.jpg', alt: 'x', lift: 5, static: false }),
+    ).rejects.toThrow(/static/);
+  });
+
+  it('has the back of a camera, in pictograms: no word, no brand', async () => {
+    const html = await render(DslrShot, { src: '/m.jpg', alt: 'x' });
+    for (const part of [
+      'm-dslr__body',
+      'm-dslr__bevel',
+      'm-dslr__grip',
+      'm-dslr__eyecup',
+      'm-dslr__finder',
+      'm-dslr__dial',
+      'm-dslr__shoe',
+      'm-dslr__panel',
+      'm-dslr__wheel',
+      'm-dslr__dot',
+      'm__hud',
+    ])
+      expect(html, part).toContain(part);
+    expect(html.match(/m-dslr__key\b/g)).toHaveLength(2);
+    expect(html.match(/m-dslr__button\b/g)).toHaveLength(3);
+    expect(html).not.toMatch(/<text/);
+    expect(html.replace(/<[^>]*>/g, '').trim()).toBe('');
+    expect(html).toMatch(/<svg[^>]*class="[^"]*m__hud[^"]*"[^>]*aria-hidden="true"/);
+  });
+
+  it('passes objectPosition to the screen', async () => {
+    const html = await render(DslrShot, { src: '/m.jpg', alt: 'x', objectPosition: '20% 30%' });
+    expect(html).toContain('--object-position: 20% 30%');
+  });
+});
+
+describe('sweptHull', () => {
+  const PATH = 'M0 0H10V10H0Z';
+  const svg = (hull: string) =>
+    decodeURIComponent(/^url\("data:image\/svg\+xml,(.*)"\)$/.exec(hull)![1]);
+
+  it('sweeps one path 17 times from (dx, 0) to (0, dy)', () => {
+    const uses = svg(sweptHull(PATH, 12, 12, 2, 2)).match(/<use[^>]*>/g)!;
+    expect(uses).toHaveLength(17);
+    expect(uses[0]).toContain(`x='2'`);
+    expect(uses[0]).toContain(`y='0'`);
+    expect(uses[8]).toContain(`x='1'`);
+    expect(uses[8]).toContain(`y='1'`);
+    expect(uses[16]).toContain(`x='0'`);
+    expect(uses[16]).toContain(`y='2'`);
+  });
+
+  it('is deterministic, and fills the box it is given', () => {
+    expect(sweptHull(PATH, 100, 70, 2, 2)).toBe(sweptHull(PATH, 100, 70, 2, 2));
+    expect(svg(sweptHull(PATH, 100, 70, 2, 2))).toContain(`viewBox='0 0 100 70'`);
   });
 });

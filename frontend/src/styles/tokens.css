@@ -64,6 +64,7 @@
     --rounded-device: 7cqi;
     --rounded-device-screen: 5.4cqi;
     --rounded-device-body: 4cqi;
+    --rounded-device-panel: 1.6cqi;
 
     /* text measure and rhythm */
     --measure: 28em; /* ≈ 65 Czech characters in Nunito (0.43 em per char) */

@@ -1,0 +1,108 @@
+---
+/**
+ * DslrShot — a photo on the back of a reflex camera: a silhouette with a prism hump and a shoulder,
+ * a rubber grip, an eyecup, a mode dial tucked under the shoulder, a hot shoe, a glass panel with a
+ * 3:2 screen, a thumb wheel, two keys, three small buttons and one red dot. Every label of the real
+ * thing is gone: no word, no brand, the HUD is pictograms. Only for photos from a camera. All sizes
+ * are in cqi of the figure: 100 × 72, the face 98 × 68. Heavy: lift 4 and static, lift 3 with
+ * static={false} only in a layer that moves.
+ */
+import { Picture } from 'astro:assets';
+import type { DeviceProps } from './types';
+import { assertLift, castLift, svgMask, sweptHull } from './types';
+import './materials.css';
+
+type Props = DeviceProps;
+
+const {
+  src,
+  alt,
+  objectPosition,
+  lift = 4,
+  onLift = 0,
+  tilt = 'xs',
+  tiltSign = 1,
+  static: isStatic = true,
+  class: className,
+} = Astro.props;
+assertLift(lift, isStatic, 'DslrShot');
+
+/** the face in its own viewBox 0 0 98 68: left shoulder, the hump of the prism, right shoulder */
+const FACE =
+  'M7 12H27Q30 12 30 9V4A4 4 0 0 1 34 0H59A4 4 0 0 1 63 4L64.5 9Q65.4 12 68 12H88A10 10 0 0 1 98 22V56A12 12 0 0 1 86 68H8A8 8 0 0 1 0 60V19A7 7 0 0 1 7 12Z';
+const hull = sweptHull(FACE, 100, 70, 2, 2);
+const face = svgMask(FACE, 98, 68);
+const BRACKETS = 'M26 17v-2h2M32 15h2v2M34 23v2h-2M28 25h-2v-2';
+---
+
+<figure
+  class:list={[
+    'm',
+    'm-dslr',
+    `lift-${lift}`,
+    `cast-${castLift(lift, onLift)}`,
+    `tilt-${tilt}`,
+    { static: isStatic },
+    className,
+  ]}
+  style={`--tilt-sign: ${tiltSign}; --device-hull: ${hull}; --device-face: ${face}${objectPosition ? `; --object-position: ${objectPosition}` : ''}`}
+>
+  <div class="m__lift">
+    <div class="m__frame">
+      <span class="m__edge-bottom" aria-hidden="true"></span>
+      <span class="m__edge-left" aria-hidden="true"></span>
+      <span class="m-dslr__shoe" aria-hidden="true"></span>
+      <span class="m-dslr__dial" aria-hidden="true"></span>
+      <span class="m-dslr__body m__plastic" aria-hidden="true">
+        <span class="m-dslr__grip"></span>
+        <svg class="m-dslr__bevel" viewBox="0 0 98 68" preserveAspectRatio="none">
+          <path d={FACE} vector-effect="non-scaling-stroke"></path>
+        </svg>
+      </span>
+      <span class="m-dslr__eyecup" aria-hidden="true">
+        <span class="m-dslr__finder"></span>
+      </span>
+      <span class="m-dslr__dot" aria-hidden="true"></span>
+      <span class="m-dslr__button" style="--device-x: 72; --device-y: 16" aria-hidden="true"></span>
+      <span class="m-dslr__button" style="--device-x: 79; --device-y: 15" aria-hidden="true"></span>
+      <span class="m-dslr__button" style="--device-x: 86; --device-y: 16" aria-hidden="true"></span>
+      <span class="m-dslr__key" style="--device-y: 20" aria-hidden="true"></span>
+      <span class="m-dslr__key" style="--device-y: 27" aria-hidden="true"></span>
+      <span class="m-dslr__wheel" aria-hidden="true">
+        <span class="m-dslr__wheel-ring"></span>
+        <span class="m-dslr__wheel-button"></span>
+      </span>
+      <div class="m-dslr__panel m__glass">
+        <div class="m__photo">
+          {typeof src === 'string' ? (
+            <img src={src} alt={alt} loading="lazy" decoding="async" />
+          ) : (
+            <Picture
+              src={src}
+              alt={alt}
+              formats={['avif', 'webp']}
+              widths={[480, 960, 1440]}
+              sizes="(max-width: 640px) 90vw, 640px"
+            />
+          )}
+          <svg class="m__hud" viewBox="0 0 60 40" aria-hidden="true">
+            <path class="m__hud-under" d={BRACKETS} vector-effect="non-scaling-stroke"></path>
+            <path d={BRACKETS} vector-effect="non-scaling-stroke"></path>
+            <rect class="m-dslr__strip" x="0" y="35" width="60" height="5"></rect>
+            <rect
+              class="m-dslr__battery"
+              x="52.5"
+              y="36.4"
+              width="4.4"
+              height="2.2"
+              rx="0.3"
+              vector-effect="non-scaling-stroke"
+            ></rect>
+            <rect class="m-dslr__charge" x="53" y="36.9" width="2.4" height="1.2"></rect>
+            <rect class="m-dslr__charge" x="57.1" y="37" width="0.4" height="1"></rect>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</figure>

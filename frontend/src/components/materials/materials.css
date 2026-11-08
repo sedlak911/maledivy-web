@@ -57,52 +57,52 @@
   }
 
   /* ---------- cast (lift minus onLift): paper, cardboard, devices (drop-shadow on the static wrapper) ---------- */
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro).cast-0 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-0 > .m__lift {
     filter: var(--lift-0);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro).cast-1 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-1 > .m__lift {
     filter: var(--lift-1);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro).cast-2 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-2 > .m__lift {
     filter: var(--lift-2);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro).cast-3 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-3 > .m__lift {
     filter: var(--lift-3);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro).cast-4 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-4 > .m__lift {
     filter: var(--lift-4);
   }
 
-  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro).cast-5 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone, .m-gopro, .m-dslr).cast-5 > .m__lift {
     filter: var(--lift-5);
   }
 
   /* ---------- cast: photo frames (box-shadow twins) ---------- */
-  :not(.m-drone, .m-gopro).cast-0 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr).cast-0 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-0);
   }
 
-  :not(.m-drone, .m-gopro).cast-1 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr).cast-1 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-1);
   }
 
-  :not(.m-drone, .m-gopro).cast-2 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr).cast-2 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-2);
   }
 
-  :not(.m-drone, .m-gopro).cast-3 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr).cast-3 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-3);
   }
 
-  :not(.m-drone, .m-gopro).cast-4 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr).cast-4 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-4);
   }
 
-  :not(.m-drone, .m-gopro).cast-5 > .m__lift > .m__frame {
+  :not(.m-drone, .m-gopro, .m-dslr).cast-5 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-5);
   }
 
@@ -891,7 +891,7 @@
    * hull, so no table shows at the mitre; the left facet lies on it up to the mitre line through
    * the face's lower left corner. A device sets --device-hull and --device-mitre.
    */
-  :is(.m-drone, .m-gopro) > .m__lift > .m__frame > :is(.m__edge-left, .m__edge-bottom) {
+  :is(.m-drone, .m-gopro, .m-dslr) > .m__lift > .m__frame > :is(.m__edge-left, .m__edge-bottom) {
     position: absolute;
     display: block;
     width: 100cqi;
@@ -902,7 +902,10 @@
     pointer-events: none;
   }
 
-  :is(.m-drone, .m-gopro) > .m__lift > .m__frame > :is(.m__edge-left, .m__edge-bottom)::before {
+  :is(.m-drone, .m-gopro, .m-dslr)
+    > .m__lift
+    > .m__frame
+    > :is(.m__edge-left, .m__edge-bottom)::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -913,12 +916,12 @@
     opacity: 0.25;
   }
 
-  :is(.m-drone, .m-gopro) > .m__lift > .m__frame > .m__edge-left {
+  :is(.m-drone, .m-gopro, .m-dslr) > .m__lift > .m__frame > .m__edge-left {
     clip-path: polygon(0 0, var(--device-mitre) 0, 0 100%);
     filter: brightness(var(--face-left-plastic-light));
   }
 
-  :is(.m-drone, .m-gopro) > .m__lift > .m__frame > .m__edge-bottom {
+  :is(.m-drone, .m-gopro, .m-dslr) > .m__lift > .m__frame > .m__edge-bottom {
     filter: brightness(var(--face-bottom-light));
   }
 
@@ -926,7 +929,10 @@
   .m-drone__clamp,
   .m-drone__clamp::before,
   .m-drone__clamp::after,
-  .m-gopro__shutter {
+  .m-gopro__shutter,
+  .m-dslr__shoe,
+  .m-dslr__key,
+  .m-dslr__button {
     background-image: linear-gradient(
       var(--light-angle-local),
       rgb(var(--light-rgb) / 0.1),
@@ -935,28 +941,30 @@
   }
 
   .m-drone__clamp,
-  .m-gopro__shutter {
+  .m-gopro__shutter,
+  .m-dslr__shoe,
+  .m-dslr__key {
     box-shadow: inset calc(var(--light-dx) * 0.8px) calc(var(--light-dy) * 0.8px) 0
       rgb(var(--light-rgb) / 0.16);
   }
 
   /* a failed image shows its alt on the dark screen, below the HUD */
-  :is(.m-drone, .m-gopro) .m__photo {
+  :is(.m-drone, .m-gopro, .m-dslr) .m__photo {
     color: var(--color-on-dark);
   }
 
-  :is(.m-drone, .m-gopro) .m__photo img {
+  :is(.m-drone, .m-gopro, .m-dslr) .m__photo img {
     line-height: 24cqi;
     text-align: center;
   }
 
-  :is(.m-drone, .m-gopro) {
+  :is(.m-drone, .m-gopro, .m-dslr) {
     container-type: inline-size;
     inline-size: 100%;
   }
 
   /* the bezel lip shades the recessed screen on the lit side */
-  :is(.m-drone, .m-gopro) .m__photo::after {
+  :is(.m-drone, .m-gopro, .m-dslr) .m__photo::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -1284,5 +1292,285 @@
     stroke-width: 0.5;
     stroke-opacity: 1;
     stroke-linecap: round;
+  }
+
+  /*
+   * dslr from behind: the face 98 × 68 with its left edge at x 2, 2 above it for the hot shoe and 2
+   * under it for the thickness, so 100 × 72. Everything below is in cqi of the figure, measured
+   * from the face's top left corner; the silhouette is a mask and the shadow is the drop-shadow of
+   * all the parts together, so it follows the hump, the dial and the shoe.
+   */
+  .m-dslr {
+    --device-mitre: 70cqi;
+  }
+
+  .m-dslr > .m__lift {
+    padding: 2cqi 0 2cqi 2cqi;
+  }
+
+  .m-dslr > .m__lift > .m__frame {
+    width: 98cqi;
+    height: 68cqi;
+  }
+
+  .m-dslr > .m__lift > .m__frame > :is(.m__edge-left, .m__edge-bottom) {
+    bottom: -2cqi;
+    left: -2cqi;
+    height: 70cqi;
+  }
+
+  .m-dslr__body {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background-color: var(--color-plastic-graphite);
+    mask-image: var(--device-face);
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+  }
+
+  /* the rectangle's lit edge would cut across the silhouette: the bevel below draws the real one */
+  .m-dslr__body::after {
+    box-shadow: none;
+  }
+
+  /* the bevel follows the silhouette: the same path as a stroke, moved in from the lit side */
+  .m-dslr__bevel {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: rgb(var(--light-rgb) / 0.16);
+    stroke-width: 1.2;
+    translate: calc(var(--light-dx) * 0.6px) calc(var(--light-dy) * 0.6px);
+  }
+
+  /* rubber: darker, pebbled with one catch-light per pebble, pressed into the body */
+  .m-dslr__grip {
+    position: absolute;
+    inset: 13cqi 0 0 74cqi;
+    border-radius: var(--rounded-device-body) 0 0 var(--rounded-device-body);
+    background-color: var(--color-plastic-graphite-dark);
+    background-image: radial-gradient(
+      circle 0.28cqi at var(--spec-x) var(--spec-y),
+      rgb(var(--light-rgb) / 0.09) 99%,
+      rgb(var(--light-rgb) / 0)
+    );
+    background-size: 1.1cqi 1.1cqi;
+    box-shadow: inset calc(var(--light-dx) * 0.8px) calc(var(--light-dy) * 0.8px) 0
+      rgb(var(--plastic-shade-rgb) / 0.55);
+  }
+
+  .m-dslr__shoe {
+    position: absolute;
+    top: -2cqi;
+    left: 40cqi;
+    display: block;
+    width: 17cqi;
+    height: 2cqi;
+    border-radius: var(--rounded-soft) var(--rounded-soft) 0 0;
+    background-color: var(--color-metal-steel-dark);
+  }
+
+  /* the mode dial, tucked under the shoulder: its ridges are vertical, the light falls over them */
+  .m-dslr__dial {
+    position: absolute;
+    top: 7.4cqi;
+    left: 10cqi;
+    display: block;
+    width: 15cqi;
+    height: 5.6cqi;
+    border-radius: var(--rounded-soft) var(--rounded-soft) 0 0;
+    background-color: var(--color-plastic-graphite-dark);
+    background-image:
+      linear-gradient(
+        var(--light-angle-local),
+        rgb(var(--light-rgb) / 0.14),
+        rgb(var(--plastic-shade-rgb) / 0.3)
+      ),
+      repeating-linear-gradient(
+        to right,
+        rgb(var(--plastic-shade-rgb) / 0.55) 0 0.35cqi,
+        rgb(var(--light-rgb) / 0.08) 0.35cqi 1cqi
+      );
+  }
+
+  .m-dslr__eyecup {
+    position: absolute;
+    top: 2.5cqi;
+    left: 34cqi;
+    display: grid;
+    place-items: center;
+    width: 25cqi;
+    height: 14cqi;
+    border-radius: var(--rounded-device-body);
+    background-color: var(--color-plastic-graphite-dark);
+    box-shadow:
+      calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 1.5px
+        rgb(var(--plastic-shade-rgb) / 0.6),
+      inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 0 rgb(var(--light-rgb) / 0.14),
+      inset 0 0 0 1.6cqi rgb(var(--plastic-shade-rgb) / 0.22);
+  }
+
+  /* the viewfinder: a deep window, with one glint of the light in the glass */
+  .m-dslr__finder {
+    display: block;
+    width: 10cqi;
+    height: 7cqi;
+    border-radius: var(--rounded-device-panel);
+    background-color: var(--color-plastic-graphite-dark);
+    background-image:
+      radial-gradient(
+        ellipse 60% 70% at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
+        rgb(var(--light-rgb) / 0.32),
+        rgb(var(--light-rgb) / 0) 70%
+      ),
+      linear-gradient(rgb(var(--plastic-shade-rgb) / 0.9) 0 0);
+    box-shadow: inset calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 1px
+      rgb(var(--plastic-shade-rgb) / 0.9);
+  }
+
+  .m-dslr__dot {
+    position: absolute;
+    top: 14.8cqi;
+    left: 62.3cqi;
+    display: block;
+    width: 1.4cqi;
+    height: 1.4cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--paper-coral);
+    background-image: radial-gradient(
+      circle 0.25cqi at var(--spec-x) var(--spec-y),
+      rgb(var(--light-rgb) / 0.85) 99%,
+      rgb(var(--light-rgb) / 0)
+    );
+  }
+
+  /* --device-x and --device-y are the centre of a small button, in cqi of the figure */
+  .m-dslr__button {
+    position: absolute;
+    top: calc((var(--device-y) - 1.7) * 1cqi);
+    left: calc((var(--device-x) - 1.7) * 1cqi);
+    display: block;
+    width: 3.4cqi;
+    height: 3.4cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--color-plastic-graphite);
+    box-shadow:
+      calc(var(--light-dx) * 0.8px) calc(var(--light-dy) * 0.8px) 1px
+        rgb(var(--plastic-shade-rgb) / 0.7),
+      inset calc(var(--light-dx) * 0.8px) calc(var(--light-dy) * 0.8px) 0
+        rgb(var(--light-rgb) / 0.18);
+  }
+
+  .m-dslr__key {
+    position: absolute;
+    top: calc(var(--device-y) * 1cqi);
+    left: 68.5cqi;
+    display: block;
+    width: 7cqi;
+    height: 5cqi;
+    border-radius: var(--rounded-device-panel);
+    background-color: var(--color-plastic-graphite-dark);
+  }
+
+  /* the thumb wheel: a knurled rim, one ring inside it, a button in the middle */
+  .m-dslr__wheel {
+    position: absolute;
+    top: 34.5cqi;
+    left: 70.5cqi;
+    display: grid;
+    place-items: center;
+    width: 23cqi;
+    height: 23cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--color-plastic-graphite-dark);
+    background-image:
+      linear-gradient(
+        var(--light-angle-local),
+        rgb(var(--light-rgb) / 0.14),
+        rgb(var(--plastic-shade-rgb) / 0.3)
+      ),
+      repeating-conic-gradient(
+        rgb(var(--plastic-shade-rgb) / 0.42) 0 3deg,
+        rgb(var(--light-rgb) / 0.05) 3deg 6deg
+      );
+    box-shadow: calc(var(--light-dx) * 1.2px) calc(var(--light-dy) * 1.2px) 2px
+      rgb(var(--plastic-shade-rgb) / 0.7);
+  }
+
+  .m-dslr__wheel-ring,
+  .m-dslr__wheel-button {
+    grid-area: 1 / 1;
+    display: block;
+    border-radius: var(--rounded-pill);
+    background-color: var(--color-plastic-graphite);
+    background-image: linear-gradient(
+      var(--light-angle-local),
+      rgb(var(--light-rgb) / 0.12),
+      rgb(var(--plastic-shade-rgb) / 0.25)
+    );
+  }
+
+  .m-dslr__wheel-ring {
+    width: 14cqi;
+    height: 14cqi;
+    box-shadow:
+      calc(var(--light-dx) * 0.6px) calc(var(--light-dy) * 0.6px) 1px
+        rgb(var(--plastic-shade-rgb) / 0.6),
+      inset calc(var(--light-dx) * 0.8px) calc(var(--light-dy) * 0.8px) 0
+        rgb(var(--light-rgb) / 0.14);
+  }
+
+  .m-dslr__wheel-button {
+    width: 7cqi;
+    height: 7cqi;
+    box-shadow:
+      calc(var(--light-dx) * 0.6px) calc(var(--light-dy) * 0.6px) 1px
+        rgb(var(--plastic-shade-rgb) / 0.7),
+      inset calc(var(--light-dx) * 0.8px) calc(var(--light-dy) * 0.8px) 0
+        rgb(var(--light-rgb) / 0.18);
+  }
+
+  .m-dslr__panel {
+    position: absolute;
+    top: 19cqi;
+    left: 3cqi;
+    display: grid;
+    place-items: center;
+    width: 64cqi;
+    height: 44cqi;
+    border-radius: var(--rounded-device-panel);
+    background-color: var(--color-plastic-graphite-dark);
+    box-shadow:
+      inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 0 rgb(var(--light-rgb) / 0.22),
+      inset calc(var(--light-dx) * -1px) calc(var(--light-dy) * -1px) 0
+        rgb(var(--plastic-shade-rgb) / 0.6);
+  }
+
+  .m-dslr > .m__lift > .m__frame > .m-dslr__panel > .m__photo {
+    width: 60cqi;
+    height: 40cqi;
+    border-radius: var(--rounded-soft);
+    background-color: var(--ink);
+  }
+
+  /* the info strip along the foot of the screen, and the one pictogram on it */
+  .m-dslr__strip {
+    fill: var(--ink);
+    fill-opacity: 0.55;
+    stroke: none;
+  }
+
+  .m-dslr__battery {
+    stroke-width: 0.7;
+    stroke-opacity: 0.85;
+  }
+
+  .m-dslr__charge {
+    fill: var(--paper-gloss);
+    fill-opacity: 0.85;
+    stroke: none;
   }
 }

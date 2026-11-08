@@ -90,6 +90,37 @@ export interface DeviceProps extends Omit<PhotoProps, 'caption' | 'fastener' | '
   objectPosition?: string;
 }
 
+const svgUrl = (width: number, height: number, body: string): string =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}' preserveAspectRatio='none'>${body}</svg>`,
+  )}")`;
+
+/** one path as a CSS mask */
+export const svgMask = (path: string, width: number, height: number): string =>
+  svgUrl(width, height, `<path d='${path}'/>`);
+
+const HULL_STEPS = 16;
+
+/**
+ * The thickness of a device whose silhouette is too intricate to draw by hand as a hull: the face
+ * path laid 17 times along the sweep from (dx, 0) to (0, dy), each copy overlapping the last, so
+ * no curve of the face can show a stair. The result is one shape, for --device-hull.
+ */
+export function sweptHull(
+  path: string,
+  width: number,
+  height: number,
+  dx: number,
+  dy: number,
+): string {
+  const copies = Array.from({ length: HULL_STEPS + 1 }, (_, i) => {
+    const x = +(dx * (1 - i / HULL_STEPS)).toFixed(3);
+    const y = +((dy * i) / HULL_STEPS).toFixed(3);
+    return `<use href='#h' x='${x}' y='${y}'/>`;
+  }).join('');
+  return svgUrl(width, height, `<defs><path id='h' d='${path}'/></defs>${copies}`);
+}
+
 export const MAX_MOVING_LIFT: Lift = 3;
 
 /** the lift a shadow is cast from: the step down to the piece beneath. A piece on something
