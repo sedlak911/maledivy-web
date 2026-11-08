@@ -511,7 +511,7 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 **Formulář**: inputy jako linky na papíře (`border-bottom: 2px solid ink-soft`, bez rámečku), výška 48 px, popisky Nunito 700 nad polem, placeholder se nepoužívá jako popisek. Chyby: `danger` (ink-danger), text pod polem, říká co opravit („Zadejte e-mail ve tvaru jmeno@domena.cz“). Odeslání je `button-primary` „Odeslat přihlášku“. Pod tlačítkem box **Co bude dál** jako parchment útržek s tečkovanou trasou 4 kroků. Úspěch: pečeť (wine) a stejná formulace („Přihláška odeslána“).
 
-**FAQ**: nativní `<details>` jako karty se záložkou (index tab) vlevo. Otevření rozloží papír (výška animovaná přes `interpolate-size`/grid, 320 ms ease-out). Jedna otevřená otázka naráz není nutná.
+**FAQ**: nativní `<details>` jako karty se záložkou (index tab) vlevo. Otevření rozloží papír: `block-size` přes `::details-content` a `interpolate-size` (`--dur-base`, `--ease-out`) pod `@supports`, takže Safari jen otevře naráz; odpověď dosedne přes `opacity` a `translate` (`@starting-style`). Je to **jediná layoutová výjimka** katalogu (mění výšku stránky), proto je karta obdélník s `--rounded-soft` a `box-shadow` (`--sheet-lift-1`, na hover záložky přepnuto na `--sheet-lift-2`), bez `clip-path` a `filter`, které by se přemalovávaly v každém snímku. Jedna otevřená otázka naráz není nutná.
 
 **Štítky a razítka**: `badge-sticker` (sun, pill, bílý obrys, `tilt-md`) pro stavy; `stamp` (kulatý coral-text obrys, Amatic SC nebo Caveat Brush, 15° náklon, nedotisk přes grain) pro „2027“, „Přihláška“, „Důležité“. Maximálně dva na obrazovku.
 

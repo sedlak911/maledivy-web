@@ -37,18 +37,18 @@ async function animatedProps(page: Page, selector = 'body'): Promise<string[]> {
   return [...new Set(props)].sort();
 }
 
-/** runs after every animation under a root has finished */
+/**
+ * runs after every animation under a root has finished. A transition caught in a subtree that has
+ * just gone content-visibility: hidden stops ticking and never finishes, hence the bound
+ */
 async function settled(page: Page, selector = 'body') {
-  await page.evaluate(
-    (sel) =>
-      Promise.all(
-        document
-          .querySelector(sel)!
-          .getAnimations({ subtree: true })
-          .map((a) => a.finished.catch(() => undefined)), // a cancelled transition has settled too
-      ),
-    selector,
-  );
+  await page.evaluate((sel) => {
+    const finished = document
+      .querySelector(sel)!
+      .getAnimations({ subtree: true })
+      .map((a) => a.finished.catch(() => undefined)); // a cancelled transition has settled too
+    return Promise.race([Promise.all(finished), new Promise((done) => setTimeout(done, 3000))]);
+  }, selector);
 }
 
 /** what a --lift-N token resolves to, to compare with a computed filter */
@@ -569,5 +569,126 @@ test.describe('a photo on the line', () => {
       expect(await animatedProps(page, photo)).not.toContain('rotate');
       expect(await degrees(page, photo)).toBe(rest);
     });
+  });
+});
+
+test.describe('FAQ', () => {
+  const first = '#faq .faq:nth-of-type(1)';
+  const second = '#faq .faq:nth-of-type(2)';
+
+  test('opening unfolds by block-size and the answer settles in', async ({ page }) => {
+    await open(page);
+    await slowMotion(page);
+    await page.click(`${first} > .faq__tab`);
+    await expect.poll(() => animatedProps(page, '#faq')).toContain('opacity');
+    const props = await animatedProps(page, '#faq');
+    for (const prop of ['opacity', 'translate']) expect(props).toContain(prop);
+    // Chromium does not list a transition on ::details-content in getAnimations(): the block-size
+    // itself shows it, neither closed nor full and still growing
+    const height = () =>
+      page.evaluate(
+        (sel) =>
+          parseFloat(getComputedStyle(document.querySelector(sel)!, '::details-content').blockSize),
+        first,
+      );
+    const early = await height();
+    await page.waitForTimeout(150);
+    const later = await height();
+    expect(later).toBeGreaterThan(early);
+    for (const prop of props) {
+      expect(['block-size', 'content-visibility', 'opacity', 'translate']).toContain(prop);
+    }
+  });
+
+  test('open it holds its full height; closed it takes none and the page below moves back', async ({
+    page,
+  }) => {
+    await open(page);
+    // against the card above, since the click scrolls the page
+    const below = () =>
+      page.evaluate(
+        ([a, b]) =>
+          document.querySelector(b)!.getBoundingClientRect().top -
+          document.querySelector(a)!.getBoundingClientRect().top,
+        [first, second],
+      );
+    const height = () =>
+      page.locator(`${first} .faq__answer`).evaluate((el) => el.getBoundingClientRect().height);
+    const closed = await below();
+    await page.click(`${first} > .faq__tab`);
+    // polled: settled() cannot wait for it, getAnimations() does not list ::details-content
+    const answer = await height();
+    expect(answer).toBeGreaterThan(20);
+    await expect.poll(async () => (await below()) - closed).toBeGreaterThanOrEqual(answer - 1);
+    await page.click(`${first} > .faq__tab`);
+    await expect.poll(async () => Math.round(await below())).toBe(Math.round(closed));
+  });
+
+  test('the card is a rectangle with a soft radius and a box-shadow', async ({ page }) => {
+    await open(page);
+    const s = await page.evaluate((sel) => {
+      const css = getComputedStyle(document.querySelector(sel)!);
+      const probe = document.createElement('i');
+      probe.style.borderRadius = 'var(--rounded-soft)';
+      probe.style.boxShadow = 'var(--sheet-lift-1)';
+      document.body.append(probe);
+      const want = getComputedStyle(probe);
+      const out = {
+        clip: css.clipPath,
+        filter: css.filter,
+        radius: css.borderTopLeftRadius === want.borderTopLeftRadius,
+        shadow: css.boxShadow === want.boxShadow,
+      };
+      probe.remove();
+      return out;
+    }, first);
+    expect(s).toEqual({ clip: 'none', filter: 'none', radius: true, shadow: true });
+  });
+
+  test.describe('with a mouse', () => {
+    test.skip(({ isMobile }) => isMobile, 'a phone has no hover');
+
+    test('the tab lifts toward the light; the card shadow is switched', async ({ page }) => {
+      await open(page);
+      await page.hover(`${first} > .faq__tab`);
+      const s = await page.evaluate((sel) => {
+        const card = document.querySelector(sel)!;
+        const probe = document.createElement('i');
+        probe.style.boxShadow = 'var(--sheet-lift-2)';
+        document.body.append(probe);
+        const lift2 = getComputedStyle(probe).boxShadow;
+        probe.remove();
+        return {
+          shadow: getComputedStyle(card).boxShadow === lift2,
+          onCard: card.getAnimations().length,
+        };
+      }, first);
+      expect(s).toEqual({ shadow: true, onCard: 0 });
+      await settled(page, first);
+      expect(
+        await page.evaluate(
+          (sel) => getComputedStyle(document.querySelector(`${sel} > .faq__tab`)!).translate,
+          first,
+        ),
+      ).toBe('-0.55px -0.85px');
+    });
+  });
+
+  test('it works from the keyboard', async ({ page }) => {
+    await open(page);
+    const opened = () => page.locator(first).evaluate((el: HTMLDetailsElement) => el.open);
+    await page.locator(`${first} > .faq__tab`).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(
+        (sel) => getComputedStyle(document.querySelector(`${sel} > .faq__tab`)!).outlineStyle,
+        first,
+      ),
+    ).toBe('solid');
+    await page.keyboard.press('Enter');
+    expect(await opened()).toBe(true);
+    await page.keyboard.press('Enter');
+    expect(await opened()).toBe(false);
   });
 });

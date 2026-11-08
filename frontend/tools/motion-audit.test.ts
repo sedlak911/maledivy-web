@@ -74,4 +74,19 @@ describe('what may animate (spec § 4.8)', () => {
   it.each(files)('%s keyframes only what is allowed', (_, css) => {
     for (const property of keyframed(css)) expect(KEYFRAMES, property).toContain(property);
   });
+
+  it('the height animation hides behind @supports, so Safari just opens at once', () => {
+    const css = stripComments(readFileSync(resolve(src, 'lab/motion.css'), 'utf8'));
+    const uses = [...css.matchAll(/::details-content|(?<!\()interpolate-size/g)];
+    expect(uses.length).toBeGreaterThan(0);
+    for (const use of uses) {
+      const before = css.slice(0, use.index);
+      const opened = before.lastIndexOf('@supports (interpolate-size: allow-keywords)');
+      expect(opened, 'inside the @supports').toBeGreaterThanOrEqual(0);
+      // the @supports block is still open at this use: more braces opened than closed since
+      const since = before.slice(opened);
+      const depth = (since.match(/{/g) ?? []).length - (since.match(/}/g) ?? []).length;
+      expect(depth, use[0]).toBeGreaterThan(0);
+    }
+  });
 });

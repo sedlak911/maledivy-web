@@ -43,6 +43,93 @@
     stroke-linecap: round;
   }
 
+  /*
+   * FAQ card: the one layout exception of the catalogue (it changes the page's height), so a plain
+   * rectangle with a box-shadow rather than a cut sheet: a clip-path and a filter would repaint on
+   * every frame of the unfolding. Where interpolate-size is missing it simply opens at once.
+   */
+  .lab-motion__faqs {
+    display: grid;
+    gap: var(--space-m);
+    max-inline-size: 40rem;
+  }
+
+  .faq {
+    border-radius: var(--rounded-soft);
+    background-color: var(--paper-cream);
+    box-shadow: var(--sheet-lift-1);
+  }
+
+  /* an index tab on the left of the row; the row moves, the card and its shadow do not */
+  .faq__tab {
+    position: relative;
+    padding: var(--space-s) var(--space-m);
+    border-radius: var(--rounded-soft);
+    font-weight: 700;
+    cursor: pointer;
+    translate: 0 0;
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+
+  .faq__tab::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-xs) auto var(--space-xs) -6px;
+    inline-size: 12px;
+    border-radius: var(--rounded-soft);
+    background-color: var(--paper-sun);
+  }
+
+  .faq__answer {
+    padding: 0 var(--space-m) var(--space-m);
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      translate var(--dur-base) var(--ease-out);
+  }
+
+  .faq:not([open]) .faq__answer {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+
+  .faq[open] .faq__answer {
+    opacity: 1;
+    translate: 0 0;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .faq__tab:hover {
+      translate: calc(var(--light-dx) * -1px) calc(var(--light-dy) * -1px);
+    }
+
+    .faq:has(> .faq__tab:hover) {
+      box-shadow: var(--sheet-lift-2);
+    }
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .faq {
+      interpolate-size: allow-keywords;
+    }
+
+    .faq::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size var(--dur-base) var(--ease-out),
+        content-visibility var(--dur-base) allow-discrete;
+    }
+
+    .faq[open]::details-content {
+      block-size: auto;
+    }
+  }
+
   .lab-motion__sheet {
     max-inline-size: 36rem;
     margin-block-end: var(--space-m);
