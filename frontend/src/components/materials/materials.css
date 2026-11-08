@@ -389,6 +389,7 @@
   .m__fastener--tape > .m__tape {
     position: absolute;
     inset: 0;
+    opacity: 0.5; /* the whole group, fibre included, is half transparent */
     background-color: var(--tape-color);
     /* a light line on the lit long edge (the tape's thickness), glue hairline on the other */
     box-shadow:

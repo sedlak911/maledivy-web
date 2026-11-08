@@ -35,9 +35,10 @@
     /* edges: strip URLs, depths and amplitudes live in edges.generated.css (npm run edges);
        --edge-rim-color is set on .m in materials.css (it mixes the piece's own colour) */
     --edge-cardboard: 5px; /* visible thickness of cardboard on the left and bottom */
-    /* washi tape: lighter than every paper (it may only lighten what it covers), α .5 so the
-       print edge stays readable through it; never yellow (the CTA is the only yellow) */
-    --tape-color: rgb(252 251 246 / 0.5);
+    /* washi tape: lighter than every paper (it may only lighten what it covers). Opaque here;
+       .m__tape takes opacity .5 as a group — a translucent colour under the blended fibre let
+       half the grey tile through unblended and the tape went grey (review 5) */
+    --tape-color: rgb(252 251 246);
 
     /* text measure and rhythm */
     --measure: 28em; /* ≈ 65 Czech characters in Nunito (0.43 em per char) */

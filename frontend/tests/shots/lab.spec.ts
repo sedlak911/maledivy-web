@@ -144,6 +144,7 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
       tapeMask: getComputedStyle(tape).maskImage,
       tapeShadow: getComputedStyle(wrap).filter,
       tapeColor: getComputedStyle(tape).backgroundColor,
+      tapeOpacity: getComputedStyle(tape).opacity,
       tapeBackground: getComputedStyle(tape).backgroundImage,
       tapeTexture: getComputedStyle(tape, '::before').backgroundImage,
       tapeBlend: getComputedStyle(tape, '::before').mixBlendMode,
@@ -158,7 +159,12 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
     /^url\([^,]*tape-[123]\.svg[^,]*\)$/,
   );
   expect(s.tapeShadow, 'no drop-shadow through translucent tape (it went grey)').toBe('none');
-  expect(s.tapeColor, 'tape is lighter than every paper, α .5').toBe('rgba(252, 251, 246, 0.5)');
+  expect(s.tapeColor, 'tape colour is opaque; the group carries the transparency').toBe(
+    'rgb(252, 251, 246)',
+  );
+  expect(s.tapeOpacity, 'see-through as a group, so the fibre blends before compositing').toBe(
+    '0.5',
+  );
   expect(s.tapeFibre, 'fibre strong enough to show through').toBe('0.35');
   expect(s.tapeRotate).not.toBe('-3deg');
   expect(s.tapeBackground, 'no opaque texture layer inside the tape').toBe('none');
