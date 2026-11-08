@@ -128,6 +128,7 @@ export function materialStyle(i: MaterialStyleInput): string {
     i.isSheet && `--cut: ${i.cut(i.seed)}`,
     i.isSheet && i.faces && `--face-left: ${i.faces(i.seed).faceLeft}`,
     i.isSheet && i.faces && `--face-bottom: ${i.faces(i.seed).faceBottom}`,
+    i.isSheet && i.faces && `--flute-x: ${flutePhase(i.seed)}px`,
     i.isSheet && i.edge !== 'cut' && `--strip-top: var(--edge-${i.edge}-top-${variant})`,
     i.isSheet && i.edge !== 'cut' && `--strip-bottom: var(--edge-${i.edge}-bottom-${variant})`,
     i.isSheet && i.edge !== 'cut' && `--strip-depth: var(--edge-${i.edge}-depth)`,
@@ -153,18 +154,28 @@ export function texOffset(seed: number): string {
   return `--tex-offset: ${Math.floor(rand() * 512)}px ${Math.floor(rand() * 512)}px`;
 }
 
+/** where this board's flute tile starts (0–263 px): two boards never share a crushed flute */
+export const flutePhase = (seed: number): number => Math.floor(mulberry32(seed * 37 + 1)() * 264);
+
 /** where this sheet's torn strip starts (0–1919 px): two full-width sheets never share a tear */
 export const stripPhase = (seed: number): number => Math.floor(mulberry32(seed * 29 + 3)() * 1920);
 
+/** the tilt tokens of tokens.css, in degrees, for maths done at build time */
+export const TILT_DEG: Record<Tilt, number> = { none: 0, xs: 0.5, sm: 1.25, md: 2.5, lg: 5 };
+
 /**
  * Inline custom properties for a taped photo: its tile offset, one of three tape masks and a
- * hand placement — rotation −7…+5° (never within ±1°), left 38–62 %, width 28–40 % — so no two
- * photos carry the same tape in the same spot (review 4).
+ * hand placement — rotation −7…+5° relative to the photo, left 38–62 %, width 28–40 % — so no
+ * two photos carry the same tape in the same spot (review 4). `tiltDeg` is the photo's own
+ * signed tilt: the tape must never end up within ±2° of level *on screen*, where it reads as
+ * a machine-placed label (review 5).
  */
-export function tapeStyle(seed: number): string {
+export function tapeStyle(seed: number, tiltDeg = 0): string {
   const rand = mulberry32(seed * 41 + 13);
-  const span = rand() * 10; // 0–10 → −7…+5 with the ±1° band removed
-  const rotate = span < 6 ? -7 + span : -1 + (span - 6) + 2; // −7…−1 | 1…5
+  let rotate = -7 + rand() * 12;
+  for (let tries = 0; tries < 24 && Math.abs(tiltDeg + rotate) < 2; tries++)
+    rotate = -7 + rand() * 12;
+  if (Math.abs(tiltDeg + rotate) < 2) rotate = tiltDeg > 0 ? -7 : 5;
   const left = 38 + rand() * 24;
   const width = 28 + rand() * 12;
   return [

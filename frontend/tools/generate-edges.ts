@@ -2,7 +2,7 @@
  * Build-time edge generator (DESIGN.md § Paper & Texture → Okraje).
  * - Seamless repeat-x strips for torn / deckle / pinking edges of sheets (public/edges/), plus
  *   the white fibre rim that sits behind a torn edge (torn-rim-*).
- * - Hero shapes: every src/assets/shapes/*.svg becomes <name>.cut.svg (straight scissor runs
+ * - Hero shapes: every src/assets/shapes/*.svg becomes <name>.cut-{1,2,3}.svg (straight scissor runs
  *   with small kinks), <name>.torn.svg (fBm tear) and <name>.torn-rim.svg.
  * - cutPolygon(): the per-sheet clip-path that takes the ruler-straight rectangle away.
  * Everything is deterministic from a seed, so output is committed and diffable. Amplitudes are
@@ -133,20 +133,36 @@ export function stripProfile(style: StripStyle, seed: number, width = STRIP_WIDT
 }
 
 /**
- * The cut face of cardboard: one tile of 15 flutes (period 6 px ± 8 %, one crushed), each an
- * arch shaded inside (shadow-rgb .3) with a light crest, no strokes — a 1 px sine read as
- * rick-rack trim (review 3). Laid repeat-x at 5 px height between two light liners.
+ * The cut face of cardboard: one tile of 44 flutes (period 6 px ± 8 %, tile exactly 264 px so
+ * `--flute-x` can be seeded 0–263), each an arch shaded inside (shadow-rgb .3) with a light
+ * crest, no strokes — a 1 px sine read as rick-rack trim (review 3). 2–4 flutes are crushed, at
+ * irregular positions: with 15 flutes and one crush the dent repeated every 90 px (review 5).
+ * Laid repeat-x at 5 px height between two light liners.
  */
+export const FLUTE_TILE_PX = 264;
 export function generateFlute(seed: number): string {
   const rand = mulberry32(seed * 23 + 11);
-  const n = 15;
-  const crushed = Math.floor(rand() * n);
-  const widths = Array.from({ length: n }, () => 6 * (0.92 + rand() * 0.16));
-  const total = widths.reduce((a, b) => a + b, 0);
+  const n = 44;
+  const crushedCount = 2 + Math.floor(rand() * 3);
+  const crushed = new Set<number>();
+  const gaps = new Set<number>();
+  while (crushed.size < crushedCount) {
+    const i = Math.floor(rand() * n);
+    const sorted = [...crushed, i].sort((a, b) => a - b);
+    const newGaps = sorted.slice(1).map((v, k) => v - sorted[k]);
+    // no two crushes closer than 3 flutes, no two equal gaps: nothing to read as a rhythm
+    if (newGaps.some((g) => g < 3) || new Set(newGaps).size !== newGaps.length) continue;
+    crushed.add(i);
+    gaps.clear();
+  }
+  const raw = Array.from({ length: n }, () => 6 * (0.92 + rand() * 0.16));
+  const norm = FLUTE_TILE_PX / raw.reduce((a, b) => a + b, 0);
+  const widths = raw.map((w) => w * norm);
+  const total = FLUTE_TILE_PX;
   let x = 0;
   const paths: string[] = [];
   widths.forEach((w, i) => {
-    const h = i === crushed ? 1.4 + rand() * 0.4 : 3.4 + rand() * 0.8;
+    const h = crushed.has(i) ? 1.4 + rand() * 0.4 : 3.4 + rand() * 0.8;
     const apex = 5 - h; // where the arch actually peaks (control point sits at 5 − 2h)
     const cx = x + w / 2;
     paths.push(
@@ -424,9 +440,11 @@ export function roughenPath(
       total - l,
     );
     const kink = (rand() * 2 - 1) * (k % 9 === 8 ? CUT_STROKE.jogPx : CUT_STROKE.kinkPx) * scale;
-    const bow = (0.3 + rand() * 0.3) * scale;
+    // review 5: an outward bow of 0.3–0.6 px with 2–3 samples read as tents; a blade cuts a
+    // chord flatter than the arc, so the stroke bows *inward* 0.1–0.25 px and is sampled every 2 px
+    const bow = -(0.1 + rand() * 0.15) * scale;
     // the stroke follows the curve, sampled every ~5 px: the kink fades out, the bow peaks mid-way
-    const steps = Math.max(2, Math.round(segment / (5 * scale)));
+    const steps = Math.max(4, Math.ceil(segment / (2 * scale)));
     for (let i = 0; i < steps; i++) {
       const t = i / steps;
       const s = sampleAt(props, l + t * segment);
@@ -527,10 +545,17 @@ function writeAll(root: string): void {
     const scale = shape.w / designWidth;
     const padCut = Math.ceil(1.5 * scale) + 1;
     const padTorn = Math.ceil((AMPLITUDE.torn / 2 + 3) * scale) + 1;
-    writeFileSync(
-      join(outShapes, `${name}.cut.svg`),
-      shapeSvg(shape, padCut, roughenPath(shape.d, 'cut', seed, designWidth, shape.w)),
-    );
+    // three scissor runs per shape: six identical coconuts in a row read as a stamp (review 5)
+    for (const variant of [1, 2, 3]) {
+      writeFileSync(
+        join(outShapes, `${name}.cut-${variant}.svg`),
+        shapeSvg(
+          shape,
+          padCut,
+          roughenPath(shape.d, 'cut', seed + 10 * variant, designWidth, shape.w),
+        ),
+      );
+    }
     const torn = tornShape(shape.d, seed + 1, designWidth, shape.w);
     writeFileSync(
       join(outShapes, `${name}.torn.svg`),
@@ -541,7 +566,7 @@ function writeAll(root: string): void {
       shapeSvg(shape, padTorn, polyline(torn.rim)),
     );
   }
-  console.log(`wrote ${shapes.length * 3} shape outlines to ${outShapes}`);
+  console.log(`wrote ${shapes.length * 5} shape outlines to ${outShapes}`);
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];

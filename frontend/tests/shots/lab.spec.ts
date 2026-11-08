@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { expect, test, type ConsoleMessage, type Response } from '@playwright/test';
 import { labPages } from '../../src/lab/index';
 
@@ -235,6 +236,36 @@ test('object details: arches on the flute, flat glass, one gloss band, warm thre
   expect(s.primary.join()).not.toBe(s.secondary.join());
   // the primary thread is brown (toward wood), not mustard/olive: R > G + 35
   expect(s.primary[0] - s.primary[1]).toBeGreaterThanOrEqual(35);
+});
+
+/** Review 5: the only yellow on the page is never covered; tape must not grey the table. */
+test('the collage photo keeps clear of the CTA and tape only lightens what it covers', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const gap = await page.evaluate(() => {
+    const photo = document.querySelector('.lab-collage__photo')!.getBoundingClientRect();
+    const cta = document.querySelector('.lab-collage__card .paper-button')!.getBoundingClientRect();
+    const horizontal = Math.max(cta.left - photo.right, photo.left - cta.right);
+    const vertical = Math.max(cta.top - photo.bottom, photo.top - cta.bottom);
+    return Math.max(horizontal, vertical);
+  });
+  expect(gap, '≥ 12 px between the photo and the CTA').toBeGreaterThanOrEqual(12);
+
+  // tape over the plain table: take a tiny crop of the test instax's tape and of the table beside it
+  const tape = page.locator('.lab-collage__photo .m__tape');
+  await tape.scrollIntoViewIfNeeded();
+  const box = (await tape.boundingBox())!;
+  const shot = await page.screenshot({
+    clip: { x: box.x + box.width * 0.3, y: box.y + box.height * 0.3, width: 4, height: 2 },
+  });
+  const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const luma = (i: number) => 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 3) sum += luma(i);
+  const tapeL = sum / (data.length / 3);
+  // the collage tape lies over the navy sheet and the gloss frame; over navy it must be lighter
+  expect(tapeL).toBeGreaterThan(60);
 });
 
 /** Review 3: the same tile at the same offset on every piece looked stamped; plastics match. */

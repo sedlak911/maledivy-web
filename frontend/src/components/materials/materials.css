@@ -281,7 +281,7 @@
       auto var(--edge-cardboard),
       100% 100%;
     background-position:
-      0 1.5px,
+      var(--flute-x, 0) 1.5px,
       0 0;
     background-repeat: repeat-x, no-repeat;
     filter: brightness(0.62);

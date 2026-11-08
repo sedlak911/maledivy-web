@@ -156,17 +156,37 @@ describe('strip phase (review 4: D3)', () => {
   });
 });
 
+describe('cut shape variants (review 5: E2)', () => {
+  it('a cut shape picks one of three outlines by seed; torn shapes keep their rim', async () => {
+    const mask = (html: string) => html.match(/--mask:\s*url\(([^)]+)\)/)![1];
+    const a = await render(Paper, { shape: 'coconut', color: 'wood', seed: 1 });
+    const b = await render(Paper, { shape: 'coconut', color: 'wood', seed: 2 });
+    const c = await render(Paper, { shape: 'coconut', color: 'wood', seed: 4 });
+    expect(mask(a)).not.toBe(mask(b));
+    expect(mask(a)).toBe(mask(c)); // 1 and 4 share variant 2
+  });
+
+  it('a cardboard sheet shifts the flute tile by a seeded --flute-x', async () => {
+    const a = await render(Cardboard, { seed: 1 });
+    const b = await render(Cardboard, { seed: 2 });
+    const x = (html: string) => html.match(/--flute-x:\s*(\d+)px/)!;
+    expect(x(a)).not.toBeNull();
+    expect(+x(a)[1]).toBeLessThan(264);
+    expect(x(a)[1]).not.toBe(x(b)[1]);
+  });
+});
+
 describe('tape placement (review 4: D4)', () => {
-  it('rotation −7…+5° (never within ±1°), left 38–62 %, width 28–40 %, all from the seed', async () => {
+  it('rotation −7…+5° (never level on a flat photo), left 38–62 %, width 28–40 %, all from the seed', async () => {
     const seen = new Set<string>();
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const html = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed });
+      const html = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed, tilt: 'none' });
       const rot = +html.match(/--tape-rotate:\s*(-?[\d.]+)deg/)![1];
       const left = +html.match(/--tape-left:\s*([\d.]+)%/)![1];
       const width = +html.match(/--tape-width:\s*([\d.]+)%/)![1];
       expect(rot).toBeGreaterThanOrEqual(-7);
       expect(rot).toBeLessThanOrEqual(5);
-      expect(Math.abs(rot)).toBeGreaterThanOrEqual(1);
+      expect(Math.abs(rot)).toBeGreaterThanOrEqual(2);
       expect(left).toBeGreaterThanOrEqual(38);
       expect(left).toBeLessThanOrEqual(62);
       expect(width).toBeGreaterThanOrEqual(28);
@@ -174,6 +194,27 @@ describe('tape placement (review 4: D4)', () => {
       seen.add(`${rot}/${left}/${width}`);
     }
     expect(seen.size).toBe(8);
+  });
+
+  it('on screen the tape never lies within ±2° of level: the photo tilt counts (review 5)', async () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      for (const tiltSign of [1, -1] as const) {
+        const html = await render(Instax, {
+          src: '/media/sample.jpg',
+          alt: 'a',
+          seed,
+          tilt: 'md',
+          tiltSign,
+        });
+        const rot = +html.match(/--tape-rotate:\s*(-?[\d.]+)deg/)![1];
+        expect(
+          Math.abs(2.5 * tiltSign + rot),
+          `seed ${seed} sign ${tiltSign}`,
+        ).toBeGreaterThanOrEqual(2);
+        expect(rot).toBeGreaterThanOrEqual(-7);
+        expect(rot).toBeLessThanOrEqual(5);
+      }
+    }
   });
 });
 

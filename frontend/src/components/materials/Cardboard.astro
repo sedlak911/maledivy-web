@@ -47,7 +47,7 @@ const style = materialStyle({
   edge: 'cut', // board is always scissor-cut; strips are a paper thing
   cut: cutPolygon,
   faces: cutOutline,
-  mask: shape ? `url("${shapeDataUri(shape, edge)}")` : cutout ? `url(${cutout})` : undefined,
+  mask: shape ? `url("${shapeDataUri(shape, edge, seed)}")` : cutout ? `url(${cutout})` : undefined,
   ratio: shape ? shapeRatio(shape) : undefined,
   isSheet,
 });

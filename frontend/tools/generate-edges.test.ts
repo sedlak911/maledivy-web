@@ -210,9 +210,10 @@ describe('generateStrip', () => {
 });
 
 describe('generateFlute (the cut face of cardboard)', () => {
-  it('is a tile of 15 shaded arches 5 px tall, periods varying ±8 %, one crushed, no strokes', () => {
+  it('is a tile of 44 shaded arches 5 px tall, periods varying ±8 %, 2–4 crushed at random, no strokes', () => {
     const svg = generateFlute(1);
     expect(svg).toMatch(/viewBox="0 0 [\d.]+ 5"/);
+    expect(svg).toMatch(/width="26[0-9](\.\d+)?"/); // ≈ 264 px: 44 flutes before the tile repeats
     // review 4: without an intrinsic size the tile stretched to the face width (15 arches on
     // every board); width/height pin the 6 px period, and nothing may stretch it
     expect(svg).toMatch(/<svg [^>]*width="[\d.]+" height="5"/);
@@ -221,9 +222,9 @@ describe('generateFlute (the cut face of cardboard)', () => {
     const arches = [
       ...svg.matchAll(/<path class="f" fill="#3C2614" fill-opacity="\.3" d="([^"]+)"/g),
     ];
-    expect(arches.length).toBe(15);
+    expect(arches.length).toBe(44);
     const crests = svg.match(/<path class="c" fill="#fff"/g) ?? [];
-    expect(crests.length).toBe(15);
+    expect(crests.length).toBe(44);
     // the arches cover the tile edge to edge: widths from each arch's start x
     const starts = arches.map((m) => +m[1].match(/^M([\d.]+)/)![1]);
     const width = +svg.match(/viewBox="0 0 ([\d.]+) 5"/)![1];
@@ -242,9 +243,14 @@ describe('generateFlute (the cut face of cardboard)', () => {
       const cy = +m[1].match(/Q-?[\d.]+ (-?[\d.]+)/)![1];
       return 5 - (5 + cy) / 2;
     });
-    const sorted = [...heights].sort((a, b) => a - b);
-    expect(sorted[0]).toBeLessThanOrEqual(sorted[1] * 0.6);
-    expect(sorted[1]).toBeGreaterThanOrEqual(3.2);
+    const full = heights.filter((h) => h >= 3.2);
+    const crushed = heights.map((h, i) => (h < 2.1 ? i : -1)).filter((i) => i >= 0);
+    expect(full.length + crushed.length).toBe(44);
+    expect(crushed.length).toBeGreaterThanOrEqual(2);
+    expect(crushed.length).toBeLessThanOrEqual(4);
+    // not on a grid: the gaps between crushed flutes differ
+    const gaps = crushed.slice(1).map((i, k) => i - crushed[k]);
+    expect(new Set(gaps).size).toBe(gaps.length);
   });
 });
 
@@ -364,6 +370,14 @@ describe('tornShape (shapes tear like strips, rim in runs)', () => {
 });
 
 describe('roughenPath', () => {
+  /** number of 2 px samples along a path, in px at a 320 px design width */
+  function base2px(d: string): number {
+    const p = new svgPathProperties(d);
+    const xs: number[] = [];
+    for (let l = 0; l < p.getTotalLength(); l += 2) xs.push(p.getPointAtLength(l).x);
+    return ((p.getTotalLength() / (Math.max(...xs) - Math.min(...xs))) * 320) / 2;
+  }
+
   /** nearest distance from a point to a densely sampled polyline */
   function distToPath(pathPts: Array<[number, number]>, [x, y]: [number, number]): number {
     let best = Infinity;
@@ -395,20 +409,21 @@ describe('roughenPath', () => {
     }
     const bx = base.map((p) => p[0]);
     const unitsPerPx = (Math.max(...bx) - Math.min(...bx)) / designWidth;
-    // strokes follow the curve (every point within 1.1 px of the outline) and bow out 0.3–0.6 px
+    // review 5: with 2–3 points per stroke every stroke was a tent. Strokes are sampled every
+    // 2 px and bow slightly *inward* (a blade cuts flatter than the arc): all points within
+    // 0.5 px of the outline, most of them 0.05–0.3 px off it
     const dist = pts.map((m) => distToPath(base, m) / unitsPerPx);
-    expect(Math.max(...dist)).toBeLessThanOrEqual(1.1);
-    const bowed = dist.filter((b) => b >= 0.25 && b <= 0.7).length / dist.length;
-    expect(bowed).toBeGreaterThanOrEqual(0.3);
-    // one point every ~5 px along the stroke, so a 118 px coconut is round, not a 22-gon
-    expect(pts.length).toBeGreaterThanOrEqual(base.length / 14);
+    expect(Math.max(...dist)).toBeLessThanOrEqual(0.5);
+    const inward = dist.filter((b) => b >= 0.05 && b <= 0.3).length / dist.length;
+    expect(inward).toBeGreaterThanOrEqual(0.6);
+    expect(pts.length).toBeGreaterThanOrEqual(base.length / 5);
   });
 
   it('cut: straight scissor runs — far fewer vertices than one per 2 px, silhouette kept', () => {
     const d = roughenPath(cloudD, 'cut', 1, 320);
     const pts = points(d);
     expect(pts.length).toBeGreaterThanOrEqual(30);
-    expect(pts.length).toBeLessThan(320);
+    expect(pts.length).toBeLessThan(base2px(cloudD) + 50);
     const rough = bbox(pts);
     expect(rough.w).toBeLessThanOrEqual(460 + 6);
     expect(rough.h).toBeLessThanOrEqual(210 + 6);
