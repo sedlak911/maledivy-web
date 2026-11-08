@@ -51,6 +51,7 @@ export default {
     ],
     // tokens.css legitimately defines the raw palette; everything else must reference it
     'color-no-hex': null,
+    'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global'] }],
     'no-descending-specificity': null,
     'declaration-empty-line-before': null,
     'custom-property-empty-line-before': null,
