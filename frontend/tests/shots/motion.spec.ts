@@ -416,3 +416,158 @@ test.describe('a print as a link', () => {
     }
   });
 });
+
+test.describe('a photo on the line', () => {
+  const photo = '#clothesline .m-instax.is-link:nth-of-type(2)';
+  const link = `${photo} > .m__link`;
+  const degrees = (page: Page, sel: string) =>
+    page.evaluate((s) => parseFloat(getComputedStyle(document.querySelector(s)!).rotate), sel);
+
+  /** freezes the running rotate transition at a moment of its curve, and reads the angle */
+  const seek = (page: Page, sel: string, ms: number) =>
+    page.evaluate(
+      ([s, at]) => {
+        const el = document.querySelector(s as string)!;
+        const swing = el
+          .getAnimations()
+          .find((a) => a instanceof CSSTransition && a.transitionProperty === 'rotate')!;
+        swing.pause();
+        swing.currentTime = at as number;
+        return parseFloat(getComputedStyle(el).rotate);
+      },
+      [sel, ms],
+    );
+
+  const sign = (page: Page, sel: string) =>
+    page.evaluate(
+      (s) => Number(getComputedStyle(document.querySelector(s)!).getPropertyValue('--tilt-sign')),
+      sel,
+    );
+
+  test.describe('with a mouse', () => {
+    test.skip(({ isMobile }) => isMobile, 'a phone has no hover');
+
+    test('a photo on the line swings about its peg: 2° and back, settling at Δ .6°', async ({
+      page,
+    }) => {
+      await open(page);
+      await page.locator(photo).scrollIntoViewIfNeeded();
+      const rest = await degrees(page, photo);
+      const dir = await sign(page, photo);
+      await page.hover(link);
+      expect(await animatedProps(page, photo)).toEqual(['opacity', 'rotate']);
+      expect(await seek(page, photo, 261)).toBeCloseTo(rest + 2 * dir, 1);
+      const end = await page.evaluate((s) => {
+        const el = document.querySelector(s)!;
+        for (const a of el.getAnimations({ subtree: false })) a.finish();
+        const css = getComputedStyle(el);
+        return { rotate: parseFloat(css.rotate), scale: css.scale };
+      }, photo);
+      expect(end.rotate).toBeCloseTo(rest + 0.6 * dir, 2);
+      expect(end.scale, 'on the line it swings, it does not grow').toBe('none');
+    });
+
+    test('the peg stays put while the photo swings', async ({ page }) => {
+      await open(page);
+      await page.locator(photo).scrollIntoViewIfNeeded();
+      const marks = () =>
+        page.evaluate((s) => {
+          const fig = document.querySelector(s)!;
+          const peg = fig.querySelector('.m__fastener')!.getBoundingClientRect();
+          // a box around a turned print barely shows its turn: a point in its far corner does
+          let far = fig.querySelector<HTMLElement>('.far-corner');
+          if (!far) {
+            far = document.createElement('i');
+            far.className = 'far-corner';
+            far.style.cssText = 'position:absolute;left:0;bottom:0;width:1px;height:1px';
+            fig.append(far);
+          }
+          const corner = far.getBoundingClientRect();
+          return {
+            x: peg.left + peg.width / 2,
+            y: peg.top + peg.height / 2,
+            cornerX: corner.left,
+            cornerY: corner.top,
+          };
+        }, photo);
+      const before = await marks();
+      await page.hover(link);
+      await seek(page, photo, 261);
+      const peak = await marks();
+      expect(Math.hypot(peak.x - before.x, peak.y - before.y)).toBeLessThanOrEqual(1);
+      expect(
+        Math.hypot(peak.cornerX - before.cornerX, peak.cornerY - before.cornerY),
+      ).toBeGreaterThanOrEqual(3);
+    });
+
+    test('leaving in mid swing does not snap, and does not swing wider going back', async ({
+      page,
+    }) => {
+      await open(page);
+      await page.locator(photo).scrollIntoViewIfNeeded();
+      const rest = await degrees(page, photo);
+      await page.evaluate((s) => {
+        const el = document.querySelector(s)!;
+        const seen: Array<[number, number]> = [];
+        const read = (now: number) => {
+          seen.push([now, parseFloat(getComputedStyle(el).rotate)]);
+          requestAnimationFrame(read);
+        };
+        requestAnimationFrame(read);
+        (window as unknown as { seen: typeof seen }).seen = seen;
+      }, photo);
+      await page.hover(link);
+      await page.waitForTimeout(250);
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(400);
+      const seen = await page.evaluate(
+        () => (window as unknown as { seen: Array<[number, number]> }).seen,
+      );
+      let largest = 0;
+      let widest = 0;
+      seen.forEach(([now, angle], i) => {
+        widest = Math.max(widest, Math.abs(angle - rest));
+        if (i === 0) return;
+        // a dropped frame in a headless browser is not a snap: step per 60 Hz frame
+        const frames = Math.max(1, (now - seen[i - 1][0]) / 16.7);
+        largest = Math.max(largest, Math.abs(angle - seen[i - 1][1]) / frames);
+      });
+      expect(seen.length).toBeGreaterThan(5);
+      expect(largest, 'largest step per frame').toBeLessThanOrEqual(1);
+      expect(widest, 'never past the 2° of the swing').toBeLessThanOrEqual(2.05);
+    });
+
+    test('under the flipped light the swing is the same and the shadow turns', async ({ page }) => {
+      await open(page);
+      const flipped = '#flip .m-instax.is-link';
+      await page.locator(flipped).scrollIntoViewIfNeeded();
+      const rest = await degrees(page, flipped);
+      const dir = await sign(page, flipped);
+      await page.hover(`${flipped} > .m__link`);
+      expect(await seek(page, flipped, 261)).toBeCloseTo(rest + 2 * dir, 1);
+      const shadow = await page.evaluate(
+        (s) => getComputedStyle(document.querySelector(s)!, '::after').boxShadow,
+        flipped,
+      );
+      const offsets = [...shadow.matchAll(/\) (-?[\d.]+)px/g)].map((m) => Number(m[1]));
+      expect(Math.min(...offsets), shadow).toBeLessThan(0);
+    });
+  });
+
+  test.describe('on touch', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+    test('a tap does not swing it', async ({ page }) => {
+      await open(page);
+      await page.locator(photo).scrollIntoViewIfNeeded();
+      await page.evaluate(() =>
+        document.addEventListener('click', (event) => event.preventDefault()),
+      );
+      const rest = await degrees(page, photo);
+      await page.tap(link);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      expect(await animatedProps(page, photo)).not.toContain('rotate');
+      expect(await degrees(page, photo)).toBe(rest);
+    });
+  });
+});

@@ -18,6 +18,31 @@
     padding-block-start: var(--space-m);
   }
 
+  /* the line the gallery will hang its photos on: a sag, and each peg at the height of the sag */
+  .clothesline {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-xl) var(--space-l);
+    padding-block-start: var(--space-xl);
+  }
+
+  .clothesline--single {
+    grid-template-columns: minmax(min(100%, 12rem), 16rem);
+    justify-content: center;
+  }
+
+  .clothesline__line {
+    position: absolute;
+    inset: 0 0 auto;
+    inline-size: 100%;
+    block-size: var(--space-xl);
+    fill: none;
+    stroke: var(--paper-wood);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
   .lab-motion__sheet {
     max-inline-size: 36rem;
     margin-block-end: var(--space-m);

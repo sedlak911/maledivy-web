@@ -197,6 +197,26 @@
     opacity: 1;
   }
 
+  /* a photo on the line swings about its peg instead of growing (DESIGN.md § Motion). The swing is
+     only on the way in: the curve overshoots 3.33×, so from mid swing it would go back past 4° */
+  .m.is-link.fastener-peg {
+    transition: rotate var(--dur-base) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .m.is-link.fastener-peg:hover {
+      rotate: calc((var(--tilt, 0deg) + var(--swing-delta)) * var(--tilt-sign, 1));
+      scale: none;
+      transition: rotate var(--dur-swing) var(--ease-swing);
+    }
+  }
+
+  .m.is-link.fastener-peg:has(> .m__link:focus-visible) {
+    rotate: calc((var(--tilt, 0deg) + var(--swing-delta)) * var(--tilt-sign, 1));
+    scale: none;
+    transition: rotate var(--dur-swing) var(--ease-swing);
+  }
+
   /* ---------- rip: the table torn open over a sheet (spec § 4.3) ---------- */
   .rip {
     position: relative;

@@ -106,4 +106,71 @@ import './motion.css';
       />
     </div>
   </section>
+
+  <section class="lab__section" id="clothesline">
+    <h2 class="display-md">Fotky na šňůře</h2>
+    <div class="clothesline">
+      <svg
+        class="clothesline__line"
+        viewBox="0 0 1000 60"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
+      </svg>
+      <Instax
+        src={photo}
+        alt="Hra na pláži"
+        caption="první"
+        fastener="peg"
+        href="#clothesline"
+        tilt="sm"
+        seed={31}
+      />
+      <Instax
+        src={photo}
+        alt="Oheň"
+        caption="druhá"
+        fastener="peg"
+        href="#clothesline"
+        tilt="sm"
+        seed={32}
+      />
+      <Instax
+        src={photo}
+        alt="Výlet"
+        caption="třetí"
+        fastener="peg"
+        href="#clothesline"
+        tilt="sm"
+        seed={33}
+      />
+    </div>
+  </section>
+
+  <section
+    class="lab__section lab-light-flip"
+    id="flip"
+    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
+  >
+    <h2 class="display-md">Šňůra ve světle odjinud</h2>
+    <div class="clothesline clothesline--single">
+      <svg
+        class="clothesline__line"
+        viewBox="0 0 1000 60"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
+      </svg>
+      <Instax
+        src={photo}
+        alt="Fotka ve světle zprava"
+        fastener="peg"
+        href="#flip"
+        tilt="sm"
+        seed={34}
+      />
+    </div>
+  </section>
 </div>
