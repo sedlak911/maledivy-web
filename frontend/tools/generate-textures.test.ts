@@ -50,7 +50,7 @@ function blockSd(data: Buffer, size: number, block = 64): number {
   return Math.sqrt(means.reduce((a, v) => a + (v - m) ** 2, 0) / means.length);
 }
 
-describe('generateTexture (soft-light tiles centred on mid grey)', () => {
+describe('generateTexture (hard-light tiles centred on mid grey)', () => {
   for (const kind of ['grain', 'fibre'] as TextureKind[]) {
     it(`${kind}: ${TEXTURE_SIZE}² single-channel PNG centred on 0x80 so the token colour survives`, async () => {
       const { meta, info, mean, sd } = await stats(await generateTexture(kind));
@@ -59,8 +59,9 @@ describe('generateTexture (soft-light tiles centred on mid grey)', () => {
       expect(info.channels).toBe(1);
       expect(mean).toBeGreaterThanOrEqual(0x80 - 2);
       expect(mean).toBeLessThanOrEqual(0x80 + 2);
-      expect(sd).toBeGreaterThanOrEqual(5);
-      expect(sd).toBeLessThanOrEqual(12);
+      // review 2: spread ≈ 12 so hard-light leaves ≈ 1.4 / 3 / 7 levels at table / text / deco strength
+      expect(sd).toBeGreaterThanOrEqual(10);
+      expect(sd).toBeLessThanOrEqual(16);
     });
   }
 

@@ -95,3 +95,33 @@
 ### Task 7: Snímky + druhé review
 
 - `make lint && make test && make shots`, prohlédnout výřezy; nový Opus review stejnou osnovou; nálezy `must/should` → další pass.
+
+---
+
+## Druhé kolo (review 2 → nálezy B1–B14 + zbytky 1, 10, 12, 20)
+
+### Task 8: Viditelná textura (B1)
+- `--tex-blend: hard-light`; dlaždice se spreadem ≈ 12 (formace ±14, zrno σ 18); síly table .12, text .25, deco .6. Probe tolerance ±4 zůstává. DESIGN/CLAUDE: „hard-light, průměr = token“.
+
+### Task 9: Stíny, páska, deckle, instax, GoPro (B6, B2, B10, B11, 10, 12)
+- drop-shadow blur = box-shadow blur / 2 (Chromium σ vs. box); test v `tokens-css.test.ts`.
+- Páska bez filtru, `rgb(236 241 236 / .82)`, fibre dlaždice, inset linky na dlouhých hranách, konce 8 px / 3 varianty.
+- Deckle: opaque, amplituda 2,5 px + vlasy 1–1,5 px; světlé „peří“ jako rim vrstva (deckle-rim) tónovaná papírem.
+- Instax: foto bg `paper-gloss`, hairline na `::after`, diagonální pruh .12, catch-light rámu, radius 8 px (výjimka v DESIGN). GoPro sklo grafitové.
+
+### Task 10: Okraje (B7, B3, B4, B8, 1, 20)
+- `generate-edges.ts` emituje `src/styles/edges.generated.css` se všemi `--edge-*` url tokeny; vitest: každá proměnná z `materialStyle` existuje.
+- Stripy 1920 px, `mask-repeat: round`; taper na obou koncích.
+- Rim: mezera `max(0, 4·wander − 1.3) + .8·slope` (≈ 40 % hrany bez jádra), barva `color-mix(paper 30 %, paper-rim)`.
+- Flute `M0 2.5 Q1.5 .7 3 2.5 T6 2.5`, linery 0,5 / 4,5.
+- `cutOutline(seed)` v % strany (0,5–1 %), 3 tahy na stranu, nicky 0,5–1 px; vrací rohy pro `--face-left/--face-bottom`. Coconut designWidth 118.
+
+### Task 11: Seedy a 404 (B13, B9, B12)
+- Seed = hash(cesta stránky) + index v `Astro.locals`; výchozí `tiltSign` střídavý ze seedu; test sousedů.
+- 404: kraft, padding 0, list přesahuje roh, mezera pod nadpisem.
+
+### Task 12: Sazba a drift (B5, B14)
+- Integrace `astro:build:done`: nezlomitelné mezery za jednopísmennými předložkami a mezi číslem a jednotkou (jen v textových uzlech).
+- DESIGN.md: smazat žlutou řádku pásky, názvy souborů, hodnoty okrajů/odlesků podle kódu.
+
+### Task 13: Snímky + třetí review

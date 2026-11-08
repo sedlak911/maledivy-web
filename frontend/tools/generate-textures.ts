@@ -1,7 +1,9 @@
 /**
  * Seeded, seamless grayscale textures for the paper language (DESIGN.md § Paper & Texture).
- * Tiles are centred on mid grey (0x80) and blended with `soft-light`, so the average colour of
- * a textured paper stays exactly the token colour; `multiply` darkened everything by ~6 %.
+ * Tiles are centred on mid grey (0x80) and blended with `hard-light`, so the average colour of
+ * a textured paper stays the token colour; `multiply` darkened everything by ~6 %. Spread ≈ 12:
+ * `hard-light` then leaves ≈ 1.4 / 3 / 7 levels at table / text / deco strength (`soft-light`
+ * showed nothing on light papers).
  * 1024 px tiles shown at 512 px keep their grain on 2× screens.
  *
  * grain  = formation (slow 2-D mottling) + tooth (fine gaussian) + a few fibres
@@ -54,7 +56,7 @@ function formation(size: number, seed: number): Float32Array {
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const v = y / size;
-      px[y * size + x] = 6 * coarse(u * cc, v * cc) + 3 * fine(u * cf, v * cf);
+      px[y * size + x] = 12 * coarse(u * cc, v * cc) + 5 * fine(u * cf, v * cf);
     }
   }
   return px;
@@ -98,7 +100,7 @@ export async function generateTexture(
 ): Promise<Buffer> {
   const rand = mulberry32(seed + TEXTURE_KINDS.indexOf(kind) * 1000);
   const form = formation(size, seed);
-  const speck = tooth(size, 8, rand);
+  const speck = tooth(size, 16, rand);
   const px = new Float32Array(size * size);
   for (let i = 0; i < px.length; i++) px[i] = TEXTURE_CENTRE + form[i] + speck[i];
   const perTile = (size / 512) ** 2;
@@ -125,8 +127,8 @@ export interface TextureOutput {
  * The tests check the encoded file the page loads, not the PNG.
  */
 export const TEXTURE_OUTPUT: Record<TextureKind, TextureOutput> = {
-  grain: { format: 'webp', quality: 80 },
-  fibre: { format: 'webp', quality: 80 },
+  grain: { format: 'webp', quality: 55 },
+  fibre: { format: 'webp', quality: 55 },
 };
 
 export async function encodeTexture(png: Buffer, out: TextureOutput): Promise<Buffer> {

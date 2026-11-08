@@ -7,44 +7,45 @@
 @layer tokens {
   :root {
     /* texture */
-    /* 1024 px tiles centred on mid grey, shown at 512 px, blended soft-light: mean colour = token */
+    /* 1024 px tiles centred on mid grey, shown at 512 px, blended hard-light: mean colour = token */
     --tex-grain: url('/textures/grain-1024.webp');
     --tex-fibre: url('/textures/fibre-1024.webp');
     --tex-cardboard: url('/textures/cardboard-1024.avif');
     --tex-size: 512px;
-    --tex-blend: soft-light;
-    --tex-strength-deco: 0.6;
-    --tex-strength-text: 0.15; /* luminance σ ≤ 2 % under body text */
-    --tex-strength-table: 0.25; /* the table is the calmest surface; papers on it are rougher */
+    --tex-blend: hard-light;
+    --tex-strength-deco: 0.6; /* ≈ 7 levels */
+    --tex-strength-text: 0.25; /* ≈ 3 levels, under the 2 % (5-level) budget for body text */
+    --tex-strength-table: 0.12; /* ≈ 1.4 levels: the table is the calmest surface */
 
     /* elevation: lift 0–5 drives shadow, parallax depth and z order; see --light-* for the light */
     /*
      * Two layers per lift: an omnidirectional contact shadow (the paper touches the table even on
      * its lit side) and an ambient shadow thrown along --light-dx/--light-dy at distance D.
-     * D = 1.5 / 3 / 5.5 / 10 / 18 px, blur 2 / 4 / 9 / 16 / 30 px. The box-shadow twins below use the
-     * same numbers (tools/tokens-css.test.ts checks). Lift 4–5 are for static pieces only.
+     * D = 1.5 / 3 / 5.5 / 10 / 18 px, box-shadow blur 2 / 4 / 9 / 16 / 30 px. drop-shadow() blur is a
+     * standard deviation in Chromium and renders twice as soft, so the drop-shadow twins carry half
+     * the blur for the same look (tools/tokens-css.test.ts checks). Lift 4–5 are static only.
      */
-    --lift-0: drop-shadow(0 0 0.5px rgb(var(--shadow-rgb) / 0.18));
-    --lift-1: drop-shadow(0 0 0.5px rgb(var(--shadow-rgb) / 0.3))
+    --lift-0: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / 0.18));
+    --lift-1: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / 0.3))
       drop-shadow(
-        calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 2px rgb(var(--shadow-rgb) / 0.2)
+        calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 1px rgb(var(--shadow-rgb) / 0.2)
       );
-    --lift-2: drop-shadow(0 0.5px 1px rgb(var(--shadow-rgb) / 0.28))
+    --lift-2: drop-shadow(0 0.5px 0.5px rgb(var(--shadow-rgb) / 0.28))
       drop-shadow(
-        calc(var(--light-dx) * 3px) calc(var(--light-dy) * 3px) 4px rgb(var(--shadow-rgb) / 0.22)
+        calc(var(--light-dx) * 3px) calc(var(--light-dy) * 3px) 2px rgb(var(--shadow-rgb) / 0.22)
       );
-    --lift-3: drop-shadow(0 0.5px 1.5px rgb(var(--shadow-rgb) / 0.26))
+    --lift-3: drop-shadow(0 0.5px 0.75px rgb(var(--shadow-rgb) / 0.26))
       drop-shadow(
-        calc(var(--light-dx) * 5.5px) calc(var(--light-dy) * 5.5px) 9px
+        calc(var(--light-dx) * 5.5px) calc(var(--light-dy) * 5.5px) 4.5px
           rgb(var(--shadow-rgb) / 0.22)
       );
-    --lift-4: drop-shadow(0 1px 2px rgb(var(--shadow-rgb) / 0.24))
+    --lift-4: drop-shadow(0 1px 1px rgb(var(--shadow-rgb) / 0.24))
       drop-shadow(
-        calc(var(--light-dx) * 10px) calc(var(--light-dy) * 10px) 16px rgb(var(--shadow-rgb) / 0.22)
+        calc(var(--light-dx) * 10px) calc(var(--light-dy) * 10px) 8px rgb(var(--shadow-rgb) / 0.22)
       );
-    --lift-5: drop-shadow(0 1px 3px rgb(var(--shadow-rgb) / 0.2))
+    --lift-5: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.2))
       drop-shadow(
-        calc(var(--light-dx) * 18px) calc(var(--light-dy) * 18px) 30px rgb(var(--shadow-rgb) / 0.24)
+        calc(var(--light-dx) * 18px) calc(var(--light-dy) * 18px) 15px rgb(var(--shadow-rgb) / 0.24)
       );
 
     /* box-shadow twins for photo frames (rectangles that keep their box) */

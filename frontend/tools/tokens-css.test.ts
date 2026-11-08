@@ -20,12 +20,22 @@ function shadowNumbers(value: string): string[] {
 }
 
 describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
-  it('drop-shadow and box-shadow twins are built from the same numbers', () => {
+  it('drop-shadow and box-shadow twins share offsets and alphas; drop-shadow blur is half', () => {
+    // Chromium's drop-shadow() blur is a standard deviation, box-shadow's is the box kernel:
+    // the same number renders twice as soft in drop-shadow (review 2, B6)
     for (const n of [1, 2, 3, 4, 5]) {
       const drop = shadowNumbers(token(`--lift-${n}`));
       const box = shadowNumbers(token(`--sheet-lift-${n}`));
+      expect(drop.length).toBe(box.length);
       expect(drop.length).toBeGreaterThan(0);
-      expect(box, `lift ${n}`).toEqual(drop);
+      // layer 1: contact "0 0|y blur alpha" → [blur?, y?, blur, alpha]; layer 2: [D, D, blur, alpha]
+      const alphas = (xs: string[]) =>
+        xs.filter((_, i) => i === xs.length - 1 || i === xs.length - 5);
+      expect(alphas(drop), `lift ${n} alphas`).toEqual(alphas(box));
+      const dropAmbientBlur = +drop[drop.length - 2];
+      const boxAmbientBlur = +box[box.length - 2];
+      expect(dropAmbientBlur, `lift ${n} ambient blur`).toBeCloseTo(boxAmbientBlur / 2, 5);
+      expect(drop[drop.length - 3], `lift ${n} D`).toBe(box[box.length - 3]);
     }
   });
 
