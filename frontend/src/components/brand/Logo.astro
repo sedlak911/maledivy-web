@@ -1,0 +1,67 @@
+---
+/**
+ * Logo — the word sprayed through a stencil on a white label, scissor-cut and glued to a piece of
+ * cardboard (DESIGN.md § Logo). The label is a generated raster (tools/generate-logo.ts); the board
+ * stays a live Cardboard, so its shadow and faces read the light tokens. Phrasing content only, so
+ * it may sit inside an <h1> or a link.
+ */
+import meta from '../../assets/brand/logo.generated.json';
+import Cardboard from '../materials/Cardboard.astro';
+import './brand.css';
+
+export interface Props {
+  variant: 'nav' | 'hero';
+  alt?: string;
+  /** the hero is the LCP element: fetch it first */
+  priority?: boolean;
+  seed?: number;
+  class?: string;
+}
+
+const { variant, alt, priority = false, seed, class: className } = Astro.props;
+
+const ALT = { nav: 'Maledivy', hero: 'Dětský tábor Maledivy' } as const;
+/**
+ * Rendered width of the label: nav 46 px × its aspect; hero 93 % (padding 3.5 % a side) of the
+ * board's clamp(18.75rem, 62vw, 52rem), which stops growing at 1342 px and shrinking at 484 px.
+ */
+const SIZES = {
+  nav: `${Math.round(46 * meta.nav.aspect)}px`,
+  hero: '(min-width: 1342px) 774px, (max-width: 484px) 279px, 58vw',
+} as const;
+
+const { sizes, aspect } = meta[variant];
+const largest = Math.max(...sizes);
+const srcset = (ext: string) =>
+  sizes.map((w) => `/brand/logo-${variant}-${w}.${ext} ${w}w`).join(', ');
+---
+
+<Cardboard
+  as="span"
+  color="kraft"
+  edge="cut"
+  lift={variant === 'nav' ? 3 : 4}
+  static
+  tilt="sm"
+  tiltSign={1}
+  seed={seed}
+  class:list={['logo', `logo--${variant}`, className]}
+>
+  <span class="logo__label">
+    <span class="logo__lift">
+      <picture>
+        <source type="image/avif" srcset={srcset('avif')} sizes={SIZES[variant]} />
+        <source type="image/webp" srcset={srcset('webp')} sizes={SIZES[variant]} />
+        <img
+          src={`/brand/logo-${variant}-${largest}.webp`}
+          width={largest}
+          height={Math.round(largest / aspect)}
+          alt={alt ?? ALT[variant]}
+          loading="eager"
+          decoding={priority ? 'sync' : 'async'}
+          fetchpriority={priority ? 'high' : undefined}
+        />
+      </picture>
+    </span>
+  </span>
+</Cardboard>

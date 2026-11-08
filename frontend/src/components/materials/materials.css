@@ -50,6 +50,7 @@
   }
 
   .m__lift {
+    display: block;
     position: relative;
     width: 100%;
     height: 100%;
@@ -213,6 +214,7 @@
 
   /* ---------- paper ---------- */
   .m__paper {
+    display: block;
     position: relative;
     width: 100%;
     height: 100%;

@@ -36,6 +36,7 @@ if (shape !== undefined && !isShapeName(shape)) {
 assertLift(lift, isStatic, 'Cardboard');
 
 const isSheet = !shape && !cutout;
+const Part = Tag === 'span' ? 'span' : 'div';
 const variant = shape
   ? 'm-cardboard--shape'
   : cutout
@@ -68,17 +69,17 @@ const style = materialStyle({
   ]}
   style={style}
 >
-  <div class="m__lift">
+  <Part class="m__lift">
     {isSheet ? (
       <>
-        <div class="m__edge-left" aria-hidden="true" />
-        <div class="m__edge-bottom" aria-hidden="true" />
+        <Part class="m__edge-left" aria-hidden="true" />
+        <Part class="m__edge-bottom" aria-hidden="true" />
       </>
     ) : (
-      <div class="m__edge" aria-hidden="true" />
+      <Part class="m__edge" aria-hidden="true" />
     )}
-    <div class="m__paper">
+    <Part class="m__paper">
       <slot />
-    </div>
-  </div>
+    </Part>
+  </Part>
 </Tag>

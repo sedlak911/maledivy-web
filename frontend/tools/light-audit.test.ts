@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
  */
 const files = [
   'src/components/materials/materials.css',
+  'src/components/brand/brand.css',
   'src/components/PaperButton.astro',
   'src/styles/base.css',
 ].map((f) => [f, readFileSync(resolve(__dirname, '..', f), 'utf8')] as const);

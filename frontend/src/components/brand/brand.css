@@ -1,0 +1,57 @@
+/*
+ * Logo (DESIGN.md § Logo, spec § 4.7). The board is a Cardboard; only its size and the label on it
+ * live here. The label's shadow is a drop-shadow on a static wrapper, so it follows the scissor
+ * silhouette in the image's alpha instead of its rectangle; lift 1 is the step from board to label.
+ */
+@layer components {
+  .logo {
+    display: block;
+    inline-size: fit-content;
+  }
+
+  .logo--nav {
+    /* 5 px is too thick on a 58 px board */
+    --edge-cardboard: 3px;
+  }
+
+  .logo--nav.m-cardboard--sheet > .m__lift > .m__paper {
+    padding: 6px 10px;
+  }
+
+  .logo--hero {
+    inline-size: clamp(18.75rem, 62vw, 52rem);
+  }
+
+  .logo--hero.m-cardboard--sheet > .m__lift > .m__paper {
+    padding: 3.5%;
+  }
+
+  /* the opposite tilt of the board: glued on by hand */
+  .logo__label {
+    display: block;
+    rotate: calc(var(--tilt-xs) * var(--tilt-sign) * -1);
+  }
+
+  .logo__lift {
+    display: block;
+    filter: var(--lift-1);
+  }
+
+  .logo picture {
+    display: block;
+  }
+
+  .logo img {
+    display: block;
+  }
+
+  .logo--nav img {
+    block-size: 46px;
+    inline-size: auto;
+  }
+
+  .logo--hero img {
+    block-size: auto;
+    inline-size: 100%;
+  }
+}

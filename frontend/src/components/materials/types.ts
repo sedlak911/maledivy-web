@@ -58,7 +58,8 @@ export interface MaterialProps {
    * a build-time counter, so pass one when two instances must look identical.
    */
   seed?: number;
-  as?: 'div' | 'section' | 'article' | 'figure' | 'aside' | 'header' | 'footer' | 'nav';
+  /** `span` makes the whole piece phrasing content (a logo inside an h1 or a link) */
+  as?: 'div' | 'section' | 'article' | 'figure' | 'aside' | 'header' | 'footer' | 'nav' | 'span';
   class?: string;
 }
 
