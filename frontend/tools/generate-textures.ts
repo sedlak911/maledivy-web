@@ -9,21 +9,23 @@
  * grain  = formation (slow 2-D mottling) + tooth (fine gaussian) + a few fibres
  * fibre  = the same with three times the fibres (recycled paper: parchment, sand)
  * plastic = fine speckle only, no formation, no fibres (drone bezel, GoPro housing)
- * marker = worn-tip felt pen strokes for the display headings: only lifts above 0x80 (spec § 4.7)
+ * marker = worn-tip felt pen hairs for the display headings, opaque: baked over the heading colour
  * cardboard is a photographic CC0 tile, see tools/import-texture.ts
  *
  * Usage: tsx tools/generate-textures.ts public/textures
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { gaussian, mulberry32, smoothstep01, valueNoise2d } from './lib/noise';
+import { parseDesignMd, resolveRef } from './tokens-from-design';
 
 export type TextureKind = 'grain' | 'fibre' | 'plastic' | 'marker';
 export const TEXTURE_KINDS: readonly TextureKind[] = ['grain', 'fibre', 'plastic', 'marker'];
 export const TEXTURE_SIZE = 1024;
 export const TEXTURE_CENTRE = 0x80;
+const DESIGN_MD = fileURLToPath(new URL('../../DESIGN.md', import.meta.url));
 
 const clamp8 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
 const wrap = (v: number, size: number) => ((v % size) + size) % size;
@@ -99,24 +101,28 @@ function addFibres(
 
 /**
  * Felt pen strokes (spec § 4.7), lengths in em of the heading: the 1024 tile shows at 8 em, so the
- * strokes scale with the type. `lift` is the ceiling above 0x80: hard-light on navy at +15 gives
- * 7.18 : 1 on parchment with grain −3; the spec's +16 lands at 6.97, under the 7 : 1 floor.
+ * strokes scale with the type. Long thin hairs with tapered ends: shorter and wider ones read as
+ * wash. `lift` is the ceiling above 0x80: lossy encoding overshoots it by up to 6 levels, and +10
+ * keeps the worst pixel of the file the page loads at ≥ 7 : 1 on parchment with grain −3.
  */
 export const MARKER = {
   em: 128,
-  strokes: 1470,
+  strokes: 1100,
   bundle: [3, 6],
-  gap: [0.02, 0.03],
-  length: [0.3, 0.9],
-  width: [0.012, 0.03],
+  gap: [0.016, 0.034],
+  length: [0.6, 1.6],
+  width: [0.008, 0.02],
   angle: 82,
   angleSpread: 12,
-  lift: 15,
+  lift: 10,
   dryShare: 0.15,
   dryLift: [2, 5],
 } as const;
 
-/** One stroke as a gaussian ridge with soft ends; overlaps keep the higher value, wrap in both axes. */
+/**
+ * One pen hair: a flat-topped line with a 1 texel soft edge that thins and fades toward both ends
+ * (a gaussian ridge read as airbrush). Overlaps keep the higher value; wraps in both axes.
+ */
 function drawStroke(
   lift: Float32Array,
   size: number,
@@ -125,9 +131,8 @@ function drawStroke(
   const { x, y, angle, length, width, amp } = stroke;
   const dx = Math.cos(angle);
   const dy = -Math.sin(angle);
-  const sigma = width / 2.355;
-  const reach = Math.ceil(3 * sigma + 1);
   const half = length / 2;
+  const reach = Math.ceil(width / 2 + 2);
   const x0 = Math.floor(x - Math.abs(dx) * half - reach);
   const x1 = Math.ceil(x + Math.abs(dx) * half + reach);
   const y0 = Math.floor(y - Math.abs(dy) * half - reach);
@@ -136,39 +141,40 @@ function drawStroke(
     for (let px = x0; px <= x1; px++) {
       const along = (px - x) * dx + (py - y) * dy;
       if (Math.abs(along) > half) continue;
-      const across = -(px - x) * dy + (py - y) * dx;
-      if (Math.abs(across) > reach) continue;
-      const ends = smoothstep01((half - Math.abs(along)) / (0.15 * length));
-      // flatter than a gaussian: a pen hair lays an even line with a short falloff
-      const value = amp * ends * Math.exp(-(((across * across) / (2 * sigma * sigma)) ** 2));
+      const ends = smoothstep01((half - Math.abs(along)) / (0.2 * length));
+      const across = Math.abs(-(px - x) * dy + (py - y) * dx);
+      const edge = (width / 2) * (0.4 + 0.6 * ends) - across;
+      const value = amp * ends * Math.max(0, Math.min(1, edge + 0.5));
+      if (value <= 0) continue;
       const i = wrap(py, size) * size + wrap(px, size);
       if (value > lift[i]) lift[i] = value;
     }
   }
 }
 
-function markerTile(size: number, seed: number): Float32Array {
+/** Levels above the tile's centre: 0 is plain ink, MARKER.lift the palest pen stroke. */
+export function markerLift(size = TEXTURE_SIZE, seed = 2027): Float32Array {
   const rand = mulberry32(seed + TEXTURE_KINDS.indexOf('marker') * 1000);
   const between = ([lo, hi]: readonly [number, number]) => lo + rand() * (hi - lo);
   const M = MARKER;
   const lift = new Float32Array(size * size);
+  const scale = (size / 1024) * M.em;
 
   // dry patches: wide soft streaks along the strokes, 2–5 levels, on 15 % of the tile
-  const dryArea = 1.5 * 0.2 * M.em * M.em * (size / 1024) ** 2;
+  const dryArea = 1.5 * 0.2 * scale * scale;
   const dryCount = Math.round((M.dryShare * size * size) / dryArea);
   for (let k = 0; k < dryCount; k++) {
     drawStroke(lift, size, {
       x: rand() * size,
       y: rand() * size,
       angle: ((M.angle + (rand() * 2 - 1) * M.angleSpread) * Math.PI) / 180,
-      length: (1 + rand()) * M.em * (size / 1024),
-      width: (0.15 + rand() * 0.1) * M.em * (size / 1024),
+      length: (1 + rand()) * scale,
+      width: (0.15 + rand() * 0.1) * scale,
       amp: between(M.dryLift),
     });
   }
 
-  // a worn tip draws a bundle of parallel hairs
-  const scale = (size / 1024) * M.em;
+  // a worn tip draws a bundle of hairs, unevenly spaced
   let drawn = 0;
   while (drawn < M.strokes) {
     const count = Math.round(between(M.bundle));
@@ -177,10 +183,9 @@ function markerTile(size: number, seed: number): Float32Array {
     const ny = Math.cos(angle);
     const cx = rand() * size;
     const cy = rand() * size;
-    const gap = between(M.gap) * scale;
     const bundleLength = between(M.length) * scale;
+    let offset = 0;
     for (let k = 0; k < count; k++) {
-      const offset = (k - (count - 1) / 2) * gap;
       const slip = (rand() - 0.5) * 0.25 * bundleLength;
       drawStroke(lift, size, {
         x: cx + nx * offset + Math.cos(angle) * slip,
@@ -190,10 +195,39 @@ function markerTile(size: number, seed: number): Float32Array {
         width: between(M.width) * scale,
         amp: M.lift * (0.9 + rand() * 0.1),
       });
+      offset += between(M.gap) * scale;
     }
     drawn += count;
   }
   return lift;
+}
+
+/** The heading colour as it is written in DESIGN.md: the tile is baked from it. */
+function headingRgb(): [number, number, number] {
+  const tokens = parseDesignMd(readFileSync(DESIGN_MD, 'utf8'));
+  const hex = resolveRef(tokens, tokens.colors.heading);
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+/**
+ * Opaque, already blended: hard-light of the stroke tile over the heading colour. WebKit ignored
+ * background-blend-mode under background-clip: text until 2026 (bug 267129), which painted the
+ * grey tile as is, at 3 : 1. An opaque tile needs no blending anywhere, at the price of one
+ * regeneration when the heading colour changes.
+ */
+function bakeMarker(lift: Float32Array, size: number): Promise<Buffer> {
+  const ink = headingRgb();
+  const raw = Buffer.alloc(size * size * 3);
+  for (let i = 0; i < lift.length; i++) {
+    const n = (TEXTURE_CENTRE + lift[i]) / 255;
+    for (let ch = 0; ch < 3; ch++) {
+      const c = ink[ch] / 255;
+      raw[i * 3 + ch] = clamp8((n < 0.5 ? 2 * c * n : 1 - 2 * (1 - c) * (1 - n)) * 255);
+    }
+  }
+  return sharp(raw, { raw: { width: size, height: size, channels: 3 } })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
 }
 
 export async function generateTexture(
@@ -201,15 +235,7 @@ export async function generateTexture(
   size = TEXTURE_SIZE,
   seed = 2027,
 ): Promise<Buffer> {
-  if (kind === 'marker') {
-    const lift = markerTile(size, seed);
-    const raw = Buffer.alloc(size * size);
-    for (let i = 0; i < raw.length; i++) raw[i] = clamp8(TEXTURE_CENTRE + lift[i]);
-    return sharp(raw, { raw: { width: size, height: size, channels: 1 } })
-      .toColourspace('b-w')
-      .png({ compressionLevel: 9 })
-      .toBuffer();
-  }
+  if (kind === 'marker') return bakeMarker(markerLift(size, seed), size);
   const rand = mulberry32(seed + TEXTURE_KINDS.indexOf(kind) * 1000);
   const form = kind === 'plastic' ? null : formation(size, seed);
   const speck = tooth(size, 18, rand);
@@ -231,6 +257,8 @@ export async function generateTexture(
 export interface TextureOutput {
   format: 'avif' | 'webp';
   quality: number;
+  /** keep the colour channels; everything else is a grey tile */
+  colour?: boolean;
 }
 
 /**
@@ -243,11 +271,11 @@ export const TEXTURE_OUTPUT: Record<TextureKind, TextureOutput> = {
   grain: { format: 'webp', quality: 50 },
   fibre: { format: 'webp', quality: 50 },
   plastic: { format: 'webp', quality: 50 },
-  marker: { format: 'webp', quality: 60 },
+  marker: { format: 'webp', quality: 70, colour: true },
 };
 
 export async function encodeTexture(png: Buffer, out: TextureOutput): Promise<Buffer> {
-  const img = sharp(png).toColourspace('b-w');
+  const img = out.colour ? sharp(png) : sharp(png).toColourspace('b-w');
   return out.format === 'avif'
     ? img.avif({ quality: out.quality, effort: 6, chromaSubsampling: '4:4:4' }).toBuffer()
     : img.webp({ quality: out.quality, effort: 6 }).toBuffer();
@@ -259,7 +287,8 @@ async function writeAll(outDir: string): Promise<void> {
     const png = await generateTexture(kind);
     const base = join(outDir, `${kind}-${TEXTURE_SIZE}`);
     const out = TEXTURE_OUTPUT[kind];
-    writeFileSync(`${base}.png`, png);
+    // the marker tile is RGB, 390 kB as PNG, and its tests build it themselves
+    if (kind !== 'marker') writeFileSync(`${base}.png`, png);
     writeFileSync(`${base}.${out.format}`, await encodeTexture(png, out));
     console.log(`wrote ${base}.{png,${out.format}}`);
   }

@@ -110,6 +110,22 @@
     color: inherit;
   }
 
+  /* a heading sticks out of its box by its marker padding (and anything tilted by its corner): the
+     page never scrolls sideways for it; clip creates no scroll container, so sticky keeps working */
+  main {
+    overflow-x: clip;
+  }
+
+  /* headings read on dark paper; a light piece lying on it is back to the ink (its own .on-dark
+     says otherwise, and the paper under a rip is the dark paper itself) */
+  .on-dark {
+    --color-heading: var(--color-on-dark);
+  }
+
+  .on-dark .m:not(.on-dark, .rip__under) {
+    --color-heading: var(--ink-navy);
+  }
+
   /* typographic roles (DESIGN.md § Typography) */
   .display-hero,
   .display-lg,
@@ -143,8 +159,9 @@
   }
 
   /*
-   * Felt pen headings (spec § 4.7): a solid navy fill, the stroke tile in hard-light over it and
-   * a navy veil for the strength, all clipped by the glyphs, under a solid navy edge. The fill
+   * Felt pen headings (spec § 4.7): a solid navy fill, an opaque tile of pen hairs baked over the
+   * heading colour (no blend mode: WebKit ignored it here until 2026 and painted the grey tile, at
+   * 3 : 1) and a navy veil for the strength, all clipped by the glyphs, under a solid navy edge. The fill
    * paints first, so nothing waits for the tile. Print, forced colours and browsers without the
    * features keep the plain `color` above; so do .flat-ink and headings on dark paper.
    */
@@ -165,7 +182,6 @@
           var(--marker-offset, 0 0),
           0 0;
         background-size: auto, var(--marker-size), auto;
-        background-blend-mode: normal, var(--tex-blend), normal;
         background-clip: text;
       }
 

@@ -1,11 +1,11 @@
 import sharp from 'sharp';
-import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { contrastRatio } from './lib/contrast';
+import { relativeLuminance } from './lib/contrast';
 import {
   encodeTexture,
   generateTexture,
   MARKER,
+  markerLift,
   TEXTURE_OUTPUT,
   TEXTURE_SIZE,
   type TextureKind,
@@ -129,35 +129,31 @@ describe('encodeTexture', () => {
   }
 });
 
-describe('marker tile (spec § 4.7): lightens a navy fill, never darkens it', () => {
-  let png: Buffer;
-  let data: Buffer;
+describe('marker tile (spec § 4.7): pen hairs baked over the heading colour', () => {
   const size = TEXTURE_SIZE;
-  const hexOf = (rgb: number[]) =>
-    `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
-  const percentile = (d: Uint8Array | Buffer, p: number) => {
-    const hist = new Array(256).fill(0);
-    for (const v of d) hist[v]++;
-    let acc = 0;
-    for (let v = 0; v < 256; v++) {
-      acc += hist[v];
-      if (acc >= d.length * p) return v;
-    }
-    return 255;
+  const chan = (c: number) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   };
+  const NAVY = [0x12, 0x30, 0x4a];
+  const PARCHMENT_L = relativeLuminance('#F0E0BC'); // parchment with the grain's worst −3
+  let lift: Float32Array;
+  let png: Buffer;
+  let webp: Buffer;
+
   /** autocorrelation at `lag` px along an angle measured from +x, counter-clockwise on screen */
   const autocorrelation = (angleDeg: number, lag: number) => {
     const dx = Math.round(Math.cos((angleDeg * Math.PI) / 180) * lag);
     const dy = -Math.round(Math.sin((angleDeg * Math.PI) / 180) * lag);
     let mean = 0;
-    for (const v of data) mean += v;
-    mean /= data.length;
+    for (const v of lift) mean += v;
+    mean /= lift.length;
     let acc = 0;
     let variance = 0;
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        const a = data[y * size + x] - mean;
-        const b = data[((y + dy + size) % size) * size + ((x + dx + size) % size)] - mean;
+        const a = lift[y * size + x] - mean;
+        const b = lift[((y + dy + size) % size) * size + ((x + dx + size) % size)] - mean;
         acc += a * b;
         variance += a * a;
       }
@@ -166,45 +162,57 @@ describe('marker tile (spec § 4.7): lightens a navy fill, never darkens it', ()
   };
 
   beforeAll(async () => {
+    lift = markerLift();
     png = await generateTexture('marker');
-    data = await sharp(png).toColourspace('b-w').raw().toBuffer();
+    webp = await encodeTexture(png, TEXTURE_OUTPUT.marker);
   }, 60_000);
 
-  it('only lifts: min ≥ 0x7F, p99 ≤ 0x90', () => {
-    let min = 255;
-    for (const v of data) if (v < min) min = v;
-    expect(min).toBeGreaterThanOrEqual(0x7f);
-    expect(percentile(data, 0.99)).toBeLessThanOrEqual(0x90);
+  it('only lifts, up to the ceiling, and most of the tile is plain ink', () => {
+    let low = 0;
+    let sum = 0;
+    let max = 0;
+    let min = Infinity;
+    for (const v of lift) {
+      sum += v;
+      if (v <= 2) low++;
+      if (v > max) max = v;
+      if (v < min) min = v;
+    }
+    expect(min).toBeGreaterThanOrEqual(0);
+    expect(max).toBeLessThanOrEqual(MARKER.lift);
+    expect(low / lift.length).toBeGreaterThanOrEqual(0.7);
+    expect(sum / lift.length).toBeGreaterThanOrEqual(1.5);
   });
 
-  it('is mostly full ink: mean 0x83–0x86, ≥ 70 % of pixels ≤ 0x82', () => {
-    let sum = 0;
-    let low = 0;
-    for (const v of data) {
-      sum += v;
-      if (v <= 0x82) low++;
+  it('is opaque and baked over the heading colour: its commonest pixel is the ink', async () => {
+    const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+    expect(info.channels).toBe(3);
+    const counts = new Map<number, number>();
+    for (let i = 0; i < data.length; i += 3) {
+      const key = (data[i] << 16) + (data[i + 1] << 8) + data[i + 2];
+      counts.set(key, (counts.get(key) ?? 0) + 1);
     }
-    expect(sum / data.length).toBeGreaterThanOrEqual(0x83);
-    expect(sum / data.length).toBeLessThanOrEqual(0x86);
-    expect(low / data.length).toBeGreaterThanOrEqual(0.7);
+    const common = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const rgb = [(common >> 16) & 255, (common >> 8) & 255, common & 255];
+    rgb.forEach((v, ch) => expect(Math.abs(v - NAVY[ch])).toBeLessThanOrEqual(2));
   });
 
   it('is seamless: the wrap-around seam is no rougher than the inside of the tile', () => {
     const across = (x0: number, x1: number) => {
       let acc = 0;
-      for (let y = 0; y < size; y++) acc += Math.abs(data[y * size + x0] - data[y * size + x1]);
+      for (let y = 0; y < size; y++) acc += Math.abs(lift[y * size + x0] - lift[y * size + x1]);
       return acc / size;
     };
     expect(across(size - 1, 0)).toBeLessThan(across(511, 512) * 1.4);
     const down = (y0: number, y1: number) => {
       let acc = 0;
-      for (let x = 0; x < size; x++) acc += Math.abs(data[y0 * size + x] - data[y1 * size + x]);
+      for (let x = 0; x < size; x++) acc += Math.abs(lift[y0 * size + x] - lift[y1 * size + x]);
       return acc / size;
     };
     expect(down(size - 1, 0)).toBeLessThan(down(511, 512) * 1.4);
   });
 
-  // measured past the width of a bundle: at 6 px the next but one hair of a 3 px spaced bundle answers
+  // measured past the width of a bundle: at 6 px the next but one hair of a bundle answers
   it('runs along the strokes: autocorrelation at 12 px is ≥ 3× stronger along 82° than across', () => {
     const along = autocorrelation(MARKER.angle, 12);
     const acrossStrokes = Math.abs(autocorrelation(MARKER.angle - 90, 12));
@@ -215,26 +223,17 @@ describe('marker tile (spec § 4.7): lightens a navy fill, never darkens it', ()
     expect(Buffer.compare(await generateTexture('marker'), png)).toBe(0);
   });
 
-  it('the page file is WebP q60 within 28 kB and keeps the ceiling', async () => {
-    const out = TEXTURE_OUTPUT.marker;
-    expect(out).toEqual({ format: 'webp', quality: 60 });
-    const webp = await encodeTexture(png, out);
+  it('the page file stays within 28 kB', () => {
     expect(webp.length).toBeLessThanOrEqual(28_000);
-    const decoded = await sharp(webp).toColourspace('b-w').raw().toBuffer();
-    expect(percentile(decoded, 0.99)).toBeLessThanOrEqual(0x90);
   });
 
-  it('worst pixel: navy lifted by the tile p99 in hard-light on parchment with grain −3 is ≥ 7 : 1', () => {
-    const t = percentile(data, 0.99) / 255;
-    const navy = [18, 48, 74];
-    const lifted = navy.map((v) => {
-      const c = v / 255;
-      return (t < 0.5 ? 2 * c * t : 1 - 2 * (1 - c) * (1 - t)) * 255;
-    });
-    const parchment = hexOf([0xf3 - 3, 0xe3 - 3, 0xbf - 3]);
-    expect(contrastRatio(hexOf(lifted), parchment)).toBeGreaterThanOrEqual(7);
-    expect(readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8')).toContain(
-      'ink-navy: "#12304A"',
-    );
+  it('the worst pixel of the file the page loads is ≥ 7 : 1 on parchment with grain −3', async () => {
+    const { data } = await sharp(webp).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let worst = 0;
+    for (let i = 0; i < data.length; i += 3) {
+      const L = 0.2126 * chan(data[i]) + 0.7152 * chan(data[i + 1]) + 0.0722 * chan(data[i + 2]);
+      if (L > worst) worst = L;
+    }
+    expect((PARCHMENT_L + 0.05) / (worst + 0.05)).toBeGreaterThanOrEqual(7);
   });
 });

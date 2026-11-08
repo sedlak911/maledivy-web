@@ -29,12 +29,13 @@ describe('marker headings CSS (spec § 4.7)', () => {
     expect(base.replace(gate, '')).not.toContain('color: transparent');
   });
 
-  it('paints a solid navy edge, the tile in the texture blend over a navy fill first paint', () => {
+  it('paints a solid navy edge and an opaque tile over a navy fill first paint', () => {
     expect(gate).toContain('-webkit-text-stroke: 0.012em var(--color-heading)');
     expect(gate).toContain('paint-order: stroke fill');
     expect(gate).toContain('background-clip: text');
     expect(gate).toContain('var(--tex-marker)');
-    expect(gate).toMatch(/background-blend-mode:\s*normal,\s*var\(--tex-blend\),\s*normal/);
+    // WebKit ignored blend modes under background-clip: text until 2026: grey headings at 3 : 1
+    expect(gate).not.toContain('background-blend-mode');
     expect(gate).toContain('linear-gradient(var(--color-heading) 0 0)');
     expect(gate).toContain('padding: 0.25em 0.1em');
     expect(gate).toContain('margin: -0.25em -0.1em');

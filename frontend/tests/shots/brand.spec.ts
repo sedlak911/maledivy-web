@@ -177,9 +177,36 @@ test('display headings carry the marker texture and their children stay readable
   const flat = await style(page.locator('#type .flat-ink'));
   expect(flat.image).toBe('none');
   expect(flat.color).not.toBe('rgba(0, 0, 0, 0)');
-  const onDark = await style(page.locator('#type .on-dark .display-sm').first());
-  expect(onDark.image).toBe('none');
-  expect(onDark.color).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('headings read on dark paper, and on a light card lying on dark paper', async ({ page }) => {
+  await open(page);
+  const hexOf = (rgb: string) => {
+    const [r, g, b] = rgb.match(/\d+/g)!.map(Number);
+    return hex(r, g, b);
+  };
+  const colourOf = (el: Locator) => el.evaluate((node) => getComputedStyle(node).color);
+  const onDark = page.locator('#type .lab-brand__deep > .m__lift > .m__paper > .display-sm');
+  expect(contrastRatio(hexOf(await colourOf(onDark)), '#173F5F')).toBeGreaterThanOrEqual(7);
+  expect(await onDark.evaluate((n) => getComputedStyle(n).backgroundImage)).toBe('none');
+  const onCard = page.locator('#type .lab-brand__card .display-sm');
+  expect(contrastRatio(hexOf(await colourOf(onCard)), '#FBF3E0')).toBeGreaterThanOrEqual(7);
+});
+
+test('the nav logo keeps its proportions when its row is too narrow', async ({ page }) => {
+  await open(page);
+  const img = page.locator('.lab-brand__strip .logo--nav img').first();
+  const before = await img.evaluate((i: HTMLImageElement) => i.offsetWidth / i.offsetHeight);
+  await img.evaluate((i) => {
+    const row = i.closest('.logo--nav')!.parentElement!;
+    row.style.inlineSize = '150px';
+    const neighbour = document.createElement('span');
+    neighbour.style.cssText = 'display:block;inline-size:170px;flex:none';
+    row.append(neighbour);
+  });
+  const after = await img.evaluate((i: HTMLImageElement) => i.offsetWidth / i.offsetHeight);
+  expect(after).toBeCloseTo(before, 1);
+  expect(after).toBeGreaterThan(3.5);
 });
 
 for (const [name, media] of [
@@ -238,14 +265,8 @@ test('heading pixels: Ř, ď, ů, ý at display-hero stay above 7 : 1 and show t
     expect(core.length, `${char}: enough ink to judge`).toBeGreaterThan(200);
     const mean = core.reduce((a, b) => a + b, 0) / core.length;
     const sd = Math.sqrt(core.reduce((a, b) => a + (b - mean) ** 2, 0) / core.length);
-    // the spec computes 7 : 1 at the tile's p99; lossy encoding overshoots on ~0.03 % of its
-    // texels (up to +21 levels), and one texel covers several device pixels on a small glyph
-    ratios.sort((a, b) => a - b);
-    expect(ratios[Math.floor(ratios.length * 0.01)], `${char}: worst 1 %`).toBeGreaterThanOrEqual(
-      7,
-    );
-    expect(ratios[0], `${char}: single worst pixel`).toBeGreaterThanOrEqual(6.3);
-    expect(sd, `${char}: the strokes show`).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...ratios), `${char}: worst pixel`).toBeGreaterThanOrEqual(7);
+    expect(sd, `${char}: the strokes show`).toBeGreaterThanOrEqual(1);
   }
 });
 

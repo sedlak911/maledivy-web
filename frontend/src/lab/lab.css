@@ -272,8 +272,4 @@
     display: grid;
     gap: var(--space-l);
   }
-
-  .lab-brand__on-deep {
-    color: var(--color-on-dark);
-  }
 }

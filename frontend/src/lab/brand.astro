@@ -148,9 +148,12 @@ const GLYPHS = 'Ř ď ť ů ý';
         {SENTENCE}
       </p>
     </Paper>
-    <Paper color="deep" lift={1} class="lab-brand__type on-dark" seed={24}>
-      <p class="display-md flat-ink lab-brand__on-deep">.flat-ink: bílý lakový popisovač</p>
-      <p class="display-sm lab-brand__on-deep">Na tmavém papíru je to samo</p>
+    <Paper color="deep" lift={1} class="lab-brand__type lab-brand__deep on-dark" seed={24}>
+      <p class="display-md flat-ink">.flat-ink: bílý lakový popisovač</p>
+      <p class="display-sm">Na tmavém papíru je to samo</p>
+      <Paper color="cream" lift={3} onLift={1} class="lab-brand__card" seed={25}>
+        <p class="display-sm">Světlá karta na tmavém zůstává navy</p>
+      </Paper>
     </Paper>
   </section>
 </div>

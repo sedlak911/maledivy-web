@@ -51,15 +51,18 @@ import Layout from '../layouts/Layout.astro';
       translate: 2px -2px;
     }
 
-    .not-found__title {
-      margin-block-end: var(--space-s);
+    /* a gap, not a margin on the heading: the marker headings have padding and a negative margin */
+    .not-found :global(.not-found__sheet > .m__lift > .m__paper) {
+      display: grid;
+      gap: var(--space-s);
+      align-content: start;
     }
 
     .not-found__actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-m);
-      margin-top: var(--space-l);
+      margin-top: calc(var(--space-l) - var(--space-s));
     }
   }
 </style>

@@ -483,7 +483,7 @@ test('404 is a sheet overhanging a kraft board with non-breaking Czech prepositi
       kraft: probe('var(--paper-kraft)'),
       basePadding: getComputedStyle(base).padding,
       sheetTranslate: getComputedStyle(sheet).translate,
-      h1Margin: getComputedStyle(h1).marginBottom,
+      h1Gap: getComputedStyle(h1.parentElement!).rowGap,
       spaceS,
       spaceM,
       sheetLift: sheet.classList.contains('lift-2'),
@@ -495,7 +495,7 @@ test('404 is a sheet overhanging a kraft board with non-breaking Czech prepositi
   expect(s.basePadding).toBe(s.spaceM);
   expect(s.sheetTranslate, 'equal inset, a hand nudge of 2 px').toBe('2px -2px');
   expect(s.sheetLift).toBe(true);
-  expect(s.h1Margin).toBe(s.spaceS);
+  expect(s.h1Gap).toBe(s.spaceS);
   expect(s.copy, 'one-letter prepositions bind to the next word').toMatch(/\u00a0/);
   expect(s.copy).not.toMatch(/ [vszkoiuaVSZKOIUA] /);
 });
