@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  CUT_STROKE,
   cutOutline,
   cutPolygon,
   DESIGN_WIDTH_PX,
@@ -212,6 +213,10 @@ describe('generateFlute (the cut face of cardboard)', () => {
   it('is a tile of 15 shaded arches 5 px tall, periods varying ±8 %, one crushed, no strokes', () => {
     const svg = generateFlute(1);
     expect(svg).toMatch(/viewBox="0 0 [\d.]+ 5"/);
+    // review 4: without an intrinsic size the tile stretched to the face width (15 arches on
+    // every board); width/height pin the 6 px period, and nothing may stretch it
+    expect(svg).toMatch(/<svg [^>]*width="[\d.]+" height="5"/);
+    expect(svg).not.toContain('preserveAspectRatio');
     expect(svg).not.toContain('stroke=');
     const arches = [
       ...svg.matchAll(/<path class="f" fill="#3C2614" fill-opacity="\.3" d="([^"]+)"/g),
@@ -366,7 +371,19 @@ describe('roughenPath', () => {
     return best;
   }
 
-  it('cut: segments of 8–24 px bowed 0.3–0.6 px, so a circle is no longer low-poly', () => {
+  it('cut: strokes of 6–14 px with a 0.25 px kink keep a coconut round even at 2× its design size', () => {
+    // review 4: on mobile the coconut rendered 1.8× its design width and 41 px facets showed
+    expect(CUT_STROKE).toEqual({ minPx: 6, maxPx: 14, kinkPx: 0.25, jogPx: 0.4 });
+    const pts = points(roughenPath(cloudD, 'cut', 1, 320));
+    const original = new svgPathProperties(cloudD);
+    const xs: number[] = [];
+    for (let l = 0; l < original.getTotalLength(); l += 2) xs.push(original.getPointAtLength(l).x);
+    const perimeterPx = (original.getTotalLength() / (Math.max(...xs) - Math.min(...xs))) * 320;
+    // one point per ≤ 5 px along every stroke
+    expect(pts.length).toBeGreaterThanOrEqual(perimeterPx / 5.5);
+  });
+
+  it('cut: segments bowed 0.3–0.6 px, so a circle is no longer low-poly', () => {
     const designWidth = 320;
     const pts = points(roughenPath(cloudD, 'cut', 1, designWidth));
     const original = new svgPathProperties(cloudD);

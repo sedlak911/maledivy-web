@@ -160,3 +160,25 @@ Verdikt review 3: v běžné velikosti už fyzické objekty; při zoomu se prozr
 - `nbsp`: „roku 2026“, „let 2026“ váže číslo k předchozímu slovu.
 - Lab: `nowrap` na rozsazích, žádný přetok na desktopu.
 - `make lint && make test && make shots`, čtvrté Opus review.
+
+---
+
+## Čtvrté kolo (review 4 → nálezy D1–D12)
+
+### Task 20: Rekvizity (D1, D2, D5, D7)
+- `flute.svg` s `width`/`height` (intrinsic size), bez `preserveAspectRatio`; perioda 6 px na každé šířce.
+- Páska `rgb(252 251 246 / .5)`, vlákna 35 %, světlá linka na osvětlené dlouhé hraně.
+- Plast: `::before` jen dlaždice; spád světla jako normální vrstva rámu.
+- Sklo GoPro `circle closest-side`; bevel pouzdra .25.
+
+### Task 21: Variace (D3, D4, D6, D8, D9)
+- Proužky: `repeat-x` 1920 px + seedovaný `--strip-x` (0–1919) na pásku i lem.
+- Páska: `tapeStyle` dává rotaci (−7…+5°, ne ±1°), left 38–62 %, šířku 28–40 %.
+- Nůžkové tahy 6–14 px, zlom 0,25 px (kokos na mobilu bez facet).
+- 404: rovnoměrné vsazení (posun 2/−2 px). Nit primárního tlačítka k `wood` 50 %.
+
+### Task 22: Spec a lab (D11, D12, lab)
+- DESIGN: pravidlo blur (σ drop ≤ 0,6 × D), `rounded.soft` pro obrazovky zařízení, nit k wood.
+- Lab: výřezy sekcí s okrajem 24 px, kokosy ve 3 sloupcích, koláž na mobilu s přesahem fotky, label tlačítka `text-wrap: balance`.
+
+### Task 23: Snímky + páté review (potvrzení)

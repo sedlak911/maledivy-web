@@ -56,8 +56,8 @@ const attrs = href ? { href } : { type };
     .paper-button {
       --btn-paper: var(--color-cta);
       --btn-ink: var(--color-on-cta);
-      /* opaque thread colour: the paper darkened toward ink, so it never goes olive or grey */
-      --btn-thread: color-mix(in oklab, var(--btn-paper), var(--ink) 40%);
+      /* thread: the paper darkened toward wood (toward ink it went mustard-olive on sun paper) */
+      --btn-thread: color-mix(in oklab, var(--btn-paper), var(--paper-wood) 50%);
 
       position: relative;
       display: inline-block;
@@ -141,6 +141,8 @@ const attrs = href ? { href } : { type };
     .paper-button__label {
       position: relative;
       display: inline-block;
+      text-align: center;
+      text-wrap: balance;
     }
 
     @media (hover: hover) {

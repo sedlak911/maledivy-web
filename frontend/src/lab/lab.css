@@ -123,10 +123,18 @@
       grid-template-columns: 1fr;
     }
 
+    /* the photo still lies over the card's corner, not under it */
     .lab-collage__photo {
-      margin-inline-start: var(--space-m);
-      margin-top: calc(-1 * var(--space-l));
+      justify-self: end;
+      margin-inline-end: calc(-1 * var(--space-s));
+      margin-top: calc(-18% - var(--space-l));
+      max-width: 62%;
     }
+  }
+
+  /* six coconuts fit three to a row on a phone instead of one per screen */
+  .lab__row--shapes {
+    grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr));
   }
 }
 

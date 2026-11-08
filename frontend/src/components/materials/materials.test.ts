@@ -142,6 +142,41 @@ describe('seeds (review 2: B13)', () => {
   });
 });
 
+describe('strip phase (review 4: D3)', () => {
+  it('two torn sheets never share the same tear: a seeded --strip-x of 0–1919 px', async () => {
+    const a = await render(Paper, { edge: 'torn', seed: 1 });
+    const b = await render(Paper, { edge: 'torn', seed: 4 }); // same variant (1 + seed % 3)
+    const x = (html: string) => html.match(/--strip-x:\s*(\d+)px/)!;
+    expect(x(a)).not.toBeNull();
+    expect(+x(a)[1]).toBeGreaterThanOrEqual(0);
+    expect(+x(a)[1]).toBeLessThanOrEqual(1919);
+    expect(x(a)[1]).not.toBe(x(b)[1]);
+    const cut = await render(Paper, { edge: 'cut', seed: 1 });
+    expect(cut).not.toContain('--strip-x');
+  });
+});
+
+describe('tape placement (review 4: D4)', () => {
+  it('rotation −7…+5° (never within ±1°), left 38–62 %, width 28–40 %, all from the seed', async () => {
+    const seen = new Set<string>();
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const html = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed });
+      const rot = +html.match(/--tape-rotate:\s*(-?[\d.]+)deg/)![1];
+      const left = +html.match(/--tape-left:\s*([\d.]+)%/)![1];
+      const width = +html.match(/--tape-width:\s*([\d.]+)%/)![1];
+      expect(rot).toBeGreaterThanOrEqual(-7);
+      expect(rot).toBeLessThanOrEqual(5);
+      expect(Math.abs(rot)).toBeGreaterThanOrEqual(1);
+      expect(left).toBeGreaterThanOrEqual(38);
+      expect(left).toBeLessThanOrEqual(62);
+      expect(width).toBeGreaterThanOrEqual(28);
+      expect(width).toBeLessThanOrEqual(40);
+      seen.add(`${rot}/${left}/${width}`);
+    }
+    expect(seen.size).toBe(8);
+  });
+});
+
 describe('grain registration (review 3: C1)', () => {
   it('every piece shifts the shared tile by its own seeded offset, 0–511 px', async () => {
     const offsets: string[] = [];

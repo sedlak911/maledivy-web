@@ -131,6 +131,7 @@ export function materialStyle(i: MaterialStyleInput): string {
     i.isSheet && i.edge !== 'cut' && `--strip-top: var(--edge-${i.edge}-top-${variant})`,
     i.isSheet && i.edge !== 'cut' && `--strip-bottom: var(--edge-${i.edge}-bottom-${variant})`,
     i.isSheet && i.edge !== 'cut' && `--strip-depth: var(--edge-${i.edge}-depth)`,
+    i.isSheet && i.edge !== 'cut' && `--strip-x: ${stripPhase(i.seed)}px`,
     i.isSheet && hasRim(i.edge) && `--strip-rim-top: var(--edge-${i.edge}-rim-top-${variant})`,
     i.isSheet &&
       hasRim(i.edge) &&
@@ -152,7 +153,25 @@ export function texOffset(seed: number): string {
   return `--tex-offset: ${Math.floor(rand() * 512)}px ${Math.floor(rand() * 512)}px`;
 }
 
-/** Inline custom properties for a taped photo: its tile offset and one of three tape masks. */
+/** where this sheet's torn strip starts (0–1919 px): two full-width sheets never share a tear */
+export const stripPhase = (seed: number): number => Math.floor(mulberry32(seed * 29 + 3)() * 1920);
+
+/**
+ * Inline custom properties for a taped photo: its tile offset, one of three tape masks and a
+ * hand placement — rotation −7…+5° (never within ±1°), left 38–62 %, width 28–40 % — so no two
+ * photos carry the same tape in the same spot (review 4).
+ */
 export function tapeStyle(seed: number): string {
-  return `${texOffset(seed)}; --tape-mask: var(--edge-tape-${1 + (Math.abs(seed) % 3)})`;
+  const rand = mulberry32(seed * 41 + 13);
+  const span = rand() * 10; // 0–10 → −7…+5 with the ±1° band removed
+  const rotate = span < 6 ? -7 + span : -1 + (span - 6) + 2; // −7…−1 | 1…5
+  const left = 38 + rand() * 24;
+  const width = 28 + rand() * 12;
+  return [
+    texOffset(seed),
+    `--tape-mask: var(--edge-tape-${1 + (Math.abs(seed) % 3)})`,
+    `--tape-rotate: ${rotate.toFixed(1)}deg`,
+    `--tape-left: ${left.toFixed(1)}%`,
+    `--tape-width: ${width.toFixed(1)}%`,
+  ].join('; ');
 }

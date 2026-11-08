@@ -41,14 +41,14 @@ import Layout from '../layouts/Layout.astro';
       max-width: 44rem;
     }
 
-    /* a bare kraft board with a margin; the sheet sits inset, nudged toward the top right, and
+    /* a bare kraft board with an even margin; the sheet sits inset with a 2 px hand nudge and
        casts its own lift-2 shadow on the board (flush with the edges it read as a notepad) */
     .not-found :global(.not-found__base > .m__lift > .m__paper) {
       padding: var(--space-m);
     }
 
     .not-found :global(.not-found__sheet) {
-      translate: 8px -6px;
+      translate: 2px -2px;
     }
 
     .not-found__title {

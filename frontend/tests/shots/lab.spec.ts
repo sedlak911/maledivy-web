@@ -36,8 +36,17 @@ for (const page of Object.keys(labPages)) {
     for (let i = 0; i < (await sections.count()); i++) {
       const section = sections.nth(i);
       const id = await section.getAttribute('id');
-      await section.screenshot({
+      // 24 px of air around the section so tilted pieces and their shadows are not clipped
+      const box = (await section.boundingBox())!;
+      await browser.screenshot({
         path: `lab-shots/sections/${page}-${id}-${testInfo.project.name}.png`,
+        fullPage: true,
+        clip: {
+          x: Math.max(0, box.x - 24),
+          y: Math.max(0, box.y - 24),
+          width: box.width + 48,
+          height: box.height + 48,
+        },
       });
     }
 
@@ -107,11 +116,16 @@ test('torn strips are laid once at natural size and cardboard faces follow the c
     return {
       repeat: getComputedStyle(torn).maskRepeat,
       size: getComputedStyle(torn).maskSize,
+      position: getComputedStyle(torn).maskPosition,
       face: getComputedStyle(face).clipPath,
     };
   });
-  expect(s.repeat).toBe('no-repeat, no-repeat, no-repeat');
+  // review 4: two full-width sheets shared one tear; strips now repeat every 1920 px and each
+  // sheet starts its strip at its own seeded phase
+  expect(s.repeat).toBe('repeat-x, no-repeat, repeat-x');
   expect(s.size).toContain('1920px');
+  expect(s.size).not.toContain('max(');
+  expect(s.position).toMatch(/^-?\d+px 0(px|%)?, 0(px|%)? 16px, -?\d+px 100%$/);
   expect(s.face.startsWith('polygon(')).toBe(true);
   expect(s.face).not.toBe('polygon(100% 0px, 100% calc(100% - 5px), 0px 100%, 0px 5px)');
 });
@@ -133,6 +147,8 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
       tapeBackground: getComputedStyle(tape).backgroundImage,
       tapeTexture: getComputedStyle(tape, '::before').backgroundImage,
       tapeBlend: getComputedStyle(tape, '::before').mixBlendMode,
+      tapeFibre: getComputedStyle(tape, '::before').opacity,
+      tapeRotate: getComputedStyle(wrap).rotate,
       tapeInset: getComputedStyle(tape).boxShadow,
     };
   });
@@ -142,7 +158,9 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
     /^url\([^,]*tape-[123]\.svg[^,]*\)$/,
   );
   expect(s.tapeShadow, 'no drop-shadow through translucent tape (it went grey)').toBe('none');
-  expect(s.tapeColor, 'tape is see-through: α .55').toBe('rgba(236, 241, 236, 0.55)');
+  expect(s.tapeColor, 'tape is lighter than every paper, α .5').toBe('rgba(252, 251, 246, 0.5)');
+  expect(s.tapeFibre, 'fibre strong enough to show through').toBe('0.35');
+  expect(s.tapeRotate).not.toBe('-3deg');
   expect(s.tapeBackground, 'no opaque texture layer inside the tape').toBe('none');
   expect(s.tapeTexture).toContain('fibre');
   expect(s.tapeBlend).toBe('hard-light');
@@ -199,6 +217,7 @@ test('object details: arches on the flute, flat glass, one gloss band, warm thre
   expect(s.bottom).toContain('flute.svg');
   expect(s.glass.match(/radial-gradient/g)?.length, 'rings + dot').toBeGreaterThanOrEqual(2);
   expect(s.glass).not.toContain('conic');
+  expect(s.glass, 'rings measured from the glass edge, not the corner').toContain('closest-side');
   expect(s.glassShadow, 'hard crescent catch-light').toMatch(
     /inset 0\.8px 0\.8px|rgba\(255, 255, 255, 0\.45\) 0\.8px 0\.8px 0px -0\.1px inset/,
   );
@@ -208,6 +227,8 @@ test('object details: arches on the flute, flat glass, one gloss band, warm thre
   // the secondary thread is warm (toward wood), not grey: red − blue ≥ 40
   expect(s.secondary[0] - s.secondary[2]).toBeGreaterThanOrEqual(40);
   expect(s.primary.join()).not.toBe(s.secondary.join());
+  // the primary thread is brown (toward wood), not mustard/olive: R > G + 35
+  expect(s.primary[0] - s.primary[1]).toBeGreaterThanOrEqual(35);
 });
 
 /** Review 3: the same tile at the same offset on every piece looked stamped; plastics match. */
@@ -225,14 +246,25 @@ test('grain is registered per piece and both plastics share one fine-speckle rec
     const gopro = getComputedStyle(document.querySelector('.m-gopro .m__frame')!, '::before');
     return {
       positions,
-      drone: { image: drone.backgroundImage, opacity: drone.opacity },
-      gopro: { image: gopro.backgroundImage, opacity: gopro.opacity },
+      drone: {
+        image: drone.backgroundImage,
+        opacity: drone.opacity,
+        frame: getComputedStyle(document.querySelector('.m-drone .m__frame')!).backgroundImage,
+      },
+      gopro: {
+        image: gopro.backgroundImage,
+        opacity: gopro.opacity,
+        frame: getComputedStyle(document.querySelector('.m-gopro .m__frame')!).backgroundImage,
+      },
     };
   });
   expect(new Set(s.positions).size, 'six sheets, six grain offsets').toBe(6);
   for (const device of [s.drone, s.gopro]) {
     expect(device.image).toContain('plastic-1024');
-    expect(device.image, 'light falloff on the plastic').toContain('linear-gradient');
+    expect(device.image, 'the blended layer carries only speckle').not.toContain('linear-gradient');
+    expect(device.frame, 'light falloff is a normal layer on the frame').toContain(
+      'linear-gradient',
+    );
     expect(device.opacity).toBe('0.25');
   }
 });
@@ -349,7 +381,7 @@ test('404 is a sheet overhanging a kraft board with non-breaking Czech prepositi
   expect(s.baseColor).toBe(s.kraft);
   // review 3: flush with the board it read as a notepad; now inset with its own lift 2
   expect(s.basePadding).toBe(s.spaceM);
-  expect(s.sheetTranslate).toBe('8px -6px');
+  expect(s.sheetTranslate, 'equal inset, a hand nudge of 2 px').toBe('2px -2px');
   expect(s.sheetLift).toBe(true);
   expect(s.h1Margin).toBe(s.spaceS);
   expect(s.copy, 'one-letter prepositions bind to the next word').toMatch(/\u00a0/);

@@ -160,16 +160,16 @@
   .m-paper--sheet:is(.edge-torn, .edge-deckle, .edge-pinking) > .m__lift > .m__paper {
     padding-block: calc(var(--space-m) + var(--strip-depth));
     mask-image: var(--strip-top), linear-gradient(#000 0 0), var(--strip-bottom);
-    /* one strip at natural size: no seam below 1920 px, a mild stretch above, never a shrink */
+    /* the 1920 px strip repeats seamlessly; each sheet starts it at its own seeded phase */
     mask-size:
-      max(var(--edge-strip-width), 100%) var(--strip-depth),
+      var(--edge-strip-width) var(--strip-depth),
       100% calc(100% - 2 * var(--strip-depth)),
-      max(var(--edge-strip-width), 100%) var(--strip-depth);
+      var(--edge-strip-width) var(--strip-depth);
     mask-position:
-      top left,
+      var(--strip-x, 0) 0,
       0 var(--strip-depth),
-      bottom left;
-    mask-repeat: no-repeat;
+      var(--strip-x, 0) 100%;
+    mask-repeat: repeat-x, no-repeat, repeat-x;
   }
 
   /* the white fibre core that makes a torn edge read as torn: a sibling behind the paper */
@@ -192,14 +192,14 @@
   .m-paper--sheet:is(.edge-torn, .edge-deckle) > .m__lift > .m__rim {
     mask-image: var(--strip-rim-top), linear-gradient(#000 0 0), var(--strip-rim-bottom);
     mask-size:
-      max(var(--edge-strip-width), 100%) var(--strip-depth),
+      var(--edge-strip-width) var(--strip-depth),
       100% calc(100% - 2 * var(--strip-depth)),
-      max(var(--edge-strip-width), 100%) var(--strip-depth);
+      var(--edge-strip-width) var(--strip-depth);
     mask-position:
-      top left,
+      var(--strip-x, 0) 0,
       0 var(--strip-depth),
-      bottom left;
-    mask-repeat: no-repeat;
+      var(--strip-x, 0) 100%;
+    mask-repeat: repeat-x, no-repeat, repeat-x;
   }
 
   .m-paper--shape.edge-torn > .m__lift > .m__rim {
@@ -378,11 +378,11 @@
   .m__fastener--tape {
     position: absolute;
     top: 0;
-    left: 50%;
-    width: 34%;
+    left: var(--tape-left, 50%);
+    width: var(--tape-width, 34%);
     height: 7%;
     translate: -50% -50%;
-    rotate: -3deg;
+    rotate: var(--tape-rotate, -3deg);
     pointer-events: none;
   }
 
@@ -390,9 +390,10 @@
     position: absolute;
     inset: 0;
     background-color: var(--tape-color);
+    /* a light line on the lit long edge (the tape's thickness), glue hairline on the other */
     box-shadow:
-      inset 0 0.5px 0 rgb(var(--shadow-rgb) / 0.1),
-      inset 0 -0.5px 0 rgb(var(--shadow-rgb) / 0.1);
+      inset 0 0.5px 0 rgb(255 255 255 / 0.5),
+      inset 0 -0.5px 0 rgb(var(--shadow-rgb) / 0.14);
     mask-image: var(--tape-mask, var(--edge-tape-1));
     mask-size: 100% 100%;
     mask-repeat: no-repeat;
@@ -406,7 +407,7 @@
     background-size: var(--tex-size);
     background-position: var(--tex-offset, 0 0);
     mix-blend-mode: var(--tex-blend);
-    opacity: 0.12;
+    opacity: 0.35; /* review 4: at .12 the tape was the smoothest surface on the page */
   }
 
   .m__fastener--peg {
@@ -431,19 +432,27 @@
     background-color: var(--color-plastic-graphite-dark);
   }
 
-  /* one plastic recipe for both devices: fine speckle (no formation) and a 135° light falloff */
+  /*
+   * one plastic recipe for both devices: a 135° light falloff as a normal layer on the frame
+   * (inside the blended layer it killed the speckle on the dark half) and fine speckle (no
+   * formation) on a hard-light pseudo at 25 %
+   */
+  :is(.m-drone, .m-gopro) > .m__lift > .m__frame {
+    background-image: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0.07),
+      rgb(var(--shadow-rgb) / 0.2)
+    );
+  }
+
   :is(.m-drone, .m-gopro) > .m__lift > .m__frame::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background-image:
-      linear-gradient(135deg, rgb(255 255 255 / 0.16), rgb(var(--shadow-rgb) / 0.28)),
-      var(--tex-plastic);
-    background-size: auto, var(--tex-size);
-    background-position:
-      0 0,
-      var(--tex-offset, 0 0);
+    background-image: var(--tex-plastic);
+    background-size: var(--tex-size);
+    background-position: var(--tex-offset, 0 0);
     mix-blend-mode: var(--tex-blend);
     opacity: 0.25;
     pointer-events: none;
@@ -500,7 +509,7 @@
     aspect-ratio: 1;
     border-radius: var(--rounded-print);
     background-color: var(--color-plastic-graphite-dark);
-    box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.12);
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.25);
   }
 
   /* the glass: graphite plastic darkening to the centre, one catch-light toward the light */
@@ -517,7 +526,7 @@
         rgb(255 255 255 / 0) 1.2px
       ),
       radial-gradient(
-        circle,
+        circle closest-side,
         rgb(0 0 0 / 0.55) 0 30%,
         rgb(0 0 0 / 0.3) 54%,
         rgb(253 252 247 / 0.08) 54.5% 56%,

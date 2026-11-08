@@ -39,7 +39,10 @@ export const DESIGN_WIDTH_PX: Record<string, number> = {
 };
 
 /** strips are laid once at natural size (mask-size max(1920px, 100%)): no seam under 1920 px */
-export const STRIP_WIDTH = 1920;
+export /** scissor strokes on cut shapes, px at design width: short enough to stay round at 2× */
+const CUT_STROKE = { minPx: 6, maxPx: 14, kinkPx: 0.25, jogPx: 0.4 } as const;
+
+const STRIP_WIDTH = 1920;
 const TAPER_PX = 16;
 const fmt = (n: number) => (Math.round(n * 100) / 100).toString();
 const octaves = (periods: number[]) => periods.map((period) => ({ period, amp: period ** 0.75 }));
@@ -154,7 +157,8 @@ export function generateFlute(seed: number): string {
     );
     x += w;
   });
-  return svgWrap(fmt(total) as unknown as number, 5, paths.join(''));
+  // intrinsic width/height: without them the tile stretched to the face width (review 4)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(total)}" height="5" viewBox="0 0 ${fmt(total)} 5">${paths.join('')}</svg>\n`;
 }
 
 /**
@@ -411,12 +415,15 @@ export function roughenPath(
   const pts: Array<[number, number]> = [];
   let l = 0;
   let k = 0;
-  // scissor strokes of 8–24 px, each bowed 0.3–0.6 px (a blade follows a slight arc), with a
-  // 0.4 px kink where strokes meet and a 0.6 px restart jog now and then (review 3: equal
-  // straight segments made a circle low-poly)
-  while (l < total - 8 * scale) {
-    const segment = Math.min((8 + rand() * 16) * scale, total - l);
-    const kink = (rand() * 2 - 1) * (k % 9 === 8 ? 0.6 : 0.4) * scale;
+  // scissor strokes of 6–14 px, each bowed 0.3–0.6 px (a blade follows a slight arc), with a
+  // 0.25 px kink where strokes meet and a 0.4 px restart jog now and then (review 3: equal
+  // straight segments made a circle low-poly; review 4: 8–24 px faceted a coconut at 2×)
+  while (l < total - CUT_STROKE.minPx * scale) {
+    const segment = Math.min(
+      (CUT_STROKE.minPx + rand() * (CUT_STROKE.maxPx - CUT_STROKE.minPx)) * scale,
+      total - l,
+    );
+    const kink = (rand() * 2 - 1) * (k % 9 === 8 ? CUT_STROKE.jogPx : CUT_STROKE.kinkPx) * scale;
     const bow = (0.3 + rand() * 0.3) * scale;
     // the stroke follows the curve, sampled every ~5 px: the kink fades out, the bow peaks mid-way
     const steps = Math.max(2, Math.round(segment / (5 * scale)));
