@@ -22,6 +22,7 @@
     --ink: #2B1D14;
     --ink-soft: #5A4636;
     --ink-navy: #12304A;
+    --ink-danger: #85241C;
     --color-text: var(--ink);
     --color-text-muted: var(--ink-soft);
     --color-heading: var(--ink-navy);
@@ -31,7 +32,7 @@
     --color-cta: var(--paper-sun);
     --color-on-cta: var(--ink);
     --color-on-dark: var(--paper-cream);
-    --color-danger: var(--paper-coral-text);
+    --color-danger: var(--ink-danger);
     --color-focus-ring: var(--ink-navy);
     --color-focus-ring-on-dark: var(--paper-sun);
     --color-shadow: rgb(60 38 20);

@@ -12,7 +12,6 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
-    deviceScaleFactor: 2,
     locale: 'cs-CZ',
     colorScheme: 'light',
   },
@@ -33,15 +32,24 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
         isMobile: true,
         hasTouch: true,
+        deviceScaleFactor: 2,
       },
     },
     {
       name: 'tablet-1024',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1024, height: 1366 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1024, height: 1366 },
+        deviceScaleFactor: 2,
+      },
     },
     {
       name: 'desktop-1440',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        deviceScaleFactor: 2,
+      },
     },
   ],
 });

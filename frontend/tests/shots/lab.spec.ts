@@ -27,6 +27,16 @@ for (const page of Object.keys(labPages)) {
       fullPage: true,
     });
 
+    // one crop per section so a reviewer can judge detail at device resolution
+    const sections = browser.locator('section[id]');
+    for (let i = 0; i < (await sections.count()); i++) {
+      const section = sections.nth(i);
+      const id = await section.getAttribute('id');
+      await section.screenshot({
+        path: `lab-shots/sections/${page}-${id}-${testInfo.project.name}.png`,
+      });
+    }
+
     expect(missing, 'missing assets').toEqual([]);
     expect(errors, 'console errors').toEqual([]);
   });
@@ -66,8 +76,10 @@ test('nested material keeps its own lift and grain', async ({ page }) => {
 });
 
 /** Cascade layers must be declared before any component CSS, or base `a { color }` wins. */
-test('404 button keeps its own ink over the base link colour', async ({ page }) => {
+test('404 button keeps its own ink over the base link colour', async ({ page }, testInfo) => {
   await page.goto('/404.html', { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `lab-shots/404-${testInfo.project.name}.png`, fullPage: true });
   const colours = await page.evaluate(() => {
     const btn = document.querySelector('.paper-button--primary') as HTMLElement;
     const probe = document.createElement('span');

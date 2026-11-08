@@ -42,6 +42,8 @@ export const REQUIRED_CONTRAST_PAIRS: ReadonlyArray<readonly [string, string]> =
   ['link', 'surface'],
   ['on-cta', 'cta'],
   ['on-dark', 'paper-deep'],
+  ['danger', 'surface'],
+  ['danger', 'surface-alt'],
 ];
 export const MIN_TEXT_CONTRAST = 7;
 

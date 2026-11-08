@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ContrastError, parseDesignMd, renderCss, resolveRef } from './tokens-from-design';
+import { contrastRatio } from './lib/contrast';
+import {
+  ContrastError,
+  parseDesignMd,
+  REQUIRED_CONTRAST_PAIRS,
+  renderCss,
+  resolveRef,
+} from './tokens-from-design';
 
 const designMd = readFileSync(resolve(__dirname, '../../DESIGN.md'), 'utf8');
 
@@ -84,5 +91,23 @@ describe('renderCss guards against silent fallbacks', () => {
     const tokens = parseDesignMd(designMd);
     tokens.colors['oops'] = '{typography.body}';
     expect(() => renderCss(tokens)).toThrow(/colors/);
+  });
+});
+
+describe('danger text', () => {
+  it('is a checked text/paper pair like every other ink', () => {
+    expect(REQUIRED_CONTRAST_PAIRS).toContainEqual(['danger', 'surface']);
+    expect(REQUIRED_CONTRAST_PAIRS).toContainEqual(['danger', 'surface-alt']);
+  });
+
+  it('passes the 7:1 rule in the real DESIGN.md', () => {
+    const tokens = parseDesignMd(designMd);
+    expect(() => renderCss(tokens)).not.toThrow();
+    expect(
+      contrastRatio(
+        resolveRef(tokens, tokens.colors.danger),
+        resolveRef(tokens, tokens.colors.surface),
+      ),
+    ).toBeGreaterThanOrEqual(7);
   });
 });

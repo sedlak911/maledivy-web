@@ -26,6 +26,7 @@ colors:
   ink: "#2B1D14"
   ink-soft: "#5A4636"
   ink-navy: "#12304A"
+  ink-danger: "#85241C"
   # sémantické
   text: "{colors.ink}"
   text-muted: "{colors.ink-soft}"
@@ -36,7 +37,7 @@ colors:
   cta: "{colors.paper-sun}"
   on-cta: "{colors.ink}"
   on-dark: "{colors.paper-cream}"
-  danger: "{colors.paper-coral-text}"
+  danger: "{colors.ink-danger}"
   focus-ring: "{colors.ink-navy}"
   focus-ring-on-dark: "{colors.paper-sun}"
   shadow: "rgb(60 38 20)"
@@ -176,6 +177,23 @@ components:
     backgroundColor: "{colors.paper-rim}"
     textColor: "{colors.ink}"
     width: 3px
+  instax-frame:
+    # coated print: no grain, gloss from --light-*
+    backgroundColor: "{colors.paper-gloss}"
+    textColor: "{colors.text-muted}"
+    typography: "{typography.note}"
+  form-error:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.danger}"
+    typography: "{typography.body-sm}"
+  hero-flag:
+    # decorative flag on the mast, never carries text
+    backgroundColor: "{colors.paper-coral}"
+    textColor: "{colors.on-dark}"
+  shadow-layer:
+    # the only shadow colour; alpha per lift level, see Elevation & Depth
+    backgroundColor: "{colors.shadow}"
+    textColor: "{colors.on-dark}"
   flag-theme:
     # vlajka je dekorace bez textu; pokud nese nápis, používá text-safe coral
     backgroundColor: "{colors.paper-coral-text}"
@@ -230,7 +248,7 @@ Paleta vychází ze skutečných barevných papírů ze starého dema (`default-
 - **paper-deep `#173F5F`** je hlubina, noční varianta, tmavé karty a patička. Jediná tmavá plocha pro text.
 - **paper-sun `#F6C445`** je slunce **a jediná barva CTA**. Nic jiného na stránce není žluté, aby tlačítko „Přihlásit dítě“ bylo vždy jedno na první pohled.
 - **paper-palm `#5FA05A` / paper-palm-dark `#2F6B35`** jsou listy palem a „hotovo“ stavy.
-- **paper-coral `#D8453A`** je vlajka, razítko, chyba. Pro text a tlačítka s textem používáme tmavší **paper-coral-text `#C23B30`**.
+- **paper-coral `#D8453A`** je vlajka, razítko, chyba. Pro razítka, obrysy a anotace používáme tmavší **paper-coral-text `#C23B30`** (na cream jen 4,8 : 1, proto nikdy jako běžný text). Chybové hlášky a jiný červený text mají vlastní inkoust **ink-danger `#85241C`** (sémantické `danger`; 8,4 : 1 na cream, 7,3 na parchment).
 - **paper-wine `#7A1F3D`** je pečeť a stužka. **paper-wood `#8A5A33`** je kmen, truhla, provaz.
 - **paper-rim `#FFFBF2`** je bílé jádro utrženého okraje. Objevuje se jen jako 2–3 px lem za utrženým papírem.
 - **ink `#2B1D14`** je teplá černá na text; čistou `#000` nepoužíváme. **ink-soft** je doplňkový text, **ink-navy** jsou nadpisy a odkazy na světlém papíru.
@@ -419,7 +437,7 @@ Pravidla:
 
 **Pro rodiče**: cream karty s okrajem `cut`, bez náklonu, Nunito. Nejklidnější část webu. Razítko „Důležité“ (coral-text) jen u storna.
 
-**Formulář**: inputy jako linky na papíře (`border-bottom: 2px solid ink-soft`, bez rámečku), výška 48 px, popisky Nunito 700 nad polem, placeholder se nepoužívá jako popisek. Chyby: coral-text, text pod polem, říká co opravit („Zadejte e-mail ve tvaru jmeno@domena.cz“). Odeslání je `button-primary` „Odeslat přihlášku“. Pod tlačítkem box **Co bude dál** jako parchment útržek s tečkovanou trasou 4 kroků. Úspěch: pečeť (wine) a stejná formulace („Přihláška odeslána“).
+**Formulář**: inputy jako linky na papíře (`border-bottom: 2px solid ink-soft`, bez rámečku), výška 48 px, popisky Nunito 700 nad polem, placeholder se nepoužívá jako popisek. Chyby: `danger` (ink-danger), text pod polem, říká co opravit („Zadejte e-mail ve tvaru jmeno@domena.cz“). Odeslání je `button-primary` „Odeslat přihlášku“. Pod tlačítkem box **Co bude dál** jako parchment útržek s tečkovanou trasou 4 kroků. Úspěch: pečeť (wine) a stejná formulace („Přihláška odeslána“).
 
 **FAQ**: nativní `<details>` jako karty se záložkou (index tab) vlevo. Otevření rozloží papír (výška animovaná přes `interpolate-size`/grid, 320 ms ease-out). Jedna otevřená otázka naráz není nutná.
 
