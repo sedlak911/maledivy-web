@@ -526,7 +526,15 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
       flip.querySelector('.m-gopro .m__photo')!,
       '::after',
     ).backgroundImage;
+    // the band's on-screen bearing: the gradient angle inside the frame plus the print's tilt
+    const gloss = (root: ParentNode) => {
+      const print = root.querySelector('.m-instax')!;
+      const img = getComputedStyle(print.querySelector('.m__frame')!, '::after').backgroundImage;
+      return +img.match(/(-?[\d.]+)deg/)![1] + parseFloat(getComputedStyle(print).rotate || '0');
+    };
     return {
+      dayGloss: gloss(normal),
+      flippedGloss: gloss(flip),
       flippedLeft: face(flip, 'left'),
       dayLeft: face(normal, 'left'),
       flippedBottom: face(flip, 'bottom'),
@@ -546,6 +554,9 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
   );
   expect(r.glare, 'glare angle is a resolved number, not 135deg').toMatch(/-?\d+(\.\d+)?deg/);
   expect(r.glare).not.toContain('135deg');
+  // the gloss band is a reflection of the one light: a light from the other side mirrors it
+  // (−θ), it does not rotate it (review: 125° became −169° instead of −125°)
+  expect(Math.abs(r.dayGloss + r.flippedGloss)).toBeLessThan(0.5);
 });
 
 /** Spec § 4.1: the table is relief (lit and shaded flanks on paper-table), not grain. */
@@ -650,8 +661,28 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
       table: rgb('#F8EED6'),
       underMask: css('.lab-collage .rip__under > .m__lift > .m__paper').maskPosition,
       inset: css('.lab-collage .rip__under > .m__lift > .m__paper').boxShadow,
+      // the over slot lies on the table: gain 1 (ambient .24), not the hole's 1.6
+      overShadow: css('.lab-collage__photo > .m__lift > .m__frame').boxShadow,
+      lightNear: (() => {
+        const hole = document.querySelector('.lab-collage .rip__hole')!;
+        hole.classList.remove('on-dark');
+        const v = css('.lab-collage .rip__shade--near').backgroundColor;
+        hole.classList.add('on-dark');
+        return v;
+      })(),
+      hole: document.querySelector('.lab-collage .rip__hole')!.getBoundingClientRect().toJSON(),
+      photo: document.querySelector('.lab-collage__photo')!.getBoundingClientRect().toJSON(),
+      vw: document.documentElement.clientWidth,
     };
   });
+  expect(s.overShadow).toMatch(/rgba\(60, 38, 20, 0\.24\)/);
+  expect(s.lightNear, 'spec: ≤ .25 on light paper').toBe('rgba(60, 38, 20, 0.25)');
+  // the hole is full-bleed: a tear across the whole table, its ends never on screen
+  expect(s.hole.left).toBeLessThanOrEqual(0);
+  expect(s.hole.right).toBeGreaterThanOrEqual(s.vw);
+  // the photo lies across the bottom edge, well clear of the top tear (review: edges kissed)
+  expect(s.photo.top).toBeGreaterThanOrEqual(s.hole.top + 24);
+  expect(s.photo.bottom).toBeGreaterThan(s.hole.bottom);
   expect(s.nearMask).toContain('rip-shade-near-top');
   expect(s.nearColor).toBe('rgba(60, 38, 20, 0.4)');
   expect(s.farMask).toContain('rip-shade-far-top');
@@ -690,13 +721,31 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
   await page.addStyleTag({ content: '.rip__shade { visibility: hidden !important; }' });
   const without = { top: await navyMean(box.y + 1), deeper: await navyMean(box.y + 24) };
   expect(withBands.top.n, 'navy shows between the tear and the card').toBeGreaterThan(200);
+  // the bands fall off linearly from the edge (.40 → 0 over ≈ 3 px, .14 → 0 over ≈ 7 px), so the
+  // mean over the 16 px band moves about one level; the edge itself stays at .40
   expect(withBands.top.mean, 'the crescents darken the paper under the lit edge').toBeLessThan(
-    without.top.mean - 1.5,
+    without.top.mean - 1,
   );
   expect(
     Math.abs(withBands.deeper.mean - without.deeper.mean),
     'the far crescent stays within 24 px',
   ).toBeLessThan(0.5);
+
+  // the rim: the table's pale fibre along the lit bottom edge lightens the bottom band
+  const allMean = async (y: number) => {
+    const shot = await page.screenshot({
+      clip: { x: box.x + 8, y, width: box.width - 16, height: 16 },
+    });
+    const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 3)
+      sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    return sum / (data.length / 3);
+  };
+  const rimOn = await allMean(box.y + box.height - 17);
+  await page.addStyleTag({ content: '.rip__rim { visibility: hidden !important; }' });
+  const rimOff = await allMean(box.y + box.height - 17);
+  expect(rimOn, 'the rim shows along the bottom tear').toBeGreaterThan(rimOff + 0.3);
 });
 
 /** Spec § 4.3: a folded corner shows the paper's back; washi tape tents over the photo's edge. */
@@ -713,6 +762,8 @@ test('the dog-ear shows the back of the paper and the tape bridges the photo edg
       clip: getComputedStyle(el.querySelector('.m__paper')!).clipPath,
       flap: getComputedStyle(lift, '::after').clipPath,
       flapImage: getComputedStyle(lift, '::after').backgroundImage,
+      flapSize: getComputedStyle(lift, '::after').backgroundSize,
+      flapRepeat: getComputedStyle(lift, '::after').backgroundRepeat,
       tip: getComputedStyle(lift, '::before').translate,
       tape: getComputedStyle(document.querySelector('.m__fastener--tape > .m__tape')!)
         .backgroundImage,
@@ -721,20 +772,28 @@ test('the dog-ear shows the back of the paper and the tape bridges the photo edg
   expect(s.clip, 'the corner is cut along the chord').toContain('calc(100% - 18px)');
   expect(s.flap).toContain('polygon(');
   expect(s.flapImage).toContain('linear-gradient');
+  // the gradient runs across the 18 px flap from the fold to the tip, not across the sheet
+  expect(s.flapImage).toMatch(/to (left top|top left)/);
+  expect(s.flapSize).toBe('18px 18px');
+  expect(s.flapRepeat).toBe('no-repeat');
   expect(s.tip, 'tip shadow thrown along the light: 2 × (.55, .85)').toBe('1.1px 1.7px');
   expect(s.tape, 'tent band 46–58 %').toMatch(/linear-gradient\(.*46%.*50%.*54%.*58%/);
 
-  // the flap (back of the paper, rim-tinted and lit toward the tip) is paler than the face
+  // the flap is the paper's back: shaded at the fold (.12) and lit toward the tip (.25). The face
+  // carries grain (±3 levels), so the proof is the gradient's direction inside the flap itself
   const box = (await sheet.boundingBox())!;
-  const L = async (x: number, y: number) => {
-    const shot = await page.screenshot({ clip: { x: x - 3, y: y - 3, width: 6, height: 6 } });
+  const L = async (x: number, y: number, size: number) => {
+    const half = size / 2;
+    const shot = await page.screenshot({
+      clip: { x: x - half, y: y - half, width: size, height: size },
+    });
     const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     let sum = 0;
     for (let i = 0; i < data.length; i += 3)
       sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
     return sum / (data.length / 3);
   };
-  const flap = await L(box.x + box.width - 13, box.y + box.height - 13);
-  const face = await L(box.x + box.width - 45, box.y + box.height - 13);
-  expect(flap).toBeGreaterThan(face + 1.5);
+  const tip = await L(box.x + box.width - 16, box.y + box.height - 16, 4); // 2 px from the apex
+  const fold = await L(box.x + box.width - 11, box.y + box.height - 11, 2); // 1.7 px inside the fold
+  expect(tip, 'the tip is lit, the fold shaded').toBeGreaterThan(fold + 4);
 });

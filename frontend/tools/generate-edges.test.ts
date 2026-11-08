@@ -510,4 +510,24 @@ describe('ripBandProfile / generateRipBand (spec § 4.3: inner shadow and far ri
       expect(svg).toContain('fill="#000"');
     }
   });
+
+  it('shade bands fall off: nested layers at 1, 1/2, 1/3 … so alpha drops linearly from the edge', () => {
+    // review: two flat stripes read as a drawn double line; a cast shadow is darkest at the edge
+    const near = generateRipBand('shade-near', 7);
+    const far = generateRipBand('shade-far', 7);
+    const rim = generateRipBand('rim', 507);
+    const layers = (svg: string) => [...svg.matchAll(/fill-opacity="([\d.]+)"/g)].map((m) => +m[1]);
+    expect(layers(near)).toEqual([1, 0.5, 0.33, 0.25]);
+    expect(layers(far)).toEqual([1, 0.5, 0.33, 0.25, 0.2, 0.17]);
+    expect((rim.match(/<path/g) ?? []).length, 'the rim is fibre with a hard edge').toBe(1);
+    // the innermost layer (opacity 1) is the thinnest: it ends at a quarter of the band
+    const { top, bottom } = ripBandProfile('shade-near', 7);
+    const inner = near.match(/<path fill="#000" fill-opacity="1" d="([^"]+)"/)![1];
+    const x = 600;
+    const yInner = +inner
+      .match(new RegExp(`L${x} ([\\d.]+)`, 'g'))!
+      .at(-1)!
+      .split(' ')[1];
+    expect(yInner).toBeCloseTo(top[x] + (bottom[x] - top[x]) / 4, 1);
+  });
 });

@@ -96,10 +96,13 @@
   }
 
   /* collage cell: a rip in the table with a card tucked under its top edge and a photo across it */
+  /* full-bleed: a tear across the whole table, its ends never on screen (the strips give the hole
+     straight sides, which a tear does not have; the 4 px hide the scissor corners of the sheet) */
   .lab-collage {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    margin-inline: calc(-1 * var(--sheet-pad-inline) - 4px);
   }
 
   .lab-collage > .rip__hole {
@@ -112,7 +115,7 @@
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: var(--space-l);
     align-items: start;
-    padding: var(--space-xl) var(--space-l);
+    padding: var(--space-xl) calc(var(--sheet-pad-inline) + var(--space-l));
   }
 
   /* tucked under the tear: the card starts above the hole's edge and the strip clips it */
@@ -124,14 +127,18 @@
     display: grid;
     gap: var(--space-s);
     justify-items: start;
+    padding-block-start: calc(var(--space-m) + var(--space-s)); /* the title clears the crescent */
   }
 
-  /* the photo lies ≥ 48 px over the card's corner, never over its button (DESIGN § Fotky) */
+  /* the photo lies ≥ 48 px over the card's corner, never over its button (DESIGN § Fotky), and
+     across the hole's bottom edge, clear of the top tear (a stiff print is under one edge or over
+     the other, never both) */
   .lab-collage__photo {
     grid-row: 1;
     grid-column: 2;
-    align-self: center;
+    align-self: end;
     max-width: 320px;
+    margin-block: var(--space-xl) calc(-1 * var(--space-l));
     margin-inline-start: calc(-1 * var(--space-xl) - var(--space-s));
   }
 
@@ -153,7 +160,7 @@
       justify-self: end;
       max-width: 62%;
       margin-top: calc(-1 * (var(--space-xl) + 28px));
-      margin-inline: 0 var(--space-s);
+      margin-inline: 0 calc(var(--sheet-pad-inline) + var(--space-s));
     }
   }
 

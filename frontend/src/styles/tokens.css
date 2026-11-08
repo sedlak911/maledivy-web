@@ -143,6 +143,9 @@
     --lift-shift: calc(var(--light-dx) * -2px) calc(var(--light-dy) * -2px);
     --face-left-light: calc(0.78 + 0.2 * var(--light-dx));
     --face-bottom-light: calc(0.78 - 0.2 * var(--light-dy));
+    /* which side the light comes from, −1 or 1: an offset of a reflection from the light's bearing
+       mirrors with the light (θ − 22° by day, θ + 22° from the right), it does not rotate */
+    --light-side: calc(var(--light-dx) / max(var(--light-dx), -1 * var(--light-dx)));
 
     /* elevation: lift 0–5 drives shadow, parallax depth and z order; see --light-* for the light */
     /*

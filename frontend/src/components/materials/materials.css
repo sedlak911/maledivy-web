@@ -149,7 +149,7 @@
   }
 
   /* on light paper the same crescent at .40 reads as a painted stripe (spec: ≤ .25) */
-  .rip:not(.on-dark) > .rip__shade--near {
+  .rip__hole:not(.on-dark) > .rip__shade--near {
     background-color: rgb(var(--shadow-rgb) / 0.25);
   }
 
@@ -198,11 +198,16 @@
     inset: 0;
     clip-path: var(--flap);
     background-color: var(--flap-color);
+    /* the gradient spans the flap itself (bottom-right 18 × 18 px), from the fold on its
+       hypotenuse to the tip at the top-left: geometry of the fold, not the light's bearing */
     background-image: linear-gradient(
-      var(--light-angle-local),
+      to top left,
       rgb(var(--shadow-rgb) / 0.12),
       rgb(var(--light-rgb) / 0.25)
     );
+    background-repeat: no-repeat;
+    background-position: right bottom;
+    background-size: 18px 18px;
     pointer-events: none;
   }
 
@@ -464,7 +469,7 @@
         rgb(var(--light-rgb) / 0) 70%
       ),
       linear-gradient(
-        calc(var(--light-angle-local) - 22deg),
+        calc(var(--light-angle-local) - 22deg * var(--light-side)),
         rgb(var(--light-rgb) / 0) var(--gloss-at, 40%),
         rgb(var(--light-rgb) / var(--gloss-alpha, 0.12)) var(--gloss-at, 40%),
         rgb(var(--light-rgb) / var(--gloss-alpha, 0.12)) calc(var(--gloss-at, 40%) + 6%),

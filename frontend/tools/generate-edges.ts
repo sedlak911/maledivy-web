@@ -470,7 +470,6 @@ function shapeSvg(vb: { x: number; y: number; w: number; h: number }, pad: numbe
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="xMidYMid meet"><path fill="#000" d="${d}"/></svg>\n`;
 }
 
-/** Everything CSS needs to know about the strips: the token sheet Layout imports. */
 /* ---------- rip bands (spec § 4.3): the table torn open over a sheet ---------- */
 
 /**
@@ -525,15 +524,32 @@ export function ripBandProfile(
   return { top, bottom };
 }
 
-/** Black-filled band between the two profiles, a repeat-x mask tile of RIP_DEPTH px. */
+/** falloff steps per band: a cast shadow is darkest at the edge and fades out; the rim is fibre */
+export const RIP_STEPS: Record<RipBand, number> = { 'shade-near': 4, 'shade-far': 6, rim: 1 };
+
+/**
+ * Mask tile of RIP_DEPTH px: the band between the two profiles as N nested black layers, layer j
+ * reaching j/N of the way from the edge at fill-opacity 1/j. Stacked, ring k gets alpha
+ * 1 − (k − 1)/N: a linear falloff from the edge without seams (review: two flat stripes read as a
+ * drawn double line).
+ */
 export function generateRipBand(kind: RipBand, seed: number, width = STRIP_WIDTH): string {
   const { top, bottom } = ripBandProfile(kind, seed, width);
+  const steps = RIP_STEPS[kind];
   const fwd = top.map((y, x) => `L${fmt(x)} ${fmt(y)}`);
-  const back = bottom.map((y, x) => `L${fmt(x)} ${fmt(y)}`).reverse();
-  const d = `M${fmt(0)} ${fmt(top[0])} ${fwd.slice(1).join(' ')} ${back.join(' ')} Z`;
-  return svgWrap(width, RIP_DEPTH, `<path fill="#000" d="${d}"/>`);
+  const paths: string[] = [];
+  for (let j = 1; j <= steps; j++) {
+    const back = bottom
+      .map((y, x) => `L${fmt(x)} ${fmt(top[x] + ((y - top[x]) * j) / steps)}`)
+      .reverse();
+    const d = `M${fmt(0)} ${fmt(top[0])} ${fwd.slice(1).join(' ')} ${back.join(' ')} Z`;
+    const opacity = steps === 1 ? '' : ` fill-opacity="${fmt(1 / j)}"`;
+    paths.push(`<path fill="#000"${opacity} d="${d}"/>`);
+  }
+  return svgWrap(width, RIP_DEPTH, paths.join(''));
 }
 
+/** Everything CSS needs to know about the strips: the token sheet Layout imports. */
 export function edgeTokensCss(): string {
   const lines = [
     `--edge-strip-width: ${STRIP_WIDTH}px;`,

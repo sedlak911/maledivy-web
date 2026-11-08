@@ -404,7 +404,10 @@ describe('Rip (spec § 4.3: the table torn open over a sheet)', () => {
       props: { seed: 3 },
       slots: { default: 'pod', over: 'nad' },
     });
-    expect(html).toMatch(/class="[^"]*\brip\b[^"]*\bon-dark\b/);
+    // on-dark scopes the hole only: the over slot lies on the table and keeps gain 1 and the
+    // table's focus ring (review: shadow-gain 1.6 and a paper-sun ring on cream)
+    expect(html).toMatch(/class="[^"]*\brip__hole\b[^"]*\bon-dark\b/);
+    expect(html).not.toMatch(/class="[^"]*\brip\b[^"]*\bon-dark\b/);
     expect(html).toMatch(
       /class="[^"]*\brip__under\b[^"]*\bcast-0\b|class="[^"]*\bcast-0\b[^"]*\brip__under\b/,
     );

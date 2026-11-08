@@ -22,17 +22,15 @@ interface Props {
   as?: MaterialProps['as'];
 }
 
-/** papers dark enough that pieces on them need the on-dark shadow gain and focus ring */
+/** papers dark enough that pieces in the hole need the on-dark shadow gain and focus ring; the
+ *  class sits on the hole, not the rip, so the over slot (on the table) keeps the table's values */
 const DARK: PaperColor[] = ['deep', 'wine', 'wood', 'palm-dark', 'coral'];
 
 const { color = 'deep', seed = pageSeed(Astro), as: Tag = 'div', class: className } = Astro.props;
 ---
 
-<Tag
-  class:list={['rip', { 'on-dark': DARK.includes(color) }, className]}
-  style={ripStyle(seed, color)}
->
-  <div class="rip__hole">
+<Tag class:list={['rip', className]} style={ripStyle(seed)}>
+  <div class:list={['rip__hole', { 'on-dark': DARK.includes(color) }]}>
     <Paper color={color} edge="torn" lift={0} seed={seed} class="rip__under">
       <slot />
     </Paper>
