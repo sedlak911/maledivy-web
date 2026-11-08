@@ -37,7 +37,7 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 ## Pravidla, která platí vždy
 
 - Próza v `.md` česky; identifikátory, komentáře v kódu a commit messages anglicky.
-- Astro `output: 'static'`, bez UI frameworků; klientský JS jen GSAP pro hero (ADR 0002).
+- Astro `output: 'static'`, bez UI frameworků; klientský JS jen GSAP pro hero (ADR 0002) a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005).
 - `<html lang="cs" data-lighting="day">` na každé stránce.
 - Fonty: Caveat Brush 400, Caveat 600, Nunito 400 + 700; subsety `latin` + `latin-ext`; self-hosted přes Astro Fonts API; `font-display: swap`; preload jen Caveat Brush.
 - Barvy jen přes `var(--…)`; `border-radius` jen přes `var(--rounded-*)`; nikdy `transition`/`animation` na `filter`, `mask*`, `clip-path`, `box-shadow`; blur nad 10 px jen na `.static`. Stylelint to kontroluje.

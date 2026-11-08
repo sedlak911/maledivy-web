@@ -1,5 +1,6 @@
 ---
 import { Font } from 'astro:assets';
+import headScript from '../scripts/head.inline.js?raw';
 import '../styles/tokens.generated.css';
 import '../styles/edges.generated.css';
 import '../styles/motion.generated.css';
@@ -20,6 +21,8 @@ const { title, description = 'Letní dětský tábor DT Maledivy', lab = false }
 <html lang="cs" data-lighting="day">
   <head>
     <meta charset="utf-8" />
+    {/* the one inline script (ADR 0005): its hash is in the CSP, so not a byte may change here */}
+    <script is:inline set:html={headScript} />
     {/* cascade layer order must be declared before any layered stylesheet arrives */}
     <style is:inline>
       @layer tokens, base, components, utilities, lab;

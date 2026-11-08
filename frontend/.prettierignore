@@ -12,3 +12,5 @@ src/styles/edges.generated.css
 src/styles/motion.generated.css
 src/assets/brand/logo.generated.json
 package-lock.json
+# every byte is in the CSP hash
+src/scripts/head.inline.js

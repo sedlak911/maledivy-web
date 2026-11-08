@@ -12,6 +12,7 @@ export default tseslint.config(
       'lab-shots/',
       'test-results/',
       'playwright-report/',
+      'src/scripts/head.inline.js',
     ],
   },
   js.configs.recommended,

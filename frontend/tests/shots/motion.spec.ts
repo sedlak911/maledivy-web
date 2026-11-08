@@ -1058,6 +1058,33 @@ test.describe('mobile menu', () => {
     expect(s.top, 'the navigation stays in sight').toBeGreaterThanOrEqual(72);
   });
 
+  test('a link to this page closes the menu', async ({ page }) => {
+    await open(page);
+    await page.click(toggle);
+    await expect(page.locator(nav)).toBeVisible();
+    await settled(page, nav);
+    await page.locator(`${nav} .ui-link`).first().click();
+    await expect(page.locator(nav)).toBeHidden();
+    expect(new URL(page.url()).hash).toBe('#menu');
+  });
+
+  test('a failing storage does not break the page', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      Storage.prototype.getItem = () => {
+        throw new Error('storage is off');
+      };
+    });
+    await open(page);
+    await page.click(toggle);
+    await expect(page.locator(nav)).toBeVisible();
+    await settled(page, nav);
+    await page.locator(`${nav} .ui-link`).first().click();
+    await expect(page.locator(nav)).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
   test('a finger reaches a menu link anywhere along its row', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
@@ -1401,9 +1428,10 @@ test.describe('the whole catalogue', () => {
     });
   });
 
-  test('lab/motion runs without a script of its own', async ({ page }) => {
+  test('lab/motion runs no script but the one in the head', async ({ page }) => {
     await open(page);
-    expect(await page.evaluate(() => document.scripts.length)).toBe(0);
+    const scripts = await page.evaluate(() => [...document.scripts].map((s) => s.src));
+    expect(scripts).toEqual(['']);
   });
 });
 

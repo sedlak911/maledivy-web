@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 
 async function open(page: Page, path: string) {
@@ -47,4 +48,11 @@ test('an address without its slash goes to the one with it, as on the server', a
 test('the 404 sends you to an address that keeps its slash', async ({ page }) => {
   await open(page, '/404.html');
   await expect(page.locator('a[href="/galerie/"]')).toHaveCount(1);
+});
+
+test('the tests see the content-security-policy the server sends', async ({ request }) => {
+  const conf = readFileSync(new URL('../../../ops/nginx/security-headers.conf', import.meta.url));
+  const policy = conf.toString().match(/add_header Content-Security-Policy "([^"]+)"/)![1];
+  const res = await request.get('/');
+  expect(res.headers()['content-security-policy']).toBe(policy);
 });

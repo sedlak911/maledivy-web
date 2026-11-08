@@ -5,12 +5,17 @@
  *
  * Usage: node tools/serve-dist.mjs [port] [dir]
  */
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const port = Number(process.argv[2] ?? 4321);
 const root = resolve(process.argv[3] ?? 'dist');
+
+// the policy production sends: a script or style it would block must fail the tests too
+const csp = readFileSync(new URL('../../ops/nginx/security-headers.conf', import.meta.url))
+  .toString()
+  .match(/add_header Content-Security-Policy "([^"]+)"/)[1];
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -53,6 +58,7 @@ function withSlash(url) {
 }
 
 createServer((req, res) => {
+  res.setHeader('content-security-policy', csp);
   const location = withSlash(req.url ?? '/');
   if (location) {
     res.writeHead(301, { location });

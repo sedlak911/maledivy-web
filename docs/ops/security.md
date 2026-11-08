@@ -7,7 +7,7 @@ Co web vyžaduje od serveru a co si zajišťuje sám. Hardening VPS je zvláštn
 | Hlavička | Hodnota | Proč |
 |---|---|---|
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` | jen HTTPS; preload až po ověření na produkci |
-| `Content-Security-Policy` | `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` | TODO: nahradit `'unsafe-inline'` u stylů hashi, pokud to Astro 7 CSP podpora umožní bez ztráty scoped stylů; skripty jen `'self'` (GSAP bundlovaný) |
+| `Content-Security-Policy` | `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-…'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` | TODO: nahradit `'unsafe-inline'` u stylů hashi, pokud to Astro 7 CSP podpora umožní bez ztráty scoped stylů; skripty jen `'self'` (GSAP bundlovaný) |
 | `X-Content-Type-Options` | `nosniff` | |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | web nic z toho nepotřebuje |
@@ -15,7 +15,7 @@ Co web vyžaduje od serveru a co si zajišťuje sám. Hardening VPS je zvláštn
 
 ## Zásady v kódu
 
-- Žádné inline skripty mimo to, co Astro bundluje; žádné externí CDN (fonty i GSAP self-hosted).
+- Žádné inline skripty mimo to, co Astro bundluje, a jeden skript v `<head>` povolený hashem (ADR 0005, `tools/csp.test.ts`); žádné externí CDN (fonty i GSAP self-hosted).
 - Žádné cookies; analytika (Umami) bez cookies. Cookie lišta existuje jako komponenta, zapne se jen při změně.
 - Formulář (fáze 3): `POST` na `/api/*`, server-side validace, rate limit v nginx (`limit_req`), CSRF token, žádné zdravotní údaje.
 - Nahrávání fotek (fáze 4): jen autentizovaný backend, žádný přímý upload do `media/`.

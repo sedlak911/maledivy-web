@@ -1,0 +1,1 @@
+(()=>{let r=document.documentElement,k='notice-closed',c;try{c=localStorage.getItem(k)}catch{}c&&(r.dataset.noticeClosed=c);addEventListener('click',e=>{let t=e.target,n=t.closest?.('[data-notice-close]');if(n){r.dataset.noticeClosed=n=n.dataset.noticeClose;try{localStorage.setItem(k,n)}catch{}}else t.closest?.('a')?.closest('[popover]')?.hidePopover?.()})})()

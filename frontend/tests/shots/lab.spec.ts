@@ -262,9 +262,17 @@ test('tape shows on the cream table, the caption clears the photo, screens sit u
       sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
     return sum / (data.length / 3);
   };
-  // the upper part of the tape lies over the bare table; 40 px to the left is table alone
-  const onTape = await luma(box.x + box.width / 2, box.y + box.height * 0.15);
-  const table = await luma(box.x - 40, box.y + box.height * 0.15);
+  // the upper part of the tape lies over the bare table; 40 px to the left is table alone. The tape
+  // and the print both lean by their seeds, so measure between the tape's top edge at its middle
+  // and the top of the print's box, whatever those leans are
+  const print = (await tape.evaluate((el) => {
+    const r = el.closest('.m-instax')!.getBoundingClientRect();
+    return { top: r.top, tapeHeight: (el as HTMLElement).offsetHeight };
+  })) as { top: number; tapeHeight: number };
+  const tapeTop = box.y + (box.height - print.tapeHeight) / 2;
+  const overTable = (tapeTop + print.top) / 2 - 1;
+  const onTape = await luma(box.x + box.width / 2, overTable);
+  const table = await luma(box.x - 40, overTable);
   expect(Math.abs(onTape - table), 'tape over cream must read (ΔL ≥ 4)').toBeGreaterThanOrEqual(4);
 
   const s = await page.evaluate(() => {
