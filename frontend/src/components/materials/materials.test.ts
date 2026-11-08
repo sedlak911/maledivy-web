@@ -316,10 +316,7 @@ describe('photo objects (review 2026-11-08)', () => {
     await expect(render(GoProShot, { src: '/m.jpg', alt: 'x', lift: 5 })).rejects.toThrow(/static/);
   });
 
-  it('GoPro has a square lens housing with a glass; Drone has compass ticks and no text', async () => {
-    const gopro = await render(GoProShot, { src: '/m.jpg', alt: 'x' });
-    expect(gopro).toContain('m__lens-housing');
-    expect(gopro).toContain('m__lens-glass');
+  it('Drone has compass ticks and no text', async () => {
     const drone = await render(DroneShot, { src: '/m.jpg', alt: 'x' });
     expect(drone).toContain('m__hud-ticks');
     expect(drone).not.toMatch(/<text/);
@@ -327,6 +324,24 @@ describe('photo objects (review 2026-11-08)', () => {
 });
 
 describe('DroneShot and GoProShot', () => {
+  it('GoProShot is the back of a camera: panel, screen, HUD pictograms, no lens, no words', async () => {
+    const html = await render(GoProShot, { src: '/m.jpg', alt: 'x' });
+    for (const part of [
+      'm-gopro__case',
+      'm-gopro__panel',
+      'm-gopro__dot',
+      'm-gopro__pill',
+      'm__edge-left',
+      'm__edge-bottom',
+      'm__hud',
+    ])
+      expect(html).toContain(part);
+    expect(html).not.toContain('m__lens');
+    expect(html).not.toMatch(/<text/);
+    expect(html.replace(/<[^>]*>/g, '').trim()).toBe('');
+    expect(html).toMatch(/<svg[^>]*class="[^"]*m__hud[^"]*"[^>]*aria-hidden="true"/);
+  });
+
   it('DroneShot is a phone in a clamp on a controller: no text, no brand', async () => {
     const html = await render(DroneShot, { src: '/m.jpg', alt: 'x' });
     for (const part of ['m-drone__clamp', 'm-drone__phone', 'm-drone__body'])

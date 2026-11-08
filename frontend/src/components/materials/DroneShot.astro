@@ -74,15 +74,15 @@ const HUD_TICKS = 'M38 4v3M42 4v2M46 4v3M50 3v4M54 4v3M58 4v2M62 4v3';
       </div>
       <div class="m-drone__body m__plastic" aria-hidden="true">
         {STICKS.map((x) => (
-          <span class="m-drone__well" style={`--x: ${x}`}>
+          <span class="m-drone__well" style={`--device-x: ${x}`}>
             <span class="m-drone__cap" />
           </span>
         ))}
         {BUTTONS.map((x) => (
-          <span class="m-drone__button" style={`--x: ${x}`} />
+          <span class="m-drone__button" style={`--device-x: ${x}`} />
         ))}
         {LEDS.map((x) => (
-          <span class="m-drone__led" style={`--x: ${x}`} />
+          <span class="m-drone__led" style={`--device-x: ${x}`} />
         ))}
       </div>
     </div>

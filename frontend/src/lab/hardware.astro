@@ -5,8 +5,10 @@
  * land in lab-shots/ (npm run shots).
  */
 import DroneShot from '../components/materials/DroneShot.astro';
+import GoProShot from '../components/materials/GoProShot.astro';
 import Instax from '../components/materials/Instax.astro';
 import droneSample from '../assets/lab/sample-drone.jpg';
+import goproSample from '../assets/lab/sample-gopro.jpg';
 import instaxSample from '../assets/lab/sample-instax.jpg';
 import './lab.css';
 ---
@@ -24,6 +26,10 @@ import './lab.css';
         <DroneShot src={droneSample} alt="Ukázková fotka: tábořiště z výšky" tilt="none" />
         <p class="note">DroneShot, 1,25× širší než tisk</p>
       </div>
+      <div class="lab-hardware__device">
+        <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tilt="none" />
+        <p class="note">GoProShot zezadu</p>
+      </div>
       <div class="lab-hardware__print">
         <Instax
           src={instaxSample}
@@ -32,6 +38,22 @@ import './lab.css';
           tilt="none"
           caption="Tisk pro srovnání"
         />
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="lab__section lab-light-flip"
+    id="flip-devices"
+    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
+  >
+    <h2 class="display-md">Přístroje, světlo zprava</h2>
+    <div class="lab-hardware__devices">
+      <div class="lab-hardware__device">
+        <DroneShot src={droneSample} alt="Ukázková fotka: tábořiště z výšky" tilt="none" />
+      </div>
+      <div class="lab-hardware__device">
+        <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tilt="none" />
       </div>
     </div>
   </section>

@@ -644,11 +644,23 @@
     color: var(--color-on-dark);
   }
 
-  /* drone: a phone in a clamp on a compact controller; every size in cqi of the figure */
-  .m-drone {
+  :is(.m-drone, .m-gopro) {
     container-type: inline-size;
     inline-size: 100%;
   }
+
+  /* the bezel lip shades the recessed screen on the lit side */
+  :is(.m-drone, .m-gopro) .m__photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 1.5px
+      rgb(var(--plastic-shade-rgb) / 0.5);
+    pointer-events: none;
+  }
+
+  /* drone: a phone in a clamp on a compact controller; every size in cqi of the figure */
 
   .m-drone > .m__lift > .m__frame {
     display: grid;
@@ -708,17 +720,6 @@
     background-color: var(--ink);
   }
 
-  /* the bezel lip shades the recessed screen on the lit side */
-  .m-drone > .m__lift > .m__frame > .m-drone__phone > .m__photo::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 1.5px
-      rgb(var(--plastic-shade-rgb) / 0.5);
-    pointer-events: none;
-  }
-
   .m-drone__body {
     position: relative;
     width: 100cqi;
@@ -734,7 +735,7 @@
   .m-drone__well {
     position: absolute;
     top: 4cqi;
-    left: calc(var(--x) * 1cqi - 7.5cqi);
+    left: calc(var(--device-x) * 1cqi - 7.5cqi);
     display: grid;
     place-items: center;
     width: 15cqi;
@@ -770,7 +771,7 @@
   .m-drone__button {
     position: absolute;
     top: 6.25cqi;
-    left: calc(var(--x) * 1cqi - 1.75cqi);
+    left: calc(var(--device-x) * 1cqi - 1.75cqi);
     display: block;
     width: 3.5cqi;
     height: 3.5cqi;
@@ -784,29 +785,13 @@
   .m-drone__led {
     position: absolute;
     top: 16.45cqi;
-    left: calc(var(--x) * 1cqi - 0.55cqi);
+    left: calc(var(--device-x) * 1cqi - 0.55cqi);
     display: block;
     width: 1.1cqi;
     height: 1.1cqi;
     border-radius: var(--rounded-pill);
     background-color: var(--paper-palm);
     opacity: 0.8;
-  }
-
-  /* the GoPro keeps its LCD glare until it is rebuilt from behind */
-  .m-gopro > .m__lift > .m__frame > .m__photo::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background-image: linear-gradient(
-      var(--light-angle-local),
-      rgb(var(--light-rgb) / 0.08),
-      rgb(var(--light-rgb) / 0) 42%
-    );
-    box-shadow: inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 1.5px
-      rgb(var(--shadow-rgb) / 0.5);
-    pointer-events: none;
   }
 
   /* the HUD: light marks over an ink underlay, so they read over a bright sky */
@@ -828,59 +813,113 @@
     stroke-opacity: 0.35;
   }
 
-  /* gopro housing: graphite case, the one allowed radius, square lens housing with a glass */
+  /*
+   * gopro from behind: the frame is the case's box and carries only its rectangular shadow; the
+   * facets, the case and the panel paint over that shadow in this order. Sizes in cqi of the figure.
+   */
+  .m-gopro > .m__lift {
+    padding: 1.4cqi 0 2.5cqi 2.5cqi;
+  }
+
   .m-gopro > .m__lift > .m__frame {
-    padding: 6% 6% 6% 18%;
-    border-radius: var(--rounded-print);
+    width: 97.5cqi;
+    height: 75cqi;
+    border-radius: var(--rounded-device);
+  }
+
+  /* two thin facets of thickness, mitred at the lower left corner like the cardboard's */
+  .m-gopro .m__edge-left,
+  .m-gopro .m__edge-bottom {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: var(--rounded-device);
+    background-color: var(--color-plastic-graphite);
+    translate: -2.5cqi 2.5cqi;
+    pointer-events: none;
+  }
+
+  .m-gopro .m__edge-left {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 97.5cqi), 0 100%);
+    filter: brightness(calc(var(--face-left-light) * 1.3));
+  }
+
+  .m-gopro .m__edge-bottom {
+    clip-path: polygon(0 100%, 100% calc(100% - 97.5cqi), 100% 100%);
+    filter: brightness(var(--face-bottom-light));
+  }
+
+  .m-gopro__case {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: var(--rounded-device);
     background-color: var(--color-plastic-graphite);
   }
 
-  .m-gopro > .m__lift > .m__frame > .m__photo {
-    aspect-ratio: 4 / 3;
+  .m-gopro__shutter {
+    position: absolute;
+    top: -1.4cqi;
+    right: 14cqi;
+    display: block;
+    width: 14cqi;
+    height: 1.8cqi;
+    border-radius: var(--rounded-soft) var(--rounded-soft) 0 0;
+    background-color: var(--color-plastic-graphite-dark);
+  }
+
+  .m-gopro__panel {
+    position: absolute;
+    inset: 3.5cqi;
+    display: grid;
+    place-items: center;
+    border-radius: var(--rounded-device-screen);
+    background-color: var(--color-plastic-graphite-dark);
+  }
+
+  /* the recording dot on the panel, with a catch-light toward the light */
+  .m-gopro__dot {
+    position: absolute;
+    top: 3cqi;
+    left: 3cqi;
+    display: block;
+    width: 1.8cqi;
+    height: 1.8cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--paper-coral);
+    background-image: radial-gradient(
+      circle 0.3cqi at var(--spec-x) var(--spec-y),
+      rgb(var(--light-rgb) / 0.85) 99%,
+      rgb(var(--light-rgb) / 0)
+    );
+  }
+
+  .m-gopro > .m__lift > .m__frame > .m-gopro__panel > .m__photo {
+    width: 76cqi;
+    height: 57cqi;
     border-radius: var(--rounded-soft);
     background-color: var(--ink);
   }
 
-  .m__lens-housing {
-    position: absolute;
-    top: 6%;
-    left: 2.5%;
-    display: grid;
-    place-items: center;
-    height: 22%;
-    aspect-ratio: 1;
-    border-radius: var(--rounded-print);
-    background-color: var(--color-plastic-graphite-dark);
-    box-shadow: inset calc(var(--light-dx) * 1.2px) calc(var(--light-dy) * 1.2px) 0
-      rgb(var(--light-rgb) / 0.25);
+  .m-gopro__battery {
+    stroke-opacity: 0.85;
   }
 
-  /* the glass: graphite plastic darkening to the centre, one catch-light toward the light */
-  /* flat glass: darker toward the centre, two hairline element rings, a hard crescent + dot */
-  .m__lens-glass {
-    width: 62%;
-    aspect-ratio: 1;
-    border-radius: var(--rounded-pill);
-    background-color: var(--color-plastic-graphite-dark);
-    background-image:
-      radial-gradient(
-        circle 1px at var(--spec-x) var(--spec-y),
-        rgb(var(--light-rgb) / 0.7) 0 0.6px,
-        rgb(var(--light-rgb) / 0) 1.2px
-      ),
-      radial-gradient(
-        circle closest-side,
-        rgb(0 0 0 / 0.55) 0 30%,
-        rgb(0 0 0 / 0.3) 54%,
-        rgb(253 252 247 / 0.08) 54.5% 56%,
-        rgb(0 0 0 / 0.22) 56.5% 77%,
-        rgb(253 252 247 / 0.08) 77.5% 79.5%,
-        rgb(0 0 0 / 0.15) 80%
-      );
-    box-shadow:
-      inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 0 -0.1px
-        rgb(var(--light-rgb) / 0.45),
-      inset 0 0 0 1px rgb(var(--light-rgb) / 0.08),
-      0 0 0 2px var(--color-plastic-graphite);
+  .m-gopro__charge {
+    fill: var(--paper-gloss);
+    fill-opacity: 0.85;
+    stroke: none;
+  }
+
+  /* the one accent on the screen */
+  .m-gopro__pill {
+    fill: var(--paper-coral);
+    stroke: none;
+  }
+
+  .m-gopro__time {
+    stroke-width: 0.5;
+    stroke-opacity: 1;
+    stroke-linecap: round;
   }
 }

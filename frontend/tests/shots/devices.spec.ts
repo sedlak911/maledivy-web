@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { contrastRatio } from '../../tools/lib/contrast';
 
 /** Spec § 4.6: the drone and the GoPro read as real objects; every number is in cqi of the figure. */
 const WHITE =
@@ -131,4 +132,117 @@ test('the HUD reads over a white photo', async ({ page }) => {
     levels.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
   expect(Math.min(...levels), 'the ink underlay shows (≈ 250 without it)').toBeLessThanOrEqual(225);
   expect(Math.max(...levels), 'on a white photo').toBeGreaterThanOrEqual(235);
+});
+
+test('the GoPro keeps the spec geometry at any width, and nothing blinks', async ({ page }) => {
+  await open(page);
+  const figure = page.locator('#devices .m-gopro');
+  for (const width of [160, 320, 640]) {
+    const r = await figure.evaluate((el, w) => {
+      (el as HTMLElement).style.inlineSize = `${w}px`;
+      const px = (sel: string, prop: 'width' | 'height' | 'borderTopLeftRadius') =>
+        parseFloat(getComputedStyle(el.querySelector(sel)!)[prop]);
+      const pill = el.querySelector('.m-gopro__pill')!;
+      return {
+        containerType: getComputedStyle(el).containerType,
+        figure: parseFloat(getComputedStyle(el).width),
+        caseRadius: px('.m-gopro__case', 'borderTopLeftRadius'),
+        panelRadius: px('.m-gopro__panel', 'borderTopLeftRadius'),
+        screenW: px('.m__photo', 'width'),
+        screenH: px('.m__photo', 'height'),
+        dot: px('.m-gopro__dot', 'width'),
+        pill: pill.getBoundingClientRect().height,
+        pillFill: getComputedStyle(pill).fill,
+        animations: [...el.querySelectorAll('*')].filter(
+          (n) => getComputedStyle(n).animationName !== 'none',
+        ).length,
+      };
+    }, width);
+    const u = r.figure;
+    expect(r.containerType).toBe('inline-size');
+    expect(Math.abs(r.caseRadius / u - 0.07), 'case corner').toBeLessThan(0.002);
+    expect(Math.abs(r.panelRadius / u - 0.054), 'panel corner').toBeLessThan(0.002);
+    expect(Math.abs(r.screenW / u - 0.76), 'screen width').toBeLessThan(0.005);
+    expect(Math.abs(r.screenH / u - 0.57), 'screen height').toBeLessThan(0.005);
+    expect(r.screenW / r.screenH, 'screen 4:3').toBeCloseTo(4 / 3, 1);
+    expect(Math.abs(r.dot / u - 0.018), 'recording dot').toBeLessThan(0.002);
+    expect(Math.abs(r.pill / u - 0.06), 'recording pill').toBeLessThan(0.004);
+    expect(r.pillFill).toBe('rgb(216, 69, 58)');
+    expect(r.animations, 'nothing blinks').toBe(0);
+  }
+});
+
+test('the GoPro shadow is a box around the case', async ({ page }) => {
+  await open(page);
+  const s = await page.locator('#devices .m-gopro').evaluate((el) => ({
+    frame: getComputedStyle(el.querySelector('.m__frame')!).boxShadow,
+    lift: getComputedStyle(el.querySelector('.m__lift')!).filter,
+  }));
+  expect(s.frame).toMatch(/rgba\(60, 38, 20/);
+  expect(s.lift).toBe('none');
+});
+
+for (const device of ['.m-drone', '.m-gopro']) {
+  test(`${device} keeps its size and a readable alt when the photo is broken`, async ({ page }) => {
+    await open(page);
+    const figure = page.locator(`#devices ${device}`);
+    const size = () =>
+      figure.evaluate((el) => {
+        const c = getComputedStyle(el);
+        return [parseFloat(c.width), parseFloat(c.height)];
+      });
+    const before = await size();
+    await setPhoto(figure, '/does-not-exist.jpg');
+    await page.waitForTimeout(100);
+    const after = await size();
+    expect(Math.abs(after[0] - before[0])).toBeLessThan(0.5);
+    expect(Math.abs(after[1] - before[1])).toBeLessThan(0.5);
+    const c = await figure.evaluate((el) => {
+      const toHex = (v: string) =>
+        `#${v
+          .match(/\d+/g)!
+          .slice(0, 3)
+          .map((n) => (+n).toString(16).padStart(2, '0'))
+          .join('')}`;
+      return {
+        text: toHex(getComputedStyle(el.querySelector('img')!).color),
+        screen: toHex(getComputedStyle(el.querySelector('.m__photo')!).backgroundColor),
+      };
+    });
+    expect(contrastRatio(c.text, c.screen)).toBeGreaterThanOrEqual(4.5);
+  });
+}
+
+test('devices flip with the light', async ({ page }) => {
+  await open(page);
+  const s = await page.evaluate(() => {
+    const read = (root: string) => {
+      const q = (sel: string, pseudo?: string) =>
+        getComputedStyle(document.querySelector(`${root} ${sel}`)!, pseudo);
+      return {
+        well: q('.m-drone__well').boxShadow,
+        cap: q('.m-drone__cap').backgroundImage,
+        bevel: q('.m-gopro__case', '::after').boxShadow,
+        phoneGlass: q('.m-drone__phone', '::after').backgroundImage,
+        panelGlass: q('.m-gopro__panel', '::after').backgroundImage,
+        dot: q('.m-gopro__dot').backgroundImage,
+        left: q('.m-gopro .m__edge-left').filter,
+        bottom: q('.m-gopro .m__edge-bottom').filter,
+      };
+    };
+    return { day: read('#devices'), flip: read('#flip-devices') };
+  });
+  const firstX = (shadow: string) => parseFloat(shadow.match(/(-?[\d.]+)px/)![1]);
+  const brightness = (f: string) => +f.match(/brightness\(([\d.]+)\)/)![1];
+  expect(firstX(s.day.well)).toBeGreaterThan(0);
+  expect(firstX(s.flip.well), 'the well shades the other side').toBeLessThan(0);
+  expect(firstX(s.day.bevel)).toBeGreaterThan(0);
+  expect(firstX(s.flip.bevel), 'the bevel moves to the other edge').toBeLessThan(0);
+  expect(s.flip.cap, 'the concave cap turns').not.toBe(s.day.cap);
+  expect(s.flip.phoneGlass, 'the phone hotspot moves').not.toBe(s.day.phoneGlass);
+  expect(s.flip.panelGlass, 'the panel hotspot moves').not.toBe(s.day.panelGlass);
+  expect(s.flip.dot, 'the dot catch-light moves').not.toBe(s.day.dot);
+  expect(brightness(s.day.left), 'the left facet is lit by day').toBeGreaterThan(1);
+  expect(brightness(s.flip.left), 'and turned away from a light on the right').toBeLessThan(1);
+  expect(brightness(s.day.bottom)).toBeLessThan(1);
 });

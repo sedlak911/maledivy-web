@@ -215,8 +215,6 @@ test('object details: arches on the flute, flat glass, one gloss band, warm thre
     return {
       left: css('.m-cardboard--sheet > .m__lift > .m__edge-left').backgroundImage,
       bottom: css('.m-cardboard--sheet > .m__lift > .m__edge-bottom').backgroundImage,
-      glass: css('.m-gopro .m__lens-glass').backgroundImage,
-      glassShadow: css('.m-gopro .m__lens-glass').boxShadow,
       frameCoat: css('.m-instax > .m__lift > .m__frame', '::after').backgroundImage,
       printCoat: css('.m-instax > .m__lift > .m__frame > .m__photo', '::after').backgroundImage,
       printHairline: css('.m-instax > .m__lift > .m__frame > .m__photo', '::after').boxShadow,
@@ -226,13 +224,6 @@ test('object details: arches on the flute, flat glass, one gloss band, warm thre
   });
   expect(s.left.match(/repeating-linear-gradient/g)?.length, 'irregular layer lines').toBe(2);
   expect(s.bottom).toContain('flute.svg');
-  expect(s.glass.match(/radial-gradient/g)?.length, 'rings + dot').toBeGreaterThanOrEqual(2);
-  expect(s.glass).not.toContain('conic');
-  expect(s.glass, 'rings measured from the glass edge, not the corner').toContain('closest-side');
-  // the crescent sits on the lit edge: 1 px along --light-dx/dy = 0.55 / 0.85 px (spec § 4.2)
-  expect(s.glassShadow, 'hard crescent catch-light').toMatch(
-    /rgba\(253, 252, 247, 0\.45\) 0\.55px 0\.85px 0px -0\.1px inset/,
-  );
   expect(s.frameCoat, 'the gloss band crosses the frame').toMatch(
     /linear-gradient\((calc\(|[\d.]+deg)/,
   );
@@ -278,7 +269,6 @@ test('tape shows on the cream table, the caption clears the photo, screens sit u
       (p) => getComputedStyle(p.querySelector('.m__frame')!, '::after').backgroundImage,
     );
     const drone = document.querySelector('.m-drone .m__photo')!;
-    const gopro = document.querySelector('.m-gopro .m__photo')!;
     const card = rect(document.querySelector('.lab-collage__card')!);
     const photo = rect(document.querySelector('.lab-collage__photo')!);
     const overlapX = Math.min(card.right, photo.right) - Math.max(card.left, photo.left);
@@ -289,7 +279,8 @@ test('tape shows on the cream table, the caption clears the photo, screens sit u
       droneGlass: getComputedStyle(document.querySelector('.m-drone__phone')!, '::after')
         .backgroundImage,
       droneLip: getComputedStyle(drone, '::after').boxShadow,
-      goproGlass: getComputedStyle(gopro, '::after').backgroundImage,
+      goproGlass: getComputedStyle(document.querySelector('.m-gopro__panel')!, '::after')
+        .backgroundImage,
       overlap: Math.min(overlapX, overlapY),
     };
   });
@@ -300,7 +291,7 @@ test('tape shows on the cream table, the caption clears the photo, screens sit u
     'radial-gradient',
   );
   expect(s.droneLip).toContain('inset');
-  expect(s.goproGlass).toContain('linear-gradient');
+  expect(s.goproGlass, 'one hotspot over the whole panel').toContain('radial-gradient');
   expect(
     s.overlap,
     `collage photo overlaps the card (${testInfo.project.name})`,
@@ -350,7 +341,7 @@ test('grain is registered per piece and both plastics share one fine-speckle rec
     );
     const positions = papers.map((p) => getComputedStyle(p, '::before').backgroundPosition);
     const drone = getComputedStyle(document.querySelector('.m-drone__body')!, '::before');
-    const gopro = getComputedStyle(document.querySelector('.m-gopro .m__frame')!, '::before');
+    const gopro = getComputedStyle(document.querySelector('.m-gopro__case')!, '::before');
     return {
       positions,
       drone: {
@@ -361,7 +352,7 @@ test('grain is registered per piece and both plastics share one fine-speckle rec
       gopro: {
         image: gopro.backgroundImage,
         opacity: gopro.opacity,
-        frame: getComputedStyle(document.querySelector('.m-gopro .m__frame')!).backgroundImage,
+        frame: getComputedStyle(document.querySelector('.m-gopro__case')!).backgroundImage,
       },
     };
   });
@@ -388,12 +379,11 @@ test('photo objects use the plastic tokens and film corners', async ({ page }) =
       el.remove();
       return c;
     };
-    const gopro = document.querySelector('.m-gopro > .m__lift > .m__frame')!;
+    const gopro = document.querySelector('.m-gopro__case')!;
     const drone = document.querySelector('.m-drone__phone')!;
     const body = document.querySelector('.m-drone__body')!;
     const instax = document.querySelector('.m-instax > .m__lift > .m__frame')!;
     const print = document.querySelector('.m-instax > .m__lift > .m__frame > .m__photo')!;
-    const glass = document.querySelector('.m-gopro .m__lens-glass')!;
     return {
       gopro: getComputedStyle(gopro).backgroundColor,
       drone: getComputedStyle(drone).backgroundColor,
@@ -404,7 +394,6 @@ test('photo objects use the plastic tokens and film corners', async ({ page }) =
       instaxRadius: getComputedStyle(instax).borderTopLeftRadius,
       printBg: getComputedStyle(print).backgroundColor,
       printHairline: getComputedStyle(print, '::after').boxShadow,
-      glass: getComputedStyle(glass).backgroundColor,
     };
   });
   expect(s.gopro).toBe(s.graphite);
@@ -413,7 +402,6 @@ test('photo objects use the plastic tokens and film corners', async ({ page }) =
   expect(s.instaxRadius, 'instax film corners are 8 px (DESIGN.md § Shapes)').toBe('8px');
   expect(s.printBg, 'the print window is gloss white, not ink').toBe(s.gloss);
   expect(s.printHairline, 'the hairline sits above the image').toContain('inset');
-  expect(s.glass, 'lens glass is graphite, not ink brown').toBe(s.graphiteDark);
 });
 
 /** Hyphenation belongs to body copy only; headings and notes never get a ladder of hyphens. */
@@ -528,10 +516,10 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
       getComputedStyle(root.querySelector(`.m-cardboard > .m__lift > .m__edge-${side}`)!).filter;
     const normal = document.querySelector('#materials')!;
     const lift = getComputedStyle(flip.querySelector('.m-paper > .m__lift')!).filter;
-    const glare = getComputedStyle(
-      flip.querySelector('.m-gopro .m__photo')!,
-      '::after',
-    ).backgroundImage;
+    const panel = (root: ParentNode) =>
+      getComputedStyle(root.querySelector('.m-gopro__panel')!, '::after').backgroundImage;
+    const glare = panel(flip);
+    const dayGlare = panel(normal);
     // the band's on-screen bearing: the gradient angle inside the frame plus the print's tilt
     const gloss = (root: ParentNode) => {
       const print = root.querySelector('.m-instax')!;
@@ -547,6 +535,7 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
       dayBottom: face(normal, 'bottom'),
       lift,
       glare,
+      dayGlare,
     };
   });
   const brightness = (f: string) => +f.match(/brightness\(([\d.]+)\)/)![1];
@@ -558,8 +547,8 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
   expect(r.lift, 'ambient shadow thrown to the left').toMatch(
     /drop-shadow\(rgba\(60, 38, 20, [\d.]+\) -[\d.]+px [\d.]+px/,
   );
-  expect(r.glare, 'glare angle is a resolved number, not 135deg').toMatch(/-?\d+(\.\d+)?deg/);
-  expect(r.glare).not.toContain('135deg');
+  expect(r.glare, 'the panel hotspot sits under the light').toContain('radial-gradient');
+  expect(r.glare, 'and moves with it').not.toBe(r.dayGlare);
   // the gloss band is a reflection of the one light: a light from the other side mirrors it
   // (−θ), it does not rotate it (review: 125° became −169° instead of −125°)
   expect(Math.abs(r.dayGloss + r.flippedGloss)).toBeLessThan(0.5);

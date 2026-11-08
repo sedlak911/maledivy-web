@@ -1,18 +1,21 @@
 ---
 /**
- * GoProShot — a photo in the "box": graphite case with the one allowed 8 px radius, a square
- * lens housing with a glass in the top-left corner, wide shot. Only for photos from a GoPro.
+ * GoProShot — a photo on the back of an action camera: graphite case, one glass panel, a 4:3 screen,
+ * a shutter on the top edge and two thin thickness facets. A recording HUD (battery, red pill with
+ * the time as pictograms) is the only decoration; no lens, no words, no brand, nothing blinks. Only
+ * for photos from a GoPro. All sizes are in cqi of the figure.
  */
 import { Picture } from 'astro:assets';
-import type { PhotoProps } from './types';
+import type { DeviceProps } from './types';
 import { assertLift, castLift } from './types';
 import './materials.css';
 
-type Props = Omit<PhotoProps, 'caption' | 'fastener'>;
+type Props = DeviceProps;
 
 const {
   src,
   alt,
+  objectPosition,
   lift = 3,
   onLift = 0,
   tilt = 'sm',
@@ -21,6 +24,11 @@ const {
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'GoProShot');
+
+/** the digits are drawn, not typed: 3.2 units tall, stroked, so no text node exists */
+const zero = (x: number) => `M${x} 4.65a.85 .85 0 0 1 1.7 0v1.5a.85 .85 0 0 1-1.7 0z`;
+const one = (x: number) => `M${x + 0.3} 4.4l.55-.6v3.2`;
+const TIME = `${zero(33)}${zero(35.3)}M38 4.6v.01M38 6.2v.01${zero(39)}${one(41.3)}`;
 ---
 
 <figure
@@ -33,25 +41,52 @@ assertLift(lift, isStatic, 'GoProShot');
     { static: isStatic },
     className,
   ]}
-  style={`--tilt-sign: ${tiltSign}`}
+  style={`--tilt-sign: ${tiltSign}${objectPosition ? `; --object-position: ${objectPosition}` : ''}`}
 >
   <div class="m__lift">
-    <div class="m__frame m__plastic">
-      <span class="m__lens-housing" aria-hidden="true">
-        <span class="m__lens-glass"></span>
-      </span>
-      <div class="m__photo">
-        {typeof src === 'string' ? (
-          <img src={src} alt={alt} loading="lazy" decoding="async" />
-        ) : (
-          <Picture
-            src={src}
-            alt={alt}
-            formats={['avif', 'webp']}
-            widths={[480, 960, 1440]}
-            sizes="(max-width: 640px) 90vw, 640px"
-          />
-        )}
+    <div class="m__frame">
+      <span class="m__edge-left" aria-hidden="true"></span>
+      <span class="m__edge-bottom" aria-hidden="true"></span>
+      <span class="m-gopro__case m__plastic" aria-hidden="true"></span>
+      <span class="m-gopro__shutter" aria-hidden="true"></span>
+      <div class="m-gopro__panel m__glass">
+        <span class="m-gopro__dot" aria-hidden="true"></span>
+        <div class="m__photo">
+          {typeof src === 'string' ? (
+            <img src={src} alt={alt} loading="lazy" decoding="async" />
+          ) : (
+            <Picture
+              src={src}
+              alt={alt}
+              formats={['avif', 'webp']}
+              widths={[480, 960, 1440]}
+              sizes="(max-width: 640px) 90vw, 640px"
+            />
+          )}
+          <svg class="m__hud" viewBox="0 0 76 57" aria-hidden="true">
+            <rect
+              class="m__hud-under"
+              x="3"
+              y="3"
+              width="7"
+              height="3.6"
+              rx="0.6"
+              vector-effect="non-scaling-stroke"
+            />
+            <rect
+              class="m-gopro__battery"
+              x="3"
+              y="3"
+              width="7"
+              height="3.6"
+              rx="0.6"
+              vector-effect="non-scaling-stroke"
+            />
+            <rect class="m-gopro__charge" x="3.6" y="3.6" width="4.06" height="2.4" />
+            <rect class="m-gopro__pill" x="30" y="2.4" width="16" height="6" rx="3" />
+            <path class="m-gopro__time" d={TIME} />
+          </svg>
+        </div>
       </div>
     </div>
   </div>
