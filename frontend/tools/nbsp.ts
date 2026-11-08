@@ -8,11 +8,14 @@ const PREPOSITION = /(?<=^|[\s(„"‚'])([ksvzouiaKSVZOUIA]) +(?=\S)/g;
 const UNIT =
   /(\d) +(?=(?:%|Kč|dní|dnů|den|let|rok[yů]?|km|m|cm|mm|h|hod|min|°C|tis\.?)(?!\p{L}))/gu;
 const THOUSANDS = /(\d) +(?=\d{3}(?!\d))/g;
+/** a word that announces a number keeps it: "z roku 2026", "str. 12", "č. 4", "tel. 777" */
+const ANNOUNCER = /(?<=^|\s)((?:roku|rok|let|léta|str\.|č\.|tel\.|kap\.|s\.)) +(?=\d)/g;
 
 export function nbspText(text: string): string {
   return text
     .replace(THOUSANDS, `$1${NBSP}`)
     .replace(UNIT, `$1${NBSP}`)
+    .replace(ANNOUNCER, `$1${NBSP}`)
     .replace(PREPOSITION, `$1${NBSP}`);
 }
 

@@ -16,6 +16,11 @@ describe('nbspText (Czech typography)', () => {
     );
   });
 
+  it('binds a year or a number to the word that announces it (roku 2026, str. 12)', () => {
+    expect(nbspText('fotky z roku 2026')).toBe(`fotky z${NB}roku${NB}2026`);
+    expect(nbspText('viz str. 12 a č. 4')).toBe(`viz str.${NB}12 a${NB}č.${NB}4`);
+  });
+
   it('leaves everything else alone', () => {
     expect(nbspText('')).toBe('');
     expect(nbspText('Tady ostrov není')).toBe('Tady ostrov není');

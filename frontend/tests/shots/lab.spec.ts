@@ -21,6 +21,10 @@ for (const page of Object.keys(labPages)) {
     await browser.goto(`/lab/${page}`, { waitUntil: 'networkidle' });
     await browser.evaluate(() => document.fonts.ready);
     await browser.waitForTimeout(250);
+    const overflow = await browser.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, 'no horizontal overflow (tilted pieces stay inside)').toBeLessThanOrEqual(0);
 
     await browser.screenshot({
       path: `lab-shots/${page}-${testInfo.project.name}.png`,
@@ -325,8 +329,10 @@ test('404 is a sheet overhanging a kraft board with non-breaking Czech prepositi
     const h1 = document.querySelector('.not-found h1')!;
     const space = document.createElement('i');
     space.style.marginBottom = 'var(--space-s)';
+    space.style.marginTop = 'var(--space-m)';
     document.body.append(space);
     const spaceS = getComputedStyle(space).marginBottom;
+    const spaceM = getComputedStyle(space).marginTop;
     space.remove();
     return {
       baseColor: getComputedStyle(base).backgroundColor,
@@ -335,12 +341,16 @@ test('404 is a sheet overhanging a kraft board with non-breaking Czech prepositi
       sheetTranslate: getComputedStyle(sheet).translate,
       h1Margin: getComputedStyle(h1).marginBottom,
       spaceS,
+      spaceM,
+      sheetLift: sheet.classList.contains('lift-2'),
       copy: document.querySelector('.not-found p.body')!.textContent ?? '',
     };
   });
   expect(s.baseColor).toBe(s.kraft);
-  expect(s.basePadding).toBe('0px');
-  expect(s.sheetTranslate).not.toBe('none');
+  // review 3: flush with the board it read as a notepad; now inset with its own lift 2
+  expect(s.basePadding).toBe(s.spaceM);
+  expect(s.sheetTranslate).toBe('8px -6px');
+  expect(s.sheetLift).toBe(true);
   expect(s.h1Margin).toBe(s.spaceS);
   expect(s.copy, 'one-letter prepositions bind to the next word').toMatch(/\u00a0/);
   expect(s.copy).not.toMatch(/ [vszkoiuaVSZKOIUA] /);

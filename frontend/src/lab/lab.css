@@ -4,6 +4,8 @@
     padding: var(--space-l) var(--sheet-pad-inline) var(--space-3xl);
     display: grid;
     gap: var(--space-2xl);
+    /* tilted and lifted pieces at the right edge never widen the page */
+    overflow-x: clip;
   }
 
   .lab__header {
@@ -29,15 +31,20 @@
     color: var(--color-text-muted);
   }
 
+  /* ranges such as "4–5" never break inside */
+  .lab__range {
+    white-space: nowrap;
+  }
+
   .lab__row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
     gap: var(--space-l);
     align-items: start;
   }
 
   .lab__row--wide {
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   }
 
   .lab__cell {
