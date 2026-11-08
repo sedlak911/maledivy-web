@@ -13,26 +13,41 @@ const WASHI_TONES: WashiTone[] = ['sea', 'coral', 'palm', 'sand'];
 const WASHI_PRINTS: WashiPrint[] = ['dots', 'stripes', 'waves'];
 const WASHI_WIDTH: [number, number] = [40, 50];
 
-/** the 2–3 tones one page uses: a real desk has a couple of rolls, not the whole shop */
-export function washiPalette(pathname: string): WashiTone[] {
+function shuffled<T>(items: T[], rand: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * The 2–3 rolls one page uses: a real desk has a couple of rolls, not the whole shop. A roll is one
+ * tone with one print, so a page never shows the same colour in two patterns.
+ */
+function washiRolls(pathname: string): { tone: WashiTone; print: WashiPrint }[] {
   const page = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
   const rand = mulberry32(hash32(page));
-  const tones = [...WASHI_TONES];
-  for (let i = tones.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [tones[i], tones[j]] = [tones[j], tones[i]];
-  }
-  return tones.slice(0, rand() < 0.5 ? 2 : 3);
+  const tones = shuffled(WASHI_TONES, rand).slice(0, rand() < 0.5 ? 2 : 3);
+  const prints = shuffled(WASHI_PRINTS, rand);
+  return tones.map((tone, i) => ({ tone, print: prints[i] }));
 }
 
-export function washiPrint(seed: number): WashiPrint {
-  return WASHI_PRINTS[Math.abs(seed) % WASHI_PRINTS.length];
-}
+const washiRoll = (seed: number, pathname: string) => {
+  const rolls = washiRolls(pathname);
+  return rolls[Math.floor(mulberry32(seed * 53 + 7)() * rolls.length)];
+};
 
-/** plain tape's hand placement at washi's width, plus one tone of the page's palette */
+export const washiPalette = (pathname: string): WashiTone[] =>
+  washiRolls(pathname).map((roll) => roll.tone);
+
+export const washiPrint = (seed: number, pathname: string): WashiPrint =>
+  washiRoll(seed, pathname).print;
+
+/** plain tape's hand placement at washi's width, plus the tone of the piece's roll */
 export function washiStyle(seed: number, pathname: string, tiltDeg = 0): string {
-  const palette = washiPalette(pathname);
-  const tone = palette[Math.floor(mulberry32(seed * 53 + 7)() * palette.length)];
+  const { tone } = washiRoll(seed, pathname);
   return `${tapeStyle(seed, tiltDeg, WASHI_WIDTH)}; --washi: var(--paper-${tone})`;
 }
 

@@ -61,12 +61,9 @@
 
     /* device corners scale with the object (14–17 % of the short side of a real phone or camera):
        cqi, resolved in the device's own container, so they cannot live in the px scale of the YAML */
-    /* the shade on graphite plastic: the warm table shadow (--shadow-rgb) is lighter than
-       plastic-graphite-dark, so inside a device it would lighten and turn things brown */
-    --plastic-shade-rgb: 12 13 14;
-
     --rounded-device: 7cqi;
     --rounded-device-screen: 5.4cqi;
+    --rounded-device-body: 4cqi;
 
     /* text measure and rhythm */
     --measure: 28em; /* ≈ 65 Czech characters in Nunito (0.43 em per char) */
@@ -114,6 +111,9 @@
     --light-dx: 0.55; /* unit vector of the shadow throw: right and down, not straight down */
     --light-dy: 0.85;
     --shadow-rgb: 60 38 20; /* warm brown, never black */
+    /* the one exception, and only on a device's own graphite plastic: the warm shadow is lighter
+       than plastic-graphite-dark, so there it would lighten and turn things brown */
+    --plastic-shade-rgb: 12 13 14;
     --paper-brightness: 1;
     --ambient-alpha: 1;
     /* spec § 4.2: the colour every highlight is drawn in (= paper-gloss), its strength, and a
@@ -152,7 +152,8 @@
      * --light-angle is the CSS gradient bearing of the shadow throw (0deg = up, clockwise):
      * 147deg by day, replacing every hard-coded 135deg. --spec-x/y is where a dome or a wire
      * catches the light. --lift-shift is the hover move toward the light. --face-*-light are the
-     * brightness of a cardboard's left and bottom faces (0.89 / 0.61 by day).
+     * brightness of a cardboard's left and bottom faces (0.89 / 0.61 by day); the left facet of dark
+     * plastic needs a wider step to show at all (1.32 by day, 0.76 with the light on the right).
      */
     --light-angle: atan2(var(--light-dx), calc(-1 * var(--light-dy)));
     --spec-x: calc(50% - var(--light-dx) * 22%);
@@ -160,6 +161,7 @@
     --lift-shift: calc(var(--light-dx) * -2px) calc(var(--light-dy) * -2px);
     --face-left-light: calc(0.78 + 0.2 * var(--light-dx));
     --face-bottom-light: calc(0.78 - 0.2 * var(--light-dy));
+    --face-left-plastic-light: calc(1.04 + 0.51 * var(--light-dx));
     /* which side the light comes from, −1 or 1: an offset of a reflection from the light's bearing
        mirrors with the light (θ − 22° by day, θ + 22° from the right), it does not rotate */
     --light-side: calc(var(--light-dx) / max(var(--light-dx), -1 * var(--light-dx)));

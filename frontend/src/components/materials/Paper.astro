@@ -4,7 +4,8 @@
  *   .m (moves)  >  .m__lift (static, drop-shadow)  >  .m__paper (static: clip/mask + colour + grain)
  * A sheet is never a ruler-straight rectangle: it is clipped by a seeded scissor polygon, and a
  * torn sheet/shape brings the white fibre rim (.m__rim) behind it, a deckle sheet its feather. Text lives inside .m__paper;
- * only rectangular sheets should carry text.
+ * only rectangular sheets should carry text. Hardware that reaches over the edge (a Clip) goes in
+ * the `hardware` slot, beside the sheet: inside it the scissor cut would take what sticks out.
  */
 import { cutOutline } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio, shapeRimDataUri } from './shapes';
@@ -89,4 +90,5 @@ const rim = hasRim(edge) && !cutout;
       <slot />
     </div>
   </div>
+  <slot name="hardware" />
 </Tag>

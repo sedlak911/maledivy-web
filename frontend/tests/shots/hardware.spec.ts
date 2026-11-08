@@ -55,6 +55,7 @@ test('washi is a stronger tape: group α .7, tone mixed into the rice paper, pri
       washiColor: getComputedStyle(washi).backgroundColor,
       plainColor: getComputedStyle(plain).backgroundColor,
       masks: prints.map((p) => getComputedStyle(p).maskImage),
+      tones: prints.map((p) => getComputedStyle(p.parentElement!).backgroundColor),
       printColor: getComputedStyle(prints[0]).backgroundColor,
     };
   });
@@ -63,7 +64,8 @@ test('washi is a stronger tape: group α .7, tone mixed into the rice paper, pri
   expect(s.washiColor).not.toBe(s.plainColor);
   expect(s.masks.length).toBeGreaterThanOrEqual(3);
   for (const mask of s.masks) expect(mask).not.toBe('none');
-  expect(new Set(s.masks).size, 'dots, stripes, waves').toBe(3);
+  expect(new Set(s.masks).size, 'a page has a couple of rolls').toBeGreaterThanOrEqual(2);
+  expect(new Set(s.masks).size, 'each tone its own print').toBe(new Set(s.tones).size);
   expect(s.printColor, 'the print is a darker tone').not.toBe(s.washiColor);
 });
 
@@ -193,6 +195,13 @@ test('hardware is inert', async ({ page }) => {
     expect(piece.transition).toBe('0s');
     expect(piece.animation).toBe('none');
   }
+  const figure = page.locator('#pins .fastener-pin').first();
+  const pin = figure.locator('.hw');
+  await figure.scrollIntoViewIfNeeded();
+  const before = await pin.boundingBox();
+  await figure.hover();
+  await page.waitForTimeout(100);
+  expect(await pin.boundingBox(), 'on hover the pin stays where it is').toEqual(before);
 });
 
 test('a pin never covers the photo, even on a 140 px print', async ({ page }) => {
@@ -210,19 +219,16 @@ test('a pin never covers the photo, even on a 140 px print', async ({ page }) =>
   expect(overlap).toBeLessThanOrEqual(2);
 });
 
-test('the clip is steel or PVC and its inner loop stops at the paper edge', async ({ page }) => {
+test('the clip is steel or PVC, one wire, gripping the paper edge', async ({ page }) => {
   await open(page);
   const s = await page.evaluate(() => {
     const steel = document.querySelector('#clips .hw-clip--steel')!;
     const pvc = document.querySelector('#clips .hw-clip:not(.hw-clip--steel)')!;
-    const rect = steel.querySelector('clipPath rect')!;
     return {
       steelBody: getComputedStyle(steel.querySelector('.hw-clip__body')!).stroke,
       pvcBody: getComputedStyle(pvc.querySelector('.hw-clip__body')!).stroke,
       bodyWidth: getComputedStyle(steel.querySelector('.hw-clip__body')!).strokeWidth,
       glossWidth: getComputedStyle(steel.querySelector('.hw-clip__gloss')!).strokeWidth,
-      inner: getComputedStyle(steel.querySelector('.hw-clip__inner')!).clipPath,
-      rectBottom: rect.getAttribute('height'),
       filter: getComputedStyle(steel).filter,
     };
   });
@@ -230,9 +236,73 @@ test('the clip is steel or PVC and its inner loop stops at the paper edge', asyn
   expect(s.pvcBody).not.toBe(s.steelBody);
   expect(s.bodyWidth).toBe('1.6px');
   expect(s.glossWidth).toBe('0.5px');
-  expect(s.inner).toContain('url(');
-  expect(s.rectBottom, 'the paper edge lies at y 12').toBe('12');
   expect(s.filter, 'lift 1').toContain('drop-shadow');
+});
+
+test('a clip on a sheet lies outside its scissor cut, so the loop above the edge shows', async ({
+  page,
+}) => {
+  await open(page);
+  const s = await page.evaluate(() => {
+    const clip = document.querySelector('#clips .m-paper .hw-clip')!;
+    const sheet = clip.closest('.m-paper')!;
+    return {
+      insideCut: clip.closest('.m__paper') !== null,
+      above:
+        sheet.querySelector('.m__paper')!.getBoundingClientRect().top -
+        clip.getBoundingClientRect().top,
+    };
+  });
+  expect(s.insideCut).toBe(false);
+  expect(s.above, 'the loop stands 12 px above the edge').toBeGreaterThan(10);
+});
+
+test('standalone hardware stays out of the text flow, whatever order the CSS loads in', async ({
+  page,
+}) => {
+  await open(page);
+  await page.addStyleTag({
+    content: '@layer components { .m__paper > * { position: relative; } }',
+  });
+  const position = await page
+    .locator('#pins .m-paper .hw-pin')
+    .evaluate((el) => getComputedStyle(el).position);
+  expect(position).toBe('absolute');
+});
+
+test('the needle shadow ends in the head shadow, the highlight is round', async ({ page }) => {
+  await open(page);
+  const s = await page.evaluate(() => {
+    const figure = document.querySelector('#pins .fastener-pin.tilt-none')!;
+    return {
+      needle: getComputedStyle(figure.querySelector('.hw-pin__needle')!).width,
+      head: getComputedStyle(figure.querySelector('.hw-pin__head')!).backgroundImage,
+    };
+  });
+  expect(s.needle).toBe('10px');
+  expect(s.head).toMatch(/1\.5px at/);
+});
+
+test('washi prints are crisp and do not stitch the tent band', async ({ page }) => {
+  await open(page);
+  const s = await page.evaluate(() => {
+    const css = (print: string) => {
+      const el = document.createElement('span');
+      el.className = `m__tape-print m__tape-print--${print}`;
+      document.querySelector('#washi .m__tape')!.append(el);
+      return getComputedStyle(el);
+    };
+    return {
+      dotsSize: css('dots').maskSize,
+      dotsPosition: css('dots').maskPosition,
+      wavesPosition: css('waves').maskPosition,
+      stripes: css('stripes').maskImage,
+    };
+  });
+  expect(s.dotsSize).toBe('8px 8px');
+  expect(s.dotsPosition, 'no row of dots on the band').toContain('calc(50% + 4px)');
+  expect(s.wavesPosition, 'cut symmetrically').toContain('50%');
+  expect(s.stripes, 'soft stops, no stair steps').toContain('1.7px');
 });
 
 test('the counter itself rejects too much hardware', async ({ page }) => {

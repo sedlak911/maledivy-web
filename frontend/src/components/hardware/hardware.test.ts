@@ -65,8 +65,25 @@ describe('washi (spec § 4.4)', () => {
     }
   });
 
-  it('all three prints occur', () => {
-    expect(new Set(Array.from({ length: 60 }, (_, s) => washiPrint(s))).size).toBe(3);
+  it('one page has one print per tone: a couple of rolls, not nine', () => {
+    for (const path of ['/', '/lab/hardware', '/galerie', '/turnusy']) {
+      const rolls = new Map<string, Set<string>>();
+      for (let seed = 0; seed < 90; seed++) {
+        const tone = washiStyle(seed, path).match(/--washi: var\(--paper-(\w+)\)/)![1];
+        rolls.set(tone, (rolls.get(tone) ?? new Set()).add(washiPrint(seed, path)));
+      }
+      for (const prints of rolls.values()) expect(prints.size).toBe(1);
+      const used = [...rolls.values()].map((p) => [...p][0]);
+      expect(new Set(used).size, 'tones of a page differ in print too').toBe(used.length);
+    }
+  });
+
+  it('all three prints occur across pages', () => {
+    const paths = ['/', '/lab/hardware', '/galerie', '/turnusy', '/kontakt', '/tym', '/pribeh'];
+    const seen = new Set(
+      paths.flatMap((p) => Array.from({ length: 30 }, (_, s) => washiPrint(s, p))),
+    );
+    expect(seen.size).toBe(3);
   });
 });
 
@@ -109,14 +126,43 @@ describe('pin and clip (spec § 4.4)', () => {
     expect(html).toMatch(/--hw-color: var\(--paper-(coral|sea|palm|wine)\)/);
   });
 
-  it('a clip is steel unless told otherwise, with body, gloss and an inner loop clipped once', async () => {
+  it('a clip is steel unless told otherwise, one wire with a body, shade and gloss', async () => {
     const html = await render(Clip, { seed: 3 });
-    for (const part of ['hw-clip__body', 'hw-clip__gloss', 'hw-clip__inner', 'hw-clip--steel'])
+    for (const part of ['hw-clip__body', 'hw-clip__gloss', 'hw-clip__shade', 'hw-clip--steel'])
       expect(html).toContain(part);
     expect(html).toContain('--hw-color: var(--color-metal-steel)');
-    expect(html).toContain('id="hw-clip-3"');
-    expect(html).toContain('url(#hw-clip-3)');
     expect(html).not.toMatch(/<text/);
+  });
+
+  it('two clips with one seed share no id: nothing on the page can unclip them', async () => {
+    const html = await render(Clip, { seed: 3 });
+    expect(html).not.toMatch(/\bid="/);
+    expect(html).not.toContain('clipPath');
+  });
+
+  it('the short leg of the wire stops at the paper edge, y 12', async () => {
+    const html = await render(Clip, { seed: 3 });
+    expect(html).toMatch(/d="M11 12V6/);
+  });
+
+  it('the free end runs past the paper edge, so it does not stop exactly on it', async () => {
+    const html = await render(Clip, { seed: 3 });
+    expect(html).toMatch(/V15"/);
+  });
+
+  it('without a seed each piece takes its own from its place on the page', async () => {
+    const renderAt = (component: Parameters<AstroContainer['renderToString']>[0], index: number) =>
+      container.renderToString(component, { locals: { seedIndex: index } });
+    const styles = async (component: Parameters<AstroContainer['renderToString']>[0]) =>
+      new Set(
+        await Promise.all(
+          [1, 2, 3, 4, 5, 6].map(
+            async (i) => (await renderAt(component, i)).match(/--hw-left: [\d.]+%/)![0],
+          ),
+        ),
+      );
+    expect((await styles(Pin)).size).toBeGreaterThan(1);
+    expect((await styles(Clip)).size).toBeGreaterThan(1);
   });
 
   it('a clip can be PVC', async () => {

@@ -313,7 +313,9 @@ describe('photo objects (review 2026-11-08)', () => {
 
   it('photo objects enforce the static rule like every material', async () => {
     await expect(render(Instax, { src: '/m.jpg', alt: 'x', lift: 4 })).rejects.toThrow(/static/);
-    await expect(render(GoProShot, { src: '/m.jpg', alt: 'x', lift: 5 })).rejects.toThrow(/static/);
+    await expect(
+      render(GoProShot, { src: '/m.jpg', alt: 'x', lift: 5, static: false }),
+    ).rejects.toThrow(/static/);
   });
 
   it('Drone has compass ticks and no text', async () => {
@@ -324,6 +326,35 @@ describe('photo objects (review 2026-11-08)', () => {
 });
 
 describe('DroneShot and GoProShot', () => {
+  it('a device is a heavy object: lift 4, static, unless it sits in a moving layer', async () => {
+    for (const device of [DroneShot, GoProShot]) {
+      const html = await render(device, { src: '/m.jpg', alt: 'x' });
+      expect(html).toMatch(/class="[^"]*\blift-4\b/);
+      expect(html).toMatch(/class="[^"]*\bcast-4\b/);
+      expect(html).toMatch(/class="[^"]*\bstatic\b/);
+    }
+  });
+
+  it('both devices have one thickness: a bottom and a left facet, the bottom painted first', async () => {
+    for (const device of [DroneShot, GoProShot]) {
+      const html = await render(device, { src: '/m.jpg', alt: 'x' });
+      expect(html.indexOf('m__edge-bottom')).toBeGreaterThan(-1);
+      expect(html.indexOf('m__edge-bottom')).toBeLessThan(html.indexOf('m__edge-left'));
+    }
+  });
+
+  it('the GoPro charge has its own ink underlay', async () => {
+    const html = await render(GoProShot, { src: '/m.jpg', alt: 'x' });
+    expect(html.match(/m__hud-under/g)).toHaveLength(2);
+  });
+
+  it('the drone has a slot between buttons set wide apart', async () => {
+    const html = await render(DroneShot, { src: '/m.jpg', alt: 'x' });
+    expect(html).toContain('m-drone__slot');
+    expect(html).toMatch(/m-drone__button" style="--device-x: 31"/);
+    expect(html).toMatch(/m-drone__button" style="--device-x: 67"/);
+  });
+
   it('GoProShot is the back of a camera: panel, screen, HUD pictograms, no lens, no words', async () => {
     const html = await render(GoProShot, { src: '/m.jpg', alt: 'x' });
     for (const part of [
@@ -377,6 +408,19 @@ describe('PaperButton (review 2026-11-08: one shadow system, cut defined once, s
     expect(html).toContain('paper-button__stitch');
     expect(html).toMatch(/<rect [^>]*stroke-dasharray/);
     expect(html).toContain('vector-effect="non-scaling-stroke"');
+  });
+});
+
+describe('Instax peg', () => {
+  it('reads as a beech peg: four grain lines, a jaw, two steel wraps', async () => {
+    const html = await render(Instax, { src: '/m.jpg', alt: 'x', fastener: 'peg' });
+    const grain = html.match(
+      /class="m__peg-grain"[^>]*d="([^"]+)"|d="([^"]+)"[^>]*class="m__peg-grain"/,
+    )!;
+    expect((grain[1] ?? grain[2]).match(/M/g)).toHaveLength(4);
+    expect(html).toContain('m__peg-jaw');
+    expect(html.match(/m__fastener-spring/g)).toHaveLength(2);
+    expect(html).toContain('m__peg-spring-gloss');
   });
 });
 

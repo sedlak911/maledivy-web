@@ -5,6 +5,7 @@
  * land in lab-shots/ (npm run shots).
  */
 import PaperButton from '../components/PaperButton.astro';
+import Clip from '../components/hardware/Clip.astro';
 import Pin from '../components/hardware/Pin.astro';
 import DroneShot from '../components/materials/DroneShot.astro';
 import GoProShot from '../components/materials/GoProShot.astro';
@@ -133,6 +134,10 @@ import './lab.css';
           seed={54}
         />
       </div>
+      <Paper color="parchment" lift={1} class="lab-hardware__notice" seed={55}>
+        <Clip slot="hardware" color="palm" seed={55} />
+        <p class="body">Sponka přímo na listu, bez fotky: patří do slotu hardware, vedle papíru.</p>
+      </Paper>
     </div>
   </section>
 

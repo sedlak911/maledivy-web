@@ -4,7 +4,10 @@
  * reads the light tokens, so a local light turns them with the paper.
  */
 @layer components {
-  .hw {
+  /* twice, so that a sheet's `.m__paper > *` cannot pull a piece into its text, whatever the import
+     order of the two stylesheets */
+  .hw,
+  .m__paper > .hw {
     position: absolute;
     display: block;
     pointer-events: none;
@@ -39,19 +42,19 @@
     top: 50%;
     left: 50%;
     display: block;
-    width: calc(10px * var(--light-length, 1) + 6px);
+    width: calc(10px * var(--light-length, 1));
     height: 1px;
     margin-block-start: -0.5px;
     background-image: linear-gradient(
       to right,
-      rgb(var(--shadow-rgb) / 0.5) 60%,
+      rgb(var(--shadow-rgb) / 0.4) 60%,
       rgb(var(--shadow-rgb) / 0.12)
     );
     transform-origin: 0 50%;
     rotate: calc(atan2(var(--light-dy), var(--light-dx)) - var(--tilt, 0deg) * var(--tilt-sign, 1));
   }
 
-  /* a dome: one hard 1 px highlight and a falloff, both from the point facing the light */
+  /* a dome: one small round highlight and a falloff, both from the point facing the light */
   .hw-pin__head {
     position: absolute;
     inset: 0;
@@ -60,8 +63,8 @@
     background-color: var(--hw-color);
     background-image:
       radial-gradient(
-        circle 1px at var(--spec-x) var(--spec-y),
-        rgb(var(--light-rgb) / 0.95) 99%,
+        circle 1.5px at var(--spec-x) var(--spec-y),
+        rgb(var(--light-rgb) / 0.95) 40%,
         rgb(var(--light-rgb) / 0)
       ),
       radial-gradient(
@@ -95,7 +98,6 @@
     --hw-shade: var(--color-metal-steel-dark);
   }
 
-  .hw-clip__inner,
   .hw-clip__body {
     stroke-width: 1.6px;
   }

@@ -208,6 +208,10 @@
     padding-block-start: var(--space-s);
   }
 
+  .lab-hardware__letters > .lab-hardware__notice {
+    align-self: start;
+  }
+
   .lab-hardware__notice > .m__lift > .m__paper {
     padding: var(--space-l) var(--space-m) var(--space-m);
   }

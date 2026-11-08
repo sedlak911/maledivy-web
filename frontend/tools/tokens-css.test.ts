@@ -19,6 +19,22 @@ function shadowNumbers(value: string): string[] {
   ].map((m) => m[1] ?? m[2] ?? m[3]);
 }
 
+describe('the shade on device plastic', () => {
+  it('lives with the table shadow, in the block a night lighting replaces', () => {
+    const day = css.slice(css.indexOf("html[data-lighting='day']"));
+    expect(day.slice(0, day.indexOf('}'))).toContain('--plastic-shade-rgb');
+  });
+
+  it('is the stated exception to the warm shadow rule', () => {
+    const rules = readFileSync(resolve(__dirname, '../../CLAUDE.md'), 'utf8');
+    expect(rules).toContain('--plastic-shade-rgb');
+  });
+
+  it('leaves the comment on the device corners next to those tokens', () => {
+    expect(css).toMatch(/YAML \*\/\s+--rounded-device: 7cqi/);
+  });
+});
+
 describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
   it('drop-shadow and box-shadow twins share offsets and alphas; drop-shadow blur is half', () => {
     // Chromium's drop-shadow() blur is a standard deviation, box-shadow's is the box kernel:

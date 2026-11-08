@@ -49,6 +49,7 @@ test('the drone keeps the spec geometry at any width', async ({ page }) => {
         screen: box('.m__photo'),
         body: box('.m-drone__body'),
         well: box('.m-drone__well'),
+        slot: box('.m-drone__slot'),
         cap: box('.m-drone__cap'),
         button: box('.m-drone__button'),
         led: box('.m-drone__led'),
@@ -61,7 +62,10 @@ test('the drone keeps the spec geometry at any width', async ({ page }) => {
     expect(r.phone.h / u, 'phone height').toBeCloseTo(0.436, 2);
     expect(r.screen.w / r.screen.h, 'screen 2:1').toBeCloseTo(2, 1);
     expect(Math.abs(r.clamp.w / u - 0.3), 'clamp ≈ 30 % of the body').toBeLessThan(0.005);
-    expect(Math.abs(r.body.w / u - 1), 'body as wide as the figure').toBeLessThan(0.005);
+    expect(Math.abs(r.body.w / u - 0.98), 'body and its 2 cqi facet fill the figure').toBeLessThan(
+      0.005,
+    );
+    expect(Math.abs(r.slot.w / u - 0.06), 'slot between the buttons').toBeLessThan(0.005);
     expect(Math.abs(r.well.w / u - 0.15), 'well').toBeLessThan(0.005);
     expect(Math.abs(r.cap.w / u - 0.09), 'cap').toBeLessThan(0.005);
     expect(Math.abs(r.button.w / u - 0.035), 'button').toBeLessThan(0.005);
@@ -80,16 +84,30 @@ test('the drone casts one shadow around its silhouette, its LEDs do not glow', a
     ledShadow: getComputedStyle(el.querySelector('.m-drone__led')!).boxShadow,
     ledAnimation: getComputedStyle(el.querySelector('.m-drone__led')!).animationName,
     ledOpacity: getComputedStyle(el.querySelector('.m-drone__led')!).opacity,
-    contact: getComputedStyle(el.querySelector('.m-drone__body')!).boxShadow,
-    bottomRadius: getComputedStyle(el.querySelector('.m-drone__body')!).borderBottomLeftRadius,
+    phoneShade: getComputedStyle(el.querySelector('.m-drone__body > .m-drone__shade')!).boxShadow,
+    bodyMask: getComputedStyle(el.querySelector('.m-drone__body')!).maskImage,
+    overlap:
+      el.querySelector('.m-drone__phone')!.getBoundingClientRect().bottom -
+      el.querySelector('.m-drone__body')!.getBoundingClientRect().top,
+    width: el.getBoundingClientRect().width,
+    capRim: getComputedStyle(el.querySelector('.m-drone__cap')!, '::before').backgroundImage,
+    capShadow: getComputedStyle(el.querySelector('.m-drone__cap')!).boxShadow,
   }));
   expect(s.lift).toContain('drop-shadow');
   expect(s.frame, 'three rounded boxes are one shape, no box-shadow on the frame').toBe('none');
   expect(s.ledShadow).toBe('none');
   expect(s.ledAnimation).toBe('none');
   expect(s.ledOpacity).toBe('0.8');
-  expect(s.contact, 'one contact inset on the body top lip').toContain('inset');
-  expect(parseFloat(s.bottomRadius), 'real rounded bottom corners').toBeGreaterThan(3);
+  expect(s.phoneShade, 'the phone shades the body, inside its mask, never the table').toMatch(
+    /rgba\(12, 13, 14/,
+  );
+  expect(s.bodyMask, 'a shaped body with grip lobes, not a bar').toContain('svg');
+  expect(Math.abs(s.overlap / s.width - 0.03), 'the phone overlaps the body').toBeLessThan(0.003);
+  expect(s.capRim, 'a knurled rim').toContain('conic-gradient');
+  expect(
+    parseFloat(s.capShadow.split(') ').pop()!) / s.width,
+    'the stick stands up: 1.1 cqi of throw, not .5',
+  ).toBeGreaterThan(0.005);
 });
 
 test('a portrait photo never changes the 2:1 screen and is cropped, not squeezed', async ({
@@ -172,14 +190,80 @@ test('the GoPro keeps the spec geometry at any width, and nothing blinks', async
   }
 });
 
-test('the GoPro shadow is a box around the case', async ({ page }) => {
+test('the GoPro shadow follows the whole block, facets and shutter included', async ({ page }) => {
   await open(page);
   const s = await page.locator('#devices .m-gopro').evaluate((el) => ({
     frame: getComputedStyle(el.querySelector('.m__frame')!).boxShadow,
     lift: getComputedStyle(el.querySelector('.m__lift')!).filter,
   }));
-  expect(s.frame).toMatch(/rgba\(60, 38, 20/);
-  expect(s.lift).toBe('none');
+  expect(s.frame).toBe('none');
+  expect(s.lift).toContain('drop-shadow');
+});
+
+for (const device of ['.m-drone', '.m-gopro']) {
+  test(`${device} is one block: a hull with tangents, grain, no seam at the mitre`, async ({
+    page,
+  }) => {
+    await open(page);
+    const s = await page.locator(`#devices ${device}`).evaluate((el) => {
+      const left = el.querySelector('.m__edge-left')!;
+      const bottom = el.querySelector('.m__edge-bottom')!;
+      return {
+        leftMask: getComputedStyle(left).maskImage,
+        bottomMask: getComputedStyle(bottom).maskImage,
+        leftClip: getComputedStyle(left).clipPath,
+        bottomClip: getComputedStyle(bottom).clipPath,
+        leftGrain: getComputedStyle(left, '::before').backgroundImage,
+        bottomGrain: getComputedStyle(bottom, '::before').backgroundImage,
+        leftTranslate: getComputedStyle(left).translate,
+      };
+    });
+    expect(s.leftMask, 'the hull is one drawn shape').toContain('svg');
+    expect(s.bottomMask).toBe(s.leftMask);
+    expect(s.bottomClip, 'unclipped under the left facet, so no table shows at the mitre').toBe(
+      'none',
+    );
+    expect(s.leftClip).toContain('polygon');
+    expect(s.leftGrain).toContain('plastic-1024');
+    expect(s.bottomGrain).toContain('plastic-1024');
+    expect(s.leftTranslate, 'not an offset copy').toBe('none');
+  });
+}
+
+test('the shutter sits on the case without notching its lit edge, clamp and shutter catch light', async ({
+  page,
+}) => {
+  await open(page);
+  const s = await page.evaluate(() => {
+    const read = (root: string) => {
+      const q = (sel: string) => getComputedStyle(document.querySelector(`${root} ${sel}`)!);
+      return {
+        clampImage: q('.m-drone__clamp').backgroundImage,
+        clampBevel: q('.m-drone__clamp').boxShadow,
+        shutterImage: q('.m-gopro__shutter').backgroundImage,
+        shutterBevel: q('.m-gopro__shutter').boxShadow,
+        panelEdge: q('.m-gopro__panel').boxShadow,
+      };
+    };
+    const gopro = document.querySelector('#devices .m-gopro')!;
+    return {
+      day: read('#devices'),
+      flip: read('#flip-devices'),
+      shutterHeight: parseFloat(getComputedStyle(gopro.querySelector('.m-gopro__shutter')!).height),
+      width: parseFloat(getComputedStyle(gopro).width),
+      glass: getComputedStyle(gopro.querySelector('.m-gopro__panel')!, '::after').backgroundImage,
+    };
+  });
+  const firstX = (shadow: string) => parseFloat(shadow.match(/(-?[\d.]+)px/)![1]);
+  expect(s.shutterHeight / s.width, 'no overlap with the case').toBeCloseTo(0.014, 3);
+  expect(s.day.clampImage).toContain('linear-gradient');
+  expect(s.day.shutterImage).toContain('linear-gradient');
+  expect(firstX(s.day.clampBevel)).toBeGreaterThan(0);
+  expect(firstX(s.flip.clampBevel), 'the bevel turns').toBeLessThan(0);
+  expect(firstX(s.flip.shutterBevel)).toBeLessThan(0);
+  expect(firstX(s.day.panelEdge), 'a catch-light on the lit edge of the glass').toBeGreaterThan(0);
+  expect(firstX(s.flip.panelEdge)).toBeLessThan(0);
+  expect(s.glass, 'glass is the glossy thing').toContain('0.16');
 });
 
 for (const device of ['.m-drone', '.m-gopro']) {
@@ -210,6 +294,17 @@ for (const device of ['.m-drone', '.m-gopro']) {
       };
     });
     expect(contrastRatio(c.text, c.screen)).toBeGreaterThanOrEqual(4.5);
+    const alt = await figure.evaluate((el) => {
+      const screen = el.querySelector('.m__photo')!.getBoundingClientRect();
+      const marks = [...el.querySelectorAll('.m__hud rect, .m__hud-ticks')].map(
+        (n) => n.getBoundingClientRect().bottom - screen.top,
+      );
+      return {
+        firstLine: parseFloat(getComputedStyle(el.querySelector('img')!).lineHeight) / 2,
+        hudBottom: Math.max(...marks),
+      };
+    });
+    expect(alt.firstLine, 'the alt clears the HUD').toBeGreaterThan(alt.hudBottom);
   });
 }
 
@@ -242,7 +337,7 @@ test('devices flip with the light', async ({ page }) => {
   expect(s.flip.phoneGlass, 'the phone hotspot moves').not.toBe(s.day.phoneGlass);
   expect(s.flip.panelGlass, 'the panel hotspot moves').not.toBe(s.day.panelGlass);
   expect(s.flip.dot, 'the dot catch-light moves').not.toBe(s.day.dot);
-  expect(brightness(s.day.left), 'the left facet is lit by day').toBeGreaterThan(1);
+  expect(brightness(s.day.left), 'the left facet is lit by day').toBeGreaterThan(1.2);
   expect(brightness(s.flip.left), 'and turned away from a light on the right').toBeLessThan(1);
   expect(brightness(s.day.bottom)).toBeLessThan(1);
 });

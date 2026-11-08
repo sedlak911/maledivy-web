@@ -4,6 +4,7 @@
  * shadow of the needle from its rim and a soft shadow thrown L × 10 px away. Inert: on hover the
  * paper moves, never the pin. Painted, no filter, so it costs nothing where the paper does move.
  */
+import { pageSeed } from '../materials/types';
 import { hardwareColorVar, pinStyle, seededHardwareColor, type HardwareColor } from './hardware';
 import './hardware.css';
 
@@ -13,7 +14,7 @@ interface Props {
   class?: string;
 }
 
-const { seed = 0, color = seededHardwareColor(seed), class: className } = Astro.props;
+const { seed = pageSeed(Astro), color = seededHardwareColor(seed), class: className } = Astro.props;
 ---
 
 <span

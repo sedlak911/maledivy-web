@@ -83,17 +83,27 @@ const fastenerStyle = isWashi
       aria-hidden="true"
     >
       <span class="m__tape">
-        {isWashi && <span class:list={['m__tape-print', `m__tape-print--${washiPrint(seed)}`]} />}
+        {isWashi && (
+          <span
+            class:list={['m__tape-print', `m__tape-print--${washiPrint(seed, Astro.url.pathname)}`]}
+          />
+        )}
       </span>
     </span>
   )}
   {fastener === 'peg' && (
     <svg class="m__fastener m__fastener--peg" viewBox="0 0 24 60" aria-hidden="true">
-      <path d="M6 2h12v34l-2 22h-8L6 36z" />
-      <path class="m__peg-grain" d="M10 6v28M14.5 9v22" />
-      <path class="m__peg-gloss m__peg-gloss--left" d="M6.4 2.4v33.4" />
-      <path class="m__peg-gloss m__peg-gloss--right" d="M17.6 2.4v33.4" />
-      <path class="m__fastener-spring" d="M4 20h16" />
+      <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z" />
+      <path
+        class="m__peg-grain"
+        d="M8.8 4c.6 9-.5 15 0 24s-.3 17 .4 28M11.2 3c-.5 8 .5 16 0 25s.3 17-.2 29M13.6 3c.5 9-.5 15 0 25s-.4 17 .2 29M15.8 4c-.6 8 .5 16 0 24s.3 17-.6 28"
+      />
+      <path class="m__peg-jaw" d="M11.7 38h.6l1.2 20h-3z" />
+      <path class="m__peg-gloss m__peg-gloss--left" d="M6.4 4v32l1.9 21.6" />
+      <path class="m__peg-gloss m__peg-gloss--right" d="M17.6 4v32l-1.9 21.6" />
+      <path class="m__fastener-spring" d="M4.5 19h15" />
+      <path class="m__fastener-spring" d="M4.5 23h15" />
+      <path class="m__peg-spring-gloss" d="M4.5 19h15M4.5 23h15" />
     </svg>
   )}
   {fastener === 'pin' && (
