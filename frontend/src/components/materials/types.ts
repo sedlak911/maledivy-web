@@ -56,6 +56,8 @@ export interface PhotoProps {
   lift?: Lift;
   tilt?: Tilt;
   tiltSign?: 1 | -1;
+  /** lift 4–5 must be static, same as for paper */
+  static?: boolean;
   class?: string;
 }
 

@@ -1,21 +1,30 @@
 ---
 /**
- * DroneShot — a photo as the preview on a drone controller: matte dark frame, thin HUD corner
- * marks as the only decoration, no animation, no gloss. Only for photos actually taken by a drone.
+ * DroneShot — a photo as the preview on a drone controller: graphite plastic bezel (wider chin),
+ * a 2 px screen border, thin light HUD corner marks and compass ticks as the only decoration,
+ * no text, no animation, no gloss. Only for photos actually taken by a drone.
  */
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import type { PhotoProps } from './types';
 import { assertLift } from './types';
 import './materials.css';
 
 type Props = Omit<PhotoProps, 'caption' | 'fastener'>;
 
-const { src, alt, lift = 3, tilt = 'xs', tiltSign = 1, class: className } = Astro.props;
-assertLift(lift, true, 'DroneShot');
+const {
+  src,
+  alt,
+  lift = 3,
+  tilt = 'xs',
+  tiltSign = 1,
+  static: isStatic = false,
+  class: className,
+} = Astro.props;
+assertLift(lift, isStatic, 'DroneShot');
 ---
 
 <figure
-  class:list={['m', 'm-drone', `lift-${lift}`, `tilt-${tilt}`, className]}
+  class:list={['m', 'm-drone', `lift-${lift}`, `tilt-${tilt}`, { static: isStatic }, className]}
   style={`--tilt-sign: ${tiltSign}`}
 >
   <div class="m__lift">
@@ -24,16 +33,22 @@ assertLift(lift, true, 'DroneShot');
         {typeof src === 'string' ? (
           <img src={src} alt={alt} loading="lazy" decoding="async" />
         ) : (
-          <Image
+          <Picture
             src={src}
             alt={alt}
+            formats={['avif', 'webp']}
             widths={[480, 960, 1440]}
             sizes="(max-width: 640px) 90vw, 640px"
           />
         )}
         <svg class="m__hud" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
           <path d="M2 10V2h8M90 2h8v8M2 50v8h8M90 58h8v-8" vector-effect="non-scaling-stroke" />
-          <path d="M50 27v6M47 30h6" vector-effect="non-scaling-stroke" />
+          <path d="M50 28v4M48 30h4" vector-effect="non-scaling-stroke" />
+          <path
+            class="m__hud-ticks"
+            d="M38 3v3M42 3v2M46 3v3M50 2v4M54 3v3M58 3v2M62 3v3"
+            vector-effect="non-scaling-stroke"
+          />
         </svg>
       </div>
     </div>

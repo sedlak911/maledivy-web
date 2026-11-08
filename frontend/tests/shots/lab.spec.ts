@@ -113,6 +113,34 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
   expect(s.tapeShadow).toContain('drop-shadow');
 });
 
+/** Devices are graphite plastic, not brown paper; the instax print has rounded film corners. */
+test('photo objects use the plastic tokens and film corners', async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => {
+    const probe = (v: string) => {
+      const el = document.createElement('i');
+      el.style.color = v;
+      document.body.append(el);
+      const c = getComputedStyle(el).color;
+      el.remove();
+      return c;
+    };
+    const gopro = document.querySelector('.m-gopro > .m__lift > .m__frame')!;
+    const drone = document.querySelector('.m-drone > .m__lift > .m__frame')!;
+    const instax = document.querySelector('.m-instax > .m__lift > .m__frame')!;
+    return {
+      gopro: getComputedStyle(gopro).backgroundColor,
+      drone: getComputedStyle(drone).backgroundColor,
+      graphite: probe('var(--color-plastic-graphite)'),
+      graphiteDark: probe('var(--color-plastic-graphite-dark)'),
+      instaxRadius: getComputedStyle(instax).borderTopLeftRadius,
+    };
+  });
+  expect(s.gopro).toBe(s.graphite);
+  expect(s.drone).toBe(s.graphiteDark);
+  expect(s.instaxRadius).toBe('3px');
+});
+
 /** Cascade layers must be declared before any component CSS, or base `a { color }` wins. */
 test('404 button keeps its own ink over the base link colour', async ({ page }, testInfo) => {
   await page.goto('/404.html', { waitUntil: 'networkidle' });

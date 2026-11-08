@@ -123,6 +123,28 @@ describe('Instax', () => {
   });
 });
 
+describe('photo objects (review 2026-11-08)', () => {
+  it("Instax: the caption is the figure's own figcaption, outside the frame", async () => {
+    const html = await render(Instax, { src: '/m.jpg', alt: 'x', caption: 'Borač 2026' });
+    // …</div></div><figcaption: the lift and frame close before the caption starts
+    expect(html).toMatch(/<\/div>\s*<\/div>\s*<figcaption[^>]*class="[^"]*m__caption/);
+  });
+
+  it('photo objects enforce the static rule like every material', async () => {
+    await expect(render(Instax, { src: '/m.jpg', alt: 'x', lift: 4 })).rejects.toThrow(/static/);
+    await expect(render(GoProShot, { src: '/m.jpg', alt: 'x', lift: 5 })).rejects.toThrow(/static/);
+  });
+
+  it('GoPro has a square lens housing with a glass; Drone has compass ticks and no text', async () => {
+    const gopro = await render(GoProShot, { src: '/m.jpg', alt: 'x' });
+    expect(gopro).toContain('m__lens-housing');
+    expect(gopro).toContain('m__lens-glass');
+    const drone = await render(DroneShot, { src: '/m.jpg', alt: 'x' });
+    expect(drone).toContain('m__hud-ticks');
+    expect(drone).not.toMatch(/<text/);
+  });
+});
+
 describe('DroneShot and GoProShot', () => {
   it('render quiet device frames without captions', async () => {
     const drone = await render(DroneShot, { src: '/media/drone.jpg', alt: 'Tábořiště z dronu' });

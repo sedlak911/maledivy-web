@@ -284,19 +284,21 @@
     overflow: hidden;
   }
 
-  .m__photo > img {
+  .m__photo img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
   /*
-   * instax: coated white print — no grain. The gloss is one specular highlight on the lit side and
-   * a soft shade on the far side, both placed from the --light-* tokens, static (rule: the shine
-   * never moves on hover; a later lighting layer may move the tokens themselves).
+   * instax: coated white print with film corners — no grain. One specular highlight near the
+   * light on the frame, a smaller one on the print, a faint shade on the far side; all static.
+   * The photo window has a hairline inset so the print reads as set into the frame.
    */
   .m-instax > .m__lift > .m__frame {
     padding: 6% 6% 15%;
+    border-radius: var(--rounded-soft);
     background-color: var(--paper-gloss);
   }
 
@@ -304,16 +306,17 @@
     content: '';
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background-image:
       radial-gradient(
-        ellipse 75% 60% at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
-        rgb(255 255 255 / 0.5),
+        ellipse 70% 45% at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
+        rgb(255 255 255 / 0.3),
         rgb(255 255 255 / 0) 70%
       ),
       linear-gradient(
         to bottom right,
-        rgb(var(--shadow-rgb) / 0) 50%,
-        rgb(var(--shadow-rgb) / 0.08)
+        rgb(var(--shadow-rgb) / 0) 55%,
+        rgb(var(--shadow-rgb) / 0.035)
       );
     pointer-events: none;
   }
@@ -321,23 +324,23 @@
   .m-instax > .m__lift > .m__frame > .m__photo {
     aspect-ratio: 1;
     background-color: var(--ink);
+    box-shadow: inset 0 0 0 0.5px rgb(var(--shadow-rgb) / 0.22);
   }
 
-  /* the print itself is glossier than the frame: a narrow sheen band from the light */
   .m-instax > .m__lift > .m__frame > .m__photo::after {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: linear-gradient(
-      135deg,
-      rgb(255 255 255 / 0) 38%,
-      rgb(255 255 255 / 0.22) 50%,
-      rgb(255 255 255 / 0) 62%
+    background-image: radial-gradient(
+      ellipse 55% 30% at calc(var(--light-x) * 100%) 8%,
+      rgb(255 255 255 / 0.16),
+      rgb(255 255 255 / 0) 70%
     );
     pointer-events: none;
   }
 
-  .m-instax > .m__lift > .m__frame > .m__caption {
+  /* the figure's own caption, laid over the frame's foot */
+  .m-instax > .m__caption {
     position: absolute;
     inset: auto 6% 3%;
     text-align: center;
@@ -391,16 +394,30 @@
     stroke-width: 2;
   }
 
-  /* drone controller: matte dark frame, HUD corners */
+  /* drone controller: graphite bezel with a wider chin, screen border, matte plastic, light HUD */
   .m-drone > .m__lift > .m__frame {
-    padding: 4%;
-    background-color: var(--ink);
+    padding: 3% 3% 9%;
     border-radius: var(--rounded-soft);
+    background-color: var(--color-plastic-graphite-dark);
+  }
+
+  .m-drone > .m__lift > .m__frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: var(--tex-grain);
+    background-size: var(--tex-size);
+    mix-blend-mode: var(--tex-blend);
+    opacity: 0.5;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.1);
+    pointer-events: none;
   }
 
   .m-drone > .m__lift > .m__frame > .m__photo {
     aspect-ratio: 16 / 9;
-    background-color: var(--ink-soft);
+    background-color: var(--ink);
+    box-shadow: 0 0 0 2px var(--color-plastic-graphite);
   }
 
   .m__hud {
@@ -409,17 +426,26 @@
     width: 100%;
     height: 100%;
     fill: none;
-    stroke: var(--paper-cream);
+    stroke: var(--paper-gloss);
     stroke-width: 1;
-    opacity: 0.7;
+    opacity: 0.6;
     pointer-events: none;
   }
 
-  /* gopro housing: grey case, the one allowed radius, lens */
+  /* gopro housing: graphite case, the one allowed radius, square lens housing with a glass */
   .m-gopro > .m__lift > .m__frame {
-    padding: 6% 6% 6% 14%;
-    background-color: var(--ink-soft);
+    padding: 6% 6% 6% 18%;
     border-radius: var(--rounded-gopro);
+    background-color: var(--color-plastic-graphite);
+  }
+
+  .m-gopro > .m__lift > .m__frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.14);
+    pointer-events: none;
   }
 
   .m-gopro > .m__lift > .m__frame > .m__photo {
@@ -428,14 +454,26 @@
     background-color: var(--ink);
   }
 
-  .m__lens {
+  .m__lens-housing {
     position: absolute;
-    top: 8%;
-    left: 3%;
-    width: 8%;
+    top: 6%;
+    left: 2.5%;
+    display: grid;
+    place-items: center;
+    height: 22%;
+    aspect-ratio: 1;
+    border-radius: var(--rounded-gopro);
+    background-color: var(--color-plastic-graphite-dark);
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.12);
+  }
+
+  .m__lens-glass {
+    width: 62%;
     aspect-ratio: 1;
     border-radius: var(--rounded-pill);
     background-color: var(--ink);
-    box-shadow: inset 0 0 0 2px var(--paper-cream);
+    box-shadow:
+      inset 2px 2px 0 -0.5px rgb(255 255 255 / 0.22),
+      0 0 0 2px var(--color-plastic-graphite);
   }
 }

@@ -1,9 +1,11 @@
 ---
 /**
- * Instax — a glossy instant print: cream frame (bottom border 2.5×), one static diagonal gloss,
- * held by tape or a peg. The default photo treatment on the site.
+ * Instax — a glossy instant print: coated white frame with film corners (bottom border 2.5×),
+ * one static specular highlight placed from the light tokens, held by washi tape or a peg. The
+ * default photo treatment on the site. The caption is the figure's own <figcaption>, laid over
+ * the frame's foot.
  */
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import type { PhotoProps } from './types';
 import { assertLift } from './types';
 import './materials.css';
@@ -18,13 +20,22 @@ const {
   lift = 3,
   tilt = 'md',
   tiltSign = 1,
+  static: isStatic = false,
   class: className,
 } = Astro.props;
-assertLift(lift, true, 'Instax');
+assertLift(lift, isStatic, 'Instax');
 ---
 
 <figure
-  class:list={['m', 'm-instax', `lift-${lift}`, `tilt-${tilt}`, `fastener-${fastener}`, className]}
+  class:list={[
+    'm',
+    'm-instax',
+    `lift-${lift}`,
+    `tilt-${tilt}`,
+    `fastener-${fastener}`,
+    { static: isStatic },
+    className,
+  ]}
   style={`--tilt-sign: ${tiltSign}`}
 >
   <div class="m__lift">
@@ -33,17 +44,18 @@ assertLift(lift, true, 'Instax');
         {typeof src === 'string' ? (
           <img src={src} alt={alt} loading="lazy" decoding="async" />
         ) : (
-          <Image
+          <Picture
             src={src}
             alt={alt}
+            formats={['avif', 'webp']}
             widths={[320, 640, 960]}
             sizes="(max-width: 640px) 90vw, 420px"
           />
         )}
       </div>
-      {caption && <figcaption class="note m__caption">{caption}</figcaption>}
     </div>
   </div>
+  {caption && <figcaption class="note m__caption">{caption}</figcaption>}
   {fastener === 'tape' && (
     <span class="m__fastener m__fastener--tape" aria-hidden="true">
       <span class="m__tape" />

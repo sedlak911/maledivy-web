@@ -1,34 +1,44 @@
 ---
 /**
- * GoProShot — a photo inside an action-camera housing: grey case, rounded corners
- * (--rounded-gopro, the only radius above 3px on the site), a small lens in the corner.
- * Only for photos actually taken on a GoPro.
+ * GoProShot — a photo in the "box": graphite case with the one allowed 8 px radius, a square
+ * lens housing with a glass in the top-left corner, wide shot. Only for photos from a GoPro.
  */
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import type { PhotoProps } from './types';
 import { assertLift } from './types';
 import './materials.css';
 
 type Props = Omit<PhotoProps, 'caption' | 'fastener'>;
 
-const { src, alt, lift = 3, tilt = 'sm', tiltSign = 1, class: className } = Astro.props;
-assertLift(lift, true, 'GoProShot');
+const {
+  src,
+  alt,
+  lift = 3,
+  tilt = 'sm',
+  tiltSign = 1,
+  static: isStatic = false,
+  class: className,
+} = Astro.props;
+assertLift(lift, isStatic, 'GoProShot');
 ---
 
 <figure
-  class:list={['m', 'm-gopro', `lift-${lift}`, `tilt-${tilt}`, className]}
+  class:list={['m', 'm-gopro', `lift-${lift}`, `tilt-${tilt}`, { static: isStatic }, className]}
   style={`--tilt-sign: ${tiltSign}`}
 >
   <div class="m__lift">
     <div class="m__frame">
-      <span class="m__lens" aria-hidden="true"></span>
+      <span class="m__lens-housing" aria-hidden="true">
+        <span class="m__lens-glass"></span>
+      </span>
       <div class="m__photo">
         {typeof src === 'string' ? (
           <img src={src} alt={alt} loading="lazy" decoding="async" />
         ) : (
-          <Image
+          <Picture
             src={src}
             alt={alt}
+            formats={['avif', 'webp']}
             widths={[480, 960, 1440]}
             sizes="(max-width: 640px) 90vw, 640px"
           />
