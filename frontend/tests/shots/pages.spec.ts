@@ -33,3 +33,18 @@ test('the 404 heading keeps its spacing: the padding of the marker clip is not a
   });
   expect(Math.abs(gap.gap - gap.space)).toBeLessThanOrEqual(2);
 });
+
+test('an address without its slash goes to the one with it, as on the server', async ({
+  request,
+}) => {
+  const bare = await request.get('/lab/paper', { maxRedirects: 0 });
+  expect(bare.status()).toBe(301);
+  expect(bare.headers().location).toBe('/lab/paper/');
+  const slash = await request.get('/lab/paper/', { maxRedirects: 0 });
+  expect(slash.status()).toBe(200);
+});
+
+test('the 404 sends you to an address that keeps its slash', async ({ page }) => {
+  await open(page, '/404.html');
+  await expect(page.locator('a[href="/galerie/"]')).toHaveCount(1);
+});

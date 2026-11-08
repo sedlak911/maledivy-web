@@ -144,6 +144,11 @@ export const hash32 = (text: string): number => {
   return h;
 };
 
+/** a page's address without its trailing slash: one page, one set of seeds, however it was reached */
+export function normalizePath(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+}
+
 /**
  * Default `seed` for a piece: a function of the page it is on and its position on that page
  * (a per-request counter in Astro.locals), never of the order pages happen to build in. Two
@@ -152,7 +157,7 @@ export const hash32 = (text: string): number => {
 export function pageSeed(astro: { url: URL; locals: App.Locals }): number {
   const index = (astro.locals.seedIndex ?? 0) + 1;
   astro.locals.seedIndex = index;
-  return (hash32(astro.url.pathname) + index * 7919) >>> 0;
+  return (hash32(normalizePath(astro.url.pathname)) + index * 7919) >>> 0;
 }
 
 /** neighbours lean opposite ways unless told otherwise */

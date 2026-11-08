@@ -9,7 +9,7 @@ import GoProShot from './GoProShot.astro';
 import Instax from './Instax.astro';
 import Paper from './Paper.astro';
 import Rip from './Rip.astro';
-import { castLift, sweptHull } from './types';
+import { castLift, normalizePath, pageSeed, sweptHull } from './types';
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -673,5 +673,20 @@ describe('FilmStrip', () => {
     expect(a).not.toMatch(/<text/);
     expect(a.replace(/<[^>]*>/g, '').trim()).toBe('');
     expect(a.match(/m-film__triangle/g)).toHaveLength(2);
+  });
+});
+
+describe('a page has one address for its seeds', () => {
+  it('normalizePath drops the trailing slash, except on the root', () => {
+    expect(normalizePath('/pro-rodice/')).toBe('/pro-rodice');
+    expect(normalizePath('/pro-rodice')).toBe('/pro-rodice');
+    expect(normalizePath('/')).toBe('/');
+  });
+
+  it('pageSeed gives the same seed with and without the slash', () => {
+    const seed = (path: string) =>
+      pageSeed({ url: new URL(`https://x${path}`), locals: {} as App.Locals });
+    expect(seed('/pro-rodice/')).toBe(seed('/pro-rodice'));
+    expect(seed('/kontakt/')).not.toBe(seed('/pro-rodice/'));
   });
 });

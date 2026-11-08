@@ -44,7 +44,21 @@ function resolveFile(urlPath) {
   return null;
 }
 
+/** like nginx (ops/nginx/nginx.conf): a page's address always ends in a slash */
+function withSlash(url) {
+  const [path, query] = url.split('?');
+  if (path.endsWith('/') || extname(path)) return null;
+  if (!existsSync(join(root, normalize(decodeURIComponent(path)), 'index.html'))) return null;
+  return `${path}/${query ? `?${query}` : ''}`;
+}
+
 createServer((req, res) => {
+  const location = withSlash(req.url ?? '/');
+  if (location) {
+    res.writeHead(301, { location });
+    res.end();
+    return;
+  }
   const file = resolveFile(req.url ?? '/');
   if (!file) {
     const notFound = join(root, '404.html');

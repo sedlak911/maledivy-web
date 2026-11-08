@@ -19,9 +19,11 @@ Cíl: VPS ON od Wedosu, Docker. Nastavení serveru samotného (uživatelé, fire
 2. `make up` (sestaví image `web` z `frontend/Dockerfile`, multi-stage: node:24-alpine build → nginx:1.27-alpine).
 3. Ověření (ověřeno 2026-11-08 s `WEB_PORT=8090`):
    - `curl -sI http://localhost:8090/` → `200`, `Strict-Transport-Security`, `Content-Security-Policy`, `Cache-Control: no-cache`
-   - `curl -sI http://localhost:8090/lab/paper` → `404` (laboratoř není v produkčním buildu)
+   - `curl -sI http://localhost:8090/lab/paper/` → `404` (laboratoř není v produkčním buildu)
    - `curl -sI http://localhost:8090/prihlaska/` → `301 Location: /#prihlaska` (relativní, `absolute_redirect off`)
-   - `curl -s http://localhost:8090/nonexistent` → papírová 404 „Tady ostrov není“
+   - `curl -sI http://localhost:8090/pro-rodice` → `301 Location: /pro-rodice/` (adresa stránky vždy končí lomítkem)
+   - `curl -sI http://localhost:8090/kontakty/` → `301 Location: /kontakt/`
+   - `curl -s http://localhost:8090/nonexistent/` → papírová 404 „Tady ostrov není“
    - `/_astro/*` → `Cache-Control: public, max-age=31536000, immutable`; `/textures/*` → 7 dní
 
 Porty: výchozí `WEB_PORT=8090`, Mailpit `8026/1026` (8080, 8025 a 1025 bývají obsazené jinými lokálními projekty).

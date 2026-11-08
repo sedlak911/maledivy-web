@@ -8,12 +8,14 @@ export default defineConfig({
   output: 'static',
   integrations: [czechTypography()],
   site: 'https://dt-maledivy.cz',
+  trailingSlash: 'always',
   i18n: {
     defaultLocale: 'cs',
     locales: ['cs'],
     routing: { prefixDefaultLocale: false },
   },
   build: {
+    format: 'directory',
     inlineStylesheets: 'auto',
   },
   vite: {
