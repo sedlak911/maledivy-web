@@ -1,0 +1,151 @@
+/* Base layer: reset, the table, typographic roles, focus. Tokens come from tokens*.css. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    hyphens: auto;
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    color: var(--color-text);
+    /* the table: cream paper with a light grain, multiplied */
+    background-color: var(--color-surface);
+    background-image: var(--tex-grain);
+    background-size: var(--tex-size);
+    background-blend-mode: var(--tex-blend);
+    font-family: var(--font-face-body, var(--font-body)), system-ui, sans-serif;
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-body);
+    line-height: var(--leading-body);
+    text-rendering: optimizelegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  figure,
+  ul,
+  ol {
+    margin: 0;
+  }
+
+  img,
+  svg,
+  picture {
+    display: block;
+    max-width: 100%;
+  }
+
+  a {
+    color: var(--color-link);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* typographic roles (DESIGN.md § Typography) */
+  .display-hero,
+  .display-lg,
+  .display-md,
+  .display-sm {
+    font-family: var(--font-face-display, var(--font-display)), cursive;
+    font-weight: var(--font-weight-display-hero);
+    color: var(--color-heading);
+    letter-spacing: var(--tracking-display-hero);
+    text-wrap: balance;
+  }
+
+  .display-hero {
+    font-size: var(--display-hero);
+    line-height: var(--leading-display-hero);
+  }
+
+  .display-lg {
+    font-size: var(--display-lg);
+    line-height: var(--leading-display-lg);
+  }
+
+  .display-md {
+    font-size: var(--display-md);
+    line-height: var(--leading-display-md);
+  }
+
+  .display-sm {
+    font-size: var(--display-sm);
+    line-height: var(--leading-display-sm);
+  }
+
+  .note {
+    font-family: var(--font-face-note, var(--font-note)), cursive;
+    font-size: var(--text-note);
+    font-weight: var(--font-weight-note);
+    line-height: var(--leading-note);
+  }
+
+  .body {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .body-sm {
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
+  }
+
+  .ui {
+    font-size: var(--text-ui);
+    font-weight: var(--font-weight-ui);
+    line-height: var(--leading-ui);
+  }
+
+  .theme-word {
+    font-family: var(--font-theme), var(--font-face-display, var(--font-display)), cursive;
+    font-size: var(--text-theme-word);
+    font-weight: var(--font-weight-theme-word);
+    line-height: var(--leading-theme-word);
+  }
+
+  .measure {
+    max-width: var(--measure);
+  }
+
+  /* focus: never on a masked element (DESIGN.md § Accessibility) */
+  :focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-focus-ring-on-dark);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

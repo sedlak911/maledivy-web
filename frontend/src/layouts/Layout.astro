@@ -1,0 +1,35 @@
+---
+import { Font } from 'astro:assets';
+import '../styles/tokens.generated.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** lab pages are noindex and get the lab layer */
+  lab?: boolean;
+}
+
+const { title, description = 'Letní dětský tábor DT Maledivy', lab = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="cs" data-lighting="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {lab && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Font cssVariable="--font-face-display" preload />
+    <Font cssVariable="--font-face-note" />
+    <Font cssVariable="--font-face-body" />
+  </head>
+  <body>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>

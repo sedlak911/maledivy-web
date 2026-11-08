@@ -1,4 +1,6 @@
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
+
+const czech = ['latin', 'latin-ext'] as const;
 
 // https://astro.build/config
 export default defineConfig({
@@ -15,4 +17,37 @@ export default defineConfig({
   vite: {
     css: { transformer: 'lightningcss' },
   },
+  // Self-hosted by Astro at build time; Czech glyph coverage verified in research/typography-color-motifs.md.
+  fonts: [
+    {
+      name: 'Caveat Brush',
+      cssVariable: '--font-face-display',
+      provider: fontProviders.google(),
+      weights: [400],
+      styles: ['normal'],
+      subsets: [...czech],
+      display: 'swap',
+      fallbacks: ['cursive'],
+    },
+    {
+      name: 'Caveat',
+      cssVariable: '--font-face-note',
+      provider: fontProviders.google(),
+      weights: [600],
+      styles: ['normal'],
+      subsets: [...czech],
+      display: 'swap',
+      fallbacks: ['cursive'],
+    },
+    {
+      name: 'Nunito',
+      cssVariable: '--font-face-body',
+      provider: fontProviders.google(),
+      weights: [400, 700],
+      styles: ['normal'],
+      subsets: [...czech],
+      display: 'swap',
+      fallbacks: ['system-ui', 'sans-serif'],
+    },
+  ],
 });
