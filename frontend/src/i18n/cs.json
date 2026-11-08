@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "oTabore": "O táboře",
+    "program": "Program",
+    "termin": "Termín a cena",
+    "proRodice": "Pro rodiče",
+    "galerie": "Galerie",
+    "clanky": "Články",
+    "kontakt": "Kontakt",
+    "openMenu": "Otevřít menu",
+    "ariaMain": "Hlavní menu"
+  },
+  "notice": { "close": "Zavřít oznámení" },
+  "draft": "Návrh, čeká na potvrzení"
+}

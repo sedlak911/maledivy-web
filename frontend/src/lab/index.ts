@@ -1,3 +1,5 @@
+import { isLabEnabled } from '../lib/lab-flag';
+
 /**
  * Laboratory registry. Each entry is a prototype page rendered at /lab/<key> by
  * src/pages/lab/[page].astro — only when LAB_ENABLED is set, so production builds carry none.
@@ -12,9 +14,7 @@ export const labPages = {
 
 export type LabPage = keyof typeof labPages;
 
-export function isLabEnabled(flag: string | undefined): boolean {
-  return flag !== undefined && flag !== '' && flag !== '0' && flag.toLowerCase() !== 'false';
-}
+export { isLabEnabled };
 
 export function labStaticPaths(flag: string | undefined): Array<{ params: { page: LabPage } }> {
   if (!isLabEnabled(flag)) return [];

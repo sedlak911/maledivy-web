@@ -1,0 +1,84 @@
+import { isLabEnabled } from './lab-flag';
+import type { DocumentData, EventData, GalleryData, LandingData, SiteData } from './schemas';
+
+/**
+ * The rules of what a visitor gets to see. Pure, so they can be tested; lib/load.ts applies them
+ * to the collections. Data that is not there renders nothing (PRODUCT.md: no empty columns, no
+ * past years, no fake urgency).
+ */
+
+/** Unconfirmed text is seen in dev and the lab, never in a production build. */
+export function published<T extends { draft?: boolean }>(
+  items: T[],
+  showDrafts = isLabEnabled(import.meta.env.LAB_ENABLED),
+): T[] {
+  return showDrafts ? items : items.filter((item) => !item.draft);
+}
+
+export type PublishedLanding = Omit<LandingData, 'doTymu'> & { doTymu?: LandingData['doTymu'] };
+
+export function publishedLanding(
+  landing: LandingData,
+  showDrafts = isLabEnabled(import.meta.env.LAB_ENABLED),
+): PublishedLanding {
+  const keep = <T extends { draft?: boolean }>(item: T | undefined) =>
+    item && published([item], showDrafts)[0];
+  return {
+    oTabore: { ...landing.oTabore, body: published(landing.oTabore.body, showDrafts) },
+    den: keep(landing.den),
+    proRodice: published(landing.proRodice, showDrafts),
+    doTymu: keep(landing.doTymu),
+  };
+}
+
+export function publishedGallery(
+  gallery: GalleryData,
+  showDrafts = isLabEnabled(import.meta.env.LAB_ENABLED),
+): GalleryData {
+  return { ...gallery, fotky: published(gallery.fotky, showDrafts) };
+}
+
+/** soonest first: a plan without a date sorts by its year */
+const byTime = (a: EventData, b: EventData) =>
+  (a.od ?? `${a.rok}`).localeCompare(b.od ?? `${b.rok}`);
+
+/** The camp the whole page is about: the nearest one that has not happened yet. */
+export function mainEvent<T extends EventData>(events: T[]): T | undefined {
+  return events.filter((e) => e.typ === 'tabor' && e.stav !== 'probehlo').sort(byTime)[0];
+}
+
+export function otherEvents<T extends EventData>(events: T[]): T[] {
+  return events.filter((e) => e.typ === 'vikendovka' && e.stav !== 'probehlo').sort(byTime);
+}
+
+export function eventsWithPage<T extends EventData>(events: T[]): T[] {
+  return events.filter((e) => e.stav !== 'probehlo');
+}
+
+/**
+ * The main button says what will happen. While registration is not open it must not point at a
+ * form: the only one around would be last year's.
+ */
+export function ctaFor(event: EventData | undefined): { text: string; href: string } {
+  if (event?.stav === 'prihlasky-otevreny' && event.prihlaskaUrl) {
+    return { text: 'Přihlásit dítě', href: event.prihlaskaUrl };
+  }
+  if (event?.stav === 'plno') {
+    return { text: 'Zapsat do pořadníku', href: event.prihlaskaUrl ?? '/kontakt/' };
+  }
+  return { text: 'Zeptat se na termín', href: '/kontakt/' };
+}
+
+/** A document without a valid year does not show (DESIGN.md § Dokumenty). */
+export function currentDocuments<T extends DocumentData>(docs: T[], event?: EventData): T[] {
+  return event ? docs.filter((doc) => doc.rocnik === event.rok) : [];
+}
+
+/** `today` is the day of the build: a static page learns the date when it is rebuilt. */
+export function noticeNow(site: SiteData, today: string): SiteData['notice'] {
+  const notice = site.notice;
+  if (!notice) return undefined;
+  if (notice.od && today < notice.od) return undefined;
+  if (notice.do && today > notice.do) return undefined;
+  return notice;
+}
