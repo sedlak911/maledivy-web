@@ -1,19 +1,22 @@
 ---
 /**
- * DroneShot — a photo as the preview on a drone controller: graphite plastic bezel (wider chin),
- * a 2 px screen border, thin light HUD corner marks and compass ticks as the only decoration,
- * no text, no animation, no gloss. Only for photos actually taken by a drone.
+ * DroneShot — a photo on the phone clamped to a compact drone controller: a graphite clamp, the
+ * phone with a 2:1 screen under one piece of glass, the body with two sticks, two buttons and four
+ * static LEDs. A flight HUD (corners, crosshair, compass ticks) is the only decoration; no words,
+ * no brand, nothing blinks. Only for photos actually taken by a drone. All sizes are in cqi of the
+ * figure, so the object scales as one; use it about 1.25× wider than an instax.
  */
 import { Picture } from 'astro:assets';
-import type { PhotoProps } from './types';
+import type { DeviceProps } from './types';
 import { assertLift, castLift } from './types';
 import './materials.css';
 
-type Props = Omit<PhotoProps, 'caption' | 'fastener'>;
+type Props = DeviceProps;
 
 const {
   src,
   alt,
+  objectPosition,
   lift = 3,
   onLift = 0,
   tilt = 'xs',
@@ -22,6 +25,12 @@ const {
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'DroneShot');
+
+const STICKS = [13, 87];
+const BUTTONS = [43, 57];
+const LEDS = [44.6, 48.2, 51.8, 55.4];
+const HUD_MARKS = 'M5 11V5h6M89 5h6v6M5 39v6h6M89 45h6v-6M50 23v4M48 25h4';
+const HUD_TICKS = 'M38 4v3M42 4v2M46 4v3M50 3v4M54 4v3M58 4v2M62 4v3';
 ---
 
 <figure
@@ -34,31 +43,47 @@ assertLift(lift, isStatic, 'DroneShot');
     { static: isStatic },
     className,
   ]}
-  style={`--tilt-sign: ${tiltSign}`}
+  style={`--tilt-sign: ${tiltSign}${objectPosition ? `; --object-position: ${objectPosition}` : ''}`}
 >
   <div class="m__lift">
     <div class="m__frame">
-      <div class="m__photo">
-        {typeof src === 'string' ? (
-          <img src={src} alt={alt} loading="lazy" decoding="async" />
-        ) : (
-          <Picture
-            src={src}
-            alt={alt}
-            formats={['avif', 'webp']}
-            widths={[480, 960, 1440]}
-            sizes="(max-width: 640px) 90vw, 640px"
-          />
-        )}
-        <svg class="m__hud" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M2 10V2h8M90 2h8v8M2 50v8h8M90 58h8v-8" vector-effect="non-scaling-stroke" />
-          <path d="M50 28v4M48 30h4" vector-effect="non-scaling-stroke" />
-          <path
-            class="m__hud-ticks"
-            d="M38 3v3M42 3v2M46 3v3M50 2v4M54 3v3M58 3v2M62 3v3"
-            vector-effect="non-scaling-stroke"
-          />
-        </svg>
+      <span class="m-drone__clamp" aria-hidden="true"></span>
+      <div class="m-drone__phone m__glass">
+        <div class="m__photo">
+          {typeof src === 'string' ? (
+            <img src={src} alt={alt} loading="lazy" decoding="async" />
+          ) : (
+            <Picture
+              src={src}
+              alt={alt}
+              formats={['avif', 'webp']}
+              widths={[480, 960, 1440]}
+              sizes="(max-width: 640px) 90vw, 640px"
+            />
+          )}
+          <svg class="m__hud" viewBox="0 0 100 50" aria-hidden="true">
+            <path
+              class="m__hud-under"
+              d={`${HUD_MARKS}${HUD_TICKS}`}
+              vector-effect="non-scaling-stroke"
+            />
+            <path d={HUD_MARKS} vector-effect="non-scaling-stroke" />
+            <path class="m__hud-ticks" d={HUD_TICKS} vector-effect="non-scaling-stroke" />
+          </svg>
+        </div>
+      </div>
+      <div class="m-drone__body m__plastic" aria-hidden="true">
+        {STICKS.map((x) => (
+          <span class="m-drone__well" style={`--x: ${x}`}>
+            <span class="m-drone__cap" />
+          </span>
+        ))}
+        {BUTTONS.map((x) => (
+          <span class="m-drone__button" style={`--x: ${x}`} />
+        ))}
+        {LEDS.map((x) => (
+          <span class="m-drone__led" style={`--x: ${x}`} />
+        ))}
       </div>
     </div>
   </div>

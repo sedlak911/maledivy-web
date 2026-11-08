@@ -57,52 +57,52 @@
   }
 
   /* ---------- cast (lift minus onLift): paper and cardboard (drop-shadow on the static wrapper) ---------- */
-  :is(.m-paper, .m-cardboard).cast-0 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone).cast-0 > .m__lift {
     filter: var(--lift-0);
   }
 
-  :is(.m-paper, .m-cardboard).cast-1 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone).cast-1 > .m__lift {
     filter: var(--lift-1);
   }
 
-  :is(.m-paper, .m-cardboard).cast-2 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone).cast-2 > .m__lift {
     filter: var(--lift-2);
   }
 
-  :is(.m-paper, .m-cardboard).cast-3 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone).cast-3 > .m__lift {
     filter: var(--lift-3);
   }
 
-  :is(.m-paper, .m-cardboard).cast-4 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone).cast-4 > .m__lift {
     filter: var(--lift-4);
   }
 
-  :is(.m-paper, .m-cardboard).cast-5 > .m__lift {
+  :is(.m-paper, .m-cardboard, .m-drone).cast-5 > .m__lift {
     filter: var(--lift-5);
   }
 
   /* ---------- cast: photo frames (box-shadow twins) ---------- */
-  .cast-0 > .m__lift > .m__frame {
+  :not(.m-drone).cast-0 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-0);
   }
 
-  .cast-1 > .m__lift > .m__frame {
+  :not(.m-drone).cast-1 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-1);
   }
 
-  .cast-2 > .m__lift > .m__frame {
+  :not(.m-drone).cast-2 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-2);
   }
 
-  .cast-3 > .m__lift > .m__frame {
+  :not(.m-drone).cast-3 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-3);
   }
 
-  .cast-4 > .m__lift > .m__frame {
+  :not(.m-drone).cast-4 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-4);
   }
 
-  .cast-5 > .m__lift > .m__frame {
+  :not(.m-drone).cast-5 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-5);
   }
 
@@ -429,11 +429,17 @@
     overflow: hidden;
   }
 
+  /* <picture> must not stand between the image and the box whose height it fills */
+  .m__photo > picture {
+    display: contents;
+  }
+
   .m__photo img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: var(--object-position, 50% 50%);
   }
 
   /*
@@ -581,27 +587,21 @@
     stroke-width: 2;
   }
 
-  /* drone controller: graphite bezel with a wider chin, screen border, matte plastic, light HUD */
-  .m-drone > .m__lift > .m__frame {
-    padding: 3% 3% 9%;
-    border-radius: var(--rounded-soft);
-    background-color: var(--color-plastic-graphite-dark);
-  }
-
   /*
-   * one plastic recipe for both devices: a 135° light falloff as a normal layer on the frame
-   * (inside the blended layer it killed the speckle on the dark half) and fine speckle (no
-   * formation) on a hard-light pseudo at 25 %
+   * one plastic recipe for both devices (spec § 4.6): a light falloff as a normal layer (inside
+   * the blended layer it killed the speckle on the dark half), fine speckle (no formation) on a
+   * hard-light pseudo at 25 %, and the bevel on the lit edges outside the blended layer so it
+   * stays crisp
    */
-  :is(.m-drone, .m-gopro) > .m__lift > .m__frame {
+  .m__plastic {
     background-image: linear-gradient(
       var(--light-angle-local),
       rgb(var(--light-rgb) / 0.07),
-      rgb(var(--shadow-rgb) / 0.2)
+      rgb(var(--plastic-shade-rgb) / 0.2)
     );
   }
 
-  :is(.m-drone, .m-gopro) > .m__lift > .m__frame::before {
+  .m__plastic::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -614,8 +614,7 @@
     pointer-events: none;
   }
 
-  /* the 1 px bevel on the lit edges, outside the blended layer so it stays crisp */
-  :is(.m-drone, .m-gopro) > .m__lift > .m__frame::after {
+  .m__plastic::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -625,15 +624,177 @@
     pointer-events: none;
   }
 
-  .m-drone > .m__lift > .m__frame > .m__photo {
-    aspect-ratio: 16 / 9;
-    background-color: var(--ink);
-    box-shadow: 0 0 0 2px var(--color-plastic-graphite);
+  /* the whole front of a device is one piece of glass: one hotspot from the light, no lacquer
+     band (a screen and a coated print are different materials) */
+  .m__glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: radial-gradient(
+      ellipse 70% 90% at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
+      rgb(var(--light-rgb) / 0.1),
+      rgb(var(--light-rgb) / 0) 70%
+    );
+    pointer-events: none;
   }
 
-  /* the LCD is the glossiest thing on the table: one glare from the light, and the bezel lip
-     shading the recessed screen on the lit side (review 6: flat screens read as a mock-up) */
-  :is(.m-drone, .m-gopro) > .m__lift > .m__frame > .m__photo::after {
+  /* a failed image shows its alt on the dark screen */
+  :is(.m-drone, .m-gopro) .m__photo {
+    color: var(--color-on-dark);
+  }
+
+  /* drone: a phone in a clamp on a compact controller; every size in cqi of the figure */
+  .m-drone {
+    container-type: inline-size;
+    inline-size: 100%;
+  }
+
+  .m-drone > .m__lift > .m__frame {
+    display: grid;
+    justify-items: center;
+  }
+
+  /* the spring clamp: a bar above the phone and two short jaws over its top edge */
+  .m-drone__clamp {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 35cqi;
+    display: block;
+    width: 30cqi;
+    height: 2.6cqi;
+    border-radius: var(--rounded-soft) var(--rounded-soft) 0 0;
+    background-color: var(--color-plastic-graphite-dark);
+  }
+
+  .m-drone__clamp::before,
+  .m-drone__clamp::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    width: 7cqi;
+    height: 2.6cqi;
+    border-radius: 0 0 var(--rounded-soft) var(--rounded-soft);
+    background-color: var(--color-plastic-graphite-dark);
+    box-shadow: calc(var(--light-dx) * 0.4cqi) calc(var(--light-dy) * 0.4cqi) 0.5cqi
+      rgb(var(--plastic-shade-rgb) / 0.5);
+  }
+
+  .m-drone__clamp::before {
+    left: 2cqi;
+  }
+
+  .m-drone__clamp::after {
+    right: 2cqi;
+  }
+
+  .m-drone__phone {
+    position: relative;
+    width: 84cqi;
+    height: 43.6cqi;
+    margin-block-start: 2.6cqi;
+    padding: 1.6cqi;
+    border-radius: var(--rounded-device);
+    background-color: var(--color-plastic-graphite-dark);
+    box-shadow: inset calc(var(--light-dx) * 1.2px) calc(var(--light-dy) * 1.2px) 0
+      rgb(var(--light-rgb) / 0.12);
+  }
+
+  .m-drone > .m__lift > .m__frame > .m-drone__phone > .m__photo {
+    width: 80.8cqi;
+    height: 40.4cqi;
+    border-radius: var(--rounded-device-screen);
+    background-color: var(--ink);
+  }
+
+  /* the bezel lip shades the recessed screen on the lit side */
+  .m-drone > .m__lift > .m__frame > .m-drone__phone > .m__photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 1.5px
+      rgb(var(--plastic-shade-rgb) / 0.5);
+    pointer-events: none;
+  }
+
+  .m-drone__body {
+    position: relative;
+    width: 100cqi;
+    height: 25cqi;
+    border-radius: var(--rounded-soft) var(--rounded-soft) var(--rounded-device)
+      var(--rounded-device);
+    background-color: var(--color-plastic-graphite);
+    /* the phone rests on the body's top lip */
+    box-shadow: inset 0 1px 1.5px rgb(var(--plastic-shade-rgb) / 0.55);
+  }
+
+  /* a stick well: inner shadow on the lit side, a thin catch-light on the far rim */
+  .m-drone__well {
+    position: absolute;
+    top: 4cqi;
+    left: calc(var(--x) * 1cqi - 7.5cqi);
+    display: grid;
+    place-items: center;
+    width: 15cqi;
+    height: 15cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--color-plastic-graphite-dark);
+    box-shadow:
+      inset calc(var(--light-dx) * 1.2cqi) calc(var(--light-dy) * 1.2cqi) 1cqi
+        rgb(var(--plastic-shade-rgb) / 0.8),
+      inset calc(var(--light-dx) * -0.3cqi) calc(var(--light-dy) * -0.3cqi) 0
+        rgb(var(--light-rgb) / 0.14);
+  }
+
+  /* a concave cap: dark on the lit side, light on the far side, a lit rim toward the light */
+  .m-drone__cap {
+    display: block;
+    width: 9cqi;
+    height: 9cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--color-plastic-graphite);
+    background-image: linear-gradient(
+      var(--light-angle-local),
+      rgb(var(--plastic-shade-rgb) / 0.55),
+      rgb(var(--light-rgb) / 0.18)
+    );
+    box-shadow:
+      inset calc(var(--light-dx) * 0.25cqi) calc(var(--light-dy) * 0.25cqi) 0
+        rgb(var(--light-rgb) / 0.3),
+      calc(var(--light-dx) * 0.5cqi) calc(var(--light-dy) * 0.5cqi) 0.6cqi
+        rgb(var(--plastic-shade-rgb) / 0.6);
+  }
+
+  .m-drone__button {
+    position: absolute;
+    top: 6.25cqi;
+    left: calc(var(--x) * 1cqi - 1.75cqi);
+    display: block;
+    width: 3.5cqi;
+    height: 3.5cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--color-plastic-graphite-dark);
+    box-shadow: inset calc(var(--light-dx) * 0.3cqi) calc(var(--light-dy) * 0.3cqi) 0
+      rgb(var(--light-rgb) / 0.2);
+  }
+
+  /* static "full battery", no glow */
+  .m-drone__led {
+    position: absolute;
+    top: 16.45cqi;
+    left: calc(var(--x) * 1cqi - 0.55cqi);
+    display: block;
+    width: 1.1cqi;
+    height: 1.1cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--paper-palm);
+    opacity: 0.8;
+  }
+
+  /* the GoPro keeps its LCD glare until it is rebuilt from behind */
+  .m-gopro > .m__lift > .m__frame > .m__photo::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -648,6 +809,7 @@
     pointer-events: none;
   }
 
+  /* the HUD: light marks over an ink underlay, so they read over a bright sky */
   .m__hud {
     position: absolute;
     inset: 0;
@@ -656,8 +818,14 @@
     fill: none;
     stroke: var(--paper-gloss);
     stroke-width: 1;
-    opacity: 0.6;
+    stroke-opacity: 0.6;
     pointer-events: none;
+  }
+
+  .m__hud-under {
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-opacity: 0.35;
   }
 
   /* gopro housing: graphite case, the one allowed radius, square lens housing with a glass */

@@ -193,6 +193,26 @@
     padding: var(--space-m);
   }
 
+  /* lab/hardware: a device is used about 1.25× wider than a print */
+  .lab-hardware__devices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-l);
+    align-items: start;
+  }
+
+  .lab-hardware__device {
+    max-inline-size: 30rem;
+  }
+
+  .lab-hardware__print {
+    max-inline-size: 24rem;
+  }
+
+  .lab-hardware .note {
+    margin-block-start: var(--space-s);
+  }
+
   /* lab/brand */
   .lab-brand__grid {
     display: grid;

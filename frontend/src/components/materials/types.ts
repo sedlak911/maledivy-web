@@ -80,6 +80,12 @@ export interface PhotoProps {
   class?: string;
 }
 
+/** a photo on a device screen: no caption, no fastener, the crop is the caller's to aim */
+export interface DeviceProps extends Omit<PhotoProps, 'caption' | 'fastener'> {
+  /** CSS object-position of the photo inside the fixed screen */
+  objectPosition?: string;
+}
+
 export const MAX_MOVING_LIFT: Lift = 3;
 
 /** the lift a shadow is cast from: the step down to the piece beneath, never below the table */

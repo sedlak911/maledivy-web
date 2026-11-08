@@ -286,7 +286,8 @@ test('tape shows on the cream table, the caption clears the photo, screens sit u
     return {
       captionGaps,
       coats,
-      droneGlass: getComputedStyle(drone, '::after').backgroundImage,
+      droneGlass: getComputedStyle(document.querySelector('.m-drone__phone')!, '::after')
+        .backgroundImage,
       droneLip: getComputedStyle(drone, '::after').boxShadow,
       goproGlass: getComputedStyle(gopro, '::after').backgroundImage,
       overlap: Math.min(overlapX, overlapY),
@@ -295,7 +296,9 @@ test('tape shows on the cream table, the caption clears the photo, screens sit u
   for (const gap of s.captionGaps)
     expect(gap, 'caption never touches the photo').toBeGreaterThanOrEqual(1);
   expect(new Set(s.coats).size, 'no two prints share the same gloss band').toBe(s.coats.length);
-  expect(s.droneGlass).toContain('linear-gradient');
+  expect(s.droneGlass, 'one hotspot over the whole front of the phone').toContain(
+    'radial-gradient',
+  );
   expect(s.droneLip).toContain('inset');
   expect(s.goproGlass).toContain('linear-gradient');
   expect(
@@ -346,14 +349,14 @@ test('grain is registered per piece and both plastics share one fine-speckle rec
       6,
     );
     const positions = papers.map((p) => getComputedStyle(p, '::before').backgroundPosition);
-    const drone = getComputedStyle(document.querySelector('.m-drone .m__frame')!, '::before');
+    const drone = getComputedStyle(document.querySelector('.m-drone__body')!, '::before');
     const gopro = getComputedStyle(document.querySelector('.m-gopro .m__frame')!, '::before');
     return {
       positions,
       drone: {
         image: drone.backgroundImage,
         opacity: drone.opacity,
-        frame: getComputedStyle(document.querySelector('.m-drone .m__frame')!).backgroundImage,
+        frame: getComputedStyle(document.querySelector('.m-drone__body')!).backgroundImage,
       },
       gopro: {
         image: gopro.backgroundImage,
@@ -386,13 +389,15 @@ test('photo objects use the plastic tokens and film corners', async ({ page }) =
       return c;
     };
     const gopro = document.querySelector('.m-gopro > .m__lift > .m__frame')!;
-    const drone = document.querySelector('.m-drone > .m__lift > .m__frame')!;
+    const drone = document.querySelector('.m-drone__phone')!;
+    const body = document.querySelector('.m-drone__body')!;
     const instax = document.querySelector('.m-instax > .m__lift > .m__frame')!;
     const print = document.querySelector('.m-instax > .m__lift > .m__frame > .m__photo')!;
     const glass = document.querySelector('.m-gopro .m__lens-glass')!;
     return {
       gopro: getComputedStyle(gopro).backgroundColor,
       drone: getComputedStyle(drone).backgroundColor,
+      body: getComputedStyle(body).backgroundColor,
       graphite: probe('var(--color-plastic-graphite)'),
       graphiteDark: probe('var(--color-plastic-graphite-dark)'),
       gloss: probe('var(--paper-gloss)'),
@@ -404,6 +409,7 @@ test('photo objects use the plastic tokens and film corners', async ({ page }) =
   });
   expect(s.gopro).toBe(s.graphite);
   expect(s.drone).toBe(s.graphiteDark);
+  expect(s.body).toBe(s.graphite);
   expect(s.instaxRadius, 'instax film corners are 8 px (DESIGN.md § Shapes)').toBe('8px');
   expect(s.printBg, 'the print window is gloss white, not ink').toBe(s.gloss);
   expect(s.printHairline, 'the hairline sits above the image').toContain('inset');

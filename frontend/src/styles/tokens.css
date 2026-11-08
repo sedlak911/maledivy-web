@@ -59,6 +59,15 @@
     /* review 6: a near-white veil vanished on cream and white; washi has a pigment (rice paper) */
     --tape-color: rgb(233 222 196);
 
+    /* device corners scale with the object (14–17 % of the short side of a real phone or camera):
+       cqi, resolved in the device's own container, so they cannot live in the px scale of the YAML */
+    /* the shade on graphite plastic: the warm table shadow (--shadow-rgb) is lighter than
+       plastic-graphite-dark, so inside a device it would lighten and turn things brown */
+    --plastic-shade-rgb: 12 13 14;
+
+    --rounded-device: 7cqi;
+    --rounded-device-screen: 5.4cqi;
+
     /* text measure and rhythm */
     --measure: 28em; /* ≈ 65 Czech characters in Nunito (0.43 em per char) */
     --section-gap: var(--space-3xl);

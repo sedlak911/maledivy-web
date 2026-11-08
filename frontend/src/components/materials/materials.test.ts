@@ -327,6 +327,22 @@ describe('photo objects (review 2026-11-08)', () => {
 });
 
 describe('DroneShot and GoProShot', () => {
+  it('DroneShot is a phone in a clamp on a controller: no text, no brand', async () => {
+    const html = await render(DroneShot, { src: '/m.jpg', alt: 'x' });
+    for (const part of ['m-drone__clamp', 'm-drone__phone', 'm-drone__body'])
+      expect(html).toContain(part);
+    expect(html.match(/m-drone__well/g)).toHaveLength(2);
+    expect(html.match(/m-drone__button/g)).toHaveLength(2);
+    expect(html.match(/m-drone__led/g)).toHaveLength(4);
+    expect(html).not.toMatch(/<text/);
+    expect(html.replace(/<[^>]*>/g, '').trim()).toBe('');
+  });
+
+  it('DroneShot passes objectPosition to the screen', async () => {
+    const html = await render(DroneShot, { src: '/m.jpg', alt: 'x', objectPosition: '50% 20%' });
+    expect(html).toContain('--object-position: 50% 20%');
+  });
+
   it('render quiet device frames without captions', async () => {
     const drone = await render(DroneShot, { src: '/media/drone.jpg', alt: 'Tábořiště z dronu' });
     expect(drone).toContain('m-drone');
