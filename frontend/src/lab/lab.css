@@ -192,4 +192,88 @@
   .lab-light-flip {
     padding: var(--space-m);
   }
+
+  /* lab/brand */
+  .lab-brand__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-m);
+    margin-block-end: var(--space-l);
+  }
+
+  .lab-brand__grid .note {
+    margin-block-start: var(--space-xs);
+  }
+
+  /* the navigation strip: 72 px, the plate must fit without touching it */
+  .lab-brand__strip > .m__lift > .m__paper {
+    display: flex;
+    align-items: center;
+    block-size: 72px;
+    padding-block: 0;
+    padding-inline: var(--space-m);
+  }
+
+  .lab-brand__hero {
+    margin-block-end: var(--space-l);
+  }
+
+  .lab-brand__hero > .m__lift > .m__paper {
+    display: grid;
+    justify-items: center;
+    padding: var(--space-xl) var(--space-s);
+  }
+
+  .lab-brand__h1 {
+    margin: 0;
+  }
+
+  /* variant D: the flat master with a white outline, no label */
+  .lab-brand__vinyl {
+    display: block;
+  }
+
+  .logo--nav .lab-brand__vinyl {
+    block-size: 46px;
+    inline-size: 202px;
+  }
+
+  .lab-brand__vinyl svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  .lab-brand__vinyl path {
+    fill: var(--ink);
+    stroke: var(--paper-rim);
+    stroke-width: 60;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  .lab-brand__master > .m__lift > .m__paper {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--space-l);
+  }
+
+  .lab-brand__master img {
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  .lab-brand__type {
+    margin-block-end: var(--space-m);
+  }
+
+  .lab-brand__type > .m__lift > .m__paper {
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .lab-brand__on-deep {
+    color: var(--color-on-dark);
+  }
 }

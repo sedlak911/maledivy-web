@@ -12,5 +12,6 @@ describe('lab router', () => {
     const paths = labStaticPaths('1');
     expect(paths.map((p) => p.params.page)).toEqual(Object.keys(labPages));
     expect(paths.map((p) => p.params.page)).toContain('paper');
+    expect(paths.map((p) => p.params.page)).toContain('brand');
   });
 });

@@ -432,23 +432,35 @@ export interface LogoMeta {
 }
 
 /**
- * AVIF q28 / WebP q45 with alpha q60, measured 2026-11-08: thousands of droplets are incompressible,
- * so the spec's q55 / q70 land at 96 / 116 kB on the hero; these fit the budget and keep the stencil edge.
+ * Quality per width, measured 2026-11-08. Thousands of droplets are incompressible, so the spec's
+ * q55 / q70 land at 96 / 116 kB on the largest hero: the largest width takes what fits its budget
+ * and keeps the stencil edge. The smaller widths are far under budget and show every lost detail
+ * (they serve the phones, at q28 the label went soft), so they keep the spec's quality.
  */
+export const LOGO_QUALITY: Record<number, { avif: number; webp: number }> = {
+  240: { avif: 55, webp: 70 },
+  480: { avif: 45, webp: 60 },
+  720: { avif: 28, webp: 45 },
+  600: { avif: 55, webp: 70 },
+  1200: { avif: 40, webp: 55 },
+  1760: { avif: 28, webp: 45 },
+};
+
 export async function encodeLogo(
   rgba: Buffer,
   width: number,
   height: number,
   targetWidth: number,
 ): Promise<{ avif: Buffer; webp: Buffer }> {
+  const q = LOGO_QUALITY[targetWidth];
   const resized = () =>
     sharp(rgba, { raw: { width, height, channels: 4 } }).resize({
       width: targetWidth,
       kernel: 'lanczos3',
     });
   const [avif, webp] = await Promise.all([
-    resized().avif({ quality: 28, chromaSubsampling: '4:4:4', effort: 6 }).toBuffer(),
-    resized().webp({ quality: 45, alphaQuality: 60, effort: 6 }).toBuffer(),
+    resized().avif({ quality: q.avif, chromaSubsampling: '4:4:4', effort: 6 }).toBuffer(),
+    resized().webp({ quality: q.webp, alphaQuality: 60, effort: 6 }).toBuffer(),
   ]);
   return { avif, webp };
 }

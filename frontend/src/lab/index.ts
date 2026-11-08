@@ -5,6 +5,7 @@
  */
 export const labPages = {
   paper: () => import('./paper.astro'),
+  brand: () => import('./brand.astro'),
 } as const;
 
 export type LabPage = keyof typeof labPages;

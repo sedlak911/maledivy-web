@@ -233,6 +233,20 @@ describe('logo outputs', () => {
     expect(first.size).toBe(14);
   });
 
+  it('no smaller width is heavier than the budget of the largest', () => {
+    for (const variant of ['nav', 'hero'] as const) {
+      for (const w of LOGO_SIZES[variant]) {
+        const budget = LOGO_BUDGET[variant];
+        expect(statSync(join(dir, `logo-${variant}-${w}.avif`)).size).toBeLessThanOrEqual(
+          budget.avif,
+        );
+        expect(statSync(join(dir, `logo-${variant}-${w}.webp`)).size).toBeLessThanOrEqual(
+          budget.webp,
+        );
+      }
+    }
+  });
+
   it('keeps the largest width within budget', () => {
     for (const variant of ['nav', 'hero'] as const) {
       const w = Math.max(...LOGO_SIZES[variant]);

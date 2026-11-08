@@ -1,0 +1,156 @@
+---
+/**
+ * lab/brand — the logo (variant A, and D for comparison) where it will live: the 72 px navigation
+ * strip, the hero, dark paper; the cleaned master next to the source; the marker headings.
+ * Screenshots land in lab-shots/ (npm run shots).
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import Logo from '../components/brand/Logo.astro';
+import { markerStyle } from '../components/brand/marker';
+import Cardboard from '../components/materials/Cardboard.astro';
+import Paper from '../components/materials/Paper.astro';
+import './lab.css';
+
+// astro build runs in frontend/; import.meta.url points at the built chunk, not the source
+const flat = readFileSync(resolve(process.cwd(), 'public/brand/logo-flat.svg'), 'utf8').trim();
+const source = readFileSync(resolve(process.cwd(), 'src/assets/brand/logo-source.svg'));
+const sourceUri = `data:image/svg+xml;base64,${source.toString('base64')}`;
+/** the MALEDIVY row alone: subpaths below the first row, in a viewBox with room for the outline */
+const firstRowBottom = 288;
+const flatRow = flat
+  .replace('viewBox="0 0 4000 800"', 'viewBox="640 230 2720 620"')
+  .replace(/ d="([^"]+)"/, (_, d: string) => {
+    const lower = d.split(/(?=M)/).filter((sub) => {
+      const ys = [...sub.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+      return Math.min(...ys) >= firstRowBottom;
+    });
+    return ` d="${lower.join('')}"`;
+  });
+
+const SENTENCE = 'Řeka ďábla ťuká na ůžasný ostrov';
+const GLYPHS = 'Ř ď ť ů ý';
+---
+
+<div class="lab lab-brand">
+  <header class="lab__header">
+    <p class="display-lg">lab / brand</p>
+    <p>Logo jako sprej na štítku nalepeném na kartonu a nadpisy psané fixou.</p>
+  </header>
+
+  <section class="lab__section" id="logo">
+    <h2 class="display-md">
+      Logo <small>varianta A a pro porovnání D</small>
+    </h2>
+    <div class="lab-brand__grid">
+      <div>
+        <Paper color="cream" lift={2} class="lab-brand__strip" seed={11}>
+          <Logo variant="nav" seed={12} />
+        </Paper>
+        <p class="note">A: navigace, pruh 72 px</p>
+      </div>
+      <div>
+        <Paper color="deep" lift={2} class="lab-brand__strip on-dark" seed={13}>
+          <Logo variant="nav" seed={14} />
+        </Paper>
+        <p class="note">A: na hlubině se nic nemění</p>
+      </div>
+      <div>
+        <Paper color="cream" lift={2} class="lab-brand__strip" seed={15}>
+          <Cardboard
+            as="span"
+            color="kraft"
+            lift={3}
+            static
+            tilt="sm"
+            tiltSign={1}
+            seed={16}
+            class="logo logo--nav"
+          >
+            <span class="lab-brand__vinyl" role="img" aria-label="Maledivy" set:html={flatRow} />
+          </Cardboard>
+        </Paper>
+        <p class="note">D: vektorový obrys, plotrový vinyl, pro porovnání</p>
+      </div>
+    </div>
+    <Paper color="sky" lift={2} class="lab-brand__hero" seed={17}>
+      <h1 class="lab-brand__h1">
+        <Logo variant="hero" priority seed={18} />
+      </h1>
+    </Paper>
+    <Paper color="sky" lift={2} class="lab-brand__hero" seed={19}>
+      <Cardboard
+        as="span"
+        color="kraft"
+        lift={4}
+        static
+        tilt="sm"
+        tiltSign={1}
+        seed={20}
+        class="logo logo--hero"
+      >
+        <span
+          class="lab-brand__vinyl"
+          role="img"
+          aria-label="Dětský tábor Maledivy"
+          set:html={flat}
+        />
+      </Cardboard>
+    </Paper>
+  </section>
+
+  <section class="lab__section" id="master">
+    <h2 class="display-md">
+      Vyčištěný master <small>zdroj a výstup generátoru</small>
+    </h2>
+    <Paper color="cream" lift={1} class="lab-brand__master" seed={21}>
+      <figure>
+        <img src={sourceUri} width="4000" height="800" alt="Původní logo z auto-trace" />
+        <figcaption class="note">Originál: auto-trace s drobnými výstupky</figcaption>
+      </figure>
+      <figure>
+        <img src="/brand/logo-flat.svg" width="4000" height="800" alt="Vyčištěné logo" />
+        <figcaption class="note">Auto-čištění: ostrůvky pod 0,05 %, otevření 0,004 H</figcaption>
+      </figure>
+    </Paper>
+  </section>
+
+  <section class="lab__section" id="type">
+    <h2 class="display-md">
+      Fixové nadpisy <small>text zůstává textem, jde vybrat</small>
+    </h2>
+    <Paper color="cream" lift={1} class="lab-brand__type" seed={22}>
+      <p class="display-hero" style={markerStyle(1)}>
+        {SENTENCE}
+      </p>
+      <p class="display-lg" style={markerStyle(2)}>
+        {SENTENCE}
+      </p>
+      <p class="display-md" style={markerStyle(3)}>
+        {SENTENCE}
+      </p>
+      <p class="display-sm" style={markerStyle(4)}>
+        {GLYPHS} {SENTENCE}
+      </p>
+      <p class="note">Poznámka zůstává bez textury, tenké písmo by zešedlo.</p>
+    </Paper>
+    <Paper color="parchment" lift={1} class="lab-brand__type lab-brand__parchment" seed={23}>
+      <p class="display-hero" style={markerStyle(5)}>
+        {SENTENCE}
+      </p>
+      <p class="display-lg" style={markerStyle(6)}>
+        {GLYPHS}
+      </p>
+      <p class="display-md" style={markerStyle(7)}>
+        {SENTENCE}
+      </p>
+      <p class="display-sm" style={markerStyle(8)}>
+        {SENTENCE}
+      </p>
+    </Paper>
+    <Paper color="deep" lift={1} class="lab-brand__type on-dark" seed={24}>
+      <p class="display-md flat-ink lab-brand__on-deep">.flat-ink: bílý lakový popisovač</p>
+      <p class="display-sm lab-brand__on-deep">Na tmavém papíru je to samo</p>
+    </Paper>
+  </section>
+</div>
