@@ -1,0 +1,29 @@
+---
+import ParentsInfo from '../../components/sections/ParentsInfo.astro';
+import Sheet from '../../components/Sheet.astro';
+import Layout from '../../layouts/Layout.astro';
+import { currentDocuments, mainEvent } from '../../lib/content';
+import { loadDocuments, loadEvents, loadLanding, loadSite } from '../../lib/load';
+
+const [site, landing, documents, events] = await Promise.all([
+  loadSite(),
+  loadLanding(),
+  loadDocuments(),
+  loadEvents(),
+]);
+---
+
+<Layout
+  title="Pro rodiče — DT Maledivy"
+  description="Cena a platba, storno, doprava, ubytování, strava a kontakt na pořadatele tábora."
+>
+  <Sheet>
+    <ParentsInfo
+      heading="h1"
+      bloky={landing.proRodice}
+      documents={currentDocuments(documents, mainEvent(events))}
+      poradatel={site.poradatel}
+      kontakt={site.kontakt}
+    />
+  </Sheet>
+</Layout>

@@ -31,6 +31,11 @@ const { as: Tag = 'div', class: className } = Astro.props;
       padding: var(--space-xl) var(--sheet-pad-inline) var(--space-3xl);
       box-shadow: var(--sheet-lift-2);
       color: var(--color-text);
+      /* what lies on the sheet keeps its distance; the rim and the edge are out of the flow */
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-l);
+      align-content: start;
     }
 
     /* DESIGN.md § Layout: a column of text is 65 characters at most */

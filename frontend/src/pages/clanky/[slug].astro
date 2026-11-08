@@ -1,0 +1,54 @@
+---
+import { render } from 'astro:content';
+import Sheet from '../../components/Sheet.astro';
+import Layout from '../../layouts/Layout.astro';
+import { formatDate } from '../../lib/format';
+import { loadArticles } from '../../lib/load';
+import { excerpt } from '../../lib/rss';
+
+export async function getStaticPaths() {
+  const articles = await loadArticles();
+  return articles.map((article) => ({ params: { slug: article.id }, props: { article } }));
+}
+
+const { article } = Astro.props;
+const { titulek, datum, autor, entry } = article;
+const { Content } = await render(entry);
+---
+
+<Layout title={`${titulek} — DT Maledivy`} description={excerpt(entry.body ?? '') || titulek}>
+  <Sheet as="article">
+    <header class="article__head">
+      <h1 class="display-lg">{titulek}</h1>
+      <p class="note article__meta">
+        <time datetime={datum}>{formatDate(datum)}</time>
+        {autor && `, ${autor}`}
+      </p>
+    </header>
+    <div class="body measure article__body">
+      <Content />
+    </div>
+    <p>
+      <a href="/clanky/">Všechny články</a>
+    </p>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .article__head {
+      display: grid;
+      gap: var(--space-2xs);
+    }
+
+    .article__meta {
+      color: var(--color-text-muted);
+    }
+
+    .article__body :global(p + p),
+    .article__body :global(ul),
+    .article__body :global(ol) {
+      margin-block-start: var(--space-s);
+    }
+  }
+</style>

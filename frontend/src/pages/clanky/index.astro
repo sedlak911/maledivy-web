@@ -1,0 +1,54 @@
+---
+import Sheet from '../../components/Sheet.astro';
+import Layout from '../../layouts/Layout.astro';
+import { formatDate } from '../../lib/format';
+import { loadArticles } from '../../lib/load';
+
+const articles = await loadArticles();
+---
+
+<Layout
+  title="Články — DT Maledivy"
+  description="Aktuality, víkendovky a fotky z dětského tábora Maledivy."
+>
+  <Sheet>
+    <h1 class="display-lg">Články</h1>
+    <ul class="article-list">
+      {articles.map(({ id, titulek, datum }) => (
+        <li>
+          <time class="note" datetime={datum}>
+            {formatDate(datum)}
+          </time>
+          <a class="body article-list__title" href={`/clanky/${id}/`}>
+            {titulek}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .article-list {
+      display: grid;
+      gap: var(--space-m);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .article-list li {
+      display: grid;
+      justify-items: start;
+    }
+
+    .article-list time {
+      color: var(--color-text-muted);
+    }
+
+    .article-list__title {
+      font-weight: 700;
+    }
+  }
+</style>

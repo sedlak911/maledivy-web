@@ -115,4 +115,12 @@ describe('the real content', () => {
       expect(text).toContain(word);
     }
   });
+
+  it('no article has a space before its punctuation, as lost emoji left behind', () => {
+    const dir = new URL('articles/', root);
+    for (const file of readdirSync(dir)) {
+      const text = readFileSync(new URL(file, dir), 'utf8');
+      expect(text, file).not.toMatch(/ [,.!?](\s|$)/m);
+    }
+  });
 });

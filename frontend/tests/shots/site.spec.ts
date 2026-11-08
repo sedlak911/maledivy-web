@@ -904,3 +904,112 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     ]);
   });
 });
+
+test.describe('pages of their own', () => {
+  test('articles are listed newest first and each has its page', async ({ page }) => {
+    await open(page, '/clanky/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    const items = page.locator('.article-list li');
+    await expect(items).toHaveCount(11);
+    const dates = await items
+      .locator('time')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('datetime')!));
+    expect(dates).toEqual([...dates].sort().reverse());
+
+    await open(page, '/clanky/po-stopach-borace/');
+    await expect(page.locator('h1')).toHaveText('Po stopách borače');
+    await expect(page.locator('article time')).toHaveAttribute('datetime', '2022-10-20');
+    await expect(page.locator('article')).toContainText('Ahoj táborníci');
+    await expect(page.locator('main a[href="/clanky/"]')).toHaveCount(1);
+  });
+
+  test('an article stays readable: one column under 65 characters', async ({ page }) => {
+    await open(page, '/clanky/po-stopach-borace/');
+    const over = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.textContent = '0';
+      return [...document.querySelectorAll('article p')].flatMap((p) => {
+        p.append(probe);
+        const ch = probe.getBoundingClientRect().width;
+        probe.remove();
+        return p.getBoundingClientRect().width > 65 * ch + 1 ? [p.textContent!.slice(0, 30)] : [];
+      });
+    });
+    expect(over).toEqual([]);
+  });
+
+  test('every page has its own title and description', async ({ page }) => {
+    const seen = new Set<string>();
+    for (const path of [
+      '/',
+      '/clanky/',
+      '/clanky/po-stopach-borace/',
+      '/pro-rodice/',
+      '/kontakt/',
+      '/akce/tabor-2027/',
+    ]) {
+      await open(page, path);
+      const title = await page.title();
+      expect(seen.has(title), `${path}: ${title}`).toBe(false);
+      seen.add(title);
+      const description = page.locator('meta[name="description"]');
+      await expect(description, path).toHaveAttribute('content', /\S/);
+    }
+  });
+
+  test('rss is valid and lists the articles', async ({ page, request }) => {
+    const res = await request.get('/rss.xml');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('application/xml');
+    const xml = await res.text();
+    await open(page);
+    const doc = await page.evaluate((text) => {
+      const parsed = new DOMParser().parseFromString(text, 'application/xml');
+      return {
+        root: parsed.documentElement.nodeName,
+        errors: parsed.querySelectorAll('parsererror').length,
+        items: parsed.querySelectorAll('item').length,
+        link: parsed.querySelector('item > link')?.textContent,
+      };
+    }, xml);
+    expect(doc.root).toBe('rss');
+    expect(doc.errors).toBe(0);
+    expect(doc.items).toBeGreaterThanOrEqual(10);
+    expect(doc.items).toBeLessThanOrEqual(12);
+    expect(doc.link).toMatch(/^https:\/\/dt-maledivy\.cz\/clanky\/[a-z0-9-]+\/$/);
+  });
+
+  test("parents' page and the contact page work on their own", async ({ page }) => {
+    for (const path of ['/pro-rodice/', '/kontakt/']) {
+      await open(page, path);
+      await expect(page.locator('h1'), path).toHaveCount(1);
+      const main = page.locator('main');
+      await expect(main, path).toContainText('14185946');
+      await expect(main, path).toContainText('736 210 687');
+      await expect(main.locator('a[href="tel:+420736210687"]'), path).toHaveCount(1);
+      await expect(main.locator('a[href="mailto:dtmaledivy@gmail.com"]'), path).toHaveCount(1);
+    }
+    await open(page, '/pro-rodice/');
+    await expect(page.locator('.stamp')).toHaveCount(1);
+  });
+
+  test('an event has its page with the same card', async ({ page }) => {
+    await open(page, '/akce/tabor-2027/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveText('Letní tábor 2027');
+    const card = page.locator('.event-card');
+    await expect(card).toContainText('Termín upřesníme');
+    expect(plain(await card.textContent())).toContain('5 000 Kč');
+    await expect(page.locator('#prihlaska .paper-button')).toHaveAttribute('href', '/kontakt/');
+  });
+
+  for (const path of ['/clanky/', '/clanky/kokosy/', '/kontakt/', '/pro-rodice/']) {
+    test(`a page without hero runs no script but the head one: ${path}`, async ({ page }) => {
+      await open(page, path);
+      const scripts = await page.evaluate(() =>
+        [...document.scripts].map((script) => script.getAttribute('src')),
+      );
+      expect(scripts).toEqual([null]);
+    });
+  }
+});

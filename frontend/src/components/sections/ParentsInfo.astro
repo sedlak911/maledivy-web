@@ -16,13 +16,15 @@ interface Props {
   documents: DocumentData[];
   poradatel: SiteData['poradatel'];
   kontakt: SiteData['kontakt'];
+  /** h1 on the page of its own */
+  heading?: 'h1' | 'h2';
 }
 
-const { bloky, documents, poradatel, kontakt } = Astro.props;
+const { bloky, documents, poradatel, kontakt, heading: Heading = 'h2' } = Astro.props;
 ---
 
 <section class="parents" id="pro-rodice">
-  <h2 class="display-md">Pro rodiče</h2>
+  <Heading class:list={[Heading === 'h1' ? 'display-lg' : 'display-md']}>Pro rodiče</Heading>
   <div class="parents__blocks">
     {bloky.map(({ id, nadpis, text, razitko, draft }) => (
       <div class="parents__block" id={`pro-rodice-${id}`} data-block={id}>

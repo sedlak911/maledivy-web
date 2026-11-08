@@ -17,9 +17,11 @@ interface Props {
   cta: { text: string; href: string };
   vedouci?: { jmeno: string; telefon: string } | undefined;
   anchors?: boolean;
+  /** h1 on the event's own page */
+  heading?: 'h1' | 'h2';
 }
 
-const { event, cta, vedouci, anchors = true } = Astro.props;
+const { event, cta, vedouci, anchors = true, heading: Heading = 'h2' } = Astro.props;
 const t = cs.event;
 
 const older = (rok: number) => (rok === event.rok ? undefined : rok);
@@ -46,7 +48,7 @@ const sticker =
 <section class="event" id={anchors ? 'termin' : undefined}>
   <Paper color="parchment" lift={2} tilt="xs" tiltSign={1} class="event-card">
     {event.draft && <DraftNote />}
-    <h2 class="display-md">{event.nazev}</h2>
+    <Heading class="display-md">{event.nazev}</Heading>
     <p class="event-card__state">{t.stav[event.stav]}</p>
     <dl class="event-card__facts">
       {facts.map(({ label, value, note }) => (

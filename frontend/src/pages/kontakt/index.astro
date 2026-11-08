@@ -1,0 +1,88 @@
+---
+import Paper from '../../components/materials/Paper.astro';
+import Sheet from '../../components/Sheet.astro';
+import Layout from '../../layouts/Layout.astro';
+import { telHref } from '../../lib/format';
+import { loadSite } from '../../lib/load';
+
+const { kontakt, poradatel, socialni } = await loadSite();
+---
+
+<Layout
+  title="Kontakt — DT Maledivy"
+  description={`Zeptejte se: ${kontakt.jmeno}, telefon ${kontakt.telefon}, e-mail ${kontakt.email}.`}
+>
+  <Sheet>
+    <h1 class="display-lg">Kontakt</h1>
+    <div class="contact">
+      <Paper color="parchment" lift={1} tilt="xs" tiltSign={-1} class="contact__card">
+        <p class="note">{kontakt.jmeno}</p>
+        <p class="display-sm flat-ink">
+          <a href={telHref(kontakt.telefon)}>{kontakt.telefon}</a>
+        </p>
+        {kontakt.doba && <p class="body-sm">{kontakt.doba}</p>}
+        <p class="body">
+          <a href={`mailto:${kontakt.email}`}>{kontakt.email}</a>
+        </p>
+      </Paper>
+      <div class="contact__more">
+        <h2 class="body contact__title">Pořadatel</h2>
+        <p class="body">
+          {poradatel.nazev}
+          <br />
+          IČO {poradatel.ico}
+          {poradatel.adresa && <br />}
+          {poradatel.adresa}
+        </p>
+        {socialni.length > 0 && (
+          <>
+            <h2 class="body contact__title">Sledujte nás</h2>
+            <ul class="contact__social">
+              {socialni.map(({ nazev, url }) => (
+                <li>
+                  <a href={url}>{nazev}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .contact {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: var(--space-l) var(--space-xl);
+      align-items: start;
+    }
+
+    .contact :global(.contact__card > .m__lift > .m__paper) {
+      display: grid;
+      gap: var(--space-2xs);
+      padding: var(--space-l);
+    }
+
+    .contact__more {
+      display: grid;
+      gap: var(--space-2xs);
+    }
+
+    .contact__title {
+      font-weight: 700;
+    }
+
+    .contact__title:not(:first-child) {
+      margin-block-start: var(--space-s);
+    }
+
+    .contact__social {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+</style>
