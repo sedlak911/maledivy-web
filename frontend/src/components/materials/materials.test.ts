@@ -12,8 +12,10 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (component: Parameters<AstroContainer['renderToString']>[0], props: object) =>
-  container.renderToString(component, { props, slots: { default: 'obsah' } });
+const render = (
+  component: Parameters<AstroContainer['renderToString']>[0],
+  props: Record<string, unknown>,
+) => container.renderToString(component, { props, slots: { default: 'obsah' } });
 
 describe('Paper', () => {
   it('renders a shaped piece with lift, tilt, edge and an inline SVG mask', async () => {

@@ -10,8 +10,8 @@ help: ## list targets
 install: ## install frontend dependencies
 	npm --prefix frontend ci
 
-dev: ## astro dev server reachable from phones on the LAN
-	$(FRONTEND) dev -- --host 0.0.0.0
+dev: ## astro dev server with lab pages, reachable from phones on the LAN
+	LAB_ENABLED=1 $(FRONTEND) dev -- --host 0.0.0.0
 
 build: ## production build (no lab pages)
 	$(FRONTEND) build
@@ -29,7 +29,7 @@ test: ## vitest
 	$(FRONTEND) test
 
 shots: ## playwright snapshots of lab pages → frontend/lab-shots/
-	$(FRONTEND) shots
+	LAB_ENABLED=1 $(FRONTEND) shots
 
 tokens: ## regenerate tokens.generated.css from DESIGN.md
 	$(FRONTEND) tokens

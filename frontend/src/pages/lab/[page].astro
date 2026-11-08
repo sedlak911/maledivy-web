@@ -1,0 +1,15 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { labPages, labStaticPaths, type LabPage } from '../../lab';
+
+export function getStaticPaths() {
+  return labStaticPaths(import.meta.env.LAB_ENABLED);
+}
+
+const page = Astro.params.page as LabPage;
+const { default: Page } = await labPages[page]();
+---
+
+<Layout title={`lab / ${page} — Maledivy`} lab>
+  <Page />
+</Layout>

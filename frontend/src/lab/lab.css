@@ -1,0 +1,83 @@
+/* Lab layer: grid helpers for prototype pages only. Never imported by production pages. */
+@layer lab {
+  .lab {
+    padding: var(--space-l) var(--sheet-pad-inline) var(--space-3xl);
+    display: grid;
+    gap: var(--space-2xl);
+  }
+
+  .lab__header {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .lab__section {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  .lab__section > h2 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-s);
+  }
+
+  .lab__section > h2 small {
+    font-family: var(--font-face-body, var(--font-body)), system-ui, sans-serif;
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-body);
+    color: var(--color-text-muted);
+  }
+
+  .lab__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--space-l);
+    align-items: start;
+  }
+
+  .lab__row--wide {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+
+  .lab__cell {
+    display: grid;
+    gap: var(--space-xs);
+    justify-items: start;
+  }
+
+  .lab__cell > .m,
+  .lab__cell > figure {
+    width: 100%;
+  }
+
+  .lab__label {
+    font-size: var(--text-body-sm);
+    color: var(--color-text-muted);
+  }
+
+  .lab__swatch {
+    min-height: 96px;
+  }
+
+  .lab__swatch .m__paper {
+    display: grid;
+    align-content: end;
+    min-height: 96px;
+  }
+
+  .lab__dark {
+    padding: var(--space-l);
+    background-color: var(--paper-deep);
+    color: var(--color-on-dark);
+  }
+
+  .lab__dark h3 {
+    color: var(--color-on-dark);
+  }
+
+  .lab__type-sample {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+}

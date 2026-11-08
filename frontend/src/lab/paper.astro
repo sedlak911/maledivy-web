@@ -1,0 +1,268 @@
+---
+/**
+ * lab/paper — every material, edge, lift and tilt side by side, plus colours, type and buttons.
+ * This page exists to be looked at: screenshots land in lab-shots/ (npm run shots).
+ */
+import { contrastRatio } from '../../tools/lib/contrast';
+import PaperButton from '../components/PaperButton.astro';
+import Cardboard from '../components/materials/Cardboard.astro';
+import DroneShot from '../components/materials/DroneShot.astro';
+import GoProShot from '../components/materials/GoProShot.astro';
+import Instax from '../components/materials/Instax.astro';
+import Paper from '../components/materials/Paper.astro';
+import type { Edge, Lift, PaperColor, Tilt } from '../components/materials/types';
+import droneSample from '../assets/lab/sample-drone.jpg';
+import goproSample from '../assets/lab/sample-gopro.jpg';
+import instaxSample from '../assets/lab/sample-instax.jpg';
+import './lab.css';
+
+const TEST_SENTENCE = 'Příliš žluťoučký kůň úpěl ďábelské ódy.';
+const GLYPHS = 'ěščřžýáíéůúďťňó ĚŠČŘŽÝÁÍÉÚŮĎŤŇÓ';
+
+const edges: Edge[] = ['cut', 'torn', 'deckle', 'pinking'];
+const lifts: Lift[] = [0, 1, 2, 3, 4, 5];
+const tilts: Tilt[] = ['none', 'xs', 'sm', 'md', 'lg'];
+
+/** paper colour → hex, read from the generated tokens so the lab matches DESIGN.md */
+const swatches: Array<{ color: PaperColor; hex: string; ink: 'ink' | 'cream' }> = [
+  { color: 'cream', hex: '#FBF3E0', ink: 'ink' },
+  { color: 'parchment', hex: '#F3E3BF', ink: 'ink' },
+  { color: 'sand', hex: '#E8CFA0', ink: 'ink' },
+  { color: 'sky', hex: '#CBE8EE', ink: 'ink' },
+  { color: 'sea', hex: '#9FD3DC', ink: 'ink' },
+  { color: 'sun', hex: '#F6C445', ink: 'ink' },
+  { color: 'palm', hex: '#5FA05A', ink: 'ink' },
+  { color: 'palm-dark', hex: '#2F6B35', ink: 'cream' },
+  { color: 'coral', hex: '#D8453A', ink: 'cream' },
+  { color: 'wine', hex: '#7A1F3D', ink: 'cream' },
+  { color: 'wood', hex: '#8A5A33', ink: 'cream' },
+  { color: 'deep', hex: '#173F5F', ink: 'cream' },
+];
+const INK = '#2B1D14';
+const CREAM = '#FBF3E0';
+---
+
+<div class="lab">
+  <header class="lab__header">
+    <h1 class="display-lg">lab / paper</h1>
+    <p class="measure">
+      Materiály, okraje, výška nad stolem a náklon vedle sebe. Jedno světlo zleva shora, stín je
+      teplý hnědý, text leží jen na papíru.
+    </p>
+  </header>
+
+  <section class="lab__section" id="materials">
+    <h2 class="display-md">
+      Materiály <small>5, nejvýš 3 na obrazovku</small>
+    </h2>
+    <div class="lab__row lab__row--wide">
+      <div class="lab__cell">
+        <Paper color="parchment" lift={2} tilt="xs" edge="torn">
+          <h3 class="display-sm">Papír</h3>
+          <p class="body-sm">
+            Matný, tenký, grain pod textem 0,15. Jediný materiál, na kterém se smí psát.
+          </p>
+        </Paper>
+        <span class="lab__label">Paper · parchment · lift 2 · torn</span>
+      </div>
+      <div class="lab__cell">
+        <Cardboard color="sand" lift={4} tilt="xs">
+          <h3 class="display-sm">Karton</h3>
+          <p class="body-sm">Tlustý, viditelná hrana vlevo a dole, vždy statický.</p>
+        </Cardboard>
+        <span class="lab__label">Cardboard · sand · lift 4 · static</span>
+      </div>
+      <div class="lab__cell">
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          caption="Borač 2026"
+          fastener="tape"
+        />
+        <span class="lab__label">Instax · tape · lift 3 · tilt md</span>
+      </div>
+      <div class="lab__cell">
+        <DroneShot src={droneSample} alt="Ukázková fotka: tábořiště z výšky" />
+        <span class="lab__label">DroneShot · lift 3 · tilt xs</span>
+      </div>
+      <div class="lab__cell">
+        <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tiltSign={-1} />
+        <span class="lab__label">GoProShot · lift 3 · tilt sm</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab__section" id="edges">
+    <h2 class="display-md">
+      Okraje <small>cut · torn · deckle · pinking</small>
+    </h2>
+    <div class="lab__row">
+      {edges.map((edge, i) => (
+        <div class="lab__cell">
+          <Paper color="cream" lift={2} edge={edge} tilt="xs" tiltSign={i % 2 ? -1 : 1}>
+            <p class="note">{edge}</p>
+          </Paper>
+          <span class="lab__label">sheet · {edge}</span>
+        </div>
+      ))}
+    </div>
+    <div class="lab__row">
+      <div class="lab__cell">
+        <Paper shape="cloud" color="sky" lift={3} edge="cut" />
+        <span class="lab__label">cloud · cut</span>
+      </div>
+      <div class="lab__cell">
+        <Paper shape="cloud" color="sky" lift={3} edge="torn" />
+        <span class="lab__label">cloud · torn</span>
+      </div>
+      <div class="lab__cell">
+        <Paper shape="sun" color="sun" lift={2} edge="cut" />
+        <span class="lab__label">sun · cut</span>
+      </div>
+      <div class="lab__cell">
+        <Paper shape="palm-leaf" color="palm" lift={3} edge="cut" tilt="md" />
+        <span class="lab__label">palm-leaf · cut · tilt md</span>
+      </div>
+      <div class="lab__cell">
+        <Cardboard shape="beach" color="sand" lift={4} edge="cut" />
+        <span class="lab__label">beach · cardboard</span>
+      </div>
+      <div class="lab__cell">
+        <Paper shape="sea" color="sea" lift={2} edge="cut" />
+        <span class="lab__label">sea · cut</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab__section" id="lift">
+    <h2 class="display-md">
+      Výška nad stolem <small>lift 0–5, 4–5 jen staticky</small>
+    </h2>
+    <div class="lab__row">
+      {lifts.map((lift) => (
+        <div class="lab__cell">
+          <Paper color="cream" lift={lift} static={lift >= 4}>
+            <p class="display-sm">{lift}</p>
+          </Paper>
+          <span class="lab__label">
+            lift {lift}
+            {lift >= 4 ? ' · static' : ''}
+          </span>
+        </div>
+      ))}
+    </div>
+    <div class="lab__row">
+      {lifts.map((lift) => (
+        <div class="lab__cell">
+          <Paper shape="coconut" color="wood" lift={lift} static={lift >= 4} />
+          <span class="lab__label">coconut · lift {lift}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="lab__section" id="tilt">
+    <h2 class="display-md">
+      Náklon <small>škála, střídavé znaménko</small>
+    </h2>
+    <div class="lab__row">
+      {tilts.map((tilt, i) => (
+        <div class="lab__cell">
+          <Paper color="sky" lift={2} tilt={tilt} tiltSign={i % 2 ? -1 : 1}>
+            <p class="note">tilt {tilt}</p>
+          </Paper>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="lab__section" id="colors">
+    <h2 class="display-md">
+      Papíry <small>kontrast inkoustu před texturou</small>
+    </h2>
+    <div class="lab__row">
+      {swatches.map(({ color, hex, ink }) => {
+        const ratio = contrastRatio(ink === 'ink' ? INK : CREAM, hex);
+        return (
+          <div class="lab__cell">
+            <Paper color={color} lift={1} class="lab__swatch">
+              <p
+                class="body-sm"
+                data-contrast={ratio.toFixed(1)}
+                style={`color: var(${ink === 'ink' ? '--ink' : '--paper-cream'})`}
+              >
+                {color} · {ratio.toFixed(1)}:1
+              </p>
+            </Paper>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <section class="lab__section" id="type">
+    <h2 class="display-md">
+      Písmo <small>Caveat Brush · Caveat · Nunito</small>
+    </h2>
+    <Paper color="cream" lift={2} edge="cut">
+      <div class="lab__type-sample">
+        <p class="display-hero">{TEST_SENTENCE}</p>
+        <p class="display-md">{TEST_SENTENCE}</p>
+        <p class="display-sm">{GLYPHS}</p>
+        <p class="note">{TEST_SENTENCE} — poznámka tužkou (Caveat 600)</p>
+        <p class="body measure">
+          {TEST_SENTENCE} Body text v Nunito 400, řádkování 1,6, nejvýš 65 znaků na řádek. Rodič ho
+          čte na mobilu po večerech, proto má 17 px a víc.
+        </p>
+        <p class="ui">{TEST_SENTENCE} (ui, Nunito 700)</p>
+        <p class="theme-word">Černá perla</p>
+        <p class="body-sm">
+          {GLYPHS} — body-sm; „theme-word“ zatím bez Pirata One, padá na display.
+        </p>
+      </div>
+    </Paper>
+  </section>
+
+  <section class="lab__section" id="buttons">
+    <h2 class="display-md">
+      Tlačítka <small>jediná žlutá na stránce</small>
+    </h2>
+    <div class="lab__row">
+      <div class="lab__cell">
+        <PaperButton href="#" variant="primary">
+          Přihlásit dítě
+        </PaperButton>
+        <span class="lab__label">primary</span>
+      </div>
+      <div class="lab__cell">
+        <PaperButton href="#" variant="secondary" tiltSign={-1}>
+          Informace pro rodiče
+        </PaperButton>
+        <span class="lab__label">secondary</span>
+      </div>
+      <div class="lab__cell">
+        <PaperButton type="submit" variant="primary" class="is-focus">
+          Odeslat přihlášku
+        </PaperButton>
+        <span class="lab__label">button[type=submit]</span>
+      </div>
+    </div>
+    <div class="lab__dark on-dark">
+      <h3 class="display-sm">Na hlubině</h3>
+      <p class="body-sm">Cream text na paper-deep, fokus žlutý.</p>
+      <p>
+        <PaperButton href="#" variant="on-dark">
+          Zobrazit všechny fotky z roku 2026
+        </PaperButton>
+      </p>
+    </div>
+  </section>
+</div>
+
+<style>
+  /* forced focus state for the screenshot; real focus comes from :focus-visible */
+  :global(.paper-button.is-focus) {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+</style>

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { generateStrip, roughenPath, stripProfile, type EdgeStyle } from './generate-edges';
+import { generateStrip, roughenPath, stripProfile, type StripStyle } from './generate-edges';
 
 const cloudD = readFileSync(resolve(__dirname, '../src/assets/shapes/cloud.svg'), 'utf8').match(
   /d="([^"]+)"/,
@@ -19,7 +19,7 @@ function bbox(pts: Array<[number, number]>) {
 }
 
 describe('stripProfile', () => {
-  for (const style of ['torn', 'deckle', 'pinking'] as EdgeStyle[]) {
+  for (const style of ['torn', 'deckle', 'pinking'] as StripStyle[]) {
     it(`${style}: seamless (first y equals last y) and inside the strip depth`, () => {
       const ys = stripProfile(style, 1, 640, 24);
       expect(ys[0]).toBeCloseTo(ys[ys.length - 1], 6);
