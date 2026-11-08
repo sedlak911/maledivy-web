@@ -2,21 +2,32 @@
 import AboutCamp from '../components/sections/AboutCamp.astro';
 import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
+import GalleryPreview from '../components/sections/GalleryPreview.astro';
 import LandingHero from '../components/sections/LandingHero.astro';
+import OtherEvents from '../components/sections/OtherEvents.astro';
 import Quote from '../components/sections/Quote.astro';
+import References from '../components/sections/References.astro';
 import Team from '../components/sections/Team.astro';
 import Sheet from '../components/Sheet.astro';
 import Layout from '../layouts/Layout.astro';
 import { ctaFor, mainEvent } from '../lib/content';
 import { formatTermin } from '../lib/format';
-import { loadEvents, loadLanding, loadReferences, loadSite, loadTeam } from '../lib/load';
+import {
+  loadEvents,
+  loadGallery,
+  loadLanding,
+  loadReferences,
+  loadSite,
+  loadTeam,
+} from '../lib/load';
 
-const [site, events, team, references, landing] = await Promise.all([
+const [site, events, team, references, landing, gallery] = await Promise.all([
   loadSite(),
   loadEvents(),
   loadTeam(),
   loadReferences(),
   loadLanding(),
+  loadGallery(),
 ]);
 const event = mainEvent(events);
 const cta = ctaFor(event);
@@ -38,6 +49,10 @@ const reference = references[0];
       <AboutCamp oTabore={landing.oTabore} />
       <DayTimeline den={landing.den} />
       <Team team={team} />
+      <GalleryPreview years={gallery} />
+      <OtherEvents events={events} />
+      {/* the first quote is already up by the card */}
+      <References references={references.slice(1)} />
     </div>
   </Sheet>
 </Layout>

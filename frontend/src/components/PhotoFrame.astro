@@ -1,0 +1,56 @@
+---
+/**
+ * A photo in the frame its origin asks for (DESIGN.md § Fotka): a print, or the device it was taken
+ * with, or a strip of film. A print is a link by itself. A device is hardware and does not move, so
+ * a link just lies around it, with the photo's description for its name.
+ */
+import { photoFor } from '../lib/photos';
+import type { PhotoData } from '../lib/schemas';
+import DroneShot from './materials/DroneShot.astro';
+import DslrShot from './materials/DslrShot.astro';
+import FilmStrip from './materials/FilmStrip.astro';
+import GoProShot from './materials/GoProShot.astro';
+import Instax from './materials/Instax.astro';
+
+interface Props {
+  foto: Pick<PhotoData, 'soubor' | 'ramecek' | 'alt' | 'popisek'>;
+  href?: string | undefined;
+  transitionName?: string | undefined;
+}
+
+const { foto, href, transitionName } = Astro.props;
+const src = photoFor(foto.soubor);
+const { alt, popisek, ramecek } = foto;
+const Device = { drone: DroneShot, gopro: GoProShot, dslr: DslrShot }[
+  ramecek as 'drone' | 'gopro' | 'dslr'
+];
+const Wrapper = href ? 'a' : 'div';
+const wrapperProps = href ? { href, 'aria-label': alt } : {};
+---
+
+{ramecek === 'instax' ? (
+  <Instax
+    src={src}
+    alt={alt}
+    caption={popisek}
+    href={href}
+    transitionName={transitionName}
+    fastener="none"
+  />
+) : (
+  <Wrapper class="photo-frame" {...wrapperProps}>
+    {ramecek === 'film' ? (
+      <FilmStrip frames={[{ src, alt }]} />
+    ) : (
+      <Device src={src} alt={alt} tilt="none" />
+    )}
+  </Wrapper>
+)}
+
+<style>
+  @layer components {
+    .photo-frame {
+      display: block;
+    }
+  }
+</style>

@@ -3,6 +3,7 @@
  * lab/motion — how the interactive pieces answer (DESIGN.md § Motion, spec § 4.8): every control
  * of the catalogue, real or temporary. The motion tests in tests/shots/motion.spec.ts read this.
  */
+import Clothesline from '../components/Clothesline.astro';
 import PaperButton from '../components/PaperButton.astro';
 import PaperMenu from '../components/PaperMenu.astro';
 import Instax from '../components/materials/Instax.astro';
@@ -99,20 +100,7 @@ import './motion.css';
 
   <section class="lab__section" id="clothesline">
     <h2 class="display-md">Fotky na šňůře</h2>
-    <div class="clothesline">
-      <svg
-        class="clothesline__line"
-        viewBox="0 0 1000 60"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          class="clothesline__shade"
-          d="M0 6 Q500 56 1000 6"
-          vector-effect="non-scaling-stroke"
-        ></path>
-        <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
-      </svg>
+    <Clothesline>
       <Instax
         src={photo}
         alt="Hra na pláži"
@@ -140,7 +128,7 @@ import './motion.css';
         tilt="sm"
         seed={33}
       />
-    </div>
+    </Clothesline>
   </section>
 
   <section class="lab__section" id="faq">
@@ -222,20 +210,7 @@ import './motion.css';
           <p>A stín karty padne doleva.</p>
         </div>
       </details>
-      <div class="clothesline clothesline--single">
-        <svg
-          class="clothesline__line"
-          viewBox="0 0 1000 60"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            class="clothesline__shade"
-            d="M0 6 Q500 56 1000 6"
-            vector-effect="non-scaling-stroke"
-          ></path>
-          <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
-        </svg>
+      <Clothesline single>
         <Instax
           src={photo}
           alt="Fotka ve světle zprava"
@@ -244,7 +219,7 @@ import './motion.css';
           tilt="sm"
           seed={34}
         />
-      </div>
+      </Clothesline>
     </div>
   </section>
 

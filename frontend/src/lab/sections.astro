@@ -4,9 +4,13 @@
  * Everything here is a fixture, marked as a sample, and never reaches production.
  */
 import NoticeBar from '../components/NoticeBar.astro';
+import PhotoFrame from '../components/PhotoFrame.astro';
 import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
+import GalleryPreview from '../components/sections/GalleryPreview.astro';
+import OtherEvents from '../components/sections/OtherEvents.astro';
 import Quote from '../components/sections/Quote.astro';
+import References from '../components/sections/References.astro';
 import Team from '../components/sections/Team.astro';
 import { ctaFor } from '../lib/content';
 import type { EventData } from '../lib/schemas';
@@ -144,6 +148,87 @@ const cards: Record<string, EventData> = {
           { jmeno: 'Příklad', funkce: 'vedouci', role: 'Vedoucí', poradi: 4 },
         ]}
       />
+    </div>
+  </section>
+
+  <section class="lab__section" id="gallery-states">
+    <h2 class="display-md">Galerie bez fotek a s jednou</h2>
+    <div data-fixture="galerie-bez-fotek">
+      <GalleryPreview
+        years={[{ rok: 2026, externi: 'https://www.rajce.idnes.cz/ukazka', fotky: [] }]}
+      />
+    </div>
+    <div data-fixture="galerie-jedna">
+      <GalleryPreview
+        years={[
+          {
+            rok: 2026,
+            fotky: [{ soubor: 'sample-instax.jpg', ramecek: 'instax', alt: 'Ukázka' }],
+          },
+        ]}
+      />
+    </div>
+    <div data-empty="galerie-prazdna">
+      <GalleryPreview years={[]} />
+    </div>
+  </section>
+
+  <section class="lab__section" id="other-events">
+    <h2 class="display-md">Další akce</h2>
+    <div data-fixture="akce">
+      <OtherEvents
+        events={[
+          {
+            ...sample,
+            id: 'ukazka',
+            typ: 'vikendovka',
+            nazev: 'Ukázka víkendovky',
+            od: '2027-03-12',
+            do: '2027-03-14',
+          },
+          {
+            ...sample,
+            id: 'ukazka-minula',
+            typ: 'vikendovka',
+            nazev: 'Ukázka minulé',
+            stav: 'probehlo',
+          },
+          { ...sample, id: 'ukazka-tabor' },
+        ]}
+      />
+    </div>
+    <div data-empty="akce-prazdne">
+      <OtherEvents events={[]} />
+    </div>
+  </section>
+
+  <section class="lab__section" id="references">
+    <h2 class="display-md">Reference</h2>
+    <div data-fixture="reference">
+      <References
+        references={[1, 2, 3, 4, 5].map((n) => ({
+          text: `Ukázka citace číslo ${n}, skutečné čekají na svolení rodičů.`,
+          jmeno: 'Ukázka',
+          rok: 2026,
+        }))}
+      />
+    </div>
+    <div data-empty="reference-prazdne">
+      <References references={[]} />
+    </div>
+  </section>
+
+  <section class="lab__section" id="frames">
+    <h2 class="display-md">Rámečky fotek</h2>
+    <div class="lab-sections__frames">
+      {(['instax', 'drone', 'gopro', 'dslr', 'film'] as const).map((ramecek) => (
+        <div data-frame={ramecek}>
+          <PhotoFrame
+            foto={{ soubor: 'sample-drone.jpg', ramecek, alt: `Ukázka: rámeček ${ramecek}` }}
+            href="#frames"
+          />
+        </div>
+      ))}
     </div>
   </section>
 

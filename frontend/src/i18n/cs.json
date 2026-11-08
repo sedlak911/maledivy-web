@@ -34,5 +34,10 @@
       "probehlo": "Tento tábor už proběhl."
     }
   },
+  "gallery": {
+    "nadpis": "Galerie",
+    "vse": "Zobrazit všechny fotky z roku",
+    "rajce": "Fotky na Rajčeti"
+  },
   "draft": "Návrh, čeká na potvrzení"
 }

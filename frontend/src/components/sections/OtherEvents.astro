@@ -1,0 +1,58 @@
+---
+/**
+ * Weekend events and the like, with what they need to be recognised and a page of their own. Only
+ * what is still to come; a section with nothing coming is not there.
+ */
+import { otherEvents } from '../../lib/content';
+import { formatTermin } from '../../lib/format';
+import type { EventData } from '../../lib/schemas';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  events: (EventData & { id: string })[];
+}
+
+const coming = otherEvents(Astro.props.events);
+---
+
+{coming.length > 0 && (
+  <section class="other-events" id="akce">
+    <h2 class="display-md">Další akce</h2>
+    <ul class="other-events__list">
+      {coming.map((event, i) => (
+        <li>
+          <Paper color="cream" lift={1} tilt="xs" tiltSign={i % 2 ? 1 : -1}>
+            <h3 class="display-sm">
+              <a href={`/akce/${event.id}/`}>{event.nazev}</a>
+            </h3>
+            <p class="body-sm">{formatTermin(event.od, event.do)}</p>
+            <p class="body-sm">{event.misto}</p>
+          </Paper>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .other-events {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .other-events__list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: var(--space-l);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .other-events__list :global(.m__paper) {
+      display: grid;
+      gap: var(--space-3xs);
+    }
+  }
+</style>

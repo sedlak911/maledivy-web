@@ -276,6 +276,14 @@
     margin-block-start: var(--space-s);
   }
 
+  /* lab/sections: the five frames side by side, as wide as a gallery would have them */
+  .lab-sections__frames {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-xl) var(--space-l);
+    align-items: start;
+  }
+
   /* lab/brand */
   .lab-brand__grid {
     display: grid;

@@ -1,6 +1,6 @@
 /*
- * lab/motion: the motion recipes of elements that exist only from phase 2 (FAQ, mobile menu, the
- * line of photos, form fields), built here on temporary markup and named as the components will be.
+ * lab/motion: the motion recipes of elements that exist only from phase 2 (FAQ, mobile menu, form
+ * fields), built here on temporary markup and named as the components will be.
  * Never imported by production pages.
  */
 @layer lab {
@@ -16,58 +16,6 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 18rem));
     gap: calc(var(--space-l) + 12px);
     padding-block-start: var(--space-m);
-  }
-
-  /* the line the gallery will hang its photos on: one row at every width, or the lower photos would
-     hang from nothing. The line's sag and the top padding are in % of the width, as a peg is, so
-     the line goes through all three pegs on a phone as on a desktop */
-  .clothesline {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: calc(var(--space-m) + 12px);
-    align-items: start;
-    max-inline-size: 56rem;
-    container-type: inline-size;
-  }
-
-  /* the rope sags, so the prints at its ends hang higher than the one in the middle. Measured against
-     the row itself, so the rope passes between the jaws of every peg at every width */
-  .clothesline:not(.clothesline--single) > .m-instax {
-    margin-block-start: 3.55cqi;
-  }
-
-  .clothesline:not(.clothesline--single) > .m-instax:nth-of-type(odd) {
-    margin-block-start: 2.35cqi;
-  }
-
-  .clothesline--single {
-    grid-template-columns: minmax(min(100%, 12rem), 16rem);
-    justify-content: center;
-    justify-self: stretch;
-    padding-block-start: 35px;
-  }
-
-  .clothesline__line {
-    position: absolute;
-    inset: 0 0 auto;
-    inline-size: 100%;
-    aspect-ratio: 100 / 6;
-    fill: none;
-    stroke: var(--paper-wood);
-    stroke-width: clamp(1px, 0.2vw + 0.5px, 2px);
-    stroke-linecap: round;
-  }
-
-  /* the rope is the only thing here without paper under it: its shadow falls on the table */
-  .clothesline__shade {
-    stroke: rgb(var(--shadow-rgb) / 0.22);
-    translate: calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px);
-  }
-
-  .clothesline--single > .clothesline__line {
-    block-size: 60px;
-    aspect-ratio: auto;
   }
 
   /*

@@ -1,0 +1,74 @@
+---
+/**
+ * A taste of the newest year that has photos of its own: up to three prints on a line and a link to
+ * the whole year. Without photos only the way to the albums stays, and without a year nothing at all.
+ */
+import cs from '../../i18n/cs.json';
+import { photoFor } from '../../lib/photos';
+import type { GalleryData } from '../../lib/schemas';
+import Clothesline from '../Clothesline.astro';
+import DraftNote from '../DraftNote.astro';
+import Instax from '../materials/Instax.astro';
+
+interface Props {
+  years: GalleryData[];
+}
+
+const { years } = Astro.props;
+const year = years.find((y) => y.fotky.some((foto) => foto.ramecek === 'instax'));
+// only prints hang on a line; the number in the address is the photo's place in the whole year
+const photos = (year?.fotky ?? [])
+  .map((foto, i) => ({ ...foto, href: `/galerie/${year?.rok}/${i + 1}/` }))
+  .filter((foto) => foto.ramecek === 'instax')
+  .slice(0, 3);
+const album = years.find((y) => y.externi)?.externi;
+---
+
+{(year || album) && (
+  <section class="gallery-preview" id="galerie">
+    {photos.some((foto) => foto.draft) && <DraftNote />}
+    <h2 class="display-md">{cs.gallery.nadpis}</h2>
+    {year && (
+      <>
+        <Clothesline single={photos.length === 1}>
+          {photos.map((foto, i) => (
+            <Instax
+              src={photoFor(foto.soubor)}
+              alt={foto.alt}
+              caption={foto.popisek}
+              fastener="peg"
+              href={foto.href}
+              tilt="sm"
+              tiltSign={i % 2 ? 1 : -1}
+            />
+          ))}
+        </Clothesline>
+        <p>
+          <a href={`/galerie/${year.rok}/`}>
+            {cs.gallery.vse} {year.rok}
+          </a>
+        </p>
+      </>
+    )}
+    {!year && album && (
+      <p>
+        <a href={album}>{cs.gallery.rajce}</a>
+      </p>
+    )}
+  </section>
+)}
+
+<style>
+  @layer components {
+    .gallery-preview {
+      display: grid;
+      gap: var(--space-l);
+      justify-items: start;
+    }
+
+    .gallery-preview :global(.clothesline) {
+      inline-size: 100%;
+      margin-inline: auto;
+    }
+  }
+</style>

@@ -10,11 +10,12 @@ import { pageSeed, tapeStyle, TILT_DEG } from '../materials/types';
 
 interface Props {
   reference: ReferenceData;
+  tiltSign?: 1 | -1;
 }
 
-const { text, jmeno, rok } = Astro.props.reference;
+const { reference, tiltSign = -1 } = Astro.props;
+const { text, jmeno, rok } = reference;
 const seed = pageSeed(Astro);
-const tiltSign = -1;
 ---
 
 <div class="quote-wrap">

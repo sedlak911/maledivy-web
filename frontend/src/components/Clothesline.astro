@@ -1,0 +1,84 @@
+---
+/**
+ * A line with prints hung on it by pegs (DESIGN.md § Hardware). One row at every width, or the lower
+ * photos would hang from nothing. The rope's sag and the prints' tops are in % of the row's width, as
+ * a peg is, so the rope goes through every peg on a phone as on a desktop. The prints are the slot's
+ * direct children.
+ */
+interface Props {
+  /** one print in the middle of the line */
+  single?: boolean;
+}
+
+const { single = false } = Astro.props;
+---
+
+<div class:list={['clothesline', { 'clothesline--single': single }]}>
+  <svg
+    class="clothesline__line"
+    viewBox="0 0 1000 60"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <path
+      class="clothesline__shade"
+      d="M0 6 Q500 56 1000 6"
+      vector-effect="non-scaling-stroke"
+    ></path>
+    <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
+  </svg>
+  <slot />
+</div>
+
+<style>
+  @layer components {
+    .clothesline {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: calc(var(--space-m) + 12px);
+      align-items: start;
+      max-inline-size: 56rem;
+      container-type: inline-size;
+    }
+
+    /* the rope sags, so the prints at its ends hang higher than the one in the middle. Measured
+       against the row itself, so the rope passes between the jaws of every peg at every width */
+    .clothesline:not(.clothesline--single) > :global(.m-instax) {
+      margin-block-start: 3.55cqi;
+    }
+
+    .clothesline:not(.clothesline--single) > :global(.m-instax:nth-of-type(odd)) {
+      margin-block-start: 2.35cqi;
+    }
+
+    .clothesline--single {
+      grid-template-columns: minmax(min(100%, 12rem), 16rem);
+      justify-content: center;
+      justify-self: stretch;
+      padding-block-start: 35px;
+    }
+
+    .clothesline__line {
+      position: absolute;
+      inset: 0 0 auto;
+      inline-size: 100%;
+      aspect-ratio: 100 / 6;
+      fill: none;
+      stroke: var(--paper-wood);
+      stroke-width: clamp(1px, 0.2vw + 0.5px, 2px);
+      stroke-linecap: round;
+    }
+
+    /* the rope is the only thing here without paper under it: its shadow falls on the table */
+    .clothesline__shade {
+      stroke: rgb(var(--shadow-rgb) / 0.22);
+      translate: calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px);
+    }
+
+    .clothesline--single > .clothesline__line {
+      block-size: 60px;
+      aspect-ratio: auto;
+    }
+  }
+</style>

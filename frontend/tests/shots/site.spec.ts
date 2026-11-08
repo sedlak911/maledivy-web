@@ -538,7 +538,7 @@ test.describe('the top of the page', () => {
     await open(page);
     await expect(page.locator('.quote')).toHaveCount(0);
     await open(page, '/lab/sections/');
-    const quote = page.locator('.quote');
+    const quote = page.locator('#quote .quote');
     await expect(quote).toHaveCount(1);
     await expect(quote.locator('figcaption')).toContainText('Ukázka');
     await expect(quote.locator('.m__fastener--tape')).toHaveCount(1);
@@ -693,5 +693,99 @@ test.describe('about, one day and the team', () => {
       });
     });
     expect(over).toEqual([]);
+  });
+});
+
+test.describe('gallery preview, other events, references', () => {
+  test('the preview hangs on a line and links to the year', async ({ page }) => {
+    await open(page);
+    const line = page.locator('#galerie .clothesline');
+    await expect(line.locator('.m-instax')).toHaveCount(3);
+    await expect(line.locator('.m__fastener--peg')).toHaveCount(3);
+    const links = await line
+      .locator('.m__link')
+      .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+    expect(links).toEqual(['/galerie/2026/1/', '/galerie/2026/2/', '/galerie/2026/3/']);
+    const all = page.locator('#galerie a', { hasText: 'Zobrazit všechny fotky z roku 2026' });
+    await expect(all).toHaveAttribute('href', '/galerie/2026/');
+    await expect(page.locator('#galerie')).toContainText('Návrh, čeká na potvrzení');
+  });
+
+  test('without photos there is no line, only the link to the albums', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const preview = page.locator('[data-fixture="galerie-bez-fotek"]');
+    await expect(preview.locator('.clothesline')).toHaveCount(0);
+    await expect(preview.locator('figure')).toHaveCount(0);
+    const link = preview.locator('a', { hasText: 'Fotky na Rajčeti' });
+    await expect(link).toHaveAttribute('href', /rajce/);
+    const html = await page
+      .locator('[data-empty="galerie-prazdna"]')
+      .evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+  });
+
+  test('one photo hangs alone in the middle', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const line = page.locator('[data-fixture="galerie-jedna"] .clothesline');
+    await expect(line).toHaveClass(/clothesline--single/);
+    await expect(line.locator('.m-instax')).toHaveCount(1);
+  });
+
+  test('other events show only what is coming', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const events = page.locator('[data-fixture="akce"]');
+    await expect(events).toContainText('Ukázka víkendovky');
+    await expect(events).not.toContainText('Ukázka minulé');
+    await expect(events).not.toContainText('Ukázka tábora');
+    await expect(events.locator('a')).toHaveAttribute('href', '/akce/ukazka/');
+    const html = await page.locator('[data-empty="akce-prazdne"]').evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+    await open(page);
+    await expect(page.locator('#akce')).toHaveCount(0);
+  });
+
+  test('references: at most 4, with name and year', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const quotes = page.locator('[data-fixture="reference"] .quote');
+    await expect(quotes).toHaveCount(4);
+    for (const caption of await quotes.locator('figcaption').allTextContents()) {
+      expect(plain(caption)).toMatch(/^.+, \d{4}$/);
+    }
+    const html = await page
+      .locator('[data-empty="reference-prazdne"]')
+      .evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+    await open(page);
+    await expect(page.locator('#reference')).toHaveCount(0);
+  });
+
+  test('neighbouring references do not lean the same way', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const signs = await page
+      .locator('[data-fixture="reference"] .quote')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue('--tilt-sign')));
+    for (let i = 1; i < signs.length; i++) expect(signs[i]).not.toBe(signs[i - 1]);
+  });
+
+  test('the frame follows where the photo comes from', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    for (const [frame, cls] of [
+      ['instax', '.m-instax'],
+      ['drone', '.m-drone'],
+      ['gopro', '.m-gopro'],
+      ['dslr', '.m-dslr'],
+      ['film', '.m-film'],
+    ] as const) {
+      const box = page.locator(`[data-frame="${frame}"]`);
+      await expect(box.locator(cls), frame).toHaveCount(1);
+      await expect(box.locator('a[href="#frames"]'), frame).toHaveCount(1);
+      await expect(box.locator('img').first(), frame).toHaveAttribute('alt', /Ukázka/);
+    }
+  });
+
+  test('a device with a link says where it leads', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const link = page.locator('[data-frame="drone"] a');
+    await expect(link).toHaveAccessibleName(/Ukázka/);
   });
 });

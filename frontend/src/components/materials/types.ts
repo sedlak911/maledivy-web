@@ -67,9 +67,9 @@ export interface MaterialProps {
 export interface PhotoProps {
   src: ImageMetadata | string;
   alt: string;
-  caption?: string;
+  caption?: string | undefined;
   /** the print becomes a link over its whole area and lies on lift 2 (DESIGN.md § Motion) */
-  href?: string;
+  href?: string | undefined;
   fastener?: Fastener;
   /** colour of a pin or clip; left out, a pin takes one from the seed and a clip is steel */
   fastenerColor?: 'coral' | 'sea' | 'palm' | 'deep' | 'wine' | 'steel';
@@ -82,6 +82,8 @@ export interface PhotoProps {
   static?: boolean;
   /** picks the torn tape ends; defaults to the build-time counter like Paper's */
   seed?: number;
+  /** view-transition-name of the photo, so a print lifts into its own page (plan 2A Task 12) */
+  transitionName?: string | undefined;
   class?: string;
 }
 

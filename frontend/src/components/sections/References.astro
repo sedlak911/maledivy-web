@@ -1,0 +1,43 @@
+---
+/**
+ * What parents say: four quotes at most, each with a name and a year. Without any, no section. The
+ * page gives this the quotes it has not used near the top.
+ */
+import type { ReferenceData } from '../../lib/schemas';
+import Quote from './Quote.astro';
+
+const MAX = 4;
+
+interface Props {
+  references: ReferenceData[];
+}
+
+const quotes = Astro.props.references.slice(0, MAX);
+---
+
+{quotes.length > 0 && (
+  <section class="references" id="reference">
+    <h2 class="display-md">Co říkají rodiče</h2>
+    <div class="references__list">
+      {quotes.map((reference, i) => (
+        <Quote reference={reference} tiltSign={i % 2 ? 1 : -1} />
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .references {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .references__list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+      gap: var(--space-xl) var(--space-l);
+      align-items: start;
+    }
+  }
+</style>
