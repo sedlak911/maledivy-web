@@ -11,6 +11,7 @@
     --tex-grain: url('/textures/grain-1024.webp');
     --tex-fibre: url('/textures/fibre-1024.webp');
     --tex-cardboard: url('/textures/cardboard-1024.avif');
+    --tex-plastic: url('/textures/plastic-1024.webp'); /* speckle only: drone, GoPro */
     --tex-size: 512px;
     --tex-blend: hard-light;
     --tex-strength-deco: 0.6; /* ≈ 7 levels */
@@ -87,7 +88,7 @@
     /* flute profile for the cut face of cardboard: a shallow 6×5 px S between the two liners */
     --edge-flute: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 5'%3E%3Cpath d='M0 2.5 Q1.5 .7 3 2.5 T6 2.5' fill='none' stroke='%233C2614' stroke-opacity='.55' stroke-width='.8'/%3E%3C/svg%3E");
     /* matte washi tape: translucent cool off-white, never yellow (the CTA is the only yellow) */
-    --tape-color: rgb(236 241 236 / 0.82);
+    --tape-color: rgb(236 241 236 / 0.55); /* see-through: what is under it stays readable */
 
     /* text measure and rhythm */
     --measure: 28em; /* ≈ 65 Czech characters in Nunito (0.43 em per char) */

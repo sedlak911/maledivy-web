@@ -7,7 +7,7 @@
  * No colour change, no glow.
  */
 import { cutPolygon } from '../../tools/lib/cut';
-import { defaultTiltSign, pageSeed } from './materials/types';
+import { defaultTiltSign, pageSeed, texOffset } from './materials/types';
 
 interface Props {
   href?: string;
@@ -32,7 +32,7 @@ const attrs = href ? { href } : { type };
 
 <Tag
   class:list={['paper-button', `paper-button--${variant}`, 'ui', className]}
-  style={`--tilt-sign: ${tiltSign}; --btn-cut: ${cutPolygon(seed)}`}
+  style={`--tilt-sign: ${tiltSign}; ${texOffset(seed)}; --btn-cut: ${cutPolygon(seed)}`}
   {...attrs}
 >
   <span class="paper-button__lift" aria-hidden="true">
@@ -97,6 +97,9 @@ const attrs = href ? { href } : { type };
       background-image:
         linear-gradient(color-mix(in srgb, var(--btn-paper) 75%, transparent) 0 0), var(--tex-grain);
       background-size: auto, var(--tex-size);
+      background-position:
+        0 0,
+        var(--tex-offset, 0 0);
       background-blend-mode: normal, var(--tex-blend);
       clip-path: var(--btn-cut);
     }

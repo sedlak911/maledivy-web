@@ -125,16 +125,51 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
         .content,
       tapeMask: getComputedStyle(tape).maskImage,
       tapeShadow: getComputedStyle(wrap).filter,
-      tapeTexture: getComputedStyle(tape).backgroundImage,
+      tapeColor: getComputedStyle(tape).backgroundColor,
+      tapeBackground: getComputedStyle(tape).backgroundImage,
+      tapeTexture: getComputedStyle(tape, '::before').backgroundImage,
+      tapeBlend: getComputedStyle(tape, '::before').mixBlendMode,
       tapeInset: getComputedStyle(tape).boxShadow,
     };
   });
   expect(s.liftFilter).toContain('drop-shadow');
   expect(s.before, 'no blurred ::before shadow any more').toBe('none');
-  expect(s.tapeMask).toContain('tape-left');
+  expect(s.tapeMask, 'one whole tape mask, not three pieces').toMatch(
+    /^url\([^,]*tape-[123]\.svg[^,]*\)$/,
+  );
   expect(s.tapeShadow, 'no drop-shadow through translucent tape (it went grey)').toBe('none');
+  expect(s.tapeColor, 'tape is see-through: α .55').toBe('rgba(236, 241, 236, 0.55)');
+  expect(s.tapeBackground, 'no opaque texture layer inside the tape').toBe('none');
   expect(s.tapeTexture).toContain('fibre');
+  expect(s.tapeBlend).toBe('hard-light');
   expect(s.tapeInset).toContain('inset');
+});
+
+/** Review 3: the same tile at the same offset on every piece looked stamped; plastics match. */
+test('grain is registered per piece and both plastics share one fine-speckle recipe', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => {
+    const papers = [...document.querySelectorAll('.m-paper--sheet > .m__lift > .m__paper')].slice(
+      0,
+      6,
+    );
+    const positions = papers.map((p) => getComputedStyle(p, '::before').backgroundPosition);
+    const drone = getComputedStyle(document.querySelector('.m-drone .m__frame')!, '::before');
+    const gopro = getComputedStyle(document.querySelector('.m-gopro .m__frame')!, '::before');
+    return {
+      positions,
+      drone: { image: drone.backgroundImage, opacity: drone.opacity },
+      gopro: { image: gopro.backgroundImage, opacity: gopro.opacity },
+    };
+  });
+  expect(new Set(s.positions).size, 'six sheets, six grain offsets').toBe(6);
+  for (const device of [s.drone, s.gopro]) {
+    expect(device.image).toContain('plastic-1024');
+    expect(device.image, 'light falloff on the plastic').toContain('linear-gradient');
+    expect(device.opacity).toBe('0.25');
+  }
 });
 
 /** Devices are graphite plastic, not brown paper; the instax print has rounded film corners. */

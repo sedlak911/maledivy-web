@@ -7,7 +7,7 @@ import {
   DESIGN_WIDTH_PX,
   generateDeckleRimStrip,
   generateRimStrip,
-  generateTapeEnd,
+  generateTape,
   generateStrip,
   rimProfile,
   roughenPath,
@@ -182,24 +182,41 @@ describe('generateStrip', () => {
   });
 });
 
-describe('generateTapeEnd', () => {
-  it('is an 8 px wide vertical torn end that keeps the inner side of the strip', () => {
-    const left = generateTapeEnd('left', 1);
-    expect(left).toContain('viewBox="0 0 8 64"');
-    expect(left).toMatch(/L8 64 L8 0 Z/); // tape continues to the right of the torn line
-    const right = generateTapeEnd('right', 1);
-    expect(right).toMatch(/M0 0 L0 64/); // tape continues to the left of the torn line
-    const xs = [...left.matchAll(/L(-?[\d.]+) /g)].map((m) => +m[1]);
-    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...xs)).toBeLessThanOrEqual(8);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5);
+describe('generateTape', () => {
+  it('is one 100 × 20 mask: straight long edges, two torn ends of 6–9 slanted teeth', () => {
+    const svg = generateTape(1);
+    expect(svg).toContain('viewBox="0 0 100 20"');
+    expect(svg.match(/<path /g)?.length).toBe(1);
+    const pts = points(svg.match(/d="([^"]+)"/)![1]);
+    // left end: points with x < 15, right end: x > 85; each end has 2 points per tooth
+    const left = pts.filter(([x]) => x < 15);
+    const right = pts.filter(([x]) => x > 85);
+    expect(left.length).toBeGreaterThanOrEqual(12);
+    expect(left.length).toBeLessThanOrEqual(20);
+    expect(right.length).toBeGreaterThanOrEqual(12);
+    // teeth 0.8–2 px deep (1 unit = 1 px at the 100 px design width)
+    const depth = (end: Array<[number, number]>) => {
+      const xs = end.map(([x]) => x);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(depth(left)).toBeGreaterThanOrEqual(2); // teeth + slant
+    expect(depth(left)).toBeLessThanOrEqual(10);
+    // the end is slanted 8–20°: top and bottom of the tear differ by 20·tan(8…20°) = 2.8–7.3
+    const top = left.filter(([, y]) => y < 4).map(([x]) => x);
+    const bottom = left.filter(([, y]) => y > 16).map(([x]) => x);
+    const slant = Math.abs(
+      top.reduce((a, b) => a + b, 0) / top.length -
+        bottom.reduce((a, b) => a + b, 0) / bottom.length,
+    );
+    expect(slant).toBeGreaterThanOrEqual(2);
+    expect(slant).toBeLessThanOrEqual(8);
+    // the long edges stay perfectly straight
+    expect(pts.filter(([x, y]) => x >= 15 && x <= 85 && y !== 0 && y !== 20).length).toBe(0);
   });
 
-  it('three variants of each end are published', () => {
-    for (const side of ['left', 'right']) {
-      for (const v of [1, 2, 3]) {
-        expect(existsSync(resolve(__dirname, `../public/edges/tape-${side}-${v}.svg`))).toBe(true);
-      }
+  it('three whole tapes are published', () => {
+    for (const v of [1, 2, 3]) {
+      expect(existsSync(resolve(__dirname, `../public/edges/tape-${v}.svg`))).toBe(true);
     }
   });
 });

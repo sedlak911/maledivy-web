@@ -59,15 +59,29 @@ describe('generateTexture (hard-light tiles centred on mid grey)', () => {
       expect(info.channels).toBe(1);
       expect(mean).toBeGreaterThanOrEqual(0x80 - 2);
       expect(mean).toBeLessThanOrEqual(0x80 + 2);
-      // review 2: spread ≈ 12 so hard-light leaves ≈ 1.4 / 3 / 7 levels at table / text / deco strength
-      expect(sd).toBeGreaterThanOrEqual(10);
-      expect(sd).toBeLessThanOrEqual(16);
+      // review 2: spread ≈ 10 so hard-light leaves ≈ 1.2 / 2.5 / 6 levels at table / text / deco strength
+      expect(sd).toBeGreaterThanOrEqual(8);
+      expect(sd).toBeLessThanOrEqual(13);
     });
   }
 
-  it('grain has paper formation (slow mottling), not only pixel speckle', async () => {
+  it('grain has a little paper formation (slow mottling) but no sponge blotches', async () => {
     const { data } = await stats(await generateTexture('grain'));
-    expect(blockSd(data, TEXTURE_SIZE)).toBeGreaterThan(1.2);
+    // review 3: 40 px blotches at 4.4 SD read as sponge paint; keep the slow part ≤ 1.5 SD
+    expect(blockSd(data, TEXTURE_SIZE)).toBeGreaterThan(0.5);
+    expect(blockSd(data, TEXTURE_SIZE)).toBeLessThanOrEqual(1.5);
+  });
+
+  it('plastic is fine speckle only: no formation, no fibres, SD 8–12', async () => {
+    const plastic = await stats(await generateTexture('plastic'));
+    const grain = await stats(await generateTexture('grain'));
+    expect(plastic.sd).toBeGreaterThanOrEqual(8);
+    expect(plastic.sd).toBeLessThanOrEqual(12);
+    expect(blockSd(plastic.data, TEXTURE_SIZE)).toBeLessThan(0.5);
+    expect(roughness(plastic.data, TEXTURE_SIZE, 'x')).toBeGreaterThan(
+      roughness(grain.data, TEXTURE_SIZE, 'x') * 0.9,
+    );
+    expect(TEXTURE_OUTPUT.plastic.format).toBe('webp');
   });
 
   it('fibre is rougher than plain grain (the fibres are visible)', async () => {
@@ -100,7 +114,7 @@ describe('generateTexture (hard-light tiles centred on mid grey)', () => {
 });
 
 describe('encodeTexture', () => {
-  for (const kind of ['grain', 'fibre'] as TextureKind[]) {
+  for (const kind of ['grain', 'fibre', 'plastic'] as TextureKind[]) {
     it(`${kind}: the file the page loads keeps ≥ 80 % of the grain under 110 kB`, async () => {
       const png = await generateTexture(kind);
       const encoded = await encodeTexture(png, TEXTURE_OUTPUT[kind]);

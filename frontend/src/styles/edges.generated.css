@@ -2,7 +2,6 @@
 @layer tokens {
   :root {
     --edge-strip-width: 1920px;
-    --edge-tape-end: 8px;
     --edge-cut-amp: 1.4px;
     --edge-torn-amp: 8px;
     --edge-deckle-amp: 2.5px;
@@ -40,11 +39,8 @@
     --edge-deckle-rim-bottom-1: url('/edges/deckle-rim-bottom-1.svg');
     --edge-deckle-rim-bottom-2: url('/edges/deckle-rim-bottom-2.svg');
     --edge-deckle-rim-bottom-3: url('/edges/deckle-rim-bottom-3.svg');
-    --edge-tape-left-1: url('/edges/tape-left-1.svg');
-    --edge-tape-left-2: url('/edges/tape-left-2.svg');
-    --edge-tape-left-3: url('/edges/tape-left-3.svg');
-    --edge-tape-right-1: url('/edges/tape-right-1.svg');
-    --edge-tape-right-2: url('/edges/tape-right-2.svg');
-    --edge-tape-right-3: url('/edges/tape-right-3.svg');
+    --edge-tape-1: url('/edges/tape-1.svg');
+    --edge-tape-2: url('/edges/tape-2.svg');
+    --edge-tape-3: url('/edges/tape-3.svg');
   }
 }

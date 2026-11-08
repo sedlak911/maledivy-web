@@ -142,6 +142,28 @@ describe('seeds (review 2: B13)', () => {
   });
 });
 
+describe('grain registration (review 3: C1)', () => {
+  it('every piece shifts the shared tile by its own seeded offset, 0–511 px', async () => {
+    const offsets: string[] = [];
+    for (const [component, props] of [
+      [Paper, { seed: 11 }],
+      [Cardboard, { seed: 12 }],
+      [Instax, { seed: 13, src: '/media/sample.jpg', alt: 'a' }],
+      [PaperButton, { seed: 14 }],
+    ] as const) {
+      const html = await render(component, props);
+      const m = html.match(/--tex-offset:\s*(-?\d+)px (-?\d+)px/);
+      expect(m, `${String(component)} emits --tex-offset`).not.toBeNull();
+      for (const v of [m![1], m![2]]) {
+        expect(+v).toBeGreaterThanOrEqual(0);
+        expect(+v).toBeLessThanOrEqual(511);
+      }
+      offsets.push(m![0]);
+    }
+    expect(new Set(offsets).size).toBe(4);
+  });
+});
+
 describe('Cardboard faces', () => {
   it('a cardboard sheet gets mitred face polygons from its cut; paper does not', async () => {
     const board = await render(Cardboard, { seed: 4 });
@@ -153,12 +175,11 @@ describe('Cardboard faces', () => {
 });
 
 describe('Instax', () => {
-  it('picks its torn tape ends by seed', async () => {
+  it('picks one of three whole tape masks by seed', async () => {
     const a = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed: 1 });
     const b = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed: 2 });
-    expect(a).toMatch(/--tape-left:\s*var\(--edge-tape-left-[123]\)/);
-    expect(a).toMatch(/--tape-right:\s*var\(--edge-tape-right-[123]\)/);
-    expect(a.match(/--tape-left:[^;]+/)![0]).not.toBe(b.match(/--tape-left:[^;]+/)![0]);
+    expect(a).toMatch(/--tape-mask:\s*var\(--edge-tape-[123]\)/);
+    expect(a.match(/--tape-mask:[^;]+/)![0]).not.toBe(b.match(/--tape-mask:[^;]+/)![0]);
   });
 
   it('renders a figure with the photo, alt text and caption', async () => {

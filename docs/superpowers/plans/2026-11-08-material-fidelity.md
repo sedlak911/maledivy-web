@@ -125,3 +125,38 @@
 - DESIGN.md: smazat žlutou řádku pásky, názvy souborů, hodnoty okrajů/odlesků podle kódu.
 
 ### Task 13: Snímky + třetí review
+
+---
+
+## Třetí kolo (review 3 → nálezy C1–C17)
+
+Verdikt review 3: v běžné velikosti už fyzické objekty; při zoomu se prozradí opakování (stejný grain na každém kusu, neprůhledná páska, lem jako obrys, vlákna v řadě).
+
+### Task 14: Grain po kusech, plast, méně skvrn (C1, C5, C13)
+- `materialStyle`/`tapeStyle`/tlačítko emitují `--tex-offset: Xpx Ypx` ze seedu (0–511); všechny texturové vrstvy čtou `background-position: var(--tex-offset, 0 0)`.
+- Dlaždice grain/fibre: formace ±5/±4 (skvrny ≤ 1,5 SD), zrno σ 20; nová dlaždice `plastic-1024.webp` (jen zrno, bez formace a vláken); dron i GoPro: `::before` s plastem na opacity .25 + spád světla 135° (bílá .04 → stín .07).
+
+### Task 15: Páska jako jeden tvar (C2)
+- `tape-{1,2,3}.svg` = celá maska (rovné dlouhé hrany, utržené konce 6–9 zubů 0,8–2 px, sklon 8–20°), `mask-size: 100% 100%`; barva `rgb(236 241 236 / .55)`; vlákna na `::before` s `mix-blend-mode: hard-light; opacity: .12`.
+
+### Task 16: Utržené tvary a vlákna (C3, C4, C14, C15)
+- `tornSamples`: stejný recept jako proužky (hrubá 5,5 + jemná 2,5 px p-p, 2–4 kousnutí), lem jen v úsecích (`max(0, 4·wander − 1,3) + 0,8·slope`).
+- Vlákna lemu: úhel ±40°, délka lognormální 0,4–2,5 px, rozestup ~4 px, 70 % uvnitř úseků lemu.
+- `roughenPath('cut')`: segmenty 8–24 px prohnuté 0,3–0,6 px; zlomy listu `min(P% + Qpx, 2px)`.
+
+### Task 17: Světlo a stín (C6, C7, C8)
+- Stůl: radiální spád od světla (`rgb(var(--shadow-rgb)/0)` → `/.06`) v `body`.
+- Alfa stínů `calc(α * var(--shadow-gain, 1))`; `.on-dark { --shadow-gain: 1.6 }`.
+- Lift 3/4/5: box blur 6/12/22, drop 3/6/11, α +.02; DESIGN tabulka.
+
+### Task 18: Detaily objektů (C9, C10, C11, C12)
+- Flute jako stínované oblouky (generovaný `flute.svg`, perioda ±8 %, 1 z 15 zmáčknutý), linery světlé 0,5 px; levá plocha s nepravidelnými linkami.
+- GoPro sklo ploché: tmavnutí ke středu, kroužky 55/78 %, srpkový catch-light + tečka.
+- Instax: pruh 35–40° s jednou ostrou hranou přes rám i fotku; okno s ostrou linkou 0,5 px.
+- Nit sekundárního tlačítka k `wood`; světlý 0,4 px odlesk nitě.
+
+### Task 19: 404, sazba, lab, čtvrté review (C16, C17, lab)
+- 404: list vsazený (karton padding `space-m`, list lift 2, posun 8/−6 px).
+- `nbsp`: „roku 2026“, „let 2026“ váže číslo k předchozímu slovu.
+- Lab: `nowrap` na rozsazích, žádný přetok na desktopu.
+- `make lint && make test && make shots`, čtvrté Opus review.

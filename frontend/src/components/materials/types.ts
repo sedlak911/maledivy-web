@@ -1,3 +1,4 @@
+import { mulberry32 } from '../../../tools/lib/noise';
 import type { ShapeName } from './shapes';
 
 export type { ShapeName };
@@ -120,6 +121,7 @@ export function materialStyle(i: MaterialStyleInput): string {
   const parts: Array<string | false | undefined> = [
     `--paper-color: var(--paper-${i.color})`,
     `--tilt-sign: ${i.tiltSign}`,
+    texOffset(i.seed),
     i.mask && `--mask: ${i.mask}`,
     i.maskRim && `--mask-rim: ${i.maskRim}`,
     i.ratio !== undefined && `--ratio: ${i.ratio.toFixed(4)}`,
@@ -140,9 +142,17 @@ export function materialStyle(i: MaterialStyleInput): string {
 /** torn edges show the fibre core, deckle edges their pale feather: both need the rim element */
 export const hasRim = (edge: Edge): boolean => edge === 'torn' || edge === 'deckle';
 
-/** Inline custom properties for a taped photo: which of the three torn tape ends it gets. */
+/**
+ * Where this piece's copy of the shared texture tile starts (0–511 px): with the tile at the
+ * same offset on every piece the grain looked stamped (review 3). Shared by every texture layer
+ * of the piece through `background-position: var(--tex-offset)`.
+ */
+export function texOffset(seed: number): string {
+  const rand = mulberry32(seed * 17 + 5);
+  return `--tex-offset: ${Math.floor(rand() * 512)}px ${Math.floor(rand() * 512)}px`;
+}
+
+/** Inline custom properties for a taped photo: its tile offset and one of three tape masks. */
 export function tapeStyle(seed: number): string {
-  const left = 1 + (Math.abs(seed) % 3);
-  const right = 1 + (Math.abs(seed * 7 + 2) % 3);
-  return `--tape-left: var(--edge-tape-left-${left}); --tape-right: var(--edge-tape-right-${right})`;
+  return `${texOffset(seed)}; --tape-mask: var(--edge-tape-${1 + (Math.abs(seed) % 3)})`;
 }

@@ -38,7 +38,8 @@ describe('edges.generated.css (written by tools/generate-edges.ts)', () => {
   it('carries the strip geometry the generator owns; tokens.css keeps no edge URLs', () => {
     expect(generated).toContain('--edge-strip-width: 1920px');
     expect(generated).toContain('--edge-torn-depth: 16px');
-    expect(generated).toContain('--edge-tape-end: 8px');
+    expect(generated).toContain("--edge-tape-1: url('/edges/tape-1.svg')");
+    expect(generated).not.toContain('--edge-tape-left');
     expect(handWritten).not.toContain("url('/edges/");
     expect(handWritten).not.toContain('--edge-torn-depth');
   });

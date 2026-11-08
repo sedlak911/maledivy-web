@@ -8,6 +8,7 @@
  *
  * grain  = formation (slow 2-D mottling) + tooth (fine gaussian) + a few fibres
  * fibre  = the same with three times the fibres (recycled paper: parchment, sand)
+ * plastic = fine speckle only, no formation, no fibres (drone bezel, GoPro housing)
  * cardboard is a photographic CC0 tile, see tools/import-texture.ts
  *
  * Usage: tsx tools/generate-textures.ts public/textures
@@ -18,8 +19,8 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { gaussian, mulberry32, valueNoise2d } from './lib/noise';
 
-export type TextureKind = 'grain' | 'fibre';
-export const TEXTURE_KINDS: readonly TextureKind[] = ['grain', 'fibre'];
+export type TextureKind = 'grain' | 'fibre' | 'plastic';
+export const TEXTURE_KINDS: readonly TextureKind[] = ['grain', 'fibre', 'plastic'];
 export const TEXTURE_SIZE = 1024;
 export const TEXTURE_CENTRE = 0x80;
 
@@ -56,7 +57,8 @@ function formation(size: number, seed: number): Float32Array {
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const v = y / size;
-      px[y * size + x] = 12 * coarse(u * cc, v * cc) + 5 * fine(u * cf, v * cf);
+      // review 3: ±12 read as sponge paint; the slow part stays ≤ 1.5 SD, the speckle carries the rest
+      px[y * size + x] = 5 * coarse(u * cc, v * cc) + 4 * fine(u * cf, v * cf);
     }
   }
   return px;
@@ -74,6 +76,7 @@ function addFibres(
   px: Float32Array,
   size: number,
   count: number,
+  lengthPx: [number, number],
   darken: [number, number],
   rand: () => number,
 ): void {
@@ -81,7 +84,7 @@ function addFibres(
     let x = rand() * size;
     let y = rand() * size;
     const angle = rand() * Math.PI * 2;
-    const length = 6 + rand() * 14;
+    const length = lengthPx[0] + rand() * (lengthPx[1] - lengthPx[0]);
     const d = darken[0] + rand() * (darken[1] - darken[0]);
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
@@ -99,13 +102,14 @@ export async function generateTexture(
   seed = 2027,
 ): Promise<Buffer> {
   const rand = mulberry32(seed + TEXTURE_KINDS.indexOf(kind) * 1000);
-  const form = formation(size, seed);
-  const speck = tooth(size, 16, rand);
+  const form = kind === 'plastic' ? null : formation(size, seed);
+  const speck = tooth(size, 18, rand);
   const px = new Float32Array(size * size);
-  for (let i = 0; i < px.length; i++) px[i] = TEXTURE_CENTRE + form[i] + speck[i];
+  for (let i = 0; i < px.length; i++) px[i] = TEXTURE_CENTRE + (form ? form[i] : 0) + speck[i];
   const perTile = (size / 512) ** 2;
-  if (kind === 'grain') addFibres(px, size, Math.round(120 * perTile), [3, 5], rand);
-  else addFibres(px, size, Math.round(360 * perTile), [5, 9], rand);
+  // fibres: sparse, near-straight strokes; longer and denser on recycled paper
+  if (kind === 'grain') addFibres(px, size, Math.round(120 * perTile), [2, 5], [3, 5], rand);
+  if (kind === 'fibre') addFibres(px, size, Math.round(360 * perTile), [4, 12], [5, 9], rand);
 
   const raw = Buffer.alloc(size * size);
   for (let i = 0; i < raw.length; i++) raw[i] = clamp8(px[i]);
@@ -127,8 +131,9 @@ export interface TextureOutput {
  * The tests check the encoded file the page loads, not the PNG.
  */
 export const TEXTURE_OUTPUT: Record<TextureKind, TextureOutput> = {
-  grain: { format: 'webp', quality: 55 },
-  fibre: { format: 'webp', quality: 55 },
+  grain: { format: 'webp', quality: 50 },
+  fibre: { format: 'webp', quality: 50 },
+  plastic: { format: 'webp', quality: 50 },
 };
 
 export async function encodeTexture(png: Buffer, out: TextureOutput): Promise<Buffer> {
