@@ -192,7 +192,7 @@ test('the table has a light falloff and shadows deepen inside dark paper', async
     };
   });
   expect(s.table).toContain('radial-gradient');
-  expect(s.innerFilter, 'alpha .22 × 1.6').toMatch(/rgba\(60, 38, 20, 0\.35[0-9]?\)/);
+  expect(s.innerFilter, 'alpha .26 × 1.6').toMatch(/rgba\(60, 38, 20, 0\.41[0-9]?\)/);
   expect(s.outerFilter, 'the hole in the table casts nothing outward').toBe('none');
 });
 
@@ -626,9 +626,9 @@ test('a note on a board casts a one-step shadow, a photo on the table casts its 
   }));
   expect(f.noteClasses).toMatch(/\blift-5\b/);
   expect(f.noteClasses).toMatch(/\bcast-1\b/);
-  expect(f.note, 'Δ1 over the board: 1.5 px throw').toMatch(/0\.825px 1\.275px/); // 1.5 × (.55, .85)
+  expect(f.note, 'Δ1 over the board: 2 px throw').toMatch(/1\.1px 1\.7px/); // 2 × (.55, .85)
   expect(f.photoClasses).toMatch(/\bcast-3\b/);
-  expect(f.photo, 'lift 3 to the table: 5.5 px throw').toMatch(/3\.025px 4\.675px/);
+  expect(f.photo, 'lift 3 to the table: 7 px throw').toMatch(/3\.85px 5\.95px/);
 });
 
 /** Spec § 4.3: the rip's lit top edge shades the paper under it; its bottom edge shows the table's rim. */
@@ -671,7 +671,7 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
       vw: document.documentElement.clientWidth,
     };
   });
-  expect(s.overShadow).toMatch(/rgba\(60, 38, 20, 0\.24\)/);
+  expect(s.overShadow).toMatch(/rgba\(60, 38, 20, 0\.28\)/);
   expect(s.lightNear, 'spec: ≤ .25 on light paper').toBe('rgba(60, 38, 20, 0.25)');
   // the hole is full-bleed: a tear across the whole table, its ends never on screen
   expect(s.hole.left).toBeLessThanOrEqual(0);
@@ -761,17 +761,20 @@ test('the dog-ear shows the back of the paper and the tape bridges the photo edg
       flapSize: getComputedStyle(lift, '::after').backgroundSize,
       flapRepeat: getComputedStyle(lift, '::after').backgroundRepeat,
       tip: getComputedStyle(lift, '::before').translate,
+      tipImage: getComputedStyle(lift, '::before').backgroundImage,
       tape: getComputedStyle(document.querySelector('.m__fastener--tape > .m__tape')!, '::after')
         .backgroundImage,
     };
   });
-  expect(s.clip, 'the corner is cut along the chord').toContain('calc(100% - 18px)');
+  expect(s.clip, 'the corner is cut along the chord').toContain('calc(100% - 22px)');
   expect(s.flap).toContain('polygon(');
   expect(s.flapImage).toContain('linear-gradient');
   // the gradient runs across the 18 px flap from the fold to the tip, not across the sheet
   expect(s.flapImage).toMatch(/to (left top|top left)/);
-  expect(s.flapSize).toBe('18px 18px');
-  expect(s.flapRepeat).toBe('no-repeat');
+  for (const size of s.flapSize.split(', ')) expect(size).toBe('22px 22px');
+  for (const repeat of s.flapRepeat.split(', ')) expect(repeat).toBe('no-repeat');
+  expect(s.flapImage.match(/linear-gradient/g)?.length, 'fold, crease, two raw edges').toBe(4);
+  expect(s.tipImage, 'the tip shadow fades away from the tip').toContain('linear-gradient');
   expect(s.tip, 'tip shadow thrown along the light: 2 × (.55, .85)').toBe('1.1px 1.7px');
   expect(s.tape, 'tent band 46–58 %').toMatch(/linear-gradient\(.*46%.*50%.*54%.*58%/);
 
@@ -789,7 +792,54 @@ test('the dog-ear shows the back of the paper and the tape bridges the photo edg
       sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
     return sum / (data.length / 3);
   };
-  const tip = await L(box.x + box.width - 16, box.y + box.height - 16, 4); // 2 px from the apex
-  const fold = await L(box.x + box.width - 11, box.y + box.height - 11, 2); // 1.7 px inside the fold
+  const tip = await L(box.x + box.width - 20, box.y + box.height - 20, 4); // 2 px from the apex
+  const fold = await L(box.x + box.width - 13, box.y + box.height - 13, 2); // past the crease
   expect(tip, 'the tip is lit, the fold shaded').toBeGreaterThan(fold + 4);
+});
+
+/** Phase A leftovers: the sheet relief must not tint the text, the table relief must keep its colour. */
+test('the sheet relief paints under the text', async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => {
+    const paper = document.querySelector('.m-paper--relief > .m__lift > .m__paper')!;
+    return {
+      isolation: getComputedStyle(paper).isolation,
+      zIndex: getComputedStyle(paper, '::after').zIndex,
+    };
+  });
+  expect(s.isolation).toBe('isolate');
+  expect(s.zIndex).toBe('-1');
+});
+
+test('the table relief keeps the mean colour: ΔE ≤ 1 against no relief, and carries no filter', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  await page.addStyleTag({ content: '.lab { visibility: hidden; }' });
+  const lab = async () => {
+    const viewport = page.viewportSize()!;
+    const shot = await page.screenshot({
+      clip: { x: viewport.width / 2 - 100, y: 200, width: 200, height: 200 },
+    });
+    const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const mean = [0, 0, 0];
+    for (let i = 0; i < data.length; i++) mean[i % 3] += data[i];
+    const [r, g, b] = mean
+      .map((v) => v / (data.length / 3) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : (841 / 108) * t + 4 / 29);
+    const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  const withRelief = await lab();
+  const filters = await page.evaluate(() => [
+    getComputedStyle(document.body, '::before').filter,
+    getComputedStyle(document.body, '::after').filter,
+  ]);
+  expect(filters).toEqual(['none', 'none']);
+  await page.addStyleTag({ content: 'body::before, body::after { display: none; }' });
+  const without = await lab();
+  expect(Math.hypot(...withRelief.map((v, i) => v - without[i]))).toBeLessThanOrEqual(1);
 });

@@ -438,8 +438,11 @@ describe('relative lift (spec § 4.3)', () => {
     );
   });
 
-  it('castLift never goes below the table', () => {
-    expect(castLift(1, 3)).toBe(0);
+  it('a piece cannot lie on something higher than itself', () => {
+    expect(() => castLift(2, 4)).toThrow(/onLift/);
+    expect(castLift(4, 3)).toBe(1);
+    expect(castLift(2, 2)).toBe(0);
+    expect(castLift(3)).toBe(3);
   });
 });
 
@@ -483,7 +486,7 @@ describe('Paper dog-ear (spec § 4.3)', () => {
     const html = await render(Paper, { dogEar: true, seed: 5 });
     expect(html).toMatch(/\bm-paper--dog-ear\b/);
     expect(html).toContain('--flap: polygon(');
-    expect(html).toContain('calc(100% - 18px) calc(100% - 18px)');
+    expect(html).toContain('calc(100% - 22px) calc(100% - 22px)');
   });
 
   it('refuses a dog-ear on shapes, cut-outs and non-cut edges', async () => {

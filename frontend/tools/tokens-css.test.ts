@@ -64,7 +64,7 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
       const sigma = +drop[drop.length - 2];
       expect(sigma, `lift ${n}: σ ${sigma} vs D ${D}`).toBeLessThanOrEqual(0.8 * D + 1e-6);
     }
-    expect(token('--sheet-lift-3')).toContain('6px');
+    expect(token('--sheet-lift-3')).toContain('7px');
     expect(token('--sheet-lift-4')).toContain('12px');
     expect(token('--sheet-lift-5')).toContain('22px');
   });
@@ -76,6 +76,21 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
     }
     expect(token('--light-dx')).toBe('0.55');
     expect(token('--light-dy')).toBe('0.85');
+  });
+
+  it('the ramp opens up: lift 1–3 ambient D 2/4/7 px, α .24/.26/.28, in both twins', () => {
+    const ramp = [
+      { n: 1, D: 2, blur: 2, alpha: 0.24 },
+      { n: 2, D: 4, blur: 4, alpha: 0.26 },
+      { n: 3, D: 7, blur: 7, alpha: 0.28 },
+    ];
+    for (const { n, D, blur, alpha } of ramp) {
+      for (const name of [`--lift-${n}`, `--sheet-lift-${n}`]) {
+        expect(token(name), `${name} D`).toContain(`var(--light-dx) * ${D}px`);
+        expect(token(name), `${name} α`).toContain(`calc(${alpha} * var(--shadow-gain, 1))`);
+      }
+      expect(token(`--sheet-lift-${n}`), `lift ${n} blur`).toContain(`1)) ${blur}px`);
+    }
   });
 
   it('the ramp is readable: ambient distance and blur grow with every lift', () => {

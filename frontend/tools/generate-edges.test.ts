@@ -355,10 +355,10 @@ describe('cutOutline / cutPolygon', () => {
       .find((pt) => /^calc\(100% - [\d.]+px\) calc\(100% - [\d.]+px\)$/.test(pt))!;
     expect(corner).toBeDefined();
     const o = cutOutline(5, { dogEar: true });
-    expect(o.polygon).toContain('calc(100% - 18px) calc(100% -'); // the chord's point on the bottom edge
-    expect(o.polygon).toContain(') calc(100% - 18px)'); // and on the right edge
+    expect(o.polygon).toContain('calc(100% - 22px) calc(100% -'); // the chord's point on the bottom edge
+    expect(o.polygon).toContain(') calc(100% - 22px)'); // and on the right edge
     expect(o.polygon).not.toContain(corner); // the plain corner is gone
-    expect(o.flap).toMatch(/^polygon\(.*calc\(100% - 18px\) calc\(100% - 18px\)\)$/); // apex inward
+    expect(o.flap).toMatch(/^polygon\(.*calc\(100% - 22px\) calc\(100% - 22px\)\)$/); // apex inward
     expect(o.flap!.split(/,\s*(?![^()]*\))/).length).toBe(3);
     expect(plain.flap).toBeUndefined();
     expect(cutPolygon(5, { dogEar: true })).toBe(o.polygon);

@@ -168,7 +168,7 @@
     /*
      * Two layers per lift: an omnidirectional contact shadow (the paper touches the table even on
      * its lit side) and an ambient shadow thrown along --light-dx/--light-dy at distance D.
-     * D = 1.5 / 3 / 5.5 / 10 / 18 px, box-shadow blur 2 / 4 / 6 / 12 / 22 px (≤ 0.8 × D from lift 3,
+     * D = 2 / 4 / 7 / 10 / 18 px, box-shadow blur 2 / 4 / 7 / 12 / 22 px (≤ 0.8 × D from lift 3,
      * so the lit side gets no halo). Every alpha is × var(--shadow-gain): 1 on the table, 1.6 inside
      * dark paper (.on-dark), where a brown shadow at .22 barely read. drop-shadow() blur is a
      * standard deviation in Chromium and renders twice as soft, so the drop-shadow twins carry half
@@ -182,23 +182,23 @@
       );
     --lift-1: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-gain, 1))))
       drop-shadow(
-        calc(var(--light-dx) * 1.5px * var(--light-length, 1))
-          calc(var(--light-dy) * 1.5px * var(--light-length, 1)) 1px
-          rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1)))
+        calc(var(--light-dx) * 2px * var(--light-length, 1))
+          calc(var(--light-dy) * 2px * var(--light-length, 1)) 1px
+          rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)))
       );
     --lift-2: drop-shadow(0 0.5px 0.5px rgb(var(--shadow-rgb) / calc(0.28 * var(--shadow-gain, 1))))
       drop-shadow(
-        calc(var(--light-dx) * 3px * var(--light-length, 1))
-          calc(var(--light-dy) * 3px * var(--light-length, 1)) 2px
-          rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-gain, 1)))
+        calc(var(--light-dx) * 4px * var(--light-length, 1))
+          calc(var(--light-dy) * 4px * var(--light-length, 1)) 2px
+          rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)))
       );
     --lift-3: drop-shadow(
         0 0.5px 0.75px rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)))
       )
       drop-shadow(
-        calc(var(--light-dx) * 5.5px * var(--light-length, 1))
-          calc(var(--light-dy) * 5.5px * var(--light-length, 1)) 3px
-          rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)))
+        calc(var(--light-dx) * 7px * var(--light-length, 1))
+          calc(var(--light-dy) * 7px * var(--light-length, 1)) 3.5px
+          rgb(var(--shadow-rgb) / calc(0.28 * var(--shadow-gain, 1)))
       );
     --lift-4: drop-shadow(0 1px 1px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1))))
       drop-shadow(
@@ -217,19 +217,19 @@
     --sheet-lift-0: 0 0 0 0.5px rgb(var(--shadow-rgb) / calc(0.1 * var(--shadow-gain, 1)));
     --sheet-lift-1:
       0 0 0.5px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-gain, 1))),
-      calc(var(--light-dx) * 1.5px * var(--light-length, 1))
-        calc(var(--light-dy) * 1.5px * var(--light-length, 1)) 2px
-        rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1)));
+      calc(var(--light-dx) * 2px * var(--light-length, 1))
+        calc(var(--light-dy) * 2px * var(--light-length, 1)) 2px
+        rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)));
     --sheet-lift-2:
       0 0.5px 1px rgb(var(--shadow-rgb) / calc(0.28 * var(--shadow-gain, 1))),
-      calc(var(--light-dx) * 3px * var(--light-length, 1))
-        calc(var(--light-dy) * 3px * var(--light-length, 1)) 4px
-        rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-gain, 1)));
+      calc(var(--light-dx) * 4px * var(--light-length, 1))
+        calc(var(--light-dy) * 4px * var(--light-length, 1)) 4px
+        rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)));
     --sheet-lift-3:
       0 0.5px 1.5px rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1))),
-      calc(var(--light-dx) * 5.5px * var(--light-length, 1))
-        calc(var(--light-dy) * 5.5px * var(--light-length, 1)) 6px
-        rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)));
+      calc(var(--light-dx) * 7px * var(--light-length, 1))
+        calc(var(--light-dy) * 7px * var(--light-length, 1)) 7px
+        rgb(var(--shadow-rgb) / calc(0.28 * var(--shadow-gain, 1)));
     --sheet-lift-4:
       0 1px 2px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1))),
       calc(var(--light-dx) * 10px * var(--light-length, 1))

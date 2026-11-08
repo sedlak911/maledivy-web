@@ -21,8 +21,8 @@ export interface CutOutline {
 const fmt = (n: number) => (Math.round(n * 100) / 100).toString();
 const E = 'var(--edge-cardboard)';
 /** dog-ear (spec § 4.3): the bottom-right corner, the one turned away from the day light, folds
- *  over along a chord 18 px from the corner on both sides */
-export const DOG_EAR_PX = 18;
+ *  over along a chord 22 px from the corner on both sides */
+export const DOG_EAR_PX = 22;
 
 export interface CutOptions {
   dogEar?: boolean;

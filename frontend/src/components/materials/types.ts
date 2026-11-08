@@ -90,8 +90,16 @@ export interface DeviceProps extends Omit<PhotoProps, 'caption' | 'fastener'> {
 
 export const MAX_MOVING_LIFT: Lift = 3;
 
-/** the lift a shadow is cast from: the step down to the piece beneath, never below the table */
-export const castLift = (lift: Lift, onLift: Lift = 0): Lift => Math.max(0, lift - onLift) as Lift;
+/** the lift a shadow is cast from: the step down to the piece beneath. A piece on something
+ *  higher than itself would lose its shadow without a word, so that is an error. */
+export const castLift = (lift: Lift, onLift: Lift = 0): Lift => {
+  if (lift < onLift) {
+    throw new Error(
+      `A piece on lift ${lift} cannot lie on onLift ${onLift} (DESIGN.md § Elevation)`,
+    );
+  }
+  return (lift - onLift) as Lift;
+};
 
 /** FNV-1a of a string, 32-bit */
 export const hash32 = (text: string): number => {
