@@ -543,15 +543,6 @@
     inset: 0;
     opacity: 0.55; /* the whole group, fibre included, is see-through */
     background-color: var(--tape-color);
-    /* the photo's edge runs through the tape's mid-height: the tape tents over the step, a lit
-       facet above the edge and a shaded one below (spec § 4.3, 46–58 %) */
-    background-image: linear-gradient(
-      to bottom,
-      transparent 46%,
-      rgb(var(--light-rgb) / 0.25) 50%,
-      rgb(var(--shadow-rgb) / 0.12) 54%,
-      transparent 58%
-    );
     /* a light line on the lit long edge (the tape's thickness), glue hairline on the other */
     box-shadow:
       inset 0 0.5px 0 rgb(var(--light-rgb) / 0.5),
@@ -570,6 +561,54 @@
     background-position: var(--tex-offset, 0 0);
     mix-blend-mode: var(--tex-blend);
     opacity: 0.35; /* review 4: at .12 the tape was the smoothest surface on the page */
+  }
+
+  /* the photo's edge runs through the tape's mid-height and the tape tents over that step, a lit
+     facet above the edge and a shaded one below (spec § 4.3, 46–58 %). The tape is turned on the
+     photo, the edge is not: the band turns back by the same angle and the mask trims its ends */
+  .m__fastener--tape > .m__tape::after {
+    content: '';
+    position: absolute;
+    inset: 0 -10%;
+    background-image: linear-gradient(
+      to bottom,
+      transparent 46%,
+      rgb(var(--light-rgb) / 0.25) 50%,
+      rgb(var(--shadow-rgb) / 0.12) 54%,
+      transparent 58%
+    );
+    rotate: calc(var(--tape-rotate, 0deg) * -1);
+  }
+
+  /* washi (spec § 4.4): a stronger tape, the page's tone mixed into the rice paper, printed in a
+     darker tone. The geometry, torn ends and tent band are plain tape's. */
+  .m__fastener--washi > .m__tape {
+    --washi-tone: color-mix(in oklab, var(--washi) 55%, var(--tape-color));
+
+    opacity: 0.7;
+    background-color: var(--washi-tone);
+  }
+
+  .m__tape-print {
+    --washi-ink: color-mix(in oklab, var(--washi) 75%, var(--ink));
+
+    position: absolute;
+    inset: 0;
+    background-color: var(--washi-ink);
+  }
+
+  .m__tape-print--dots {
+    mask-image: radial-gradient(circle, #000 0.6px, transparent 0.8px);
+    mask-size: 7px 7px;
+  }
+
+  .m__tape-print--stripes {
+    mask-image: repeating-linear-gradient(45deg, #000 0 1.5px, transparent 1.5px 6px);
+  }
+
+  .m__tape-print--waves {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='6'%3E%3Cpath d='M0 3q3.5-3 7 0t7 0' fill='none' stroke='%23000'/%3E%3C/svg%3E");
+    mask-size: 14px 6px;
   }
 
   .m__fastener--peg {

@@ -1,11 +1,12 @@
 ---
 /**
  * Instax — a glossy instant print: coated white frame with 8 px film corners (bottom border 2.5×),
- * one static specular highlight placed from the light tokens, held by washi tape or a peg. The
+ * one static specular highlight placed from the light tokens, held by tape, washi or a peg. The
  * default photo treatment on the site. The caption is the figure's own <figcaption>, laid over
  * the frame's foot.
  */
 import { Picture } from 'astro:assets';
+import { washiPrint, washiStyle } from '../hardware/hardware';
 import type { PhotoProps } from './types';
 import {
   TILT_DEG,
@@ -34,6 +35,12 @@ const {
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'Instax');
+
+const tiltDeg = TILT_DEG[tilt] * tiltSign;
+const isWashi = fastener === 'washi';
+const fastenerStyle = isWashi
+  ? washiStyle(seed, Astro.url.pathname, tiltDeg)
+  : tapeStyle(seed, tiltDeg);
 ---
 
 <figure
@@ -47,7 +54,7 @@ assertLift(lift, isStatic, 'Instax');
     { static: isStatic },
     className,
   ]}
-  style={`--tilt-sign: ${tiltSign}; ${glossStyle(seed)}; ${tapeStyle(seed, TILT_DEG[tilt] * tiltSign)}`}
+  style={`--tilt-sign: ${tiltSign}; ${glossStyle(seed)}; ${fastenerStyle}`}
 >
   <div class="m__lift">
     <div class="m__frame">
@@ -67,9 +74,14 @@ assertLift(lift, isStatic, 'Instax');
     </div>
   </div>
   {caption && <figcaption class="note m__caption">{caption}</figcaption>}
-  {fastener === 'tape' && (
-    <span class="m__fastener m__fastener--tape" aria-hidden="true">
-      <span class="m__tape" />
+  {(fastener === 'tape' || isWashi) && (
+    <span
+      class:list={['m__fastener', 'm__fastener--tape', { 'm__fastener--washi': isWashi }]}
+      aria-hidden="true"
+    >
+      <span class="m__tape">
+        {isWashi && <span class:list={['m__tape-print', `m__tape-print--${washiPrint(seed)}`]} />}
+      </span>
     </span>
   )}
   {fastener === 'peg' && (

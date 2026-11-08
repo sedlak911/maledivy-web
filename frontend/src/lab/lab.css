@@ -201,6 +201,13 @@
     align-items: start;
   }
 
+  .lab-hardware__prints {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 16rem));
+    gap: var(--space-xl) var(--space-l);
+    padding-block-start: var(--space-s);
+  }
+
   .lab-hardware__device {
     max-inline-size: 30rem;
   }

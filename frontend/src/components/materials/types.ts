@@ -26,7 +26,7 @@ export type Tilt = 'none' | 'xs' | 'sm' | 'md' | 'lg';
 
 export type Edge = 'cut' | 'torn' | 'deckle' | 'pinking';
 
-export type Fastener = 'tape' | 'peg' | 'none';
+export type Fastener = 'tape' | 'washi' | 'peg' | 'pin' | 'clip' | 'none';
 
 export interface MaterialProps {
   /** SVG shape from src/assets/shapes (masked) */
@@ -92,7 +92,7 @@ export const MAX_MOVING_LIFT: Lift = 3;
 export const castLift = (lift: Lift, onLift: Lift = 0): Lift => Math.max(0, lift - onLift) as Lift;
 
 /** FNV-1a of a string, 32-bit */
-const hash32 = (text: string): number => {
+export const hash32 = (text: string): number => {
   let h = 0x811c9dc5;
   for (const ch of text) {
     h ^= ch.codePointAt(0)!;
@@ -204,14 +204,18 @@ export const TILT_DEG: Record<Tilt, number> = { none: 0, xs: 0.5, sm: 1.25, md: 
  * signed tilt: the tape must never end up within ±2° of level *on screen*, where it reads as
  * a machine-placed label (review 5).
  */
-export function tapeStyle(seed: number, tiltDeg = 0): string {
+export function tapeStyle(
+  seed: number,
+  tiltDeg = 0,
+  [minWidth, maxWidth]: [number, number] = [28, 40],
+): string {
   const rand = mulberry32(seed * 41 + 13);
   let rotate = -7 + rand() * 12;
   for (let tries = 0; tries < 24 && Math.abs(tiltDeg + rotate) < 2; tries++)
     rotate = -7 + rand() * 12;
   if (Math.abs(tiltDeg + rotate) < 2) rotate = tiltDeg > 0 ? -7 : 5;
   const left = 38 + rand() * 24;
-  const width = 28 + rand() * 12;
+  const width = minWidth + rand() * (maxWidth - minWidth);
   return [
     texOffset(seed),
     `--tape-mask: var(--edge-tape-${1 + (Math.abs(seed) % 3)})`,

@@ -381,6 +381,20 @@ describe('PaperButton (review 2026-11-08: one shadow system, cut defined once, s
 });
 
 describe('Instax tape', () => {
+  it('takes washi: its own class, a tone and one of three prints', async () => {
+    const html = await render(Instax, { src: '/m.jpg', alt: 'x', fastener: 'washi', seed: 7 });
+    expect(html).toContain('fastener-washi');
+    expect(html).toContain('m__fastener--washi');
+    expect(html).toMatch(/m__tape-print--(dots|stripes|waves)/);
+    expect(html).toMatch(/--washi: var\(--paper-(sea|coral|palm|sand)\)/);
+  });
+
+  it('plain tape carries no tone and no print', async () => {
+    const html = await render(Instax, { src: '/m.jpg', alt: 'x', fastener: 'tape', seed: 7 });
+    expect(html).not.toContain('--washi');
+    expect(html).not.toContain('m__tape-print');
+  });
+
   it('is a static lifted wrapper around the masked washi strip', async () => {
     const html = await render(Instax, { src: '/media/s.jpg', alt: 'x', fastener: 'tape' });
     expect(html).toMatch(/class="m__fastener m__fastener--tape"[^>]*>\s*<span class="m__tape"/);

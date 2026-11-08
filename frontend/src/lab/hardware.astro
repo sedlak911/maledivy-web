@@ -42,6 +42,28 @@ import './lab.css';
     </div>
   </section>
 
+  <section class="lab__section" id="washi">
+    <h2 class="display-md">
+      Páska <small>čistá a washi, tóny podle stránky</small>
+    </h2>
+    <div class="lab-hardware__prints">
+      {[33, 34, 35].map((seed) => (
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          fastener="washi"
+          seed={seed}
+        />
+      ))}
+      <Instax
+        src={instaxSample}
+        alt="Ukázková fotka: západ slunce nad mořem"
+        fastener="tape"
+        seed={36}
+      />
+    </div>
+  </section>
+
   <section
     class="lab__section lab-light-flip"
     id="flip-devices"

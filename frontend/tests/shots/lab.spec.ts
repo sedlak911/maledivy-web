@@ -147,6 +147,7 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
       tapeColor: getComputedStyle(tape).backgroundColor,
       tapeOpacity: getComputedStyle(tape).opacity,
       tapeBackground: getComputedStyle(tape).backgroundImage,
+      tapeBand: getComputedStyle(tape, '::after').backgroundImage,
       tapeTexture: getComputedStyle(tape, '::before').backgroundImage,
       tapeBlend: getComputedStyle(tape, '::before').mixBlendMode,
       tapeFibre: getComputedStyle(tape, '::before').opacity,
@@ -170,8 +171,8 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
   expect(s.tapeFibre, 'fibre strong enough to show through').toBe('0.35');
   expect(s.tapeRotate).not.toBe('-3deg');
   expect(s.tapeBackground, 'no opaque texture layer inside the tape').not.toContain('url(');
-  expect(s.tapeBackground, 'only the translucent tent band over the photo edge').toMatch(
-    /^linear-gradient\(/,
+  expect(s.tapeBand, 'only the translucent tent band over the photo edge').toMatch(
+    /linear-gradient\(.*46%.*50%.*54%.*58%/,
   );
   expect(s.tapeTexture).toContain('fibre');
   expect(s.tapeBlend).toBe('hard-light');
@@ -760,7 +761,7 @@ test('the dog-ear shows the back of the paper and the tape bridges the photo edg
       flapSize: getComputedStyle(lift, '::after').backgroundSize,
       flapRepeat: getComputedStyle(lift, '::after').backgroundRepeat,
       tip: getComputedStyle(lift, '::before').translate,
-      tape: getComputedStyle(document.querySelector('.m__fastener--tape > .m__tape')!)
+      tape: getComputedStyle(document.querySelector('.m__fastener--tape > .m__tape')!, '::after')
         .backgroundImage,
     };
   });
