@@ -1,0 +1,54 @@
+---
+/**
+ * Instax — a glossy instant print: cream frame (bottom border 2.5×), one static diagonal gloss,
+ * held by tape or a peg. The default photo treatment on the site.
+ */
+import { Image } from 'astro:assets';
+import type { PhotoProps } from './types';
+import { assertLift } from './types';
+import './materials.css';
+
+type Props = PhotoProps;
+
+const {
+  src,
+  alt,
+  caption,
+  fastener = 'tape',
+  lift = 3,
+  tilt = 'md',
+  tiltSign = 1,
+  class: className,
+} = Astro.props;
+assertLift(lift, true, 'Instax');
+---
+
+<figure
+  class:list={['m', 'm-instax', `lift-${lift}`, `tilt-${tilt}`, `fastener-${fastener}`, className]}
+  style={`--tilt-sign: ${tiltSign}`}
+>
+  <div class="m__lift">
+    <div class="m__frame">
+      <div class="m__photo">
+        {typeof src === 'string' ? (
+          <img src={src} alt={alt} loading="lazy" decoding="async" />
+        ) : (
+          <Image
+            src={src}
+            alt={alt}
+            widths={[320, 640, 960]}
+            sizes="(max-width: 640px) 90vw, 420px"
+          />
+        )}
+      </div>
+      {caption && <figcaption class="note m__caption">{caption}</figcaption>}
+    </div>
+  </div>
+  {fastener === 'tape' && <span class="m__fastener m__fastener--tape" aria-hidden="true"></span>}
+  {fastener === 'peg' && (
+    <svg class="m__fastener m__fastener--peg" viewBox="0 0 24 60" aria-hidden="true">
+      <path d="M6 2h12v34l-2 22h-8L6 36z" />
+      <path class="m__fastener-spring" d="M4 20h16" />
+    </svg>
+  )}
+</figure>

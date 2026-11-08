@@ -1,0 +1,364 @@
+/*
+ * Materials (DESIGN.md § Materials, § Paper & Texture, § Elevation & Depth).
+ * Structure: .m (layer, moves) > .m__lift (static, shadow) > .m__paper / .m__frame (static).
+ * Only transform/opacity may ever animate on .m; nothing inside .m__lift animates (rule R1).
+ */
+@layer components {
+  /* ---------- layer ---------- */
+  .m {
+    position: relative;
+    display: block;
+    rotate: calc(var(--tilt, 0deg) * var(--tilt-sign, 1));
+  }
+
+  .tilt-none {
+    --tilt: var(--tilt-none);
+  }
+
+  .tilt-xs {
+    --tilt: var(--tilt-xs);
+  }
+
+  .tilt-sm {
+    --tilt: var(--tilt-sm);
+  }
+
+  .tilt-md {
+    --tilt: var(--tilt-md);
+  }
+
+  .tilt-lg {
+    --tilt: var(--tilt-lg);
+  }
+
+  .m__lift {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* shaped pieces and cutouts carry their shadow on the static wrapper (follows the mask) */
+  .m-paper--shape.lift-1 .m__lift,
+  .m-paper--cutout.lift-1 .m__lift,
+  .m-cardboard--shape.lift-1 .m__lift,
+  .m-cardboard--cutout.lift-1 .m__lift {
+    filter: var(--lift-1);
+  }
+
+  .m-paper--shape.lift-2 .m__lift,
+  .m-paper--cutout.lift-2 .m__lift,
+  .m-cardboard--shape.lift-2 .m__lift,
+  .m-cardboard--cutout.lift-2 .m__lift {
+    filter: var(--lift-2);
+  }
+
+  .m-paper--shape.lift-3 .m__lift,
+  .m-paper--cutout.lift-3 .m__lift,
+  .m-cardboard--shape.lift-3 .m__lift,
+  .m-cardboard--cutout.lift-3 .m__lift {
+    filter: var(--lift-3);
+  }
+
+  .m-paper--shape.lift-4 .m__lift,
+  .m-paper--cutout.lift-4 .m__lift,
+  .m-cardboard--shape.lift-4 .m__lift,
+  .m-cardboard--cutout.lift-4 .m__lift {
+    filter: var(--lift-4);
+  }
+
+  .m-paper--shape.lift-5 .m__lift,
+  .m-paper--cutout.lift-5 .m__lift,
+  .m-cardboard--shape.lift-5 .m__lift,
+  .m-cardboard--cutout.lift-5 .m__lift {
+    filter: var(--lift-5);
+  }
+
+  /* rectangles (sheets, photo frames) use the box-shadow twins */
+  .m-paper--sheet.lift-1 .m__paper,
+  .m-cardboard--sheet.lift-1 .m__paper,
+  .lift-1 > .m__lift > .m__frame {
+    box-shadow: var(--sheet-lift-1);
+  }
+
+  .m-paper--sheet.lift-2 .m__paper,
+  .m-cardboard--sheet.lift-2 .m__paper,
+  .lift-2 > .m__lift > .m__frame {
+    box-shadow: var(--sheet-lift-2);
+  }
+
+  .m-paper--sheet.lift-3 .m__paper,
+  .m-cardboard--sheet.lift-3 .m__paper,
+  .lift-3 > .m__lift > .m__frame {
+    box-shadow: var(--sheet-lift-3);
+  }
+
+  .m-paper--sheet.lift-4 .m__paper,
+  .m-cardboard--sheet.lift-4 .m__paper,
+  .lift-4 > .m__lift > .m__frame {
+    box-shadow: var(--sheet-lift-4);
+  }
+
+  .m-paper--sheet.lift-5 .m__paper,
+  .m-cardboard--sheet.lift-5 .m__paper,
+  .lift-5 > .m__lift > .m__frame {
+    box-shadow: var(--sheet-lift-5);
+  }
+
+  /* ---------- paper ---------- */
+  .m__paper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background-color: var(--paper-color);
+    filter: brightness(var(--paper-brightness, 1));
+  }
+
+  /* grain as a pseudo so its strength is a token: decorative pieces 1, text sheets 0.15 */
+  .m__paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: var(--tex, var(--tex-grain));
+    background-size: var(--tex-size);
+    mix-blend-mode: multiply;
+    opacity: var(--tex-strength, var(--tex-strength-deco));
+    pointer-events: none;
+  }
+
+  .m__paper > * {
+    position: relative;
+  }
+
+  .m-paper--shape .m__paper,
+  .m-paper--cutout .m__paper,
+  .m-cardboard--shape .m__paper,
+  .m-cardboard--cutout .m__paper,
+  .m-cardboard--shape .m__edge,
+  .m-cardboard--cutout .m__edge {
+    mask-image: var(--mask);
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-mode: alpha;
+  }
+
+  .m-paper--shape,
+  .m-cardboard--shape {
+    aspect-ratio: var(--ratio, 1);
+  }
+
+  /* sheets: text-safe grain, optional torn/deckle/pinking strips top and bottom */
+  .m-paper--sheet {
+    --tex-strength: var(--tex-strength-text);
+  }
+
+  .m-paper--sheet .m__paper,
+  .m-cardboard--sheet .m__paper {
+    padding: var(--space-m);
+  }
+
+  .m-paper--sheet.edge-torn .m__paper,
+  .m-paper--sheet.edge-torn .m__rim {
+    --strip-top: var(--edge-torn-top-1);
+    --strip-bottom: var(--edge-torn-bottom-1);
+  }
+
+  .m-paper--sheet.edge-deckle .m__paper,
+  .m-paper--sheet.edge-deckle .m__rim {
+    --strip-top: var(--edge-deckle-top-1);
+    --strip-bottom: var(--edge-deckle-bottom-1);
+  }
+
+  .m-paper--sheet.edge-pinking .m__paper {
+    --strip-top: var(--edge-pinking-top-1);
+    --strip-bottom: var(--edge-pinking-bottom-1);
+  }
+
+  .m-paper--sheet.edge-torn .m__paper,
+  .m-paper--sheet.edge-deckle .m__paper,
+  .m-paper--sheet.edge-pinking .m__paper,
+  .m-paper--sheet.edge-torn .m__rim,
+  .m-paper--sheet.edge-deckle .m__rim {
+    padding-block: calc(var(--space-m) + var(--edge-torn-depth));
+    mask-image: var(--strip-top), linear-gradient(#000 0 0), var(--strip-bottom);
+    mask-size:
+      640px var(--edge-torn-depth),
+      100% calc(100% - 2 * var(--edge-torn-depth)),
+      640px var(--edge-torn-depth);
+    mask-position:
+      top left,
+      0 var(--edge-torn-depth),
+      bottom left;
+    mask-repeat: repeat-x, no-repeat, repeat-x;
+    box-shadow: none;
+  }
+
+  /* the white fibre core that makes a torn edge read as torn: a sibling behind the paper */
+  .m__rim {
+    position: absolute;
+    inset: calc(-1 * var(--edge-rim-width)) 0;
+    background-color: var(--edge-rim-color);
+    pointer-events: none;
+  }
+
+  /* ---------- cardboard ---------- */
+  .m-cardboard {
+    --tex: var(--tex-cardboard);
+  }
+
+  .m-cardboard .m__paper {
+    background-color: var(--paper-color);
+  }
+
+  .m-cardboard .m__edge {
+    position: absolute;
+    inset: 0;
+    translate: calc(-1 * var(--edge-cardboard)) var(--edge-cardboard);
+    background-color: var(--paper-color);
+    background-image: repeating-linear-gradient(
+      0deg,
+      rgb(var(--shadow-rgb) / 0.45) 0 1px,
+      transparent 1px 4px
+    );
+    filter: brightness(0.72);
+    pointer-events: none;
+  }
+
+  /* ---------- photo frames ---------- */
+  .m__frame {
+    position: relative;
+  }
+
+  .m__photo {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .m__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* instax: cream frame, wider foot, static gloss, tape or peg */
+  .m-instax .m__frame {
+    --tex-strength: 0.1;
+
+    padding: 6% 6% 15%;
+    background-color: var(--paper-cream);
+    background-image: var(--tex-grain);
+    background-size: var(--tex-size);
+    background-blend-mode: multiply;
+  }
+
+  .m-instax .m__photo {
+    aspect-ratio: 1;
+    background-color: var(--ink);
+  }
+
+  .m-instax .m__photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0) 55%,
+      rgb(255 255 255 / 0.08) 70%,
+      rgb(255 255 255 / 0) 80%
+    );
+    pointer-events: none;
+  }
+
+  .m-instax .m__caption {
+    position: absolute;
+    inset: auto 6% 3%;
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+
+  .m__fastener--tape {
+    position: absolute;
+    top: -3%;
+    left: 50%;
+    width: 34%;
+    height: 7%;
+    translate: -50% -40%;
+    rotate: -3deg;
+    background-color: var(--tape-color);
+    box-shadow: 0 1px 1px rgb(var(--shadow-rgb) / 0.15);
+    mask-image: var(--edge-pinking-top-1), linear-gradient(#000 0 0), var(--edge-pinking-bottom-1);
+    mask-size:
+      80px 20%,
+      100% 60%,
+      80px 20%;
+    mask-position:
+      top left,
+      0 20%,
+      bottom left;
+    mask-repeat: repeat-x, no-repeat, repeat-x;
+  }
+
+  .m__fastener--peg {
+    position: absolute;
+    top: -10%;
+    left: 50%;
+    width: 7%;
+    translate: -50%;
+    fill: var(--paper-wood);
+    filter: var(--lift-1);
+  }
+
+  .m__fastener-spring {
+    stroke: var(--ink-soft);
+    stroke-width: 2;
+  }
+
+  /* drone controller: matte dark frame, HUD corners */
+  .m-drone .m__frame {
+    padding: 4%;
+    background-color: var(--ink);
+    border-radius: var(--rounded-soft);
+  }
+
+  .m-drone .m__photo {
+    aspect-ratio: 16 / 9;
+    background-color: var(--ink-soft);
+  }
+
+  .m__hud {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--paper-cream);
+    stroke-width: 1;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  /* gopro housing: grey case, the one allowed radius, lens */
+  .m-gopro .m__frame {
+    padding: 6% 6% 6% 14%;
+    background-color: var(--ink-soft);
+    border-radius: var(--rounded-gopro);
+    box-shadow: var(--sheet-lift-3);
+  }
+
+  .m-gopro .m__photo {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--rounded-soft);
+    background-color: var(--ink);
+  }
+
+  .m__lens {
+    position: absolute;
+    top: 8%;
+    left: 3%;
+    width: 8%;
+    aspect-ratio: 1;
+    border-radius: var(--rounded-pill);
+    background-color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--paper-cream);
+  }
+}

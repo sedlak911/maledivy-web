@@ -1,0 +1,132 @@
+---
+/**
+ * PaperButton (DESIGN.md § Components → Tlačítko). The focusable element is never masked:
+ * ::before is the pre-blurred shadow, ::after the cut paper, the label carries the stitch.
+ * Hover lifts (translate only); press flattens. No colour change, no glow.
+ */
+interface Props {
+  href?: string;
+  variant?: 'primary' | 'secondary' | 'on-dark';
+  type?: 'button' | 'submit' | 'reset';
+  tiltSign?: 1 | -1;
+  class?: string;
+}
+
+const { href, variant = 'primary', type = 'button', tiltSign = 1, class: className } = Astro.props;
+const Tag = href ? 'a' : 'button';
+const attrs = href ? { href } : { type };
+---
+
+<Tag
+  class:list={['paper-button', `paper-button--${variant}`, 'ui', className]}
+  style={`--tilt-sign: ${tiltSign}`}
+  {...attrs}
+>
+  <span class="paper-button__label">
+    <slot />
+  </span>
+</Tag>
+
+<style>
+  @layer components {
+    .paper-button {
+      --btn-paper: var(--color-cta);
+      --btn-ink: var(--color-on-cta);
+
+      position: relative;
+      display: inline-block;
+      padding: 14px 28px;
+      border: 0;
+      background: none;
+      color: var(--btn-ink);
+      text-decoration: none;
+      cursor: pointer;
+      rotate: calc(var(--tilt-sm) * var(--tilt-sign, 1));
+      isolation: isolate;
+    }
+
+    .paper-button--secondary {
+      --btn-paper: var(--color-surface);
+      --btn-ink: var(--color-heading);
+    }
+
+    .paper-button--on-dark {
+      --btn-paper: var(--paper-sun);
+      --btn-ink: var(--ink);
+    }
+
+    /* scissors-cut paper: slightly irregular polygon, grain, no radius */
+    .paper-button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-color: var(--btn-paper);
+      background-image: var(--tex-grain);
+      background-size: var(--tex-size);
+      background-blend-mode: multiply;
+      clip-path: polygon(
+        0.6% 3%,
+        32% 0.5%,
+        66% 2%,
+        99.4% 0%,
+        100% 48%,
+        99% 97%,
+        64% 100%,
+        30% 98.5%,
+        0% 100%,
+        0.8% 55%
+      );
+      translate: 0 0;
+      transition: translate var(--dur-fast) var(--ease-out);
+    }
+
+    /* pre-blurred shadow, static blur well under 10px */
+    .paper-button::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background-color: rgb(var(--shadow-rgb) / 0.28);
+      clip-path: inherit;
+      filter: blur(3px);
+      translate: 1px 3px;
+      transition: translate var(--dur-fast) var(--ease-out);
+    }
+
+    .paper-button__label {
+      position: relative;
+      display: inline-block;
+      padding: 2px 6px;
+      outline: 2px dashed rgb(var(--shadow-rgb) / 0.35);
+      outline-offset: 4px;
+    }
+
+    @media (hover: hover) {
+      .paper-button:hover::after {
+        translate: 0 -2px;
+      }
+
+      .paper-button:hover::before {
+        translate: 3px 7px;
+      }
+    }
+
+    .paper-button:active::after {
+      translate: 0 1px;
+    }
+
+    .paper-button:active::before {
+      translate: 0.5px 1.5px;
+    }
+
+    .paper-button:focus-visible {
+      outline: var(--focus-width) solid var(--color-focus-ring);
+      outline-offset: var(--focus-offset);
+    }
+
+    .paper-button--on-dark:focus-visible {
+      outline-color: var(--color-focus-ring-on-dark);
+    }
+  }
+</style>

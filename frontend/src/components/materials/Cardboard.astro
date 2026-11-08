@@ -1,0 +1,68 @@
+---
+/**
+ * Cardboard — thick board with a visible corrugated edge on the left and bottom.
+ * Always static (lift 4–5 by default): hero beach and palms, navigation, notice bar, 404.
+ */
+import { isShapeName, shapeDataUri, shapeRatio } from './shapes';
+import type { MaterialProps } from './types';
+import { assertLift } from './types';
+import './materials.css';
+
+type Props = MaterialProps;
+
+const {
+  shape,
+  cutout,
+  color = 'sand',
+  lift = 4,
+  tilt = 'none',
+  tiltSign = 1,
+  edge = 'cut',
+  static: isStatic = true,
+  as: Tag = 'div',
+  class: className,
+} = Astro.props;
+
+if (shape !== undefined && !isShapeName(shape)) {
+  throw new Error(
+    `Cardboard: unknown shape "${shape}" — add it to src/assets/shapes and run npm run edges`,
+  );
+}
+assertLift(lift, isStatic, 'Cardboard');
+
+const variant = shape
+  ? 'm-cardboard--shape'
+  : cutout
+    ? 'm-cardboard--cutout'
+    : 'm-cardboard--sheet';
+const mask = shape ? `url("${shapeDataUri(shape, edge)}")` : cutout ? `url(${cutout})` : undefined;
+const style = [
+  `--paper-color: var(--paper-${color})`,
+  `--tilt-sign: ${tiltSign}`,
+  mask && `--mask: ${mask}`,
+  shape && `--ratio: ${shapeRatio(shape).toFixed(4)}`,
+]
+  .filter(Boolean)
+  .join('; ');
+---
+
+<Tag
+  class:list={[
+    'm',
+    'm-cardboard',
+    variant,
+    `lift-${lift}`,
+    `tilt-${tilt}`,
+    `edge-${edge}`,
+    { static: isStatic },
+    className,
+  ]}
+  style={style}
+>
+  <div class="m__lift">
+    <div class="m__edge" aria-hidden="true"></div>
+    <div class="m__paper">
+      <slot />
+    </div>
+  </div>
+</Tag>

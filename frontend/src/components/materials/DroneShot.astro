@@ -1,0 +1,41 @@
+---
+/**
+ * DroneShot — a photo as the preview on a drone controller: matte dark frame, thin HUD corner
+ * marks as the only decoration, no animation, no gloss. Only for photos actually taken by a drone.
+ */
+import { Image } from 'astro:assets';
+import type { PhotoProps } from './types';
+import { assertLift } from './types';
+import './materials.css';
+
+type Props = Omit<PhotoProps, 'caption' | 'fastener'>;
+
+const { src, alt, lift = 3, tilt = 'xs', tiltSign = 1, class: className } = Astro.props;
+assertLift(lift, true, 'DroneShot');
+---
+
+<figure
+  class:list={['m', 'm-drone', `lift-${lift}`, `tilt-${tilt}`, className]}
+  style={`--tilt-sign: ${tiltSign}`}
+>
+  <div class="m__lift">
+    <div class="m__frame">
+      <div class="m__photo">
+        {typeof src === 'string' ? (
+          <img src={src} alt={alt} loading="lazy" decoding="async" />
+        ) : (
+          <Image
+            src={src}
+            alt={alt}
+            widths={[480, 960, 1440]}
+            sizes="(max-width: 640px) 90vw, 640px"
+          />
+        )}
+        <svg class="m__hud" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 10V2h8M90 2h8v8M2 50v8h8M90 58h8v-8" vector-effect="non-scaling-stroke" />
+          <path d="M50 27v6M47 30h6" vector-effect="non-scaling-stroke" />
+        </svg>
+      </div>
+    </div>
+  </div>
+</figure>

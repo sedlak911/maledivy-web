@@ -1,0 +1,112 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { beforeAll, describe, expect, it } from 'vitest';
+import PaperButton from '../PaperButton.astro';
+import Cardboard from './Cardboard.astro';
+import DroneShot from './DroneShot.astro';
+import GoProShot from './GoProShot.astro';
+import Instax from './Instax.astro';
+import Paper from './Paper.astro';
+
+let container: AstroContainer;
+beforeAll(async () => {
+  container = await AstroContainer.create();
+});
+
+const render = (component: Parameters<AstroContainer['renderToString']>[0], props: object) =>
+  container.renderToString(component, { props, slots: { default: 'obsah' } });
+
+describe('Paper', () => {
+  it('renders a shaped piece with lift, tilt, edge and an inline SVG mask', async () => {
+    const html = await render(Paper, { shape: 'cloud', color: 'sky', lift: 2, tilt: 'sm' });
+    expect(html).toMatch(
+      /class="[^"]*\bm\b[^"]*\bm-paper\b[^"]*\blift-2\b[^"]*\btilt-sm\b[^"]*\bedge-cut\b/,
+    );
+    expect(html).toContain('--paper-color: var(--paper-sky)');
+    expect(html).toMatch(
+      /--mask:\s*url\(&quot;data:image\/svg\+xml|--mask:\s*url\("data:image\/svg\+xml/,
+    );
+    expect(html).toContain('obsah');
+  });
+
+  it('falls back to a rectangular sheet when neither shape nor cutout is given', async () => {
+    const html = await render(Paper, { color: 'cream', lift: 1 });
+    expect(html).toContain('m-paper--sheet');
+    expect(html).not.toContain('--mask:');
+  });
+
+  it('uses a raster cutout when given one', async () => {
+    const html = await render(Paper, { cutout: '/media/test.png', lift: 2 });
+    expect(html).toContain('m-paper--cutout');
+    expect(html).toContain('--mask: url(/media/test.png)');
+  });
+
+  it('rejects an unknown shape name at render time', async () => {
+    await expect(render(Paper, { shape: 'nope' })).rejects.toThrow(/unknown shape/i);
+  });
+
+  it('rejects lift 4–5 unless the piece is declared static', async () => {
+    await expect(render(Paper, { shape: 'beach', lift: 4 })).rejects.toThrow(/static/);
+    await expect(render(Paper, { shape: 'beach', lift: 4, static: true })).resolves.toContain(
+      'lift-4',
+    );
+  });
+
+  it('applies the tilt sign as a custom property', async () => {
+    const html = await render(Paper, { tilt: 'md', tiltSign: -1 });
+    expect(html).toContain('--tilt-sign: -1');
+  });
+});
+
+describe('Cardboard', () => {
+  it('renders the visible thickness edge and defaults to a static high lift', async () => {
+    const html = await render(Cardboard, { shape: 'beach', color: 'sand' });
+    expect(html).toContain('m-cardboard');
+    expect(html).toContain('m__edge');
+    expect(html).toContain('lift-4');
+  });
+});
+
+describe('Instax', () => {
+  it('renders a figure with the photo, alt text and caption', async () => {
+    const html = await render(Instax, {
+      src: '/media/sample.jpg',
+      alt: 'Děti u moře',
+      caption: 'Borač 2026',
+      fastener: 'tape',
+    });
+    expect(html).toContain('<figure');
+    expect(html).toContain('m-instax');
+    expect(html).toContain('alt="Děti u moře"');
+    expect(html).toContain('<figcaption');
+    expect(html).toContain('Borač 2026');
+    expect(html).toContain('fastener-tape');
+  });
+});
+
+describe('DroneShot and GoProShot', () => {
+  it('render quiet device frames without captions', async () => {
+    const drone = await render(DroneShot, { src: '/media/drone.jpg', alt: 'Tábořiště z dronu' });
+    expect(drone).toContain('m-drone');
+    expect(drone).toContain('alt="Tábořiště z dronu"');
+    expect(drone).not.toContain('<figcaption');
+    const gopro = await render(GoProShot, { src: '/media/gopro.jpg', alt: 'Skok do vody' });
+    expect(gopro).toContain('m-gopro');
+    expect(gopro).toContain('alt="Skok do vody"');
+  });
+});
+
+describe('PaperButton', () => {
+  it('is a link when given href and stays unmasked so the focus ring survives', async () => {
+    const html = await render(PaperButton, { href: '/prihlaska', variant: 'primary' });
+    expect(html).toMatch(/^\s*<a /);
+    expect(html).toContain('paper-button');
+    expect(html).toContain('paper-button--primary');
+    expect(html).not.toMatch(/style="[^"]*(mask|clip-path)/);
+  });
+
+  it('is a button otherwise', async () => {
+    const html = await render(PaperButton, { variant: 'secondary', type: 'submit' });
+    expect(html).toMatch(/^\s*<button /);
+    expect(html).toContain('type="submit"');
+  });
+});

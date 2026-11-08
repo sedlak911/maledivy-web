@@ -20,7 +20,16 @@ export default {
     'scale-unlimited/declaration-strict-value': [
       ['/color$/', 'fill', 'stroke', 'background-color', 'border-radius', 'outline-color'],
       {
-        ignoreValues: ['currentColor', 'transparent', 'inherit', 'none', '0', 'initial'],
+        ignoreValues: [
+          'currentColor',
+          'transparent',
+          'inherit',
+          'none',
+          '0',
+          'initial',
+          // the shadow colour is always the token --shadow-rgb with a per-level alpha
+          '/^rgb\\(var\\(--shadow-rgb\\) \\/ /',
+        ],
         ignoreFunctions: false,
         disableFix: true,
         message:
@@ -37,11 +46,12 @@ export default {
       { message: 'Class names: lowercase, dashes, optional __element and --modifier' },
     ],
     'custom-property-pattern': [
-      '^(paper|ink|color|tex|light|ambient|shadow|lift|sheet-lift|depth|tilt|edge|tape|font|text|display|leading|tracking|measure|space|section|sheet|dur|ease|loop|sway|breathe|hero|reveal|z|focus|rounded|note|body|ui)(-[a-z0-9]+)*$',
+      '^(paper|ink|color|tex|light|ambient|shadow|lift|sheet-lift|depth|tilt|edge|tape|font|text|display|leading|tracking|measure|space|section|sheet|dur|ease|loop|sway|breathe|hero|reveal|z|focus|rounded|note|body|ui|strip|ratio|mask|btn)(-[a-z0-9]+)*$',
       { message: 'Custom property prefix must be one of the DESIGN.md token groups' },
     ],
     // tokens.css legitimately defines the raw palette; everything else must reference it
     'color-no-hex': null,
+    'no-descending-specificity': null,
     'declaration-empty-line-before': null,
     'custom-property-empty-line-before': null,
     'comment-empty-line-before': null,

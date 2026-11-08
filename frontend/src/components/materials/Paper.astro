@@ -1,0 +1,66 @@
+---
+/**
+ * Paper — the base material. Three levels (DESIGN.md § Paper & Texture, rule R1):
+ *   .m (moves)  >  .m__lift (static, shadow)  >  .m__paper (static: mask + colour + grain)
+ * Text lives inside .m__paper; only rectangular sheets should carry text.
+ */
+import { isShapeName, shapeDataUri, shapeRatio } from './shapes';
+import type { MaterialProps } from './types';
+import { assertLift } from './types';
+import './materials.css';
+
+type Props = MaterialProps;
+
+const {
+  shape,
+  cutout,
+  color = 'cream',
+  lift = 1,
+  tilt = 'none',
+  tiltSign = 1,
+  edge = 'cut',
+  static: isStatic = false,
+  as: Tag = 'div',
+  class: className,
+} = Astro.props;
+
+if (shape !== undefined && !isShapeName(shape)) {
+  throw new Error(
+    `Paper: unknown shape "${shape}" — add it to src/assets/shapes and run npm run edges`,
+  );
+}
+assertLift(lift, isStatic, 'Paper');
+
+const variant = shape ? 'm-paper--shape' : cutout ? 'm-paper--cutout' : 'm-paper--sheet';
+const mask = shape ? `url("${shapeDataUri(shape, edge)}")` : cutout ? `url(${cutout})` : undefined;
+const style = [
+  `--paper-color: var(--paper-${color})`,
+  `--tilt-sign: ${tiltSign}`,
+  mask && `--mask: ${mask}`,
+  shape && `--ratio: ${shapeRatio(shape).toFixed(4)}`,
+]
+  .filter(Boolean)
+  .join('; ');
+const rim = !shape && !cutout && (edge === 'torn' || edge === 'deckle');
+---
+
+<Tag
+  class:list={[
+    'm',
+    'm-paper',
+    variant,
+    `lift-${lift}`,
+    `tilt-${tilt}`,
+    `edge-${edge}`,
+    { static: isStatic },
+    className,
+  ]}
+  style={style}
+>
+  <div class="m__lift">
+    {rim && <div class="m__rim" aria-hidden="true"></div>}
+    <div class="m__paper">
+      <slot />
+    </div>
+  </div>
+</Tag>

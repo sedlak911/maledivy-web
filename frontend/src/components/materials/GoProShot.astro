@@ -1,0 +1,39 @@
+---
+/**
+ * GoProShot — a photo inside an action-camera housing: grey case, rounded corners
+ * (--rounded-gopro, the only radius above 3px on the site), a small lens in the corner.
+ * Only for photos actually taken on a GoPro.
+ */
+import { Image } from 'astro:assets';
+import type { PhotoProps } from './types';
+import { assertLift } from './types';
+import './materials.css';
+
+type Props = Omit<PhotoProps, 'caption' | 'fastener'>;
+
+const { src, alt, lift = 3, tilt = 'sm', tiltSign = 1, class: className } = Astro.props;
+assertLift(lift, true, 'GoProShot');
+---
+
+<figure
+  class:list={['m', 'm-gopro', `lift-${lift}`, `tilt-${tilt}`, className]}
+  style={`--tilt-sign: ${tiltSign}`}
+>
+  <div class="m__lift">
+    <div class="m__frame">
+      <span class="m__lens" aria-hidden="true"></span>
+      <div class="m__photo">
+        {typeof src === 'string' ? (
+          <img src={src} alt={alt} loading="lazy" decoding="async" />
+        ) : (
+          <Image
+            src={src}
+            alt={alt}
+            widths={[480, 960, 1440]}
+            sizes="(max-width: 640px) 90vw, 640px"
+          />
+        )}
+      </div>
+    </div>
+  </div>
+</figure>
