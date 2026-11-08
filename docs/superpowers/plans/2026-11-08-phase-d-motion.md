@@ -413,3 +413,86 @@ Na závěr sekce `#flip` s tlačítkem, fotkou a FAQ ve fixtuře obráceného sv
 - [ ] **Step 5: Celé ověření.** Z `frontend/`: `npm run -s lint`, `npm test`, `npm run -s shots`, `npx @google/design.md lint ../DESIGN.md`, `npm run -s build && find dist -name '*.css' | xargs cat | gzip -c | wc -c`. Expected: vše projde, CSS pod 25 kB gzip a o labové styly bez nárůstu v produkci. Prohlédni `lab-shots/sections/motion-*` a `lab-shots/motion/` v 1440 a 390.
 
 - [ ] **Step 6: Commitni** `feat: finish phase D, the motion catalogue` a podle pravidla projektu po závěrečné revizi fast-forward do `main`, bez pushe.
+
+### Task 10: Dodatek majitele: `DslrShot`, zrcadlovka zezadu
+
+Přání majitele z 8. 11. 2026, referenční fotka `research/refs/dslr-back.png` (cizí produktová fotka, mimo git, nic se z ní nekopíruje). Bez slov a značek: žádné MENU, INFO, SET, ON/OFF, žádné logo. Bez pohybu, přístroje jsou těžké a statické.
+
+**Files:**
+
+- Create: `frontend/src/components/materials/DslrShot.astro`
+- Modify: `frontend/src/components/materials/materials.css`, `frontend/src/components/materials/materials.test.ts`, `frontend/src/lab/hardware.astro`, `frontend/tests/shots/devices.spec.ts`, `DESIGN.md` § Materials, `CHANGELOG.md`
+
+**Interfaces:**
+
+- Consumes: `DeviceProps`, `assertLift`, `castLift`, recept `.m__plastic`, `.m__glass`, `.m__hud`, fazety přes `--device-hull` a `--device-mitre`, `--rounded-device*`.
+- Produces: `DslrShot` s výchozím `lift = 4`, `static = true`, `tilt = 'xs'`; helper `sweptHull(path: string, width: number, height: number, dx: number, dy: number): string` v `types.ts`, který vrátí `url("data:image/svg+xml,…")`.
+
+**Geometrie v `cqi` figury:** figura 100 × 72 (2 horní přesah pro sáňky + čelo 68 + tloušťka 2), čelo 98 široké s levým okrajem na x 2, silueta čela ve `viewBox 0 0 98 68`:
+
+```
+M7 12H27Q30 12 30 9V4A4 4 0 0 1 34 0H59A4 4 0 0 1 63 4L64.5 9Q65.4 12 68 12H88A10 10 0 0 1 98 22V56A12 12 0 0 1 86 68H8A8 8 0 0 1 0 60V19A7 7 0 0 1 7 12Z
+```
+
+Rozměry v souřadnicích čela: panel skla 64 × 44 na (3, 19), obrazovka 60 × 40 (3 : 2) v něm, očnice 25 × 14 na (34, 2,5) s okénkem hledáčku 10 × 7, guma úchopu od x 74 až do pravého kraje a od y 13 dolů, kolečko Ø 23 se středem (82, 46) s vroubkovaným lemem, vnitřní kruh Ø 14, tlačítko Ø 7; dvě klávesy 7 × 5 na (68,5; 20) a (68,5; 27), tři malé Ø 3,4 se středy (72, 16), (79, 15), (86, 16), tečka `paper-coral` Ø 1,4 na (63, 15,5). Nad čelem: volič 15 × 5,6 na (10, 7,4) se svislými vroubky, zasunutý pod ramenem, a kovové sáňky 17 × 2 na (40, −2) v `metal-steel-dark`.
+
+Tloušťka je `sweptHull`: tatáž cesta 17× po 0,125 cqi od (2, 0) do (0, 2), `viewBox 0 0 100 70`, `--device-mitre: 70cqi`. Zkosení kopíruje siluetu: inline SVG s toutéž cestou, tah 1,2 px `rgb(var(--light-rgb) / 0.16)` posunutý o `calc(var(--light-dx) * 0.6px) calc(var(--light-dy) * 0.6px)`, uvnitř masky těla. HUD ve `viewBox 0 0 60 40`: zaostřovací závorky `M26 17v-2h2M32 15h2v2M34 23v2h-2M28 25h-2v-2` s podtahem a spodní pruh `rect` 60 × 5 v `--ink` α 0,55 s piktogramem baterie.
+
+- [ ] **Step 1: Napiš padající testy.** V `materials.test.ts`: výchozí `lift-4`, `cast-4`, `static`; `lift: 5, static: false` hází `/static/`; `m__edge-bottom` před `m__edge-left`; žádný textový uzel ani slovo mimo `alt`, stejně jako u ostatních přístrojů. `sweptHull` vrátí 17× `<use` a je deterministický. V `devices.spec.ts` rozšiř smyčky `.m-drone`, `.m-gopro` o `.m-dslr` (jeden blok, zlomená fotka) a přidej:
+
+```ts
+test('the DSLR keeps its geometry at any width', async ({ page }) => {
+  // při 160, 320, 640 px: výška figury 72 % šířky (± 1,5 %), obrazovka 60 % a poměr 3 : 2,
+  // panel 64 %, kolečko 23 %, fotka zabírá 33 % figury (± 2 %), containerType inline-size
+});
+test('the DSLR shadow follows the hump, the dial and the shoe', async ({ page }) => {
+  // .m__lift filter obsahuje drop-shadow, .m__frame box-shadow none
+});
+test('its bevel, glass and wheel turn with the light', async ({ page }) => {
+  // #devices proti #flip-devices: posun zkosení, hotspot skla a stín kolečka mění stranu
+});
+```
+
+- [ ] **Step 2: Spusť** `npx vitest run src/components/materials/materials.test.ts` a `npx playwright test tests/shots/devices.spec.ts --project=desktop-1440 -g 'DSLR|m-dslr'`. Expected: FAIL.
+
+- [ ] **Step 3: Implementuj** `sweptHull`, `DslrShot.astro` a pravidla. Rozšiř `:is(.m-drone, .m-gopro)` na `.m-dslr` a přidej ho do pravidel `cast-N` (`drop-shadow` na `.m__lift`, ne `box-shadow`). Do `lab/hardware.astro` přidej přístroj do `#devices` a `#flip-devices`.
+
+- [ ] **Step 4: Spusť** totéž a `npm run -s lint`. Expected: PASS. Prohlédni `lab-shots/sections/hardware-devices-*` vedle reference.
+
+- [ ] **Step 5: Doplň** řádek do tabulky Materials a `CHANGELOG.md`; commitni `feat: add a DSLR back for photos taken with a camera`.
+
+### Task 11: Dodatek majitele: `FilmStrip`, pruh 35mm filmu
+
+Bez značek: okraj nese jen číslo políčka a trojúhelník jako SVG cesty. Pozitiv na černém podkladu, díry perforace jsou skutečné díry, prosvítá jimi stůl.
+
+**Files:**
+
+- Create: `frontend/src/components/materials/FilmStrip.astro`
+- Modify: `frontend/src/components/materials/materials.css`, `frontend/src/components/materials/materials.test.ts`, `frontend/src/lab/hardware.astro`, `frontend/tests/shots/devices.spec.ts`, `DESIGN.md` (YAML `film-base`, komponenta `film-strip`, § Materials), `frontend/src/styles/tokens.generated.css` přes `npm run tokens`, `CHANGELOG.md`
+
+**Interfaces:**
+
+- Produces: `FilmStrip` s props `frames: { src: ImageMetadata | string; alt: string }[]` (1 až 4, jinak výjimka), `lift = 2`, `onLift = 0`, `tilt = 'sm'`, `tiltSign`, `seed = pageSeed(Astro)`, `static`, `class`.
+
+**Geometrie podle skutečného 35mm filmu, jednotka `--film-u: calc(100cqi / (38 * var(--frames)))`:** výška pruhu 35 u, rozteč políčka 38 u, fotka 36 × 24 u na středu, 8 děr na políčko po 4,75 u, díra 2,8 × 1,98 u s rohem 0,5 u, 1 u od okraje. Maska je jedna cesta přes celý pruh (`evenodd`, `viewBox 0 0 38n 35`), ne opakovaná dlaždice: zlomková šířka dlaždice dělá na spojích vlásečnice. Barva `film-base` `#1A1613`. Číslo políčka začíná na `1 + seed % 30`, kreslí se v pruhu mezi fotkou a děrami cestami v `--paper-sand` α 0,8. Přes pruh jeden hotspot jako `.m__glass` a na osvětlené hraně linka `inset` z `--light-dx/dy`. Stín `filter: var(--lift-N)` na `.m__lift`, takže sleduje i díry.
+
+- [ ] **Step 1: Napiš padající testy.** V `materials.test.ts`: 0 a 5 políček hází výjimku; 3 políčka dávají 3 `<img>` s vlastními `alt`; maska má `1 + 16 × 3` podcest; stejný seed dává stejná čísla; žádný textový uzel. V `devices.spec.ts`:
+
+```ts
+test('the film keeps real proportions at any width and frame count', async ({ page }) => {
+  // při 160, 320, 640 px: výška 35/(38 n) šířky, fotka 3 : 2 a 36/38 šířky políčka
+});
+test('the perforations are holes: the table shows through them', async ({ page }) => {
+  // pixel ve středu díry má jas stolu (≥ 200), pixel vedle díry je tmavý (≤ 40)
+});
+test('the shadow is a drop-shadow, the hotspot turns with the light', async ({ page }) => {});
+test('a broken frame keeps its size and shows its alt', async ({ page }) => {});
+```
+
+- [ ] **Step 2: Spusť** `npx vitest run src/components/materials/materials.test.ts` a `npx playwright test tests/shots/devices.spec.ts --project=desktop-1440 -g 'film|perforations|broken frame'`. Expected: FAIL.
+
+- [ ] **Step 3: Implementuj** token v `DESIGN.md` (`npm run -s tokens`), `FilmStrip.astro` a pravidla; přidej `.m-film` do `cast-N` pro `drop-shadow`. Do `lab/hardware.astro` přidej sekci `#film` se třemi políčky a jedním políčkem a sekci ve fixtuře obráceného světla.
+
+- [ ] **Step 4: Spusť** totéž, `npm run -s lint` a `npx @google/design.md lint ../DESIGN.md`. Expected: PASS, lint 0 chyb. Prohlédni `lab-shots/sections/hardware-film-*` v 1440 a 390.
+
+- [ ] **Step 5: Doplň** řádek do tabulky Materials a `CHANGELOG.md`; commitni `feat: add a 35 mm film strip as a photo material`.
