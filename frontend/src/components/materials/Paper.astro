@@ -3,13 +3,13 @@
  * Paper — the base material. Three levels (DESIGN.md § Paper & Texture, rule R1):
  *   .m (moves)  >  .m__lift (static, drop-shadow)  >  .m__paper (static: clip/mask + colour + grain)
  * A sheet is never a ruler-straight rectangle: it is clipped by a seeded scissor polygon, and a
- * torn sheet/shape brings the white fibre rim (.m__rim) behind it. Text lives inside .m__paper;
+ * torn sheet/shape brings the white fibre rim (.m__rim) behind it, a deckle sheet its feather. Text lives inside .m__paper;
  * only rectangular sheets should carry text.
  */
 import { cutPolygon } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio, shapeRimDataUri } from './shapes';
 import type { MaterialProps } from './types';
-import { assertLift, materialStyle, nextSeed } from './types';
+import { assertLift, hasRim, materialStyle, nextSeed } from './types';
 import './materials.css';
 
 type Props = MaterialProps;
@@ -47,7 +47,7 @@ const style = materialStyle({
   ratio: shape ? shapeRatio(shape) : undefined,
   isSheet: !shape && !cutout,
 });
-const rim = edge === 'torn' && !cutout;
+const rim = hasRim(edge) && !cutout;
 ---
 
 <Tag

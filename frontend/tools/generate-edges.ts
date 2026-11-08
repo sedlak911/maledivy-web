@@ -24,7 +24,7 @@ export type StripStyle = Exclude<EdgeStyle, 'cut'>;
 export type Side = 'top' | 'bottom';
 
 /** peak-to-peak amplitudes in px (DESIGN.md tokens --edge-*-amp) */
-export const AMPLITUDE = { cut: 1.4, torn: 8, deckle: 4, pinking: 4 } as const;
+export const AMPLITUDE = { cut: 1.4, torn: 8, deckle: 2.5, pinking: 4 } as const;
 /** strip heights in px (DESIGN.md tokens --edge-*-depth) */
 export const STRIP_DEPTH: Record<StripStyle, number> = { torn: 16, deckle: 6, pinking: 5 };
 /** width at which each hero shape is designed to render, px; roughness is scaled by it */
@@ -77,9 +77,15 @@ export function stripProfile(style: StripStyle, seed: number, width = STRIP_WIDT
   }
 
   if (style === 'deckle') {
-    const wave = normalise(sampled(fbm1d(seed, width, octaves([48, 24, 12, 6, 3])), width), 4);
+    // a slow 2.5 px wave (the mould's edge) plus 1–1.5 px hairs: the fibres that dried past it
+    const wave = normalise(
+      sampled(fbm1d(seed, width, octaves([48, 24, 12])), width),
+      AMPLITUDE.deckle,
+    );
+    const hair = normalise(sampled(fbm1d(seed + 31, width, octaves([4, 2])), width), 1.4);
     for (let x = 0; x <= n; x++) {
-      ys.push(Math.min(depth - 0.3, Math.max(0.3, depth / 2 + wave[x] * taper(x, width))));
+      const y = depth / 2 + (wave[x] + hair[x]) * taper(x, width);
+      ys.push(Math.min(depth - 0.3, Math.max(0.3, y)));
     }
     ys[n] = ys[0];
     return ys;
@@ -123,16 +129,16 @@ export function stripProfile(style: StripStyle, seed: number, width = STRIP_WIDT
 }
 
 /**
- * Torn short end of a strip of tape: a 4 × 64 px vertical mask. `left` keeps the tape to the
+ * Torn short end of a strip of tape: an 8 × 64 px vertical mask. `left` keeps the tape to the
  * right of the torn line, `right` keeps it to the left. The long edges of tape stay straight.
  */
 export function generateTapeEnd(side: 'left' | 'right', seed: number): string {
-  const w = 4;
+  const w = 8;
   const h = 64;
   const ys = stripProfile('torn', seed + (side === 'left' ? 0 : 900), h);
   const min = Math.min(...ys);
   const max = Math.max(...ys);
-  const xs = ys.map((y) => 0.5 + ((y - min) / (max - min || 1)) * 3);
+  const xs = ys.map((y) => 0.5 + ((y - min) / (max - min || 1)) * (w - 1));
   const line = xs.map((x, i) => `${fmt(side === 'left' ? x : w - x)} ${i}`);
   const d =
     side === 'left'
@@ -185,7 +191,7 @@ function stripPath(ys: number[], side: Side, width: number, depth: number): stri
 const svgWrap = (width: number, depth: number, paths: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${depth}" preserveAspectRatio="none">${paths}</svg>\n`;
 
-/** Black-filled SVG usable as a CSS mask tile (repeat-x). Deckle adds a translucent feather. */
+/** Black-filled, opaque SVG usable as a CSS mask tile (repeat-x). */
 export function generateStrip(
   style: StripStyle,
   side: Side,
@@ -194,12 +200,23 @@ export function generateStrip(
 ): string {
   const depth = STRIP_DEPTH[style];
   const ys = stripProfile(style, seed, width);
-  let paths = `<path fill="#000" d="${stripPath(ys, side, width, depth)}"/>`;
-  if (style === 'deckle') {
-    const feather = ys.map((y) => Math.max(0, y - 1.5));
-    paths = `<path fill="#000" fill-opacity=".45" d="${stripPath(feather, side, width, depth)}"/>${paths}`;
-  }
-  return svgWrap(width, depth, paths);
+  return svgWrap(width, depth, `<path fill="#000" d="${stripPath(ys, side, width, depth)}"/>`);
+}
+
+/**
+ * The feather of a deckle edge: the thin, lighter fringe of fibres 0.8–1.5 px outside the paper
+ * line. Rendered by the same rim element as a torn edge, tinted toward the paper.
+ */
+export function generateDeckleRimStrip(side: Side, seed: number, width = STRIP_WIDTH): string {
+  const depth = STRIP_DEPTH.deckle;
+  const paper = stripProfile('deckle', seed, width);
+  const slow = fbm1d(seed + 9, width, [{ period: 48, amp: 1 }]);
+  const rim = paper.map((y, i) => {
+    const wander = (Math.max(-1, Math.min(1, slow(i))) + 1) / 2;
+    return Math.max(0, y - (0.8 + 0.7 * wander));
+  });
+  rim[width] = rim[0];
+  return svgWrap(width, depth, `<path fill="#000" d="${stripPath(rim, side, width, depth)}"/>`);
 }
 
 /** Mask for the rim element behind a torn edge: rim profile with short fibre spikes. */
@@ -360,12 +377,20 @@ function writeAll(root: string): void {
         join(edgesDir, `torn-rim-${side}-${variant}.svg`),
         generateRimStrip(side, seed),
       );
-      strips++;
+      writeFileSync(
+        join(edgesDir, `deckle-rim-${side}-${variant}.svg`),
+        generateDeckleRimStrip(side, seed),
+      );
+      strips += 2;
     }
   }
-  writeFileSync(join(edgesDir, 'tape-left-1.svg'), generateTapeEnd('left', 2027));
-  writeFileSync(join(edgesDir, 'tape-right-1.svg'), generateTapeEnd('right', 2027));
-  console.log(`wrote ${strips + 2} strips to ${edgesDir}`);
+  for (const variant of [1, 2, 3]) {
+    const seed = 2027 + variant * 17;
+    writeFileSync(join(edgesDir, `tape-left-${variant}.svg`), generateTapeEnd('left', seed));
+    writeFileSync(join(edgesDir, `tape-right-${variant}.svg`), generateTapeEnd('right', seed));
+    strips += 2;
+  }
+  console.log(`wrote ${strips} strips to ${edgesDir}`);
 
   const shapes = readdirSync(shapesDir).filter((f) => f.endsWith('.svg'));
   for (const file of shapes) {

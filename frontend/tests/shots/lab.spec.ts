@@ -105,12 +105,16 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
         .content,
       tapeMask: getComputedStyle(tape).maskImage,
       tapeShadow: getComputedStyle(wrap).filter,
+      tapeTexture: getComputedStyle(tape).backgroundImage,
+      tapeInset: getComputedStyle(tape).boxShadow,
     };
   });
   expect(s.liftFilter).toContain('drop-shadow');
   expect(s.before, 'no blurred ::before shadow any more').toBe('none');
   expect(s.tapeMask).toContain('tape-left');
-  expect(s.tapeShadow).toContain('drop-shadow');
+  expect(s.tapeShadow, 'no drop-shadow through translucent tape (it went grey)').toBe('none');
+  expect(s.tapeTexture).toContain('fibre');
+  expect(s.tapeInset).toContain('inset');
 });
 
 /** Devices are graphite plastic, not brown paper; the instax print has rounded film corners. */
@@ -128,17 +132,26 @@ test('photo objects use the plastic tokens and film corners', async ({ page }) =
     const gopro = document.querySelector('.m-gopro > .m__lift > .m__frame')!;
     const drone = document.querySelector('.m-drone > .m__lift > .m__frame')!;
     const instax = document.querySelector('.m-instax > .m__lift > .m__frame')!;
+    const print = document.querySelector('.m-instax > .m__lift > .m__frame > .m__photo')!;
+    const glass = document.querySelector('.m-gopro .m__lens-glass')!;
     return {
       gopro: getComputedStyle(gopro).backgroundColor,
       drone: getComputedStyle(drone).backgroundColor,
       graphite: probe('var(--color-plastic-graphite)'),
       graphiteDark: probe('var(--color-plastic-graphite-dark)'),
+      gloss: probe('var(--paper-gloss)'),
       instaxRadius: getComputedStyle(instax).borderTopLeftRadius,
+      printBg: getComputedStyle(print).backgroundColor,
+      printHairline: getComputedStyle(print, '::after').boxShadow,
+      glass: getComputedStyle(glass).backgroundColor,
     };
   });
   expect(s.gopro).toBe(s.graphite);
   expect(s.drone).toBe(s.graphiteDark);
-  expect(s.instaxRadius).toBe('3px');
+  expect(s.instaxRadius, 'instax film corners are 8 px (DESIGN.md § Shapes)').toBe('8px');
+  expect(s.printBg, 'the print window is gloss white, not ink').toBe(s.gloss);
+  expect(s.printHairline, 'the hairline sits above the image').toContain('inset');
+  expect(s.glass, 'lens glass is graphite, not ink brown').toBe(s.graphiteDark);
 });
 
 /** Hyphenation belongs to body copy only; headings and notes never get a ladder of hyphens. */

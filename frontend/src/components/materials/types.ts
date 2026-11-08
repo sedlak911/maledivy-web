@@ -58,6 +58,8 @@ export interface PhotoProps {
   tiltSign?: 1 | -1;
   /** lift 4–5 must be static, same as for paper */
   static?: boolean;
+  /** picks the torn tape ends; defaults to the build-time counter like Paper's */
+  seed?: number;
   class?: string;
 }
 
@@ -107,8 +109,20 @@ export function materialStyle(i: MaterialStyleInput): string {
     i.isSheet && i.edge !== 'cut' && `--strip-top: var(--edge-${i.edge}-top-${variant})`,
     i.isSheet && i.edge !== 'cut' && `--strip-bottom: var(--edge-${i.edge}-bottom-${variant})`,
     i.isSheet && i.edge !== 'cut' && `--strip-depth: var(--edge-${i.edge}-depth)`,
-    i.isSheet && i.edge === 'torn' && `--strip-rim-top: var(--edge-torn-rim-top-${variant})`,
-    i.isSheet && i.edge === 'torn' && `--strip-rim-bottom: var(--edge-torn-rim-bottom-${variant})`,
+    i.isSheet && hasRim(i.edge) && `--strip-rim-top: var(--edge-${i.edge}-rim-top-${variant})`,
+    i.isSheet &&
+      hasRim(i.edge) &&
+      `--strip-rim-bottom: var(--edge-${i.edge}-rim-bottom-${variant})`,
   ];
   return parts.filter(Boolean).join('; ');
+}
+
+/** torn edges show the fibre core, deckle edges their pale feather: both need the rim element */
+export const hasRim = (edge: Edge): boolean => edge === 'torn' || edge === 'deckle';
+
+/** Inline custom properties for a taped photo: which of the three torn tape ends it gets. */
+export function tapeStyle(seed: number): string {
+  const left = 1 + (Math.abs(seed) % 3);
+  const right = 1 + (Math.abs(seed * 7 + 2) % 3);
+  return `--tape-left: var(--edge-tape-left-${left}); --tape-right: var(--edge-tape-right-${right})`;
 }

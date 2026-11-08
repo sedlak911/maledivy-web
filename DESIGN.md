@@ -96,6 +96,7 @@ typography:
 rounded:
   none: 0px
   soft: 3px
+  print: 8px
   pill: 999px
 spacing:
   3xs: 4px
@@ -381,9 +382,9 @@ Papír se skládá ze tří vrstev v DOM, každá dělá jednu věc:
 |---|---|---|
 | `cut` | nůžky, hladká linka s nepatrným chvěním (amplituda 1,5 px) | hero vrstvy, tlačítka, karty, logo |
 | `torn` | utržené rukou, vysokofrekvenční zuby (4 px) + **bílý lem** `paper-rim` 2–3 px za papírem | horní okraj listu `.sheet`, nav spodek, oddělovač příběhové sekce, dopis rodičům |
-| `deckle` | měkký vlnitý okraj ručního papíru (2,5 px) | parchment karty, mapa |
+| `deckle` | měkký vlnitý okraj ručního papíru: vlna 2,5 px + vlásky 1–1,5 px, za hranou světlé „peří“ 0,8–1,5 px tónované papírem (`deckle-rim-*`) | parchment karty, mapa |
 | `pinking` | cik-cak 8 px / 4 px (zuby 90°) | štítky, stužka, kupóny |
-| páska | dlouhé hrany rovné, krátké konce utržené (`tape-left/right`), matná washi `rgb(244 238 222 / .62)` — jediná žlutá na stránce je CTA | přilepení fotek a útržků, půl na fotce, půl na stole |
+| páska | dlouhé hrany rovné s vlasovou linkou (zesílení lepidla), krátké konce utržené 8 px (`tape-left/right-{1,2,3}`, varianta ze seedu), matná washi `rgb(236 241 236 / .82)` s vlákny `fibre`, **bez vrženého stínu** (přes průsvitnou pásku jen šedl) — jediná žlutá na stránce je CTA | přilepení fotek a útržků, půl na fotce, půl na stole |
 | `tape` | průsvitný proužek `rgb(246 196 69 / .72)` s roztřepenými konci | držení fotek a poznámek |
 
 - Utržený horní okraj listu je bezešvý proužek (`torn-top.svg`, 640 × 24 px, `repeat-x`) jako `mask-image` kombinovaný s plným gradientem pro tělo. Maska ukousne jen okraj, obsah nikdy. Lem `paper-rim` je sourozenec za listem, protože maska ořezává i pseudo-elementy.
@@ -399,9 +400,9 @@ Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním*
 |---|---|---|---|---|
 | **Papír** | `Paper` | matný, grain, tenký, okraje `cut`/`torn`/`deckle` | 0–3 | list s obsahem, karty, štítky, tlačítka, hero vrstvy moře a nebe |
 | **Karton** | `Cardboard` | tlustý (viditelná hrana 4–6 px s vlnitým profilem na řezu), fotografická kraft textura `cardboard-512` (CC0, viz `public/textures/SOURCES.md`), hnědší odstín nebo barevný potisk, ostré `cut` okraje | 4–5 | hero pláž a palmy, navigace, notifikační pruh, cookie lišta, velká upozornění, 404 |
-| **Lesklý tisk (instax)** | `Instax` | fotka s bílým lesklým rámečkem (`paper-gloss`, křídový papír **bez grainu**; 6 % šířky, spodní okraj 2,5×), odlesk podle světla: radiální highlight na straně `--light-x`/`--light-y` (bílá 50 → 0 % alfa přes rámeček), úzký lesklý pruh přes fotku (bílá do 22 %) a jemné ztmavení odvrácené strany (`--shadow-rgb` do 8 %) — jediná povolená „záře“, statická; přilepená páskou nebo kolíčkem, `tilt-md` | 3 | galerie, tým, reference, náhledy článků |
+| **Lesklý tisk (instax)** | `Instax` | fotka s bílým lesklým rámečkem (`paper-gloss`, křídový papír **bez grainu**; 6 % šířky, spodní okraj 2,5×, rohy `rounded.print` 8 px), odlesk podle světla: radiální highlight na straně `--light-x`/`--light-y` (bílá 30 → 0 % přes rámeček), catch-light 0,5 px na osvětlených hranách rámečku, diagonální lesklý pruh přes fotku (bílá 12 %) + malý highlight u horní hrany (16 %), jemné ztmavení odvrácené strany (`--shadow-rgb` 3,5 %); okno fotky má vlasovou linku 0,5 px **nad** obrázkem a pod fotkou je `paper-gloss`, ne inkoust — jediná povolená „záře“, statická; přilepená páskou nebo kolíčkem, `tilt-md` | 3 | galerie, tým, reference, náhledy článků |
 | **Obrazovka dronu** | `DroneShot` | fotka jako náhled v ovladači: grafitový bezel (`plastic-graphite-dark`, brada 9 %), 2 px rámeček obrazovky, matný plast (grain 0,5), tenké světlé HUD značky v rozích + kompasové dílky jako jediný dekor, bez animace, bez odlesku | 3 | letecké fotky tábořiště, hero rekvizita volitelně |
-| **GoPro** | `GoProShot` | fotka v „krabičce“: grafitové pouzdro (`plastic-graphite`), zaoblené rohy 8 px (jediný povolený `border-radius` nad 3 px), hranaté pouzdro objektivu se sklem vlevo nahoře (22 % výšky), široký záběr | 3 | akční fotky z her a vody |
+| **GoPro** | `GoProShot` | fotka v „krabičce“: grafitové pouzdro (`plastic-graphite`), zaoblené rohy `rounded.print` 8 px, hranaté pouzdro objektivu vlevo nahoře (22 % výšky) se sklem z `plastic-graphite-dark` (tmavne ke středu, jeden catch-light od světla; nikdy inkoust), široký záběr | 3 | akční fotky z her a vody |
 
 Pravidla:
 - Fotky nikdy přímo na kartonu; mezi fotkou a kartonem je vždy papír (list) nebo páska.
@@ -412,7 +413,7 @@ Pravidla:
 
 ## Shapes
 
-- **Žádný `border-radius` jako výchozí.** Tvary vznikají maskou z SVG cesty. `rounded.none` je norma, `rounded.soft` (3 px) výjimka pro karty s fakty, inputy a rámeček instaxu (skutečný instantní tisk má zaoblené rohy filmu), `rounded.pill` jen pro samolepkové štítky („zbývá 7 míst“) s bílým obrysem.
+- **Žádný `border-radius` jako výchozí.** Tvary vznikají maskou z SVG cesty. `rounded.none` je norma, `rounded.soft` (3 px) výjimka pro karty s fakty a inputy, `rounded.print` (8 px) jen pro rámeček instaxu a pouzdro GoPro (skutečný instantní tisk i pouzdro mají zaoblené rohy), `rounded.pill` jen pro samolepkové štítky („zbývá 7 míst“) s bílým obrysem.
 - **Hero tvary** (zdroje v `../dt-maledivy-demo-frontend/images/landing-page/`): `cloud`, `sun`, `palm-tree-trunk`, `palm-leaf`, `beach`, `sea`, `coconut`, `torn-paper-menu`. Všechny se při buildu přegenerují s okrajem `cut` a exportují i jako AVIF/WebP výřezy pro případ, že maska na iPhonu trhá.
 - **Trvalá knihovna prvků** (ostrov): mrak (2–3 tóny), slunce s paprsky (plisovaný sunburst, pomalu rotuje), palma (kmen + 5–7 listů), vlny (3 vrstvené pruhy), pláž s oblázky, kokos, racek, mušle a hvězdice, loďka z papíru.
 - **UI prvky z papíru:** páska, kolíček, špendlík, polaroid rámeček, razítko (kulaté, coral, lehce otočené, s nedotiskem), samolepka (bílý 2 px obrys), záložka (index tab), ohnutý roh, pečeť (wine), provázek.

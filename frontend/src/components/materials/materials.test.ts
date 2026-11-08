@@ -71,15 +71,19 @@ describe('Paper sheets are never ruler-straight (review 2026-11-08)', () => {
     expect(other).not.toContain(html.match(/--cut:\s*(polygon\([^;"]+\))/)![1]);
   });
 
-  it('torn sheet picks a strip variant by seed and brings the fibre rim; deckle has no rim', async () => {
+  it('torn and deckle sheets pick a strip variant by seed and bring the rim; pinking has none', async () => {
     const torn = await render(Paper, { edge: 'torn', seed: 1 });
     expect(torn).toMatch(/--strip-top:\s*var\(--edge-torn-top-[123]\)/);
     expect(torn).toMatch(/--strip-rim-top:\s*var\(--edge-torn-rim-top-[123]\)/);
     expect(torn).toContain('m__rim');
     const deckle = await render(Paper, { edge: 'deckle', seed: 1 });
     expect(deckle).toMatch(/--strip-top:\s*var\(--edge-deckle-top-[123]\)/);
-    expect(deckle).not.toContain('m__rim');
+    expect(deckle).toMatch(/--strip-rim-top:\s*var\(--edge-deckle-rim-top-[123]\)/);
+    expect(deckle).toContain('m__rim');
     expect(deckle).toContain('--strip-depth: var(--edge-deckle-depth)');
+    const pinking = await render(Paper, { edge: 'pinking', seed: 1 });
+    expect(pinking).not.toContain('m__rim');
+    expect(pinking).not.toContain('--strip-rim-top');
   });
 
   it('torn shape brings its own rim mask', async () => {
@@ -107,6 +111,14 @@ describe('Cardboard', () => {
 });
 
 describe('Instax', () => {
+  it('picks its torn tape ends by seed', async () => {
+    const a = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed: 1 });
+    const b = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed: 2 });
+    expect(a).toMatch(/--tape-left:\s*var\(--edge-tape-left-[123]\)/);
+    expect(a).toMatch(/--tape-right:\s*var\(--edge-tape-right-[123]\)/);
+    expect(a.match(/--tape-left:[^;]+/)![0]).not.toBe(b.match(/--tape-left:[^;]+/)![0]);
+  });
+
   it('renders a figure with the photo, alt text and caption', async () => {
     const html = await render(Instax, {
       src: '/media/sample.jpg',

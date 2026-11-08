@@ -1,13 +1,13 @@
 ---
 /**
- * Instax — a glossy instant print: coated white frame with film corners (bottom border 2.5×),
+ * Instax — a glossy instant print: coated white frame with 8 px film corners (bottom border 2.5×),
  * one static specular highlight placed from the light tokens, held by washi tape or a peg. The
  * default photo treatment on the site. The caption is the figure's own <figcaption>, laid over
  * the frame's foot.
  */
 import { Picture } from 'astro:assets';
 import type { PhotoProps } from './types';
-import { assertLift } from './types';
+import { assertLift, nextSeed, tapeStyle } from './types';
 import './materials.css';
 
 type Props = PhotoProps;
@@ -21,6 +21,7 @@ const {
   tilt = 'md',
   tiltSign = 1,
   static: isStatic = false,
+  seed = nextSeed(),
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'Instax');
@@ -36,7 +37,7 @@ assertLift(lift, isStatic, 'Instax');
     { static: isStatic },
     className,
   ]}
-  style={`--tilt-sign: ${tiltSign}`}
+  style={`--tilt-sign: ${tiltSign}; ${tapeStyle(seed)}`}
 >
   <div class="m__lift">
     <div class="m__frame">

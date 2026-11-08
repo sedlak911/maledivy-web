@@ -175,7 +175,12 @@
     pointer-events: none;
   }
 
-  .m-paper--sheet.edge-torn > .m__lift > .m__rim {
+  /* deckle: the rim is the pale feather of fibres, tinted toward the paper */
+  .m-paper--sheet.edge-deckle > .m__lift > .m__rim {
+    --edge-rim-color: color-mix(in oklab, var(--paper-color) 45%, var(--paper-rim));
+  }
+
+  .m-paper--sheet:is(.edge-torn, .edge-deckle) > .m__lift > .m__rim {
     mask-image: var(--strip-rim-top), linear-gradient(#000 0 0), var(--strip-rim-bottom);
     mask-size:
       640px var(--strip-depth),
@@ -298,10 +303,11 @@
    */
   .m-instax > .m__lift > .m__frame {
     padding: 6% 6% 15%;
-    border-radius: var(--rounded-soft);
+    border-radius: var(--rounded-print);
     background-color: var(--paper-gloss);
   }
 
+  /* coating: a soft highlight toward the light, a catch-light on the lit edges, shade far side */
   .m-instax > .m__lift > .m__frame::after {
     content: '';
     position: absolute;
@@ -318,24 +324,36 @@
         rgb(var(--shadow-rgb) / 0) 55%,
         rgb(var(--shadow-rgb) / 0.035)
       );
+    box-shadow:
+      inset 0.5px 0.5px 0 rgb(255 255 255 / 0.7),
+      inset -0.5px -0.5px 0 rgb(var(--shadow-rgb) / 0.08);
     pointer-events: none;
   }
 
   .m-instax > .m__lift > .m__frame > .m__photo {
     aspect-ratio: 1;
-    background-color: var(--ink);
-    box-shadow: inset 0 0 0 0.5px rgb(var(--shadow-rgb) / 0.22);
+    background-color: var(--paper-gloss);
   }
 
+  /* above the image: the hairline of the window and one diagonal gloss band across the print */
   .m-instax > .m__lift > .m__frame > .m__photo::after {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(
-      ellipse 55% 30% at calc(var(--light-x) * 100%) 8%,
-      rgb(255 255 255 / 0.16),
-      rgb(255 255 255 / 0) 70%
-    );
+    background-image:
+      linear-gradient(
+        115deg,
+        rgb(255 255 255 / 0) 30%,
+        rgb(255 255 255 / 0.12) 42%,
+        rgb(255 255 255 / 0.12) 50%,
+        rgb(255 255 255 / 0) 58%
+      ),
+      radial-gradient(
+        ellipse 55% 30% at calc(var(--light-x) * 100%) 8%,
+        rgb(255 255 255 / 0.16),
+        rgb(255 255 255 / 0) 70%
+      );
+    box-shadow: inset 0 0 0 0.5px rgb(var(--shadow-rgb) / 0.22);
     pointer-events: none;
   }
 
@@ -348,8 +366,9 @@
   }
 
   /*
-   * washi tape: a static lifted wrapper (drop-shadow follows the torn ends) around the
-   * translucent strip. Long edges straight, short ends torn; half on the print, half on the table.
+   * washi tape: a translucent strip with its own fibre, long edges straight (a faint line where
+   * the tape thickens at the edge), short ends torn (variant per instance via --tape-left/right).
+   * No drop-shadow: through 82 % tape it only turned the strip grey; tape lies flat anyway.
    */
   .m__fastener--tape {
     position: absolute;
@@ -359,7 +378,6 @@
     height: 7%;
     translate: -50% -50%;
     rotate: -3deg;
-    filter: var(--lift-1);
     pointer-events: none;
   }
 
@@ -367,14 +385,32 @@
     position: absolute;
     inset: 0;
     background-color: var(--tape-color);
-    mask-image: var(--edge-tape-left-1), linear-gradient(#000 0 0), var(--edge-tape-right-1);
+    /* fibre at text strength under a veil of the tape colour: washi shows threads, not speckle */
+    background-image:
+      linear-gradient(
+        color-mix(
+            in srgb,
+            var(--tape-color) calc(100% - var(--tex-strength-text) * 100%),
+            transparent
+          )
+          0 0
+      ),
+      var(--tex-fibre);
+    background-size: auto, var(--tex-size);
+    background-blend-mode: normal, var(--tex-blend);
+    box-shadow:
+      inset 0 0.5px 0 rgb(var(--shadow-rgb) / 0.1),
+      inset 0 -0.5px 0 rgb(var(--shadow-rgb) / 0.1);
+    mask-image:
+      var(--tape-left, var(--edge-tape-left-1)), linear-gradient(#000 0 0),
+      var(--tape-right, var(--edge-tape-right-1));
     mask-size:
-      4px 100%,
-      calc(100% - 8px) 100%,
-      4px 100%;
+      var(--edge-tape-end) 100%,
+      calc(100% - 2 * var(--edge-tape-end)) 100%,
+      var(--edge-tape-end) 100%;
     mask-position:
       left,
-      4px 0,
+      var(--edge-tape-end) 0,
       right;
     mask-repeat: no-repeat;
   }
@@ -435,7 +471,7 @@
   /* gopro housing: graphite case, the one allowed radius, square lens housing with a glass */
   .m-gopro > .m__lift > .m__frame {
     padding: 6% 6% 6% 18%;
-    border-radius: var(--rounded-gopro);
+    border-radius: var(--rounded-print);
     background-color: var(--color-plastic-graphite);
   }
 
@@ -462,18 +498,25 @@
     place-items: center;
     height: 22%;
     aspect-ratio: 1;
-    border-radius: var(--rounded-gopro);
+    border-radius: var(--rounded-print);
     background-color: var(--color-plastic-graphite-dark);
     box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.12);
   }
 
+  /* the glass: graphite plastic darkening to the centre, one catch-light toward the light */
   .m__lens-glass {
     width: 62%;
     aspect-ratio: 1;
     border-radius: var(--rounded-pill);
-    background-color: var(--ink);
+    background-color: var(--color-plastic-graphite-dark);
+    background-image: radial-gradient(
+      circle at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100% + 20%),
+      rgb(255 255 255 / 0.28),
+      rgb(255 255 255 / 0) 35%,
+      rgb(0 0 0 / 0.55) 75%
+    );
     box-shadow:
-      inset 2px 2px 0 -0.5px rgb(255 255 255 / 0.22),
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
       0 0 0 2px var(--color-plastic-graphite);
   }
 }

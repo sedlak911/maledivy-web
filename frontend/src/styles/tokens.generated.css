@@ -80,6 +80,7 @@
     /* shape */
     --rounded-none: 0px;
     --rounded-soft: 3px;
+    --rounded-print: 8px;
     --rounded-pill: 999px;
 
     /* spacing */

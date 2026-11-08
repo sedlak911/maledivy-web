@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   cutPolygon,
+  generateDeckleRimStrip,
   generateRimStrip,
   generateTapeEnd,
   generateStrip,
@@ -80,10 +81,22 @@ describe('stripProfile', () => {
     expect(maxHf).toBeLessThan(2.6); // bites are allowed to be sharper than the fine noise
   });
 
-  it('deckle: about 4 px of soft wave', () => {
-    const r = range(stripProfile('deckle', 1, 640));
-    expect(r).toBeGreaterThanOrEqual(3);
-    expect(r).toBeLessThanOrEqual(5);
+  it('deckle: 2.5 px of soft wave plus 1–1.5 px hairs', () => {
+    const ys = stripProfile('deckle', 1, 640);
+    expect(range(ys)).toBeGreaterThanOrEqual(3);
+    expect(range(ys)).toBeLessThanOrEqual(4.5);
+    // the slow wave alone (9-sample box filter) is about 2.5 px; the rest is hair
+    const smooth: number[] = [];
+    for (let i = 0; i < 640; i++) {
+      let acc = 0;
+      for (let k = -4; k <= 4; k++) acc += ys[(((i + k) % 640) + 640) % 640];
+      smooth.push(acc / 9);
+    }
+    expect(range(smooth)).toBeGreaterThanOrEqual(2);
+    expect(range(smooth)).toBeLessThanOrEqual(3.2);
+    const hair = Math.max(...ys.map((y, i) => (i < 640 ? Math.abs(y - smooth[i]) : 0)));
+    expect(hair).toBeGreaterThanOrEqual(0.5);
+    expect(hair).toBeLessThanOrEqual(1.6);
   });
 
   it('pinking: 8 px teeth at 90°', () => {
@@ -135,10 +148,18 @@ describe('generateStrip', () => {
     expect(generateStrip('torn', 'bottom', 1)).toMatch(/M0 0 L640 0/);
   });
 
-  it('deckle carries a translucent feather path under the opaque one', () => {
+  it('deckle is one opaque path; its feather is a separate rim strip 0.8–1.5 px outside', () => {
     const svg = generateStrip('deckle', 'top', 1);
-    expect(svg.match(/<path /g)?.length).toBe(2);
-    expect(svg).toContain('fill-opacity=".45"');
+    expect(svg.match(/<path /g)?.length).toBe(1);
+    expect(svg).not.toContain('fill-opacity');
+    const paper = points(svg).slice(0, 641);
+    const rim = points(generateDeckleRimStrip('top', 1)).slice(0, 641);
+    expect(rim.length).toBe(641);
+    for (let i = 0; i < 641; i++) {
+      const gap = paper[i][1] - rim[i][1];
+      expect(gap).toBeGreaterThanOrEqual(0.8 - 1e-6);
+      expect(gap).toBeLessThanOrEqual(1.5 + 1e-6);
+    }
   });
 
   it('rim strip has fibre spikes (more vertices than the paper line)', () => {
@@ -149,15 +170,24 @@ describe('generateStrip', () => {
 });
 
 describe('generateTapeEnd', () => {
-  it('is a 4 px wide vertical torn end that keeps the inner side of the strip', () => {
+  it('is an 8 px wide vertical torn end that keeps the inner side of the strip', () => {
     const left = generateTapeEnd('left', 1);
-    expect(left).toContain('viewBox="0 0 4 64"');
-    expect(left).toMatch(/L4 64 L4 0 Z/); // tape continues to the right of the torn line
+    expect(left).toContain('viewBox="0 0 8 64"');
+    expect(left).toMatch(/L8 64 L8 0 Z/); // tape continues to the right of the torn line
     const right = generateTapeEnd('right', 1);
     expect(right).toMatch(/M0 0 L0 64/); // tape continues to the left of the torn line
     const xs = [...left.matchAll(/L(-?[\d.]+) /g)].map((m) => +m[1]);
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...xs)).toBeLessThanOrEqual(4);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(8);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5);
+  });
+
+  it('three variants of each end are published', () => {
+    for (const side of ['left', 'right']) {
+      for (const v of [1, 2, 3]) {
+        expect(existsSync(resolve(__dirname, `../public/edges/tape-${side}-${v}.svg`))).toBe(true);
+      }
+    }
   });
 });
 
