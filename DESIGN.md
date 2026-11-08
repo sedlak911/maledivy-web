@@ -1,0 +1,588 @@
+---
+version: alpha
+name: Maledivy Papír
+description: Designový jazyk webu dětského tábora DT Maledivy. Vše je vystřižený, texturovaný papír položený na stole, s jedním zdrojem světla. Trvalý jazyk ostrova plus vyměnitelná tematická vrstva ročníku.
+colors:
+  # klíčové (pro spec design.md): primary = inkoust nadpisů, secondary = CTA žlutá
+  primary: "#12304A"
+  secondary: "#F6C445"
+  # papíry (primitivní)
+  paper-cream: "#FBF3E0"
+  paper-parchment: "#F3E3BF"
+  paper-sand: "#E8CFA0"
+  paper-sky: "#CBE8EE"
+  paper-sea: "#9FD3DC"
+  paper-deep: "#173F5F"
+  paper-sun: "#F6C445"
+  paper-palm: "#5FA05A"
+  paper-palm-dark: "#2F6B35"
+  paper-coral: "#D8453A"
+  paper-coral-text: "#C23B30"
+  paper-wine: "#7A1F3D"
+  paper-wood: "#8A5A33"
+  paper-rim: "#FFFBF2"
+  # inkousty
+  ink: "#2B1D14"
+  ink-soft: "#5A4636"
+  ink-navy: "#12304A"
+  # sémantické
+  text: "{colors.ink}"
+  text-muted: "{colors.ink-soft}"
+  heading: "{colors.ink-navy}"
+  link: "{colors.ink-navy}"
+  surface: "{colors.paper-cream}"
+  surface-alt: "{colors.paper-parchment}"
+  cta: "{colors.paper-sun}"
+  on-cta: "{colors.ink}"
+  on-dark: "{colors.paper-cream}"
+  danger: "{colors.paper-coral-text}"
+  focus-ring: "{colors.ink-navy}"
+  focus-ring-on-dark: "{colors.paper-sun}"
+  shadow: "rgb(60 38 20)"
+# fontSize = hodnota na desktopu (1280 px+). Fluidní clamp() hodnoty pro mobil jsou v sekci Typography a v tokens.css.
+typography:
+  display-hero:
+    fontFamily: Caveat Brush
+    fontSize: 7.5rem
+    fontWeight: 400
+    lineHeight: 1.0
+    letterSpacing: 0.01em
+  display-lg:
+    fontFamily: Caveat Brush
+    fontSize: 5.5rem
+    fontWeight: 400
+    lineHeight: 1.05
+  display-md:
+    fontFamily: Caveat Brush
+    fontSize: 3.5rem
+    fontWeight: 400
+    lineHeight: 1.05
+  display-sm:
+    fontFamily: Caveat Brush
+    fontSize: 2.5rem
+    fontWeight: 400
+    lineHeight: 1.1
+  note:
+    fontFamily: Caveat
+    fontSize: 1.5rem
+    fontWeight: 600
+    lineHeight: 1.3
+  body:
+    fontFamily: Nunito
+    fontSize: 1.1875rem
+    fontWeight: 400
+    lineHeight: 1.6
+  body-sm:
+    fontFamily: Nunito
+    fontSize: 1rem
+    fontWeight: 400
+    lineHeight: 1.5
+  ui:
+    fontFamily: Nunito
+    fontSize: 1.0625rem
+    fontWeight: 700
+    lineHeight: 1.35
+  theme-word:
+    fontFamily: Pirata One
+    fontSize: 5.5rem
+    fontWeight: 400
+    lineHeight: 1.0
+rounded:
+  none: 0px
+  soft: 3px
+  pill: 999px
+spacing:
+  3xs: 4px
+  2xs: 8px
+  xs: 12px
+  s: 16px
+  m: 24px
+  l: 32px
+  xl: 48px
+  2xl: 64px
+  3xl: 96px
+components:
+  button-primary:
+    backgroundColor: "{colors.cta}"
+    textColor: "{colors.on-cta}"
+    typography: "{typography.ui}"
+    rounded: "{rounded.none}"
+    padding: 14px 28px
+  button-primary-hover:
+    backgroundColor: "{colors.cta}"
+    textColor: "{colors.on-cta}"
+  button-secondary:
+    backgroundColor: "{colors.paper-cream}"
+    textColor: "{colors.ink-navy}"
+    typography: "{typography.ui}"
+    rounded: "{rounded.none}"
+    padding: 14px 28px
+  button-on-dark:
+    backgroundColor: "{colors.paper-sun}"
+    textColor: "{colors.ink}"
+    typography: "{typography.ui}"
+    padding: 14px 28px
+  sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    padding: 48px 24px
+  card-parchment:
+    backgroundColor: "{colors.surface-alt}"
+    textColor: "{colors.text}"
+    padding: 24px
+  card-dark:
+    backgroundColor: "{colors.paper-deep}"
+    textColor: "{colors.on-dark}"
+    padding: 24px
+  badge-sticker:
+    backgroundColor: "{colors.paper-sun}"
+    textColor: "{colors.ink}"
+    typography: "{typography.note}"
+    rounded: "{rounded.pill}"
+    padding: 6px 14px
+  stamp:
+    backgroundColor: "{colors.paper-cream}"
+    textColor: "{colors.paper-coral-text}"
+    typography: "{typography.display-sm}"
+  caption:
+    backgroundColor: "{colors.paper-cream}"
+    textColor: "{colors.text-muted}"
+    typography: "{typography.note}"
+  divider-waves:
+    backgroundColor: "{colors.paper-sea}"
+    textColor: "{colors.ink}"
+    height: 48px
+  # hero vrstvy: barva papíru každé vrstvy (lift viz Elevation & Depth)
+  hero-sky:
+    backgroundColor: "{colors.paper-sky}"
+    textColor: "{colors.ink}"
+  hero-sea:
+    backgroundColor: "{colors.paper-sea}"
+    textColor: "{colors.ink}"
+  hero-beach:
+    backgroundColor: "{colors.paper-sand}"
+    textColor: "{colors.ink}"
+  hero-palm-leaf:
+    backgroundColor: "{colors.paper-palm}"
+    textColor: "{colors.ink}"
+  hero-palm-leaf-back:
+    backgroundColor: "{colors.paper-palm-dark}"
+    textColor: "{colors.on-dark}"
+  hero-palm-trunk:
+    backgroundColor: "{colors.paper-wood}"
+    textColor: "{colors.on-dark}"
+  torn-edge-rim:
+    backgroundColor: "{colors.paper-rim}"
+    textColor: "{colors.ink}"
+    width: 3px
+  flag-theme:
+    # vlajka je dekorace bez textu; pokud nese nápis, používá text-safe coral
+    backgroundColor: "{colors.paper-coral-text}"
+    textColor: "{colors.on-dark}"
+  seal-theme:
+    backgroundColor: "{colors.paper-wine}"
+    textColor: "{colors.on-dark}"
+  input:
+    backgroundColor: "{colors.paper-cream}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
+    rounded: "{rounded.none}"
+    height: 48px
+    padding: 10px 12px
+  nav:
+    backgroundColor: "{colors.paper-cream}"
+    textColor: "{colors.ink-navy}"
+    typography: "{typography.ui}"
+    height: 72px
+  footer:
+    backgroundColor: "{colors.paper-deep}"
+    textColor: "{colors.on-dark}"
+    typography: "{typography.body-sm}"
+---
+
+## Overview
+
+**Koncept: stůl plný vystřiženého papíru.** Celý web je koláž na dřevěném stole s jedním světlem zleva shora. Každý prvek je kus barevného, texturovaného papíru nebo kartonu vystřižený nůžkami nebo utržený rukou a položený na jiný papír. Mezi papíry leží skutečné věci: lesklé instax fotky, náhled z ovladače dronu, záběr z GoPro. Hloubku dělají stíny, ne gradienty. Písmo je psané fixem na papír. Nic není skleněné, nic nesvítí (kromě odlesku na fotce), nic nemá zaoblené rohy „z designového kitu“. Materiály jsou vyjmenované v sekci Materials a je jich málo.
+
+Web je pro rodiče, kteří rozhodují, a děti, které se těší. Papír je dětský materiál, který rodiče znají ze školky a z tvoření doma: působí poctivě, ručně, bez marketingu. To je důvod, proč je to správný jazyk pro malý neziskový tábor, a proč se nesmí zvrhnout v kýč (viz Do's and Don'ts).
+
+**Jedna odvaha, zbytek klid.** Hero je jediná věc, která smí být velkolepá: čtyřvrstvá papírová koláž ostrova, která se při scrollu rozletí a zpoza pláže vyjede bílý list s obsahem. Všechno pod hero je klidný krémový list papíru s čitelným textem a malými papírovými detaily (páska, kolíček, razítko). Žádná sekce pod hero se nesnaží hero překonat.
+
+**Trvalý jazyk + tematická vrstva.** Ostrov, moře, pláž, palmy, slunce, mraky a papír jsou trvalé. Téma roku (2027: Černá perla, piráti vs. koruna) je samostatná vrstva s vyhrazenými sloty, která se každý rok vymění bez změny systému (sekce Tematická vrstva).
+
+**Principy**
+1. Vše je papír. Tvar vzniká vystřižením podle cesty, ne `border-radius`.
+2. Jedno světlo, jeden systém stínů. Výška papíru nad stolem (`lift` 0–5) řídí stín, parallax i pořadí vrstev.
+3. Text je čitelný. Ručně psané fonty jen na nadpisy a poznámky, body text v Nunito na světlém papíru s jemnou texturou.
+4. Pohyb jen tam, kde vypráví. Hero má jednu choreografii, idle smyčky jsou pomalé a vypínatelné, sekce se neobjevují „fade-and-slide“.
+5. Náklon je škála, ne náhoda. Každý prvek má náklon ze čtyř kroků přiřazený při buildu ze seedu.
+6. Rodič najde fakta bez hledání. Papír nikdy nestojí mezi rodičem a cenou, termínem nebo přihláškou.
+
+## Colors
+
+Paleta vychází ze skutečných barevných papírů ze starého dema (`default-*.jpg`) a z barev tropického ostrova. Barvy jsou mírně ztlumené, jako papír z papírnictví, ne neon. Na jedné stránce používáme nejvýš 6–8 papírů; jádro je **cream + sand + sky + deep + coral + sun**.
+
+- **paper-cream `#FBF3E0`** je stůl i hlavní list s obsahem. Teplá krémová, ne čistě bílá; bílou nikde nepoužíváme jako plochu.
+- **paper-parchment `#F3E3BF`** je zažloutlý papír pro dopis rodičům, mapu a karty, které mají působit „starší“.
+- **paper-sand `#E8CFA0`** je pláž, patka pláže v hero, záložky.
+- **paper-sky `#CBE8EE`** a **paper-sea `#9FD3DC`** jsou nebe, mraky a vlny. Moře má vždy minimálně dva tónové kroky (světlejší vpředu, tmavší vzadu), jako vrstvený papír.
+- **paper-deep `#173F5F`** je hlubina, noční varianta, tmavé karty a patička. Jediná tmavá plocha pro text.
+- **paper-sun `#F6C445`** je slunce **a jediná barva CTA**. Nic jiného na stránce není žluté, aby tlačítko „Přihlásit dítě“ bylo vždy jedno na první pohled.
+- **paper-palm `#5FA05A` / paper-palm-dark `#2F6B35`** jsou listy palem a „hotovo“ stavy.
+- **paper-coral `#D8453A`** je vlajka, razítko, chyba. Pro text a tlačítka s textem používáme tmavší **paper-coral-text `#C23B30`**.
+- **paper-wine `#7A1F3D`** je pečeť a stužka. **paper-wood `#8A5A33`** je kmen, truhla, provaz.
+- **paper-rim `#FFFBF2`** je bílé jádro utrženého okraje. Objevuje se jen jako 2–3 px lem za utrženým papírem.
+- **ink `#2B1D14`** je teplá černá na text; čistou `#000` nepoužíváme. **ink-soft** je doplňkový text, **ink-navy** jsou nadpisy a odkazy na světlém papíru.
+
+**Kontrast (WCAG 2.x, spočteno):** ink na cream 14,7 : 1, na parchment 12,8, na sand 10,8, na sky 12,7, na sea 10,0, na sun 10,0. Cream na deep 9,9, na wine 9,1, na coral-text 4,8, na wood 5,3. Ink na palm 5,2 (jen AA, bez navy). Bílý text na coral `#D8453A` je 4,3 a na sea 3,7, proto na ně nikdy nepíšeme body text.
+
+**Pravidla**
+- Textura ubírá 10–25 % efektivního kontrastu. Body text proto jen na cream/parchment/sand se silou grainu ≤ 0,15 a kontrastem ≥ 7 : 1 před texturou.
+- Na deep a wine vždy cream text. Na coral a wood vždy cream text a jen krátké nápisy ≥ 20 px.
+- Tenké ručně psané fonty (Caveat ve váze 400, Amatic SC) potřebují ≥ 9 : 1 a velikost ≥ 28 px.
+- Stín je vždy teplý hnědý `rgb(60 38 20 / α)`, nikdy černý.
+
+## Typography
+
+Tři rodiny, tři role, všechny s **ověřenou plnou českou diakritikou** (ěščřžýáíéůúďťňó i verzálky). Testovací věta pro každou změnu fontu: *„Příliš žluťoučký kůň úpěl ďábelské ódy.“* Kontrolujeme háčky na ď/ť (apostrofový tvar), kroužek na ů a kolize diakritiky při těsném řádkování.
+
+- **Caveat Brush** (display, 400). Fix na papíře. H1–H3, čísla na kartě turnusu, nadpisy sekcí. Má jen jednu váhu; nikdy `font-weight: bold` (faux bold je ošklivý). Ručně psané písmo má nízkou střední výšku, proto display škála běží ~1,25× větší než u sans.
+- **Caveat** (note, 600). Tužka na okraji. Poznámky, popisky fotek, citace rodičů, „co bude dál“, ručně psané šipky a popisky. Nikdy pro odstavce delší než 3 řádky. Načítáme jednu statickou váhu (600), ne variabilní soubor (71 kB).
+- **Nunito** (body + ui). Čitelný, kulatý, teplý. Veškerý body text, formuláře, FAQ, tabulky, tlačítka (700). Rodič čte na mobilu; minimum 17 px, řádkování 1,6, šířka řádku ≤ 65 znaků.
+
+**Fluidní škála** (hodnoty v YAML jsou desktopové maximum; v `tokens.css` platí tyto `clamp()` od 360 px do 1280 px):
+
+| token | clamp |
+|---|---|
+| display-hero | `clamp(3.5rem, 2.4rem + 5.2vw, 7.5rem)` |
+| display-lg / theme-word | `clamp(3rem, 2.2rem + 3.6vw, 5.5rem)` |
+| display-md | `clamp(2.25rem, 1.8rem + 2vw, 3.5rem)` |
+| display-sm | `clamp(1.75rem, 1.5rem + 1.1vw, 2.5rem)` |
+| note | `clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem)` |
+| body | `clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem)` |
+| body-sm | `clamp(0.9375rem, 0.9rem + 0.2vw, 1rem)` |
+| ui | `clamp(1rem, 0.95rem + 0.2vw, 1.0625rem)` |
+- **Pirata One** (theme-word). Pouze slot tematické vrstvy: jedno slovo v hero (název příběhu nebo ročník) a nadpis sekce Příběh. Nikde jinde. Při změně tématu se vymění za jiný tematický font nebo zůstane prázdný.
+
+Ze starého dema zůstávají Amatic SC a Pangolin **jen jako volitelné akcenty**: Amatic SC na krátké nápisy ≥ 32 px (razítko, „2027“), Pangolin není potřeba a nenačítá se.
+
+**Pravidla**
+- Nadpisy mohou mít náklon `tilt-xs` (±0,5°), nikdy víc. Body text má náklon 0.
+- Žádné verzálky jako „eyebrow“ popisky nad nadpisy, žádný `letter-spacing` na verzálkách jako dekorace. Verzálky má jen Amatic SC svou povahou.
+- Nezdůrazňujeme jedno slovo v nadpisu jinou barvou nebo kurzívou. Tematické slovo v hero je výjimka a je samostatný řádek, ne zvýraznění ve větě.
+- Odkazy v textu: ink-navy, podtržení `text-decoration-thickness: 2px`, `text-underline-offset: 3px`. Na hover se podtržení stane ručně kresleným (SVG vlnovka), nic jiného se nehýbe.
+- Fonty self-hostované jako WOFF2 s českým subsetem (`U+0020-007E, U+00A0-00FF, U+0100-017F, U+2013-2014, U+2018-201E, U+2026, U+20AC`), `font-display: swap`, size-adjusted fallback (Astro Fonts API). Preload jen fontu H1. Rozpočet ≤ 3 rodiny, ≤ 120 kB.
+
+Testovaná písma, která **selhávají** na češtině a nesmí se použít: Rye, Jolly Lodger, Fredericka the Great, Lilita One, Fredoka, Sniglet, Permanent Marker, Rock Salt, Gochi Hand, Architects Daughter.
+
+## Layout
+
+**Metafora: jeden list papíru na stole.** Stůl (`body`) je cream s grainem. Pod hero leží jeden velký list (`.sheet`) s utrženým horním okrajem, na kterém je veškerý obsah. Sekce nejsou samostatné karty v mřížce; jsou to odstavce na jednom listu, oddělené prostorem a drobnými papírovými prvky (páska, kolíček, razítko), případně jednou utrženou linkou.
+
+```
+┌──────────────────────────────────────────────┐
+│ nav: [logo]            O táboře … [Přihlásit]│  ← papírový proužek s utrženým spodkem
+├──────────────────────────────────────────────┤
+│   ☁        ☀                  ☁              │
+│                                              │
+│          MALEDIVY  2027                      │  ← hero: 4 vrstvy papíru, 100svh
+│     pro zážitky na celý život …              │
+│     [Přihlásit dítě] [Informace pro rodiče]  │
+│ 🌴~~~~~~~~ pláž ~~~~~~~~~~~~~~~~~~~~~~~~ 🌴  │
+│ ≈≈≈≈≈≈≈≈≈≈≈ moře ≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈ │
+├~~~~~~~~~~~~~~~~ utržený okraj ~~~~~~~~~~~~~~~┤
+│ ┌ karta turnusu ─────────────────────────┐   │  ← list .sheet, max 72rem, text vlevo
+│ │ 12.–26. 7. 2027 · Kdesi · 7–15 let …  │   │
+│ └────────────────────────────────────────┘   │
+│   „Dcera chtěla zůstat ještě týden.“ — Jana  │
+│                                              │
+│ O táboře                                     │
+│ text text text                [fotka s páskou│
+│ …                                            │
+└──────────────────────────────────────────────┘
+```
+
+- **Šířka:** `.sheet` max 72 rem, vnitřní odsazení `max(24px, 4vw)`. Textové sloupce max 65 ch. Na desktopu dvousloupcové sekce (text + fotka/papírový prvek), na mobilu jeden sloupec, prvek pod textem.
+- **Zarovnání:** text vlevo. Na střed jen hero a krátké samostatné věty (citace, „co bude dál“). Nikdy justified.
+- **Vertikální rytmus:** mezi sekcemi `3xl` (96 px, fluidně až 120), uvnitř sekce `l`–`xl`. Mezery jsou větší než obvykle, protože papírové prvky potřebují vzduch, aby nepůsobily jako nepořádek.
+- **Overlap je povolen a žádoucí:** fotka s páskou může přesahovat okraj textového bloku o `m`, razítko přes roh karty, mascot vykukující z okraje listu. Vždy maximálně jeden přesah na sekci.
+- **Mřížka není vidět.** Prvky sedí na 8 px mřížce, ale náklon ±1–2,5° a přesahy ji schovají. Dva sousední prvky nikdy nemají stejný náklon ani stejné znaménko.
+- **Mobil nejdřív.** Hero na mobilu má méně mraků (polovina skrytá), palmy u krajů, text na vlastním papírovém štítku. Používáme `svh`/`lvh`, ne `vh`. Žádný horizontální scroll. Minimální cíl dotyku 44 × 44 px.
+- **Navigace:** papírový proužek cream s utrženým spodním okrajem, logo vlevo (černý papír), položky vpravo, žluté CTA vždy viditelné (sticky). Na mobilu menu jako složený papír, který se rozloží dolů; položky zavěšené na provázku (viz Components).
+
+## Elevation & Depth
+
+Jediný zdroj světla **vlevo nahoře**, stín padá vpravo dolů. Výška papíru nad stolem je celé číslo **lift 0–5** a řídí tři věci naráz: stín, rychlost parallaxu v hero (`depth`) a pásmo z-indexu.
+
+| lift | Co to je | Stín (drop-shadow, kontaktní + ambientní) | depth | Pohyb? |
+|---|---|---|---|---|
+| 0 | stůl, obloha, položený list | žádný | 0,05 | — |
+| 1 | papír přilepený na papír (štítek, tabulka) | `0 .5px .5px α.35` + `.5px 1px 2px α.16` | 0,15 | ano |
+| 2 | karta, tlačítko v klidu, moře | `0 1px 1px α.30` + `1px 3px 5px α.18` | 0,30 | ano |
+| 3 | pláž, zvednuté tlačítko (hover), fotka s páskou | `0 1px 1.5px α.28` + `2px 6px 10px α.20` | 0,50 | ano |
+| 4 | palmy, mraky vpředu, otevřený dialog | `0 2px 2px α.25` + `4px 12px 20px α.22` | 0,75 | **jen statické** |
+| 5 | prvek „vytržený ze stránky“ (maskot, lightbox) | `0 3px 3px α.20` + `8px 24px 36px α.25` | 1,00 | **jen statické** |
+
+- Barva stínu `rgb(60 38 20)` (teplá hnědá). Pure black stín prozradí, že to není papír.
+- Dvě vrstvy: ostrý **kontaktní** stín (papír se dotýká podkladu) a měkký **ambientní**. Jen ambientní vypadá jako plovoucí UI karta, jen kontaktní vypadá jako samolepka. Papír potřebuje oba.
+- **Rozmazání ≤ 10 px na čemkoli, co se hýbe.** Vrstvy lift 4–5 se proto hýbou jen jako celek ve statickém wrapperu (viz Build).
+- Obdélníkové listy a karty dostávají `box-shadow` dvojče (`sheet-lift-1..3`), tvarované výřezy `filter: drop-shadow` na **statickém** wrapperu, interaktivní tvary předrozmazanou stínovou masku (viz Components → Tlačítko).
+- Hover zvedá o jeden lift (2 → 3) a posouvá o `translate: 0 -2px`. Stisk vrací na lift 1. Nic jiného se při hoveru nemění (žádná změna barvy, žádný glow).
+- Z-pásma: `hero-back 0`, `sheet 1`, `hero-front 2`, `nav 10`, `dialog 20`. Uvnitř pásma rozhoduje lift.
+
+**Osvětlení jako vrstva (příprava na noc).** Vše, co souvisí se světlem, je oddělená skupina tokenů `--light-*` (`--light-x`, `--light-y`, `--shadow-rgb`, `--paper-brightness`, `--ambient-alpha`) nastavená na `html[data-lighting="day"]`. Slunce v hero je slot `hero-light-source`, který může nést i měsíc. Noční varianta (ztlumené světlo, měsíc místo slunce, lampičky nad textem) se **neimplementuje**, ale komponenty nikdy nečtou barvu stínu ani směr světla napevno, jen z těchto tokenů, aby `data-lighting="night"` šel přidat bez přepisu komponent.
+
+## Paper & Texture
+
+Papír se skládá ze tří vrstev v DOM, každá dělá jednu věc:
+
+```
+.layer   → hýbe se (transform/opacity, GSAP nebo CSS keyframes)
+  .lift  → nese stín (filter: drop-shadow nebo box-shadow), statický
+    .paper → barva + grain + maska tvaru, statický
+```
+
+**Grain.** Jedna sdílená bezešvá šedá textura 512 × 512 (`grain-512.avif`, 20–50 kB) přes `background-blend-mode: multiply` nad barevným tokenem. Nahrazuje devět barevných textur ze starého dema (3,1 MB). Síla grainu: dekorace 1,0, pod body textem ≤ 0,15. Volitelná druhá textura `fibre-512.avif` přes `soft-light` jen pro parchment a sand (recyklovaný papír).
+
+**Okraje** jsou pojmenované styly, generované **při buildu** ze zdrojových SVG tvarů (seedovaný šum, deterministicky), nikdy runtime SVG filtrem:
+
+| Styl | Jak vypadá | Kde |
+|---|---|---|
+| `cut` | nůžky, hladká linka s nepatrným chvěním (amplituda 1,5 px) | hero vrstvy, tlačítka, karty, logo |
+| `torn` | utržené rukou, vysokofrekvenční zuby (4 px) + **bílý lem** `paper-rim` 2–3 px za papírem | horní okraj listu `.sheet`, nav spodek, oddělovač příběhové sekce, dopis rodičům |
+| `deckle` | měkký vlnitý okraj ručního papíru (2,5 px) | parchment karty, mapa |
+| `pinking` | cik-cak | páska, štítky, stužka |
+| `tape` | průsvitný proužek `rgb(246 196 69 / .72)` s roztřepenými konci | držení fotek a poznámek |
+
+- Utržený horní okraj listu je bezešvý proužek (`torn-top.svg`, 640 × 24 px, `repeat-x`) jako `mask-image` kombinovaný s plným gradientem pro tělo. Maska ukousne jen okraj, obsah nikdy. Lem `paper-rim` je sourozenec za listem, protože maska ořezává i pseudo-elementy.
+- Tři varianty každého utrženého proužku se střídají, aby se opakování nepoznalo.
+- „Důležité“ prvky (karta turnusu, formulář) mají okraj `cut` a mohou mít `rounded.soft` 3 px místo roztřepení, aby byly nejčitelnější na stránce (pravidlo ze starého zadání: *important elements have rounded corners instead of tear-down*).
+- Na hover se okraj nemění. Papír se neroztrhne, když na něj ukážete.
+
+## Materials
+
+Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním** (`shape` SVG maska *nebo* `cutout` rastr s průhledností, `lift`, `tilt`, `edge`) a jedním řádkem v této tabulce. Nový materiál = nová komponenta + řádek; nic jiného se nemění. Na jedné obrazovce nejvýš **tři** materiály. **Text leží jen na papíru.**
+
+| Materiál | Komponenta | Jak vypadá | Lift | Kde |
+|---|---|---|---|---|
+| **Papír** | `Paper` | matný, grain, tenký, okraje `cut`/`torn`/`deckle` | 0–3 | list s obsahem, karty, štítky, tlačítka, hero vrstvy moře a nebe |
+| **Karton** | `Cardboard` | tlustý (viditelná hrana 4–6 px s vlnitým profilem na řezu), hrubší grain, hnědší odstín nebo barevný potisk, ostré `cut` okraje | 4–5 | hero pláž a palmy, navigace, notifikační pruh, cookie lišta, velká upozornění, 404 |
+| **Lesklý tisk (instax)** | `Instax` | fotka s bílým rámečkem (6 % šířky, spodní okraj 2,5×), lehký diagonální odlesk (jediná povolená „záře“, `linear-gradient` bílé 0 → 8 % alfa, statický), přilepená páskou nebo kolíčkem, `tilt-md` | 3 | galerie, tým, reference, náhledy článků |
+| **Obrazovka dronu** | `DroneShot` | fotka jako náhled v ovladači: tmavý rám s matným plastem, tenké HUD značky v rozích (výška, kompas) jako jediný dekor, bez animace, bez odlesku | 3 | letecké fotky tábořiště, hero rekvizita volitelně |
+| **GoPro** | `GoProShot` | fotka v „krabičce“: šedé pouzdro, zaoblené rohy 8 px (jediný povolený `border-radius` nad 3 px), malý objektiv v rohu, široký záběr | 3 | akční fotky z her a vody |
+
+Pravidla:
+- Fotky nikdy přímo na kartonu; mezi fotkou a kartonem je vždy papír (list) nebo páska.
+- Odlesk na instaxu se nehýbe, ani na hover. Hover zvedá, nekleští.
+- Karton má hranu: na levém a spodním okraji 4–6 px tmavší pruh s vlnitým vzorem (SVG `pattern`), který prozradí tloušťku. Papír hranu nemá.
+- Rámečky dronu a GoPro jsou tiché: žádný text, žádné blikání, HUD značky ink-soft 1 px.
+- Výchozí volba pro fotku je instax. Dron a GoPro jen tam, kde fotka skutečně z dronu nebo GoPro je.
+
+## Shapes
+
+- **Žádný `border-radius` jako výchozí.** Tvary vznikají maskou z SVG cesty. `rounded.none` je norma, `rounded.soft` (3 px) výjimka pro karty s fakty a inputy, `rounded.pill` jen pro samolepkové štítky („zbývá 7 míst“) s bílým obrysem.
+- **Hero tvary** (zdroje v `../dt-maledivy-demo-frontend/images/landing-page/`): `cloud`, `sun`, `palm-tree-trunk`, `palm-leaf`, `beach`, `sea`, `coconut`, `torn-paper-menu`. Všechny se při buildu přegenerují s okrajem `cut` a exportují i jako AVIF/WebP výřezy pro případ, že maska na iPhonu trhá.
+- **Trvalá knihovna prvků** (ostrov): mrak (2–3 tóny), slunce s paprsky (plisovaný sunburst, pomalu rotuje), palma (kmen + 5–7 listů), vlny (3 vrstvené pruhy), pláž s oblázky, kokos, racek, mušle a hvězdice, loďka z papíru.
+- **UI prvky z papíru:** páska, kolíček, špendlík, polaroid rámeček, razítko (kulaté, coral, lehce otočené, s nedotiskem), samolepka (bílý 2 px obrys), záložka (index tab), ohnutý roh, pečeť (wine), provázek.
+- **Samolepkový obrys:** bílý 2 px lem kolem tvaru (`drop-shadow(0 0 0 #fff)` 4× s offsetem ±2 px, nebo `paint-order: stroke` u textu). Jen u štítků a maskota, ne u hero vrstev.
+- **Ručně kreslené anotace** (podtržení, kroužek kolem ceny, šipka): SVG cesty s mírným chvěním, barva ink-navy nebo coral-text, tloušťka 2–3 px. Používáme nejvýš jednu na obrazovku.
+- **Ikony** (délka, místo, kapacita, cena na kartě turnusu): papírové výřezy ve dvou tónech, ne lineární ikonová sada.
+
+## Components
+
+**Notifikační pruh.** Kartonový pruh pod navigací (`Cardboard`, lift 4, výška 48–56 px), jedna zpráva ze `site.notice` (text, typ `info` | `prihlasky` | `plno`, platnost od–do), odkaz Nunito 700, zavírací křížek jako papírový štítek. Zavření se pamatuje v `localStorage` podle id zprávy. Typ `prihlasky` má barvu `paper-sun`, `plno` `paper-coral-text` s cream textem, `info` karton přirozený. Nahrazuje jakoukoli vstupní bránu nebo překryvné okno.
+
+**Cookie lišta.** Stejná komponenta jako notifikační pruh, přišpendlená dole, s dvěma tlačítky (`button-primary` „Souhlasím“, `button-secondary` „Jen nezbytné“). Zapíná se jen pokud web používá cookies; dnes nepoužívá.
+
+**Navigace.** Cream proužek lift 2 s utrženým spodkem (`torn`), výška 72 px. Logo vlevo jako černý papír (na tmavém pozadí hero bílý). Položky Nunito 700 ink-navy. CTA „Přihlásit dítě“ je `button-primary`, na mobilu zůstává viditelné vedle hamburgeru. Mobilní menu: list se rozloží dolů jako složený papír; položky visí na provázku s kolíčkem a po otevření se jednou zhoupnou (tlumený 2 s pohyb, jen bez reduced-motion).
+
+**Tlačítko** (`button-primary`): papír `paper-sun`, text ink Nunito 700, okraj `cut`, lift 2, náklon `tilt-sm` (−1,25°), uvnitř `2px dashed` „stehování“ s `outline-offset: -6px`. Hover: lift 3, `translate: 0 -2px`, náklon na 0. Stisk: lift 1. **Fokusovatelný element není maskovaný** (maska ořezává outline): papír kreslí `::after`, stín `::before` jako předrozmazaná stínová maska; fokus je `outline: 3px solid ink-navy; outline-offset: 4px`. Sekundární tlačítko: cream papír s ink-navy textem a stejnou konstrukcí. Na deep: `button-on-dark` (sun, kontrast 6,7 : 1 pro fokus). Text tlačítka říká, co se stane; bez šipek „→“.
+
+**List** (`.sheet`): cream, grain ≤ 0,15, horní okraj `torn` s lemem, `box-shadow sheet-lift-2` směrem nahoru (list je nad pláží). Veškerý obsah pod hero je v něm.
+
+**Karta turnusu**: `card-parchment` nebo cream s okrajem `cut`, `rounded.soft`, lift 2, náklon `tilt-xs`. Čtyři až šest faktů v řadě, číslo v Caveat Brush display-sm, popisek Nunito body-sm. Štítek „zbývá X míst“ jako `badge-sticker` přes roh. CTA pod kartou.
+
+**Citace**: Caveat note na parchment útržku (`torn` ze dvou stran), jméno a rok Nunito body-sm, páska v rohu. Nikdy uvozovky jako dekorativní glyf 200 px.
+
+**Fotka**: `Instax` (viz Materials) s popiskem v Caveat na spodním okraji, nebo `DroneShot` / `GoProShot` podle původu fotky. Náklon `tilt-md` (±2,5°), lift 3. V galerii **prádelní šňůra**: SVG prohnutá linka, kolíčky, fotky s různým náklonem, na hover zhoupnutí ±2° (bez reduced-motion). Lightbox jako `<dialog>`, otevření přes View Transition (fotka se „zvedne“), lift 5. Pod galerií odkaz „Zobrazit všechny fotky z roku 2026“ na `/galerie/2026`.
+
+**Dokumenty**: v sekci Pro rodiče blok „Dokumenty“ jako obálka (parchment, `cut`) s vykukujícími listy; každý dokument je papírový proužek s názvem, ročníkem a velikostí. Dokument bez platného ročníku se nezobrazí.
+
+**Podpis na papír** (fáze 3): `SignaturePad`, parchment list s linkou a popiskem „Podpis zákonného zástupce“, kreslí se prstem nebo myší fixem barvy ink (canvas, tah 2,5 px s mírnou proměnlivou šířkou), tlačítko „Smazat a podepsat znovu“ jako sekundární. Výsledek se vkládá do PDF přihlášky.
+
+**404**: kartonový list s utrženým rohem, slogan „Tady ostrov není“, odkazy na galerii a úvod, bez animace.
+
+**Časová osa dne**: svislá tečkovaná trasa (jako na mapě), na ní papírové zastávky s časem v Caveat Brush a popisem v Nunito. Číslování není potřeba, čas je pořadí.
+
+**Tým**: polaroidy s křestním jménem v Caveat; hlavní vedoucí větší, s dopisem rodičům na parchment listu s `deckle` okrajem a podpisem v Caveat.
+
+**Pro rodiče**: cream karty s okrajem `cut`, bez náklonu, Nunito. Nejklidnější část webu. Razítko „Důležité“ (coral-text) jen u storna.
+
+**Formulář**: inputy jako linky na papíře (`border-bottom: 2px solid ink-soft`, bez rámečku), výška 48 px, popisky Nunito 700 nad polem, placeholder se nepoužívá jako popisek. Chyby: coral-text, text pod polem, říká co opravit („Zadejte e-mail ve tvaru jmeno@domena.cz“). Odeslání je `button-primary` „Odeslat přihlášku“. Pod tlačítkem box **Co bude dál** jako parchment útržek s tečkovanou trasou 4 kroků. Úspěch: pečeť (wine) a stejná formulace („Přihláška odeslána“).
+
+**FAQ**: nativní `<details>` jako karty se záložkou (index tab) vlevo. Otevření rozloží papír (výška animovaná přes `interpolate-size`/grid, 320 ms ease-out). Jedna otevřená otázka naráz není nutná.
+
+**Štítky a razítka**: `badge-sticker` (sun, pill, bílý obrys, `tilt-md`) pro stavy; `stamp` (kulatý coral-text obrys, Amatic SC nebo Caveat Brush, 15° náklon, nedotisk přes grain) pro „2027“, „Přihláška“, „Důležité“. Maximálně dva na obrazovku.
+
+**Patička**: `paper-deep` s horním okrajem vln (sea → deep), cream text, žluté odkazy jen na hover. Pořadatel, IČO, kontakt s dobou, datum aktualizace. Palmové silhouety vlevo dole jako jediná dekorace.
+
+**Pauza animací**: malý papírový přepínač „Zastavit animace“ v rohu hero (WCAG 2.2.2), nastaví `html[data-motion="paused"]`, uloží do `localStorage`.
+
+## Motion
+
+Pohyb má tři druhy a každý má své místo. Nic jiného se nehýbe.
+
+**1. Hero choreografie (jediná velkolepá věc).** Hero je rozděleno na dvě `position: fixed` skupiny: **zadní** (obloha, slunce, moře; z 0) a **přední** (pláž, palmy, mraky; z 2). Mezi nimi v toku stránky leží list `.sheet` (z 1), takže vyjíždí zpoza pláže, ale před mořem. Jedna GSAP ScrollTrigger timeline se `scrub: 0.6` nad spacerem `120svh`:
+
+| vrstva | lift | pohyb na konci scrollu |
+|---|---|---|
+| obloha | 0 | `y −8 %`, `scale 1.05` |
+| slunce | 1 | `y −45 %`, `x +15 %`, `scale 1.3` |
+| moře | 2 | `y +10 %`, `scale 1.15` |
+| pláž | 3 | `y +60 %`, `scale 1.5` |
+| palmy vlevo / vpravo | 4 | `x ∓90 %`, `scale 1.8`, `rotate ∓8°` |
+| mraky | 4 | `y −60 %`, `scale 1.4` |
+| přední skupina | — | `autoAlpha 0` v 92 % trasy, aby nikdy nezakryla obsah |
+
+Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Pouze `transform` a `opacity`. `will-change: transform` na vrstvách jen po dobu hero. Výchozí stav v CSS (bez JS) je kompletní statická koláž: JS přidává jen pohyb.
+
+**2. Idle smyčky (CSS `@keyframes`, jen transform).**
+- Mraky: `translate` zleva doprava přes celou šířku a zpět zleva (wrap), blízké 70 s, vzdálené 120 s, lineárně. Pozice a fáze seedované při buildu (žádný `Math.random()` v runtime).
+- Listy palem: `rotate ±4°` kolem báze listu, 3,5 s, sinus in-out, každý list jiná fáze.
+- Slunce: `scale 1 → 1.04`, 6 s, alternate; paprsky rotují 0,5°/s.
+- Všechny smyčky se pozastaví, když hero odjede z obrazovky (IntersectionObserver) a při `data-motion="paused"`.
+
+**3. Reakce na akci.** Hover tlačítka (lift + 2 px, 180 ms ease-out), rozložení FAQ (320 ms), zhoupnutí fotky (2 s tlumený), otevření lightboxu (View Transition), položky menu na provázku. Pohyb odpovídá na dotyk a ukazuje, co se změnilo.
+
+**Co se nehýbe:** sekce se při scrollu **neobjevují**. Žádný fade-and-slide-up na každé sekci. Povolena je jediná výjimka: „papír dosedne na stůl“ (`translate 12px`, `rotate 1°`, opacity) přes CSS `animation-timeline: view()` jen pro fotky a útržky s páskou, za `@supports` a bez reduced-motion. Text se neobjevuje nikdy.
+
+**Tokeny:** `dur-fast 180ms`, `dur-base 320ms`, `dur-slow 600ms`, `dur-land 900ms`; `ease-out cubic-bezier(.22,1,.36,1)` (papír dosedá), `ease-in cubic-bezier(.64,0,.78,0)` (papír odlétá), `ease-sway cubic-bezier(.45,0,.55,1)` (smyčky). Enter animace vždy ease-out, nikdy ease-in.
+
+**Reduced motion** (`prefers-reduced-motion: reduce`): hero je statická koláž 100svh bez pinu a scrubu, list leží hned pod ní s utrženým okrajem lehce překrývajícím pláž (záporný margin), smyčky vypnuté, durace 0,01 ms, opacity přechody povoleny. Implementačně: CSS výchozí stav *je* tento, GSAP větev `matchMedia("(prefers-reduced-motion: no-preference)")` se jen nespustí.
+
+## Theme Layer (tematická vrstva ročníku)
+
+Trvalý jazyk = ostrov a papír. Téma roku žije ve vyhrazených slotech a nikde jinde, aby se za rok vyměnilo bez přepisu systému. Piráti 2027 jsou **ukázkové** téma pro vývoj návrhu; skutečné téma dalšího ročníku bude jiné a vymění se stejným postupem.
+
+| Slot | 2027: Černá perla | Pravidlo |
+|---|---|---|
+| **Hero slovo** | „Černá perla“ nebo „2027“ v Pirata One, samostatný řádek pod názvem | jediné místo tematického fontu v hero |
+| **Hero rekvizita** | loď s roztrženou plachtou na moři (lift 2, pluje s mořem) | max. jeden tematický prvek v hero, nikdy nezakrývá text |
+| **Sekce Příběh** | mapa (parchment, `deckle`), tečkovaná trasa a X, kompas, pirátská a královská vlajka, truhla; nadpis v Pirata One | jediná sekce, kde téma smí být naplno |
+| **Drobnosti** | odrážky jako zlaťáky, pečeť na úspěchu formuláře, papoušek vykukující z okraje listu u FAQ | max. 3 drobnosti na celé stránce |
+| **Barvy** | wine (pečeť), wood (truhla), ink-black (vlajka) | téma **nepřidává** barvy do palety, používá existující |
+| **Copy** | „posádka“ místo „tým“ v sekci Příběh, „lodní deník“ pro aktuality | jen v dětských sekcích, nikdy u ceny, storna a formuláře |
+
+Výměna tématu = nový font do slotu `theme-word` (nebo žádný), nová sada 6–10 SVG prvků, nová sekce Příběh, nová rekvizita do hero. Tokeny, komponenty a hero choreografie zůstávají.
+
+## Accessibility & Performance
+
+**Přístupnost**
+- Body text ≥ 7 : 1 na světlém papíru s grainem ≤ 0,15; ručně psané display ≥ 7 : 1 (Amatic SC ≥ 9 : 1 a ≥ 28 px). Žádný body text přes ilustraci hero; hero text leží na vlastním papírovém štítku.
+- Fokus: `outline 3px ink-navy, offset 4px` + zvednutí o jeden lift. Fokusovatelný element nikdy není maskovaný. Na deep použijeme sun.
+- Hero dekorace má `aria-hidden="true"`; obsah hero (H1, slogan, CTA) je skutečný text v toku.
+- Viditelný přepínač pauzy pro smyčky delší než 5 s (WCAG 2.2.2 A), `prefers-reduced-motion` respektováno (2.3.3).
+- `<html lang="cs">`, jeden H1, sémantické `<section>` s nadpisy, `<details>` pro FAQ, `<dialog>` pro lightbox, formulář funguje bez JS.
+- Cíle dotyku ≥ 44 × 44 px, kontrast ikon ≥ 3 : 1.
+
+**Rozpočet (mobil, p75)**
+| Položka | Cíl |
+|---|---|
+| LCP | ≤ 2,0 s na středním Androidu přes 4G; LCP element = H1 (text) nebo jeden `priority` obrázek, nikdy z opacity 0 |
+| INP | ≤ 150 ms |
+| CLS | ≤ 0,05 (rozměry obrázků, seedované mraky, size-adjusted fallback fontů) |
+| JS (home, gzip) | ≤ 60 kB (GSAP core + ScrollTrigger + vlastní kód); 0 kB na ostatních stránkách |
+| CSS (gzip) | ≤ 25 kB |
+| Fonty | ≤ 3 rodiny, ≤ 120 kB, 1 preload |
+| Obrázky nad ohybem | ≤ 250 kB (grain + masky + nejvýš 1 rastrová vrstva) |
+| Hero vrstvy | ≤ ~25 kompozitovaných vrstev na mobilu; žádný animovaný filter, mask, shadow; blur ≤ 10 px na pohyblivém |
+| Testování | skutečný iPhone (iOS 26 i starší iOS 18), střední Android; Lighthouse CI na `dist/` |
+
+## Build Rules
+
+Stack: **Astro 7, `output: 'static'`, bez React runtime**, vanilla CSS s tokeny, GSAP 3.15 + ScrollTrigger jen pro hero, TypeScript strict. Podrobnosti a zdroje v `research/build-approach.md`, rozhodnutí v `docs/adr/`.
+
+**Monorepo**
+```
+maledivy-web/
+  DESIGN.md, PRODUCT.md, CLAUDE.md, AGENTS.md, CHANGELOG.md, Makefile
+  docker-compose.yaml.dist, .env.dist        ← verzované šablony; živé soubory v .gitignore
+  docs/ops/{security,observability,deploy,backup}.md, docs/adr/, docs/api/registration.yaml, docs/superpowers/plans/
+  ops/nginx/, ops/redirects.map, ops/rclone/
+  frontend/                                  ← Astro
+  backend/                                   ← FastAPI (fáze 3; do té doby README + kontrakt)
+  research/
+  .claude/skills/                            ← projektové skilly
+```
+
+**Frontend**
+```
+frontend/src/
+  styles/tokens.css        ← všechny tokeny z tohoto souboru jako CSS custom properties, @layer tokens; skupina --light-* pod html[data-lighting]
+  styles/base.css          ← reset, typografie, .sheet, @layer base
+  components/materials/    ← Paper, Cardboard, Instax, DroneShot, GoProShot: společné rozhraní shape|cutout, lift, tilt, edge
+  components/              ← TornEdge, Sheet, PaperButton, Stamp, Badge, NoticeBar, CookieBar, Clothesline, DocumentEnvelope, SignaturePad
+  components/Hero.astro    ← seedované mraky ve frontmatteru (mulberry32, seed z ročníku)
+  content/                 ← kolekce events, team, references, faq, articles, gallery, documents, site (schéma v content.config.ts)
+  i18n/cs.json             ← UI texty; další locale přidá tools/translate, dnes se nevolá
+  pages/lab/*.astro        ← laboratoř prototypů (paper, hero, sheet, nav, gallery, registration); v produkčním buildu vyloučena
+  scripts/hero.ts          ← GSAP timeline v gsap.matchMedia(); čte --hero-scrub a --hero-scroll
+  scripts/motion-toggle.ts ← pauza smyček, localStorage
+  theme/<rok>/             ← tematická vrstva: SVG prvky, Pribeh.astro, theme.css (jen slotové hodnoty)
+frontend/public/textures/grain-512.avif, fibre-512.avif, cardboard-512.avif
+frontend/public/edges/torn-top-{1,2,3}.svg, torn-bottom-*.svg, deckle-top.svg, pinking.svg
+frontend/tools/generate-edges.mjs  ← build-time generátor okrajů (seedovaný šum podél normály cesty)
+frontend/tools/bake-cutouts.mjs    ← export hero vrstev do AVIF/WebP ze stejných SVG
+frontend/tools/trace-shapes/       ← fáze 2: barevné trasování kreseb na SVG (vtracer)
+media/                             ← fotky mimo git (volume na VPS, lokálně rsync)
+```
+
+**Vymáhání DESIGN.md strojově.** Stylelint pravidla: `border-radius` jen z tokenů `--rounded-*`; zákaz animace a transition na `filter`, `mask*`, `clip-path`, `box-shadow`; barvy jen přes `var(--…)`; `blur()` nad 10 px jen ve třídách s `.static`. ESLint + `eslint-plugin-astro`, Prettier, Vitest na utility (seed, okraje), Playwright snapshoty laboratorních stránek v šířkách 390 / 1024 / 1440.
+
+**Pravidla renderování (R1–R7)**
+1. **R1** Tři úrovně: `.layer` (hýbe se, jen transform/opacity) → `.lift` (statický, stín) → `.paper` (statický, maska + barva + grain). Nikdy neanimovat nic *uvnitř* `.lift` s filterem.
+2. **R2** `filter`, `mask`, `clip-path` nikdy na elementu, jehož vlastní pozice se animuje každý frame (výjimka: malé prvky). Hodnoty filtru a masky se neanimují nikdy.
+3. **R3** Obdélníky mají `box-shadow`, tvary statický wrapper s `drop-shadow`, interaktivní tvary stínovou masku.
+4. **R4** Blur > 10 px jen na statických prvcích.
+5. **R5** Interaktivní papír: fokusovatelný element nemaskovaný, papír na `::after`, stín na `::before`, hover jen `translate` + výměna stínu.
+6. **R6** `will-change: transform` na hero vrstvách jen během aktivního hero (třída `hero-anim` z JS).
+7. **R7** Žádný `filter` ani `transform` na předcích `position: fixed` / pinned prvků (vytvářejí containing block; Safari 26 to dělá i u filteru).
+
+**Assety**
+- Masky SVG pro hero inline jako data URI nebo preloadované; grain a okraje z `public/`.
+- Obrázky přes `<Picture formats={['avif','webp']}>`, `priority` nejvýš na jednom; galerie `loading="lazy"` se `sizes`.
+- Fonty přes Astro Fonts API, `fontProviders.local()`, český subset, fallback metriky.
+- Náklon každého prvku je `style="--tilt: …"` přiřazený při buildu ze seedu podle škály `tilt-xs/sm/md/lg` (0,5 / 1,25 / 2,5 / 5°), střídavé znaménko.
+- Žádné runtime `feTurbulence`/`feDisplacementMap` na velkých nebo pohyblivých prvcích; slouží jen jako prototyp před zmrazením build skriptem.
+
+**Kontrola před mergem**
+- `npx @google/design.md lint DESIGN.md` bez chyb.
+- Lighthouse CI proti rozpočtu výše, axe bez kritických nálezů.
+- Testovací věta s diakritikou v každém fontu, screenshot hero na iPhonu a Androidu.
+- Review proti Do's and Don'ts; skilly `frontend-design` (anti-default kontrola), `gsap-skills` (ScrollTrigger), `impeccable` `critique`/`audit`.
+
+## Do's and Don'ts
+
+**Do**
+- Každý tvar vystřihni podle cesty. Když prvek nemá tvar, je to list papíru s utrženým nebo stříhaným okrajem.
+- Jedno světlo, teplý hnědý stín, dvě vrstvy stínu, výška řízená liftem.
+- Jedna žlutá na stránce a je to CTA.
+- Ručně psané písmo na nadpisy a poznámky, Nunito na všechno, co má rodič přečíst.
+- Náklon ze škály, střídavé znaménko, text blok na 0°.
+- Jedna odvaha: hero. Pod ním klid.
+- Fakta (termín, cena, vedoucí, storno) vždy na plochém světlém papíru bez efektů.
+- Materiály jen z tabulky Materials, nejvýš tři na obrazovku, text jen na papíru, fotky nikdy přímo na kartonu.
+- Pirátské téma jen ve slotech tematické vrstvy.
+- Výchozí stav bez JS je hotová statická koláž.
+
+**Don't**
+- Žádné `border-radius` karty v mřížce se stejným šedým stínem (SaaS kit). Žádný `rgba(0,0,0,.1)` stín.
+- Žádné gradienty jako dekorace, žádný glassmorphism, žádné glow, žádná čistá bílá nebo černá plocha.
+- Žádné verzálkové „eyebrow“ popisky nad nadpisy, žádné „A · B · C“ meta řetězce, žádná „→“ v textu tlačítek, žádné zvýraznění jednoho slova v nadpisu barvou.
+- Žádné číslování 01/02/03, pokud obsah není skutečně sekvence (časová osa dne ano, výhody tábora ne).
+- Žádný fade-and-slide-up na každé sekci, žádný hover efekt na každé kartě, žádný Lenis smooth scroll, žádný autoplay zvuk/video.
+- Žádný WebGL, Lottie ani runtime SVG filtr na pohyblivém prvku.
+- Žádný body text na texturovaném, tmavém, zeleném, korálovém nebo dřevěném papíru. Žádný text uvnitř ilustrace hero.
+- Žádný `Math.random()` v runtime pro layout. Žádné fonty bez ověřené české diakritiky.
+- Žádný kýč: víc než jedna textura, víc než jeden systém stínů, víc než jedna amplituda chvění, víc než dvě razítka na obrazovku, víc než tři tematické drobnosti na stránce. Před odevzdáním odeber jeden doplněk.
+- Žádné prošlé roky, prázdné sloupce, „Link 1/2/3“, falešná urgence.

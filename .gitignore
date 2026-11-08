@@ -1,0 +1,28 @@
+# live config (templates are *.dist)
+docker-compose.yaml
+docker-compose.yml
+.env
+.env.*
+!.env.dist
+
+# media lives outside git (volume on VPS, rsync locally)
+media/
+
+# node
+node_modules/
+frontend/dist/
+frontend/.astro/
+frontend/lab-shots/
+frontend/test-results/
+frontend/playwright-report/
+
+# python (backend, phase 3)
+__pycache__/
+.venv/
+*.pyc
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/
+*.log
