@@ -14,7 +14,7 @@ function token(name: string): string {
 function shadowNumbers(value: string): string[] {
   return [
     ...value.matchAll(
-      /calc\(var\(--light-d[xy]\) \* ([\d.]+)px\)|(?<!\w)([\d.]+)px|\/ calc\(([\d.]+) \* var\(--shadow-gain, 1\)\)\)/g,
+      /calc\(var\(--light-d[xy]\) \* ([\d.]+)px \* var\(--light-length, 1\)\)|(?<!\w)([\d.]+)px|\/ calc\(([\d.]+) \* var\(--shadow-gain, 1\)\)\)/g,
     ),
   ].map((m) => m[1] ?? m[2] ?? m[3]);
 }
@@ -80,9 +80,11 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
 
   it('the ramp is readable: ambient distance and blur grow with every lift', () => {
     const distance = (n: number) =>
-      +token(`--lift-${n}`).match(/calc\(var\(--light-dx\) \* ([\d.]+)px\)/)![1];
-    // only the ambient layer reads "…px) <blur>px rgb"; the contact layer has no calc() before it
-    const blur = (n: number) => +token(`--lift-${n}`).match(/px\) ([\d.]+)px rgb/)![1];
+      +token(`--lift-${n}`).match(
+        /calc\(var\(--light-dx\) \* ([\d.]+)px \* var\(--light-length, 1\)\)/,
+      )![1];
+    // only the ambient layer reads "…, 1)) <blur>px rgb"; the contact layer has no calc() before it
+    const blur = (n: number) => +token(`--lift-${n}`).match(/1\)\) ([\d.]+)px rgb/)![1];
     for (let n = 1; n < 5; n++) {
       expect(distance(n + 1)).toBeGreaterThan(distance(n));
       expect(blur(n + 1)).toBeGreaterThan(blur(n));
@@ -99,6 +101,40 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
 
   it('body text measure is 28em (≈ 65 Czech characters in Nunito)', () => {
     expect(token('--measure')).toBe('28em');
+  });
+});
+
+describe('light contract (spec § 4.2)', () => {
+  it('declares the light colour, gloss and length on the day lighting', () => {
+    const day = css.match(/html\[data-lighting='day'\] \{([^}]*)\}/)![1];
+    expect(day).toContain('--light-rgb: 253 252 247;');
+    expect(day).toContain('--light-gloss: 1;');
+    expect(day).toContain('--light-length: 1;');
+  });
+
+  it('derives angle, specular point, hover shift and face brightness on every element', () => {
+    const universal = css.slice(css.search(/\*,\s*::before,\s*::after \{/)).replace(/\s+/g, ' ');
+    expect(universal).toContain(
+      '--light-angle: atan2(var(--light-dx), calc(-1 * var(--light-dy)));',
+    );
+    expect(universal).toContain('--spec-x: calc(50% - var(--light-dx) * 22%);');
+    expect(universal).toContain('--spec-y: calc(50% - var(--light-dy) * 22%);');
+    expect(universal).toContain(
+      '--lift-shift: calc(var(--light-dx) * -2px) calc(var(--light-dy) * -2px);',
+    );
+    expect(universal).toContain('--face-left-light: calc(0.78 + 0.2 * var(--light-dx));');
+    expect(universal).toContain('--face-bottom-light: calc(0.78 - 0.2 * var(--light-dy));');
+  });
+
+  it('every ambient offset is scaled by --light-length', () => {
+    for (const n of [0, 1, 2, 3, 4, 5]) {
+      for (const name of [`--lift-${n}`, `--sheet-lift-${n}`]) {
+        if (name === '--sheet-lift-0') continue; // the flat sheet twin has no ambient layer
+        expect(token(name), name).toMatch(
+          /calc\(var\(--light-dx\) \* [\d.]+px \* var\(--light-length, 1\)\)/,
+        );
+      }
+    }
   });
 });
 

@@ -226,8 +226,9 @@ test('object details: arches on the flute, flat glass, one gloss band, warm thre
   expect(s.glass.match(/radial-gradient/g)?.length, 'rings + dot').toBeGreaterThanOrEqual(2);
   expect(s.glass).not.toContain('conic');
   expect(s.glass, 'rings measured from the glass edge, not the corner').toContain('closest-side');
+  // the crescent sits on the lit edge: 1 px along --light-dx/dy = 0.55 / 0.85 px (spec § 4.2)
   expect(s.glassShadow, 'hard crescent catch-light').toMatch(
-    /inset 0\.8px 0\.8px|rgba\(255, 255, 255, 0\.45\) 0\.8px 0\.8px 0px -0\.1px inset/,
+    /rgba\(253, 252, 247, 0\.45\) 0\.55px 0\.85px 0px -0\.1px inset/,
   );
   expect(s.frameCoat, 'the gloss band crosses the frame').toMatch(
     /linear-gradient\((calc\(|[\d.]+deg)/,
@@ -507,4 +508,39 @@ test('edged sheets still cast a shadow', async ({ page }) => {
     }),
   );
   for (const f of filters) expect(f).toMatch(/drop-shadow/);
+});
+
+/** Spec § 4.2: a scope that moves the light re-aims every shadow, face and glare under it. */
+test('a scope that moves the light flips every shadow, face and glare', async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const r = await page.evaluate(() => {
+    const flip = document.querySelector('#light-flip')!;
+    const face = (root: ParentNode, side: 'left' | 'bottom') =>
+      getComputedStyle(root.querySelector(`.m-cardboard > .m__lift > .m__edge-${side}`)!).filter;
+    const normal = document.querySelector('#materials')!;
+    const lift = getComputedStyle(flip.querySelector('.m-paper > .m__lift')!).filter;
+    const glare = getComputedStyle(
+      flip.querySelector('.m-gopro .m__photo')!,
+      '::after',
+    ).backgroundImage;
+    return {
+      flippedLeft: face(flip, 'left'),
+      dayLeft: face(normal, 'left'),
+      flippedBottom: face(flip, 'bottom'),
+      dayBottom: face(normal, 'bottom'),
+      lift,
+      glare,
+    };
+  });
+  const brightness = (f: string) => +f.match(/brightness\(([\d.]+)\)/)![1];
+  // light from the upper right: the left face turns away from it (0.89 → 0.67); the bottom face
+  // still looks away from a light that is above (0.61 in both)
+  expect(brightness(r.flippedLeft)).toBeCloseTo(0.67, 2);
+  expect(brightness(r.dayLeft)).toBeCloseTo(0.89, 2);
+  expect(brightness(r.flippedBottom)).toBeCloseTo(brightness(r.dayBottom), 2);
+  expect(r.lift, 'ambient shadow thrown to the left').toMatch(
+    /drop-shadow\(rgba\(60, 38, 20, [\d.]+\) -[\d.]+px [\d.]+px/,
+  );
+  expect(r.glare, 'glare angle is a resolved number, not 135deg').toMatch(/-?\d+(\.\d+)?deg/);
+  expect(r.glare).not.toContain('135deg');
 });

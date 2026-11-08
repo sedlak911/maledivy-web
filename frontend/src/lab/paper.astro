@@ -227,6 +227,44 @@ const swatches = paperColors.map((color) => {
     </div>
   </section>
 
+  <section
+    class="lab__section lab-light-flip"
+    id="light-flip"
+    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
+  >
+    <h2 class="display-md">
+      Světlo zprava <small>fixture: každý stín, zkosení a odlesk se otočí</small>
+    </h2>
+    <div class="lab__row lab__row--wide">
+      <div class="lab__cell">
+        <Paper color="cream" lift={2} tilt="xs" tiltSign={1}>
+          <p class="note">stín vlevo dole</p>
+        </Paper>
+        <span class="lab__label">Paper, lift 2</span>
+      </div>
+      <div class="lab__cell">
+        <Cardboard lift={4} static>
+          <Paper color="cream" lift={1}>
+            <p class="note">levá fazeta ve stínu</p>
+          </Paper>
+        </Cardboard>
+        <span class="lab__label">Cardboard, lift 4</span>
+      </div>
+      <div class="lab__cell">
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          caption="odlesk zprava"
+        />
+        <span class="lab__label">Instax</span>
+      </div>
+      <div class="lab__cell">
+        <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tiltSign={-1} />
+        <span class="lab__label">GoProShot</span>
+      </div>
+    </div>
+  </section>
+
   <section class="lab__section" id="colors">
     <h2 class="display-md">
       Papíry <small>kontrast inkoustu před texturou</small>

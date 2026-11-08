@@ -161,3 +161,10 @@
     margin-top: var(--space-s);
   }
 }
+
+@layer lab {
+  /* the flipped-light fixture overrides --light-* inline; every derived value re-resolves inside */
+  .lab-light-flip {
+    padding: var(--space-m);
+  }
+}

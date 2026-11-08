@@ -89,6 +89,11 @@
     --shadow-rgb: 60 38 20; /* warm brown, never black */
     --paper-brightness: 1;
     --ambient-alpha: 1;
+    /* spec § 4.2: the colour every highlight is drawn in (= paper-gloss), its strength, and a
+       multiplier on every ambient shadow throw (a low moon or a lamp lengthens shadows) */
+    --light-rgb: 253 252 247;
+    --light-gloss: 1;
+    --light-length: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -114,6 +119,21 @@
   *,
   ::before,
   ::after {
+    /*
+     * Derived light values, declared where they are read so that a scope overriding
+     * --light-dx/--light-dy (a lamp, the lab's flipped-light fixture) re-aims them for its subtree.
+     * --light-angle is the CSS gradient bearing of the shadow throw (0deg = up, clockwise):
+     * 147deg by day, replacing every hard-coded 135deg. --spec-x/y is where a dome or a wire
+     * catches the light. --lift-shift is the hover move toward the light. --face-*-light are the
+     * brightness of a cardboard's left and bottom faces (0.89 / 0.61 by day).
+     */
+    --light-angle: atan2(var(--light-dx), calc(-1 * var(--light-dy)));
+    --spec-x: calc(50% - var(--light-dx) * 22%);
+    --spec-y: calc(50% - var(--light-dy) * 22%);
+    --lift-shift: calc(var(--light-dx) * -2px) calc(var(--light-dy) * -2px);
+    --face-left-light: calc(0.78 + 0.2 * var(--light-dx));
+    --face-bottom-light: calc(0.78 - 0.2 * var(--light-dy));
+
     /* elevation: lift 0–5 drives shadow, parallax depth and z order; see --light-* for the light */
     /*
      * Two layers per lift: an omnidirectional contact shadow (the paper touches the table even on
@@ -126,34 +146,40 @@
      */
     --lift-0: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / calc(0.18 * var(--shadow-gain, 1))))
       drop-shadow(
-        calc(var(--light-dx) * 0.5px) calc(var(--light-dy) * 0.5px) 0
+        calc(var(--light-dx) * 0.5px * var(--light-length, 1))
+          calc(var(--light-dy) * 0.5px * var(--light-length, 1)) 0
           rgb(var(--shadow-rgb) / calc(0.16 * var(--shadow-gain, 1)))
       );
     --lift-1: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-gain, 1))))
       drop-shadow(
-        calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 1px
+        calc(var(--light-dx) * 1.5px * var(--light-length, 1))
+          calc(var(--light-dy) * 1.5px * var(--light-length, 1)) 1px
           rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1)))
       );
     --lift-2: drop-shadow(0 0.5px 0.5px rgb(var(--shadow-rgb) / calc(0.28 * var(--shadow-gain, 1))))
       drop-shadow(
-        calc(var(--light-dx) * 3px) calc(var(--light-dy) * 3px) 2px
+        calc(var(--light-dx) * 3px * var(--light-length, 1))
+          calc(var(--light-dy) * 3px * var(--light-length, 1)) 2px
           rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-gain, 1)))
       );
     --lift-3: drop-shadow(
         0 0.5px 0.75px rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)))
       )
       drop-shadow(
-        calc(var(--light-dx) * 5.5px) calc(var(--light-dy) * 5.5px) 3px
+        calc(var(--light-dx) * 5.5px * var(--light-length, 1))
+          calc(var(--light-dy) * 5.5px * var(--light-length, 1)) 3px
           rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)))
       );
     --lift-4: drop-shadow(0 1px 1px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1))))
       drop-shadow(
-        calc(var(--light-dx) * 10px) calc(var(--light-dy) * 10px) 6px
+        calc(var(--light-dx) * 10px * var(--light-length, 1))
+          calc(var(--light-dy) * 10px * var(--light-length, 1)) 6px
           rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)))
       );
     --lift-5: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1))))
       drop-shadow(
-        calc(var(--light-dx) * 18px) calc(var(--light-dy) * 18px) 11px
+        calc(var(--light-dx) * 18px * var(--light-length, 1))
+          calc(var(--light-dy) * 18px * var(--light-length, 1)) 11px
           rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)))
       );
 
@@ -161,23 +187,28 @@
     --sheet-lift-0: 0 0 0 0.5px rgb(var(--shadow-rgb) / calc(0.1 * var(--shadow-gain, 1)));
     --sheet-lift-1:
       0 0 0.5px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-gain, 1))),
-      calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 2px
+      calc(var(--light-dx) * 1.5px * var(--light-length, 1))
+        calc(var(--light-dy) * 1.5px * var(--light-length, 1)) 2px
         rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1)));
     --sheet-lift-2:
       0 0.5px 1px rgb(var(--shadow-rgb) / calc(0.28 * var(--shadow-gain, 1))),
-      calc(var(--light-dx) * 3px) calc(var(--light-dy) * 3px) 4px
+      calc(var(--light-dx) * 3px * var(--light-length, 1))
+        calc(var(--light-dy) * 3px * var(--light-length, 1)) 4px
         rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-gain, 1)));
     --sheet-lift-3:
       0 0.5px 1.5px rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1))),
-      calc(var(--light-dx) * 5.5px) calc(var(--light-dy) * 5.5px) 6px
+      calc(var(--light-dx) * 5.5px * var(--light-length, 1))
+        calc(var(--light-dy) * 5.5px * var(--light-length, 1)) 6px
         rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)));
     --sheet-lift-4:
       0 1px 2px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1))),
-      calc(var(--light-dx) * 10px) calc(var(--light-dy) * 10px) 12px
+      calc(var(--light-dx) * 10px * var(--light-length, 1))
+        calc(var(--light-dy) * 10px * var(--light-length, 1)) 12px
         rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)));
     --sheet-lift-5:
       0 1px 3px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1))),
-      calc(var(--light-dx) * 18px) calc(var(--light-dy) * 18px) 22px
+      calc(var(--light-dx) * 18px * var(--light-length, 1))
+        calc(var(--light-dy) * 18px * var(--light-length, 1)) 22px
         rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)));
   }
 }

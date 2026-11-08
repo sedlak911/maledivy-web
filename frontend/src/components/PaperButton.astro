@@ -132,7 +132,7 @@ const attrs = href ? { href } : { type };
 
     /* the thread catches the light on its upper-left side: a 0.4 px highlight, same dashes */
     .paper-button__stitch > .paper-button__stitch-light {
-      translate: -0.4px -0.4px;
+      translate: calc(var(--light-dx) * -0.4px) calc(var(--light-dy) * -0.4px);
       stroke: var(--paper-gloss);
       stroke-opacity: 0.5;
       stroke-width: 0.4;
