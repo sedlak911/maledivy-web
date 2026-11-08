@@ -134,6 +134,125 @@ describe('generate-logo', () => {
     }
   }, 30_000);
 
+  it('droplets never touch the stencil edge: the ring just outside it is mist only', () => {
+    for (const r of [nav, hero]) {
+      const H = r.capHeight;
+      for (let i = 0; i < r.sdf.length; i++) {
+        const d = r.sdf[i];
+        // 1.5 px inside the clearance: the soft rim of a droplet right at its limit
+        if (d > 0.0065 * H && d < LOGO_SPEC.dotClearance * H - 1.5) {
+          expect(r.spray[i]).toBeLessThanOrEqual(0.25);
+        }
+      }
+    }
+  }, 30_000);
+
+  it('the hero spray is fine: 99 % of the droplets stay under the radius of 0.0075 H', () => {
+    const H = hero.capHeight;
+    const droplets: Mask = {
+      data: Uint8Array.from(hero.spray, (a, i) => (a > 0.3 && hero.sdf[i] > 0.0065 * H ? 1 : 0)),
+      width: hero.width,
+      height: hero.height,
+    };
+    const areas = labelComponents(droplets).areas.sort((a, b) => a - b);
+    expect(areas.length).toBeGreaterThan(300);
+    const p99 = areas[Math.floor(areas.length * 0.99)];
+    expect(p99).toBeLessThanOrEqual(Math.PI * (0.0075 * H) ** 2);
+  });
+
+  it('DĚTSKÝ TÁBOR gets a proportionally lighter spray than MALEDIVY', () => {
+    const r = hero;
+    const H = r.capHeight;
+    // the blank pixel rows between the two lines of glyphs
+    const inked = (y: number) => {
+      for (let x = 0; x < r.width; x++) if (r.glyphs.data[y * r.width + x]) return true;
+      return false;
+    };
+    let first = 0;
+    while (!inked(first)) first++;
+    let split = first;
+    while (inked(split)) split++;
+    const band = (from: number, to: number) => {
+      let sum = 0;
+      let n = 0;
+      for (let y = from; y < to; y++) {
+        for (let x = 0; x < r.width; x++) {
+          const i = y * r.width + x;
+          if (r.sdf[i] > 0.02 * H && r.sdf[i] < 0.05 * H) {
+            sum += r.spray[i];
+            n++;
+          }
+        }
+      }
+      return sum / n;
+    };
+    expect(band(0, split)).toBeLessThan(band(split, r.height) * 0.6);
+  });
+
+  it('the spray varies along the word: some stretches are at least 1.4× denser than others', () => {
+    const r = hero;
+    const H = r.capHeight;
+    const block = Math.round(0.75 * H);
+    const means: number[] = [];
+    for (let bx = 0; bx + block <= r.width; bx += block) {
+      let sum = 0;
+      let n = 0;
+      for (let y = 0; y < r.height; y++) {
+        for (let x = bx; x < bx + block; x++) {
+          const i = y * r.width + x;
+          if (r.sdf[i] > 0.01 * H && r.sdf[i] < 0.06 * H) {
+            sum += r.spray[i];
+            n++;
+          }
+        }
+      }
+      if (n > 1000) means.push(sum / n);
+    }
+    expect(means.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...means) / Math.min(...means)).toBeGreaterThanOrEqual(1.4);
+  });
+
+  it('the nav label is cut in long straight runs, not a wobble', () => {
+    const toCss = 46 / nav.height;
+    const lengths = nav.polygon
+      .map(([x, y], i) => {
+        const [nx, ny] = nav.polygon[(i + 1) % nav.polygon.length];
+        return Math.hypot(nx - x, ny - y) * toCss;
+      })
+      .sort((a, b) => a - b);
+    expect(nav.polygon.length).toBeLessThanOrEqual(20);
+    expect(lengths[Math.floor(lengths.length / 2)]).toBeGreaterThanOrEqual(14);
+  });
+
+  it('the hero label has at most one peak above the word, no skyline', () => {
+    const r = hero;
+    const H = r.capHeight;
+    // the top edge of the label per column, as a height above its lowest point
+    const top: number[] = [];
+    for (let x = 0; x < r.width; x += 8) {
+      let y = 0;
+      while (y < r.height && r.rgba[(y * r.width + x) * 4 + 3] < 128) y++;
+      top.push(y);
+    }
+    // a peak: a local top that rises ≥ 0.1 H over the valley on both sides
+    let peaks = 0;
+    let i = 0;
+    while (i < top.length) {
+      let j = i;
+      while (j + 1 < top.length && top[j + 1] <= top[j]) j++;
+      const summit = top[j];
+      let left = j;
+      while (left > 0 && top[left - 1] >= top[left]) left--;
+      let right = j;
+      while (right + 1 < top.length && top[right + 1] >= top[right]) right++;
+      if (left > 0 && right < top.length - 1) {
+        if (top[left] - summit >= 0.1 * H && top[right] - summit >= 0.1 * H) peaks++;
+      }
+      i = Math.max(right, j + 1);
+    }
+    expect(peaks).toBeLessThanOrEqual(1);
+  });
+
   it('never paints drips: no ink below the glyph box + 0.12 H', () => {
     for (const r of [nav, hero]) {
       let bottom = 0;

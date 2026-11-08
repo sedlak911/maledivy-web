@@ -35,25 +35,42 @@ export const LOGO_SPEC = {
   islandShare: 0.0005,
   openRadius: 0.004,
   edge: 0.006,
-  fillMin: 0.93,
+  fillMin: 0.89,
   blotch: 0.4,
-  holeShare: 0.015,
+  /** thin spots in the coat: barely any, a noise overlay inside the letters read as mould */
+  holeShare: 0.002,
+  holeRadius: [0.001, 0.002],
+  holeDepth: 0.35,
   mistAlpha: 0.1,
-  mistFalloff: 0.4,
-  /** spec's 0.35 costs 40 % over the file budget and reads as pepper on the hero; 0.25 fits both */
-  speckleAlpha: 0.25,
-  lambda: 0.025,
-  /** the mist and the speckle end here, 4λ from the glyph; the rest of the margin stays clean */
-  reach: 0.1,
-  dotRadius: [0.003, 0.009],
-  /** dot radius = lo + (hi − lo)·u^dotSkew: a spray is mostly fine droplets and a few big ones */
-  dotSkew: 3,
-  holeRadius: [0.002, 0.0045],
-  holeDepth: 0.3,
-  dotAlpha: [0.55, 1],
-  margin: { hero: 0.14, nav: 0.2 },
-  closeRadius: 0.22,
-  simplify: 0.03,
+  /** the mist's e-fold in λ: at 0.4λ it was under 3 CSS px wide and only the dots showed */
+  mistFalloff: 1.3,
+  /** the spray ends here, in λ; the rest of the margin stays clean paper */
+  reachLambdas: 4,
+  /** droplet radius = lo + (hi − lo)·u^dotSkew: a spray is mostly fine droplets */
+  dotSkew: 2,
+  /** a small droplet is thin, from this radius (× row scale) on it is opaque */
+  dotAlpha: [0.5, 1],
+  dotAlphaFull: 0.004,
+  /** no droplet within this distance of the stencil edge: warts made the sharp edge read as burred */
+  dotClearance: 0.012,
+  /** a hand with a can: the density and λ drift along the word instead of an even halo */
+  drift: { period: 1.5, density: 0.7, lambda: 0.3 },
+  /** gaps narrower than this between shapes collect fewer droplets, they would fill up */
+  gapWidth: 0.03,
+  gapKeep: 0.3,
+  /** DĚTSKÝ TÁBOR is half the size of MALEDIVY and gets a spray in proportion */
+  topRowScale: 0.5,
+  spray: {
+    hero: { speckle: 0.13, lambda: 0.025, dotRadius: [0.002, 0.0055], outlier: 0.007 },
+    /** on 181 CSS px fine droplets turn to fuzz: fewer, larger, discrete specks */
+    nav: { speckle: 0.05, lambda: 0.02, dotRadius: [0.01, 0.013], outlier: 0.013 },
+  },
+  outlierShare: 0.02,
+  margin: { hero: 0.16, nav: 0.22 },
+  /** wide enough to cut straight across the gaps between peaks and under the M */
+  closeRadius: { hero: 0.42, nav: 0.42 },
+  /** nav: 14–20 long strokes, at 0.03 H its 42 vertices read as a wobbly sticker */
+  simplify: { hero: 0.05, nav: 0.09 },
   labelGrain: 0.35,
 } as const;
 
@@ -161,29 +178,47 @@ function stamp(
   }
 }
 
+export interface SprayOptions {
+  speckle: number;
+  lambda: number;
+  dotRadius: readonly [number, number];
+  outlier: number;
+  /** this row's size against MALEDIVY */
+  scale: number;
+  /** distance to every glyph of the lockup: droplets keep clear of the other row as well */
+  sdfAll: Float32Array;
+}
+
 /**
- * Ink alpha per pixel. Inside: a sharp stencil edge and an uneven coat with pinholes. Outside:
- * mist and speckle falling off with the distance from the stencil, ending at `reach`. No drips:
- * the board lies flat on the table and is sprayed from above.
+ * Ink alpha per pixel of one row of glyphs. Inside: a sharp stencil edge and an uneven coat with a
+ * few thin spots. Outside: mist and speckle falling off with the distance from the stencil, ending
+ * at 4λ, drifting in density along the word. No drips: the board lies flat on the table and is
+ * sprayed from above.
  */
 export function sprayField(
   glyphs: Mask,
   sdf: Float32Array,
   H: number,
   rand: () => number,
+  options: SprayOptions,
 ): Float32Array {
   const { width, height } = glyphs;
   const S = LOGO_SPEC;
   const edge = S.edge * H;
-  const lambda = S.lambda * H;
-  const reach = S.reach * H;
-  const mistScale = S.mistFalloff * lambda;
+  const lambda = options.lambda * H * options.scale;
+  const reach = S.reachLambdas * lambda;
   const between = (lo: number, hi: number) => lo + rand() * (hi - lo);
-
-  const cells = (px: number) => Math.max(1, Math.round(px / (S.blotch * H)));
-  const blotch = valueNoise2d(Math.floor(rand() * 2 ** 31), cells(width), cells(height));
-  const cellX = width / cells(width);
-  const cellY = height / cells(height);
+  const noiseOf = (period: number) => {
+    const cellsX = Math.max(1, Math.round(width / period));
+    const cellsY = Math.max(1, Math.round(height / period));
+    const noise = valueNoise2d(Math.floor(rand() * 2 ** 31), cellsX, cellsY);
+    return (x: number, y: number) => noise((x / width) * cellsX, (y / height) * cellsY);
+  };
+  const blotch = noiseOf(S.blotch * H);
+  const driftDensity = noiseOf(S.drift.period * H);
+  const driftLambda = noiseOf(S.drift.period * H);
+  const densityAt = (x: number, y: number) => 1 + S.drift.density * driftDensity(x, y);
+  const lambdaAt = (x: number, y: number) => lambda * (1 + S.drift.lambda * driftLambda(x, y));
 
   const out = new Float32Array(width * height);
   for (let y = 0; y < height; y++) {
@@ -193,10 +228,14 @@ export function sprayField(
       if (d >= reach) continue;
       let a = 0;
       if (d < edge) {
-        const coat = S.fillMin + ((1 - S.fillMin) * (blotch(x / cellX, y / cellY) + 1)) / 2;
+        const coat = S.fillMin + ((1 - S.fillMin) * (blotch(x, y) + 1)) / 2;
         a = smoothstep01((edge - d) / (2 * edge)) * coat;
       }
-      if (d > 0) a = over(a, S.mistAlpha * Math.exp(-d / mistScale));
+      if (d > 0) {
+        const mist =
+          S.mistAlpha * densityAt(x, y) * Math.exp(-d / (S.mistFalloff * lambdaAt(x, y)));
+        a = over(a, mist * smoothstep01((reach - d) / (0.5 * reach)));
+      }
       out[i] = a;
     }
   }
@@ -205,37 +244,47 @@ export function sprayField(
     for (let k = 0; k < n; k++) fn();
   };
 
-  // pinholes: 1.5 % of the coat is thin; trials land anywhere, so the count is per canvas pixel
+  // thin spots: the share is per canvas pixel because trials land anywhere
   const [hMin, hMax] = S.holeRadius.map((v) => v * H);
   const meanHole = Math.PI * ((hMin + hMax) / 2) ** 2;
   trials(Math.round((S.holeShare * width * height) / meanHole), () => {
     const cx = rand() * width;
     const cy = rand() * height;
     const r = between(hMin, hMax);
-    const j = Math.floor(cy) * width + Math.floor(cx);
-    if (sdf[j] > -r) return;
+    if (sdf[Math.floor(cy) * width + Math.floor(cx)] > -r) return;
     stamp(glyphs, cx, cy, r, (i, coverage) => {
       out[i] *= 1 - S.holeDepth * coverage;
     });
   });
 
-  // speckle: speckleAlpha·exp(−d/λ) of the area just outside the stencil is hit by a dot; trials cover
-  // the whole canvas at the density of d = 0 and thin out by distance
-  const [rMin, rMax] = S.dotRadius.map((v) => v * H);
+  // speckle: speckle·exp(−d/λ) of the area outside the stencil is hit by a droplet; trials cover
+  // the whole canvas at the density of the densest spot and thin out by distance and drift
+  const [rMin, rMax] = options.dotRadius.map((v) => v * H * options.scale);
+  const outlier = options.outlier * H * options.scale;
+  const fullFrom = S.dotAlphaFull * H * options.scale;
+  const clearance = S.dotClearance * H;
   const dotRadius = (u: number) => rMin + (rMax - rMin) * u ** S.dotSkew;
   let meanDot = 0;
   for (let k = 0; k < 256; k++) meanDot += Math.PI * dotRadius((k + 0.5) / 256) ** 2;
   meanDot /= 256;
-  trials(Math.round((width * height * S.speckleAlpha) / meanDot), () => {
+  const narrow = close(glyphs, S.gapWidth * H);
+  const peak = 1 + S.drift.density;
+  trials(Math.round((width * height * options.speckle * peak) / meanDot), () => {
     const cx = rand() * width;
     const cy = rand() * height;
-    const r = dotRadius(rand());
-    const alpha = between(S.dotAlpha[0], S.dotAlpha[1]);
+    const big = rand() < S.outlierShare;
+    const r = big ? between(rMax, outlier) : dotRadius(rand());
     const keep = rand();
-    const d = sdf[Math.floor(cy) * width + Math.floor(cx)];
-    if (d <= 0 || d + r + 1 >= reach || keep > Math.exp(-d / lambda)) return;
+    const opacity = between(0.9, 1.1);
+    const j = Math.floor(cy) * width + Math.floor(cx);
+    const d = sdf[j];
+    if (d <= 0 || options.sdfAll[j] - r < clearance || d + r + 1 >= reach) return;
+    const gap = narrow.data[j] ? S.gapKeep : 1;
+    if (keep * peak > densityAt(cx, cy) * Math.exp(-d / lambdaAt(cx, cy)) * gap) return;
+    const thin = Math.min(1, (r - rMin) / Math.max(1e-6, fullFrom - rMin));
+    const alpha = S.dotAlpha[0] + (S.dotAlpha[1] - S.dotAlpha[0]) * Math.max(0, thin);
     stamp(glyphs, cx, cy, r, (i, coverage) => {
-      out[i] = over(out[i], alpha * coverage);
+      out[i] = over(out[i], Math.min(1, alpha * opacity) * coverage);
     });
   });
   return out;
@@ -252,8 +301,10 @@ export async function labelOutline(
   seed: number,
 ): Promise<{ polygon: Pt[]; mask: Mask; coverage: Uint8Array; d: string }> {
   const S = LOGO_SPEC;
-  const closed = fillHoles(close(dilate(glyphs, S.margin[variant] * H), S.closeRadius * H));
-  const polygon = douglasPeucker(largestOutline(closed), S.simplify * H);
+  const closed = fillHoles(
+    close(dilate(glyphs, S.margin[variant] * H), S.closeRadius[variant] * H),
+  );
+  const polygon = douglasPeucker(largestOutline(closed), S.simplify[variant] * H);
   const xs = polygon.map(([x]) => x);
   const labelWidth = Math.max(...xs) - Math.min(...xs);
   const d = roughenPath(toPathD(polygon), 'cut', seed, DESIGN_WIDTH[variant], labelWidth);
@@ -273,23 +324,35 @@ export async function labelOutline(
 }
 
 /** The word on a canvas large enough for the margin and the closing to see only background. */
-function paddedGlyphs(master: Awaited<ReturnType<typeof loadMaster>>, variant: LogoVariant): Mask {
+function paddedGlyphs(
+  master: Awaited<ReturnType<typeof loadMaster>>,
+  variant: LogoVariant,
+): { all: Mask; rows: Mask[] } {
   const H = master.capHeight;
-  const rows = variant === 'nav' ? master.rows.slice(-1) : master.rows;
-  const pad = Math.ceil((LOGO_SPEC.margin[variant] + LOGO_SPEC.closeRadius) * H) + 4;
-  const x0 = Math.min(...rows.map((r) => r.x0));
-  const x1 = Math.max(...rows.map((r) => r.x1));
-  const y0 = rows[0].y0;
-  const y1 = rows.at(-1)!.y1;
+  const source = variant === 'nav' ? master.rows.slice(-1) : master.rows;
+  const pad = Math.ceil((LOGO_SPEC.margin[variant] + LOGO_SPEC.closeRadius[variant]) * H) + 4;
+  const x0 = Math.min(...source.map((r) => r.x0));
+  const x1 = Math.max(...source.map((r) => r.x1));
+  const y0 = source[0].y0;
+  const y1 = source.at(-1)!.y1;
   const width = x1 - x0 + 2 * pad;
   const height = y1 - y0 + 2 * pad;
   const data = new Uint8Array(width * height);
-  for (let y = y0; y < y1; y++) {
-    for (let x = x0; x < x1; x++) {
-      data[(y - y0 + pad) * width + x - x0 + pad] = master.clean.data[y * master.clean.width + x];
+  const copy = (target: Uint8Array, from: number, to: number) => {
+    for (let y = from; y < to; y++) {
+      for (let x = x0; x < x1; x++) {
+        target[(y - y0 + pad) * width + x - x0 + pad] =
+          master.clean.data[y * master.clean.width + x];
+      }
     }
-  }
-  return { data, width, height };
+  };
+  copy(data, y0, y1);
+  const rows = source.map((row) => {
+    const part = new Uint8Array(width * height);
+    copy(part, row.y0, row.y1);
+    return { data: part, width, height };
+  });
+  return { all: { data, width, height }, rows };
 }
 
 /** Grey tile → per-channel paper values with the mean restored (hard-light on near-white darkens). */
@@ -348,9 +411,20 @@ export async function renderLogo(variant: LogoVariant, seed = LOGO_SEED): Promis
   const master = await loadMaster(readFileSync(SOURCE_SVG));
   const H = master.capHeight;
 
-  const full = paddedGlyphs(master, variant);
+  const { all: full, rows } = paddedGlyphs(master, variant);
   const sdfFull = signedDistance(full);
-  const sprayFull = sprayField(full, sdfFull, H, mulberry32(seed));
+  // each row sprays with its own scale, so the small line is not buried under full-size droplets
+  const rand = mulberry32(seed);
+  const sprayFull = new Float32Array(full.data.length);
+  rows.forEach((row, k) => {
+    const scale = k < rows.length - 1 ? LOGO_SPEC.topRowScale : 1;
+    const part = sprayField(row, signedDistance(row), H, rand, {
+      ...LOGO_SPEC.spray[variant],
+      scale,
+      sdfAll: sdfFull,
+    });
+    for (let i = 0; i < part.length; i++) sprayFull[i] = over(sprayFull[i], part[i]);
+  });
   const label = await labelOutline(full, H, variant, seed);
 
   // crop to the label
@@ -432,18 +506,17 @@ export interface LogoMeta {
 }
 
 /**
- * Quality per width, measured 2026-11-08. Thousands of droplets are incompressible, so the spec's
- * q55 / q70 land at 96 / 116 kB on the largest hero: the largest width takes what fits its budget
- * and keeps the stencil edge. The smaller widths are far under budget and show every lost detail
- * (they serve the phones, at q28 the label went soft), so they keep the spec's quality.
+ * Quality per width, measured 2026-11-08. Droplets compress badly, so the largest widths take what
+ * fits their budget; the smaller ones serve the phones, are far under budget and show every lost
+ * detail, so they stay at the spec's q55 / q70.
  */
 export const LOGO_QUALITY: Record<number, { avif: number; webp: number }> = {
   240: { avif: 55, webp: 70 },
-  480: { avif: 45, webp: 60 },
-  720: { avif: 28, webp: 45 },
+  480: { avif: 55, webp: 70 },
+  720: { avif: 45, webp: 70 },
   600: { avif: 55, webp: 70 },
-  1200: { avif: 40, webp: 55 },
-  1760: { avif: 28, webp: 45 },
+  1200: { avif: 45, webp: 60 },
+  1760: { avif: 38, webp: 60 },
 };
 
 export async function encodeLogo(

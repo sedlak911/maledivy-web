@@ -12,6 +12,9 @@
   .logo--nav {
     /* 5 px is too thick on a 58 px board */
     --edge-cardboard: 3px;
+
+    /* a narrow row wraps around the plate, it never squeezes the word */
+    flex: none;
   }
 
   .logo--nav.m-cardboard--sheet > .m__lift > .m__paper {
@@ -48,6 +51,7 @@
   .logo--nav img {
     block-size: 46px;
     inline-size: auto;
+    max-inline-size: none;
   }
 
   .logo--hero img {
