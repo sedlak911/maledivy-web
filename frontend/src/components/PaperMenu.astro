@@ -1,0 +1,209 @@
+---
+/**
+ * The menu of a phone: a torn sheet dropping from under the navigation, each item a tag pegged to
+ * its own string. A native popover: Esc, a click outside and the focus coming back to the button
+ * need no script; a link inside it closes it through the head script (ADR 0005).
+ */
+interface Props {
+  id: string;
+  label: string;
+  items: { text: string; href: string }[];
+}
+
+const { id, label, items } = Astro.props;
+
+/** no two strings hang alike */
+const STRINGS = ['M0 2 Q50 6 100 3', 'M0 3 Q50 8 100 2', 'M0 2 Q50 5 100 4'];
+---
+
+<nav {id} popover class="paper-menu" aria-label={label}>
+  <div class="paper-menu__lift">
+    <div class="paper-menu__sheet">
+      <ul class="paper-menu__list">
+        {items.map(({ text, href }, i) => (
+          <li class="paper-menu__row">
+            <svg
+              class="paper-menu__string"
+              viewBox="0 0 100 8"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                class="paper-menu__string-shade"
+                d={STRINGS[i % STRINGS.length]}
+                vector-effect="non-scaling-stroke"
+              />
+              <path d={STRINGS[i % STRINGS.length]} vector-effect="non-scaling-stroke" />
+            </svg>
+            <div
+              class="paper-menu__item"
+              style={`--stagger-index: ${i}; --swing-sign: ${i % 2 ? -1 : 1}`}
+            >
+              <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
+                <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z" />
+                <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15" />
+              </svg>
+              <a class="ui-link" {href}>
+                {text}
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<style>
+  @layer components {
+    /*
+     * Mobile menu, no script: <button popovertarget> + <nav popover>. The nav only moves and fades;
+     * the shadow and the torn mask sit on static children. Each item hangs by its peg, swings once
+     * as it appears, the next one a stagger later.
+     */
+    .paper-menu {
+      position: fixed;
+      /* under the navigation (72 px), so the button that closes it stays in sight */
+      inset: 72px var(--space-m) auto;
+      display: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--color-text);
+      inline-size: auto;
+      max-inline-size: 24rem;
+      overflow: visible;
+      translate: 0 -8px;
+      opacity: 0;
+      transition:
+        translate var(--dur-base) var(--ease-out),
+        opacity var(--dur-base) var(--ease-out),
+        display var(--dur-base) allow-discrete,
+        overlay var(--dur-base) allow-discrete;
+    }
+
+    .paper-menu:popover-open {
+      display: block;
+      translate: 0 0;
+      opacity: 1;
+
+      @starting-style {
+        translate: 0 -8px;
+        opacity: 0;
+      }
+    }
+
+    /* without popover the button does nothing, so the list simply lies in the page */
+    @supports not selector(:popover-open) {
+      .paper-menu {
+        position: static;
+        display: block;
+        translate: none;
+        opacity: 1;
+      }
+    }
+
+    .paper-menu__lift {
+      filter: var(--lift-3);
+    }
+
+    .paper-menu__sheet {
+      /* seven rows do not fit a phone held sideways */
+      max-block-size: calc(100svh - 72px - var(--space-m));
+      overflow: clip auto;
+      background-color: var(--paper-cream);
+      mask-image: linear-gradient(#000 0 0), var(--edge-torn-bottom-1);
+      mask-size:
+        100% calc(100% - var(--edge-torn-depth)),
+        var(--edge-strip-width) var(--edge-torn-depth);
+      mask-position:
+        0 0,
+        0 100%;
+      mask-repeat: no-repeat, repeat-x;
+    }
+
+    .paper-menu__list {
+      margin: 0;
+      padding: var(--space-m) var(--space-m) calc(var(--space-s) + var(--edge-torn-depth));
+      list-style: none;
+    }
+
+    .paper-menu__row {
+      position: relative;
+      display: flow-root;
+      block-size: 3.5rem;
+    }
+
+    /* each row has its own string, with its own sag and slope, running off both edges of the sheet;
+       it stays where it is while its item swings */
+    .paper-menu__string {
+      position: absolute;
+      inset: 0 auto auto calc(-1 * var(--space-m));
+      inline-size: calc(100% + 2 * var(--space-m));
+      max-inline-size: none;
+      block-size: 0.6rem;
+      overflow: visible;
+      fill: none;
+      stroke: var(--paper-wood);
+      stroke-width: 1.5;
+    }
+
+    .paper-menu__string-shade {
+      stroke: rgb(var(--shadow-rgb) / 0.22);
+      translate: calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px);
+    }
+
+    .paper-menu__item {
+      position: relative;
+      inline-size: fit-content;
+      margin-block-start: 0.8rem;
+      padding: 0.1rem var(--space-s);
+      border-radius: var(--rounded-soft);
+      background-color: var(--paper-sand);
+      box-shadow: var(--sheet-lift-1);
+      font-weight: 700;
+      transform-origin: 50% 0;
+      rotate: 0deg;
+      transition: rotate var(--dur-swing) var(--ease-swing)
+        calc(var(--stagger-index) * var(--stagger));
+
+      @starting-style {
+        rotate: calc(var(--swing-delta) * var(--swing-sign));
+      }
+    }
+
+    .paper-menu__item:has(:focus-visible) {
+      outline: var(--focus-width) solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+
+    .paper-menu__item > .ui-link:focus-visible {
+      outline: none;
+    }
+
+    /* a small peg of the same shape as the real one */
+    .paper-menu__peg {
+      --peg-wood: color-mix(in oklab, var(--paper-wood) 45%, var(--paper-sand));
+
+      position: absolute;
+      inset: -1.05rem auto auto 50%;
+      inline-size: 12px;
+      block-size: 30px;
+      translate: -50% 0;
+      fill: var(--peg-wood);
+      filter: var(--lift-1);
+    }
+
+    .paper-menu__peg-spring {
+      fill: none;
+      stroke: var(--color-metal-steel-dark);
+      stroke-width: 1.5;
+    }
+
+    /* a finger needs the row: the link is the size of its text, its reach goes on to the sheet's edge */
+    .paper-menu__item > .ui-link::before {
+      inset: -0.75rem -16rem -0.75rem calc(-1 * var(--space-s));
+    }
+  }
+</style>

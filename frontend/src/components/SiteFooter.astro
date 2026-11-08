@@ -1,0 +1,135 @@
+---
+/**
+ * Deep paper under a wave (DESIGN.md § Patička): who runs the camp, a person to call, and when the
+ * page last changed. One palm is its only decoration.
+ */
+import { formatDate } from '../lib/format';
+import { loadSite } from '../lib/load';
+import Paper from './materials/Paper.astro';
+
+const site = await loadSite();
+const { poradatel, kontakt } = site;
+const tel = `tel:+420${kontakt.telefon.replace(/\s/g, '')}`;
+---
+
+<footer class="site-footer on-dark">
+  <svg
+    class="site-footer__waves"
+    viewBox="0 0 1200 48"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <path class="site-footer__wave-sea" d="M0 18Q150 2 300 16T600 14T900 18T1200 10V48H0Z"></path>
+    <path class="site-footer__wave-deep" d="M0 30Q200 14 400 28T800 26T1200 24V48H0Z"></path>
+  </svg>
+  <div class="site-footer__palm" aria-hidden="true">
+    <Paper shape="palm-leaf" color="palm-dark" lift={1} tilt="md" tiltSign={-1} static />
+  </div>
+  <div class="site-footer__columns">
+    <section>
+      <h2 class="display-sm">Pořadatel</h2>
+      <p class="body-sm">
+        {poradatel.nazev}
+        <br />
+        IČO {poradatel.ico}
+        {poradatel.adresa && <br />}
+        {poradatel.adresa}
+      </p>
+    </section>
+    <section>
+      <h2 class="display-sm">Kontakt</h2>
+      <p class="body-sm">
+        {kontakt.jmeno}
+        <br />
+        <a href={tel}>{kontakt.telefon}</a>
+        {kontakt.doba && ` (${kontakt.doba})`}
+        <br />
+        <a href={`mailto:${kontakt.email}`}>{kontakt.email}</a>
+      </p>
+    </section>
+    <section>
+      <h2 class="display-sm">Sledujte nás</h2>
+      <ul class="body-sm">
+        {site.socialni.map(({ nazev, url }) => (
+          <li>
+            <a href={url}>{nazev}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+  <p class="body-sm site-footer__note">
+    Tento web nepoužívá cookies. Aktualizováno {formatDate(site.aktualizovano)}.
+  </p>
+</footer>
+
+<style>
+  @layer components {
+    .site-footer {
+      position: relative;
+      margin-block-start: var(--space-3xl);
+      /* the palm has the foot of the footer to itself */
+      padding: var(--space-xl) var(--sheet-pad-inline) calc(var(--space-3xl) + var(--space-m));
+      background-color: var(--paper-deep);
+    }
+
+    .site-footer__waves {
+      position: absolute;
+      inset: auto 0 calc(100% - 1px);
+      inline-size: 100%;
+      max-inline-size: none;
+      block-size: 48px;
+    }
+
+    .site-footer__wave-sea {
+      fill: var(--paper-sea);
+    }
+
+    .site-footer__wave-deep {
+      fill: var(--paper-deep);
+    }
+
+    .site-footer__palm {
+      position: absolute;
+      inset: auto auto var(--space-s) var(--sheet-pad-inline);
+      inline-size: 8rem;
+      pointer-events: none;
+    }
+
+    .site-footer__columns {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--space-l);
+      max-inline-size: 72rem;
+      margin-inline: auto;
+    }
+
+    .site-footer ul {
+      margin: var(--space-xs) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .site-footer p {
+      margin: var(--space-xs) 0 0;
+    }
+
+    .site-footer__note {
+      position: relative;
+      max-inline-size: 72rem;
+      margin-block-start: var(--space-l);
+      margin-inline: auto;
+    }
+
+    .site-footer a {
+      color: var(--color-on-dark);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .site-footer a:hover {
+        color: var(--paper-sun);
+      }
+    }
+  }
+</style>

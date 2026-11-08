@@ -22,6 +22,10 @@ Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se 
 - Doba, kdy volat (`site.json`, `kontakt.doba`).
 - Od kterého roku spolek funguje (`site.json`, `poradatel.odRoku`).
 
+## Pořadatel (`frontend/src/content/site.json`)
+
+- Text o ochraně osobních údajů (GDPR) do patičky: starý web ho spravuje pluginem a znění neznám. Patička zatím říká jen, že web nepoužívá cookies.
+
 ## Reference (`frontend/src/content/references.json`)
 
 - **Reference** rodičů se jménem a rokem: dnes žádné a sekce se nezobrazují. Nevymýšlím je ani jako návrh.

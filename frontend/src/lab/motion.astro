@@ -4,6 +4,7 @@
  * of the catalogue, real or temporary. The motion tests in tests/shots/motion.spec.ts read this.
  */
 import PaperButton from '../components/PaperButton.astro';
+import PaperMenu from '../components/PaperMenu.astro';
 import Instax from '../components/materials/Instax.astro';
 import Paper from '../components/materials/Paper.astro';
 import photo from '../assets/lab/sample-instax.jpg';
@@ -174,86 +175,15 @@ import './motion.css';
     <div class="lab-motion__row">
       <PaperButton popovertarget="lab-menu">Otevřít menu</PaperButton>
     </div>
-    <nav id="lab-menu" popover class="paper-menu" aria-label="Ukázkové menu">
-      <div class="paper-menu__lift">
-        <div class="paper-menu__sheet">
-          <ul class="paper-menu__list">
-            <li class="paper-menu__row">
-              <svg
-                class="paper-menu__string"
-                viewBox="0 0 100 8"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  class="paper-menu__string-shade"
-                  d="M0 2 Q50 6 100 3"
-                  vector-effect="non-scaling-stroke"
-                ></path>
-                <path d="M0 2 Q50 6 100 3" vector-effect="non-scaling-stroke"></path>
-              </svg>
-              <div class="paper-menu__item" style="--stagger-index: 0; --swing-sign: 1">
-                <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
-                  <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z"></path>
-                  <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15"></path>
-                </svg>
-                <a class="ui-link" href="#menu">
-                  Program
-                </a>
-              </div>
-            </li>
-            <li class="paper-menu__row">
-              <svg
-                class="paper-menu__string"
-                viewBox="0 0 100 8"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  class="paper-menu__string-shade"
-                  d="M0 3 Q50 8 100 2"
-                  vector-effect="non-scaling-stroke"
-                ></path>
-                <path d="M0 3 Q50 8 100 2" vector-effect="non-scaling-stroke"></path>
-              </svg>
-              <div class="paper-menu__item" style="--stagger-index: 1; --swing-sign: -1">
-                <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
-                  <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z"></path>
-                  <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15"></path>
-                </svg>
-                <a class="ui-link" href="#menu">
-                  Turnusy
-                </a>
-              </div>
-            </li>
-            <li class="paper-menu__row">
-              <svg
-                class="paper-menu__string"
-                viewBox="0 0 100 8"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  class="paper-menu__string-shade"
-                  d="M0 2 Q50 5 100 4"
-                  vector-effect="non-scaling-stroke"
-                ></path>
-                <path d="M0 2 Q50 5 100 4" vector-effect="non-scaling-stroke"></path>
-              </svg>
-              <div class="paper-menu__item" style="--stagger-index: 2; --swing-sign: 1">
-                <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
-                  <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z"></path>
-                  <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15"></path>
-                </svg>
-                <a class="ui-link" href="#menu">
-                  Přihláška
-                </a>
-              </div>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </nav>
+    <PaperMenu
+      id="lab-menu"
+      label="Ukázkové menu"
+      items={[
+        { text: 'Program', href: '#menu' },
+        { text: 'Turnusy', href: '#menu' },
+        { text: 'Přihláška', href: '#menu' },
+      ]}
+    />
   </section>
 
   <section class="lab__section" id="fields">

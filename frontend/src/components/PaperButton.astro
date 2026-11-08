@@ -15,6 +15,8 @@ interface Props {
   type?: 'button' | 'submit' | 'reset';
   /** id of the popover this button opens; only a <button> can carry it */
   popovertarget?: string;
+  /** for a button with no words, only a picture */
+  ariaLabel?: string;
   tiltSign?: 1 | -1;
   seed?: number;
   class?: string;
@@ -25,12 +27,16 @@ const {
   variant = 'primary',
   type = 'button',
   popovertarget,
+  ariaLabel,
   seed = pageSeed(Astro),
   tiltSign = defaultTiltSign(seed),
   class: className,
 } = Astro.props;
 const Tag = href ? 'a' : 'button';
-const attrs = href ? { href } : { type, popovertarget };
+const attrs = {
+  ...(href ? { href } : { type, popovertarget }),
+  ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+};
 ---
 
 <Tag

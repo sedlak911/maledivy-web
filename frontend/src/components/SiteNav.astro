@@ -1,0 +1,173 @@
+---
+/**
+ * The bar on top of every page (DESIGN.md § Navigace). The sticky header has no effects of its own:
+ * the torn strip with its shadow is a sibling behind the bar, so nothing gets in the way of the
+ * popover or of position: sticky (rule R7). A section without data has no item here.
+ */
+import cs from '../i18n/cs.json';
+import { ctaFor, mainEvent } from '../lib/content';
+import { loadEvents, loadLanding } from '../lib/load';
+import Logo from './brand/Logo.astro';
+import PaperButton from './PaperButton.astro';
+import PaperMenu from './PaperMenu.astro';
+
+const [events, landing] = await Promise.all([loadEvents(), loadLanding()]);
+const event = mainEvent(events);
+const cta = ctaFor(event);
+const items = [
+  { text: cs.nav.oTabore, href: '/#o-tabore' },
+  ...(landing.den ? [{ text: cs.nav.program, href: '/#den' }] : []),
+  ...(event ? [{ text: cs.nav.termin, href: '/#termin' }] : []),
+  { text: cs.nav.proRodice, href: '/#pro-rodice' },
+  { text: cs.nav.galerie, href: '/galerie/' },
+  { text: cs.nav.clanky, href: '/clanky/' },
+  { text: cs.nav.kontakt, href: '/kontakt/' },
+];
+---
+
+<header class="site-nav">
+  <div class="site-nav__lift" aria-hidden="true">
+    <div class="site-nav__strip"></div>
+  </div>
+  <div class="site-nav__bar">
+    <a class="site-nav__home" href="/">
+      <Logo variant="nav" />
+    </a>
+    <nav class="site-nav__items" aria-label={cs.nav.ariaMain}>
+      <ul>
+        {items.map(({ text, href }) => (
+          <li>
+            <a class="ui-link" {href}>
+              {text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <PaperButton class="site-nav__cta" href={cta.href} tiltSign={-1}>
+      {cta.text}
+    </PaperButton>
+    <PaperButton
+      class="site-nav__toggle"
+      popovertarget="site-menu"
+      variant="secondary"
+      ariaLabel={cs.nav.openMenu}
+      tiltSign={1}
+    >
+      <svg class="site-nav__icon" viewBox="0 0 24 18" aria-hidden="true">
+        <path d="M1 3.2 23 2v2.4L1 5.2Zm0 6L23 8.4v2.2L1 11.4Zm0 6 22-.8v2.4L1 17.2Z"></path>
+      </svg>
+    </PaperButton>
+  </div>
+  <PaperMenu id="site-menu" label={cs.nav.ariaMain} items={items} />
+</header>
+
+<style>
+  @layer components {
+    .site-nav {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-nav);
+      block-size: 72px;
+    }
+
+    .site-nav__lift {
+      position: absolute;
+      inset: 0 0 auto;
+      filter: var(--lift-2);
+      pointer-events: none;
+    }
+
+    .site-nav__strip {
+      block-size: calc(72px + var(--edge-torn-depth));
+      background-color: var(--paper-cream);
+      mask-image: linear-gradient(#000 0 0), var(--edge-torn-bottom-2);
+      mask-size:
+        100% calc(100% - var(--edge-torn-depth)),
+        var(--edge-strip-width) var(--edge-torn-depth);
+      mask-position:
+        0 0,
+        0 100%;
+      mask-repeat: no-repeat, repeat-x;
+    }
+
+    .site-nav__bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+      block-size: 100%;
+      max-inline-size: 90rem;
+      margin-inline: auto;
+      padding-inline: var(--sheet-pad-inline);
+    }
+
+    .site-nav__home {
+      flex: none;
+      margin-inline-end: auto;
+      text-decoration: none;
+    }
+
+    .site-nav__items {
+      display: none;
+      font-weight: 700;
+    }
+
+    .site-nav__items ul {
+      display: flex;
+      gap: var(--space-m);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .site-nav__items a {
+      white-space: nowrap;
+    }
+
+    .site-nav__icon {
+      display: block;
+      inline-size: 22px;
+      fill: var(--ink-navy);
+    }
+
+    .site-nav :global(.site-nav__toggle) {
+      flex: none;
+      min-inline-size: 48px;
+      min-block-size: 44px;
+      padding: 10px 12px;
+    }
+
+    @media (min-width: 75rem) {
+      .site-nav__items {
+        display: block;
+      }
+
+      .site-nav :global(.site-nav__toggle) {
+        display: none;
+      }
+    }
+
+    /* a phone has room for the three of them only if the logo and the button give way: the word
+       on the button may take two lines, the logo stays one size down from its 46 px */
+    @media (max-width: 30rem) {
+      .site-nav__bar {
+        gap: var(--space-xs);
+      }
+
+      .site-nav__home :global(.logo--nav img) {
+        block-size: 32px;
+      }
+
+      .site-nav :global(.site-nav__cta) {
+        flex: 0 1 auto;
+        max-inline-size: 7.5rem;
+        min-block-size: 44px;
+        padding: 6px 12px;
+        font-size: 0.9375rem;
+        line-height: 1.15;
+        text-align: center;
+      }
+    }
+  }
+</style>
