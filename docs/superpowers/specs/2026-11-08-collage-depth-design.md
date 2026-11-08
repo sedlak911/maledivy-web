@@ -1,6 +1,6 @@
 # Koláž do hloubky: světlo, hardware, identita a pohyb — návrh
 
-Datum: 2026-11-08. Stav: návrh ke schválení. Navazuje na `DESIGN.md` (materiály, lift, okraje, páska, instax) a na šest kol vizuálních review papírové vrstvy (commity `0a46d46`, `ea2fdb2`). Tento dokument říká, _co_ a _proč_; implementační plány vzniknou po schválení, jeden na fázi.
+Datum: 2026-11-08. Stav: **schváleno 2026-11-08** (majitel: „ok“, všechny otázky § 8 podle doporučení). Navazuje na `DESIGN.md` (materiály, lift, okraje, páska, instax) a na šest kol vizuálních review papírové vrstvy (commity `0a46d46`, `ea2fdb2`). Tento dokument říká, _co_ a _proč_; implementační plány vzniknou po schválení, jeden na fázi.
 
 ## 1. Záměr
 
@@ -201,7 +201,9 @@ Doporučené pořadí: **A → C → B → D**. A je základ, ze kterého všech
 
 Přesné hodnoty mimo uvedené (padding, mezery v labu), názvy souborů a tříd mimo pojmenované tokeny a propy, pořadí testů v rámci fáze, výběr konkrétní CC0 dlaždice z tabulky podle tiling preview, rozložení lab stránek. Generátory mají testy vedle sebe; TDD, konvenční commity; po každé fázi `make lint && make test && make shots`.
 
-## 8. Otázky pro majitele (rozhodnutí, která mění, co se postaví)
+## 8. Otázky pro majitele — rozhodnuto 2026-11-08, všude podle doporučení
+
+Odpovědi: 1 A (lab ukáže A a D), 2 ano, 3 ano (skeny dodá majitel; do té doby CC0), 4 ano, 5 ano obojí, 6 grafit, 7 ano, 8 ano.
 
 1. **Bílé okraje loga:** A bílý štítek vystřižený kolem slova a nalepený na karton (doporučeno), B utržená deska s bílým linerem, C šablonové můstky, D vektorový bílý obrys? Lab ukáže A a D vedle sebe (B a C jen pokud chcete).
 2. **Hero H1 = obrázek loga** (`alt="Dětský tábor Maledivy"`) s „Černá perla“ jako text pod ním? Doporučeno ano: jediná odvaha v hero, LCP ≤ 40 kB.
