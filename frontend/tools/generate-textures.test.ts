@@ -1,6 +1,12 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { generateTexture, type TextureKind } from './generate-textures';
+import {
+  encodeTexture,
+  generateTexture,
+  TEXTURE_OUTPUT,
+  TEXTURE_SIZE,
+  type TextureKind,
+} from './generate-textures';
 
 async function stats(png: Buffer) {
   const img = sharp(png);
@@ -8,7 +14,10 @@ async function stats(png: Buffer) {
   const { data, info } = await img.toColourspace('b-w').raw().toBuffer({ resolveWithObject: true });
   let sum = 0;
   for (const v of data) sum += v;
-  return { meta, data, info, mean: sum / data.length };
+  const mean = sum / data.length;
+  let sq = 0;
+  for (const v of data) sq += (v - mean) ** 2;
+  return { meta, data, info, mean, sd: Math.sqrt(sq / data.length) };
 }
 
 /** mean absolute difference between neighbouring pixels along one axis (lower = smoother) */
@@ -26,61 +35,78 @@ function roughness(data: Buffer, size: number, axis: 'x' | 'y'): number {
   return acc / n;
 }
 
-const expectedMean: Record<TextureKind, [number, number]> = {
-  grain: [0xe0, 0xfa],
-  fibre: [0xd8, 0xf4],
-};
+/** mean of 64×64 blocks: paper "formation" shows up as block-to-block variation */
+function blockSd(data: Buffer, size: number, block = 64): number {
+  const means: number[] = [];
+  for (let by = 0; by < size; by += block) {
+    for (let bx = 0; bx < size; bx += block) {
+      let s = 0;
+      for (let y = by; y < by + block; y++)
+        for (let x = bx; x < bx + block; x++) s += data[y * size + x];
+      means.push(s / (block * block));
+    }
+  }
+  const m = means.reduce((a, b) => a + b, 0) / means.length;
+  return Math.sqrt(means.reduce((a, v) => a + (v - m) ** 2, 0) / means.length);
+}
 
-describe('generateTexture', () => {
-  for (const kind of Object.keys(expectedMean) as TextureKind[]) {
-    it(`${kind}: 512×512 single-channel PNG with mean luminance in range`, async () => {
-      const { meta, info, mean } = await stats(await generateTexture(kind));
-      expect(meta.width).toBe(512);
-      expect(meta.height).toBe(512);
+describe('generateTexture (soft-light tiles centred on mid grey)', () => {
+  for (const kind of ['grain', 'fibre'] as TextureKind[]) {
+    it(`${kind}: ${TEXTURE_SIZE}² single-channel PNG centred on 0x80 so the token colour survives`, async () => {
+      const { meta, info, mean, sd } = await stats(await generateTexture(kind));
+      expect(meta.width).toBe(TEXTURE_SIZE);
+      expect(meta.height).toBe(TEXTURE_SIZE);
       expect(info.channels).toBe(1);
-      const [lo, hi] = expectedMean[kind];
-      expect(mean).toBeGreaterThanOrEqual(lo);
-      expect(mean).toBeLessThanOrEqual(hi);
+      expect(mean).toBeGreaterThanOrEqual(0x80 - 2);
+      expect(mean).toBeLessThanOrEqual(0x80 + 2);
+      expect(sd).toBeGreaterThanOrEqual(5);
+      expect(sd).toBeLessThanOrEqual(12);
     });
   }
+
+  it('grain has paper formation (slow mottling), not only pixel speckle', async () => {
+    const { data } = await stats(await generateTexture('grain'));
+    expect(blockSd(data, TEXTURE_SIZE)).toBeGreaterThan(1.2);
+  });
 
   it('fibre is rougher than plain grain (the fibres are visible)', async () => {
     const grain = await stats(await generateTexture('grain'));
     const fibre = await stats(await generateTexture('fibre'));
-    expect(roughness(fibre.data, 512, 'x')).toBeGreaterThan(roughness(grain.data, 512, 'x'));
+    expect(roughness(fibre.data, TEXTURE_SIZE, 'x')).toBeGreaterThan(
+      roughness(grain.data, TEXTURE_SIZE, 'x'),
+    );
   });
 
   it('is deterministic for the same seed and differs for another seed', async () => {
-    const a = await generateTexture('grain', 512, 2027);
-    const b = await generateTexture('grain', 512, 2027);
-    const c = await generateTexture('grain', 512, 2028);
+    const a = await generateTexture('grain', TEXTURE_SIZE, 2027);
+    const b = await generateTexture('grain', TEXTURE_SIZE, 2027);
+    const c = await generateTexture('grain', TEXTURE_SIZE, 2028);
     expect(a.equals(b)).toBe(true);
     expect(a.equals(c)).toBe(false);
   });
 
-  it('tiles seamlessly: left/right and top/bottom edges stay close', async () => {
+  it('tiles seamlessly: left/right edges stay as close as inner neighbours', async () => {
+    const size = TEXTURE_SIZE;
     const { data } = await stats(await generateTexture('grain'));
     let edgeDiff = 0;
     let innerDiff = 0;
-    for (let y = 0; y < 512; y++) {
-      edgeDiff += Math.abs(data[y * 512] - data[y * 512 + 511]);
-      innerDiff += Math.abs(data[y * 512 + 255] - data[y * 512 + 256]);
+    for (let y = 0; y < size; y++) {
+      edgeDiff += Math.abs(data[y * size] - data[y * size + size - 1]);
+      innerDiff += Math.abs(data[y * size + size / 2 - 1] - data[y * size + size / 2]);
     }
-    // a seam would show as a jump larger than the usual neighbour difference
-    expect(edgeDiff / 512).toBeLessThan((innerDiff / 512) * 2 + 1);
+    expect(edgeDiff / size).toBeLessThan((innerDiff / size) * 2 + 1);
   });
 });
 
 describe('encodeTexture', () => {
-  it('keeps the grain in the AVIF the page actually loads', async () => {
-    const { encodeTexture } = await import('./generate-textures');
-    const png = await generateTexture('grain');
-    const avif = await encodeTexture(png, 'avif');
-    const a = await stats(png);
-    const b = await stats(avif);
-    const sd = (s: { data: Buffer; mean: number }) =>
-      Math.sqrt(s.data.reduce((acc, v) => acc + (v - s.mean) ** 2, 0) / s.data.length);
-    expect(sd(b)).toBeGreaterThanOrEqual(sd(a) * 0.8);
-    expect(avif.length).toBeLessThan(80_000);
-  });
+  for (const kind of ['grain', 'fibre'] as TextureKind[]) {
+    it(`${kind}: the file the page loads keeps ≥ 80 % of the grain under 110 kB`, async () => {
+      const png = await generateTexture(kind);
+      const encoded = await encodeTexture(png, TEXTURE_OUTPUT[kind]);
+      const a = await stats(png);
+      const b = await stats(encoded);
+      expect(b.sd).toBeGreaterThanOrEqual(a.sd * 0.8);
+      expect(encoded.length).toBeLessThan(110_000);
+    });
+  }
 });

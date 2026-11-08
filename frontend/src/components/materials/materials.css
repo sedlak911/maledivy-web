@@ -156,7 +156,7 @@
     inset: 0;
     background-image: var(--tex);
     background-size: var(--tex-size);
-    mix-blend-mode: multiply;
+    mix-blend-mode: var(--tex-blend);
     opacity: var(--tex-strength);
     pointer-events: none;
   }

@@ -1,0 +1,60 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(resolve(__dirname, '../src/styles/tokens.css'), 'utf8');
+
+function token(name: string): string {
+  const m = css.match(new RegExp(`${name}:\\s*([^;]+);`));
+  if (!m) throw new Error(`token ${name} missing`);
+  return m[1].replace(/\s+/g, ' ').trim();
+}
+
+/** the numbers that define one shadow layer list, independent of drop-shadow() vs box-shadow */
+function shadowNumbers(value: string): string[] {
+  return [
+    ...value.matchAll(
+      /calc\(var\(--light-d[xy]\) \* ([\d.]+)px\)|(?<!\w)([\d.]+)px|\/ ([\d.]+)\)/g,
+    ),
+  ].map((m) => m[1] ?? m[2] ?? m[3]);
+}
+
+describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
+  it('drop-shadow and box-shadow twins are built from the same numbers', () => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      const drop = shadowNumbers(token(`--lift-${n}`));
+      const box = shadowNumbers(token(`--sheet-lift-${n}`));
+      expect(drop.length).toBeGreaterThan(0);
+      expect(box, `lift ${n}`).toEqual(drop);
+    }
+  });
+
+  it('ambient offsets read the light direction instead of hard-coding it', () => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      expect(token(`--lift-${n}`)).toContain('var(--light-dx)');
+      expect(token(`--lift-${n}`)).toContain('var(--light-dy)');
+    }
+    expect(token('--light-dx')).toBe('0.55');
+    expect(token('--light-dy')).toBe('0.85');
+  });
+
+  it('the ramp is readable: ambient distance and blur grow with every lift', () => {
+    const distance = (n: number) =>
+      +token(`--lift-${n}`).match(/calc\(var\(--light-dx\) \* ([\d.]+)px\)/)![1];
+    // only the ambient layer reads "…px) <blur>px rgb"; the contact layer has no calc() before it
+    const blur = (n: number) => +token(`--lift-${n}`).match(/px\) ([\d.]+)px rgb/)![1];
+    for (let n = 1; n < 5; n++) {
+      expect(distance(n + 1)).toBeGreaterThan(distance(n));
+      expect(blur(n + 1)).toBeGreaterThan(blur(n));
+    }
+  });
+
+  it('lift 0 still has an edge (a flat sheet is not invisible)', () => {
+    expect(token('--lift-0')).not.toBe('none');
+    expect(token('--sheet-lift-0')).toMatch(/0 0 0 0\.5px/);
+  });
+
+  it('body text measure is 28em (≈ 65 Czech characters in Nunito)', () => {
+    expect(token('--measure')).toBe('28em');
+  });
+});

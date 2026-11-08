@@ -72,7 +72,7 @@ test('nested material keeps its own lift and grain', async ({ page }) => {
   expect(styles.innerLiftFilter, 'inner lift wrapper carries no inherited drop-shadow').toBe(
     'none',
   );
-  expect(styles.innerGrain, 'inner paper uses paper grain, not cardboard').toContain('grain-512');
+  expect(styles.innerGrain, 'inner paper uses paper grain, not cardboard').toContain('grain-1024');
 });
 
 /** Cascade layers must be declared before any component CSS, or base `a { color }` wins. */

@@ -1,8 +1,9 @@
 /**
  * Turns a CC0 photographic texture into the same kind of tile generate-textures.ts produces:
- * 512×512 single-channel PNG, light enough to multiply over a paper colour, contrast stretched to
- * a chosen standard deviation so it reads as material and not as a tint. Sources live in
- * tools/sources/ with their provenance in public/textures/SOURCES.md.
+ * single-channel PNG centred on mid grey for `soft-light`, high-passed so lighting and large
+ * stains from the photo do not repeat every tile, contrast stretched to a chosen standard
+ * deviation so it reads as material and not as a tint. Sources live in tools/sources/ with their
+ * provenance in public/textures/SOURCES.md.
  *
  * Usage: tsx tools/import-texture.ts public/textures
  */
@@ -10,16 +11,18 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { encodeTexture } from './generate-textures';
+import { boxBlurWrap } from './lib/noise';
+import { encodeTexture, TEXTURE_CENTRE, type TextureOutput } from './generate-textures';
 
 export interface TextureSource {
   /** path relative to tools/ */
   file: string;
-  /** target mean luminance of the tile (0–255) */
-  mean: number;
-  /** target standard deviation: how visible the material is under multiply */
+  /** target standard deviation: how visible the material is under soft-light */
   sd: number;
-  size?: number;
+  /** high-pass radius in px: anything slower than this is lighting or a stain, not texture */
+  highPass: number;
+  size: number;
+  output: TextureOutput;
   license: string;
   url: string;
 }
@@ -27,8 +30,10 @@ export interface TextureSource {
 export const TEXTURE_SOURCES: Record<'cardboard', TextureSource> = {
   cardboard: {
     file: 'sources/cardboard002-ambientcg-1k.jpg',
-    mean: 0xd8,
-    sd: 11,
+    sd: 7,
+    highPass: 48,
+    size: 1024,
+    output: { format: 'avif', quality: 60 },
     license: 'CC0 1.0',
     url: 'https://ambientcg.com/view?id=Cardboard002',
   },
@@ -37,24 +42,25 @@ export const TEXTURE_SOURCES: Record<'cardboard', TextureSource> = {
 const clamp8 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
 
 export async function importTexture(src: Buffer, spec: TextureSource): Promise<Buffer> {
-  const size = spec.size ?? 512;
+  const size = spec.size;
   const { data } = await sharp(src)
     .toColourspace('b-w')
     .resize(size, size, { fit: 'fill', kernel: 'lanczos3' })
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-  let sum = 0;
-  for (const v of data) sum += v;
-  const mean = sum / data.length;
+  const px = Float32Array.from(data);
+  const low = boxBlurWrap(px, size, spec.highPass);
+  const high = new Float32Array(size * size);
   let sq = 0;
-  for (const v of data) sq += (v - mean) ** 2;
-  const sd = Math.sqrt(sq / data.length) || 1;
+  for (let i = 0; i < high.length; i++) {
+    high[i] = px[i] - low[i];
+    sq += high[i] ** 2;
+  }
+  const sd = Math.sqrt(sq / high.length) || 1;
 
   const out = Buffer.alloc(size * size);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = clamp8(spec.mean + ((data[i] - mean) * spec.sd) / sd);
-  }
+  for (let i = 0; i < out.length; i++) out[i] = clamp8(TEXTURE_CENTRE + (high[i] * spec.sd) / sd);
   return sharp(out, { raw: { width: size, height: size, channels: 1 } })
     .toColourspace('b-w')
     .png({ compressionLevel: 9 })
@@ -66,11 +72,10 @@ async function writeAll(outDir: string): Promise<void> {
   for (const [name, spec] of Object.entries(TEXTURE_SOURCES)) {
     const src = readFileSync(new URL(spec.file, import.meta.url));
     const png = await importTexture(src, spec);
-    const base = join(outDir, `${name}-${spec.size ?? 512}`);
+    const base = join(outDir, `${name}-${spec.size}`);
     writeFileSync(`${base}.png`, png);
-    writeFileSync(`${base}.avif`, await encodeTexture(png, 'avif'));
-    writeFileSync(`${base}.webp`, await encodeTexture(png, 'webp'));
-    console.log(`wrote ${base}.{png,avif,webp} from ${spec.file} (${spec.license})`);
+    writeFileSync(`${base}.${spec.output.format}`, await encodeTexture(png, spec.output));
+    console.log(`wrote ${base}.{png,${spec.output.format}} from ${spec.file} (${spec.license})`);
   }
 }
 

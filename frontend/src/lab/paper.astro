@@ -189,6 +189,7 @@ const CREAM = '#FBF3E0';
     <h2 class="display-md">
       Papíry <small>kontrast inkoustu před texturou</small>
     </h2>
+    <Paper color="sun" lift={0} tilt="none" class="lab-probe" aria-hidden="true" />
     <div class="lab__row">
       {swatches.map(({ color, hex, ink }) => {
         const ratio = contrastRatio(ink === 'ink' ? INK : CREAM, hex);

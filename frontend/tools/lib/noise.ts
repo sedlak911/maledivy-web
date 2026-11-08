@@ -67,3 +67,64 @@ export function fbm1d(
   });
   return (x) => layers.reduce((acc, l) => acc + l.amp * l.fn((x / width) * l.count), 0);
 }
+
+/**
+ * 2-D value noise in [-1, 1] on a lattice of cellsX × cellsY cells that wraps in both axes, so
+ * a tile sampled over [0, cellsX) × [0, cellsY) is seamless. Bilinear with smoothstep.
+ */
+export function valueNoise2d(
+  seed: number,
+  cellsX: number,
+  cellsY: number,
+): (u: number, v: number) => number {
+  const lattice = (i: number, j: number): number => {
+    const x = ((i % cellsX) + cellsX) % cellsX;
+    const y = ((j % cellsY) + cellsY) % cellsY;
+    return mulberry32((seed * 1_000_003 + x * 7919 + y * 104_729) >>> 0)() * 2 - 1;
+  };
+  return (u, v) => {
+    const i = Math.floor(u);
+    const j = Math.floor(v);
+    const fu = smoothstep01(u - i);
+    const fv = smoothstep01(v - j);
+    const a = lattice(i, j) + (lattice(i + 1, j) - lattice(i, j)) * fu;
+    const b = lattice(i, j + 1) + (lattice(i + 1, j + 1) - lattice(i, j + 1)) * fu;
+    return a + (b - a) * fv;
+  };
+}
+
+/** separable box blur with wrapping, applied `passes` times (3 passes ≈ gaussian) */
+export function boxBlurWrap(
+  src: Float32Array,
+  size: number,
+  radius: number,
+  passes = 3,
+): Float32Array {
+  let data = src;
+  const w = 2 * radius + 1;
+  for (let p = 0; p < passes; p++) {
+    const tmp = new Float32Array(size * size);
+    for (let y = 0; y < size; y++) {
+      let acc = 0;
+      for (let k = -radius; k <= radius; k++) acc += data[y * size + ((k + size) % size)];
+      for (let x = 0; x < size; x++) {
+        tmp[y * size + x] = acc / w;
+        acc +=
+          data[y * size + ((x + radius + 1) % size)] -
+          data[y * size + ((x - radius + size) % size)];
+      }
+    }
+    const out = new Float32Array(size * size);
+    for (let x = 0; x < size; x++) {
+      let acc = 0;
+      for (let k = -radius; k <= radius; k++) acc += tmp[((k + size) % size) * size + x];
+      for (let y = 0; y < size; y++) {
+        out[y * size + x] = acc / w;
+        acc +=
+          tmp[((y + radius + 1) % size) * size + x] - tmp[((y - radius + size) % size) * size + x];
+      }
+    }
+    data = out;
+  }
+  return data;
+}

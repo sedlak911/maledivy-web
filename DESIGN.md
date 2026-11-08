@@ -22,6 +22,10 @@ colors:
   paper-wood: "#8A5A33"
   paper-rim: "#FFFBF2"
   paper-gloss: "#FDFCF7"
+  paper-kraft: "#C49A6C"
+  # plasty (objekty, ne papír): pouzdro GoPro, rám ovladače dronu
+  plastic-graphite: "#3B3D40"
+  plastic-graphite-dark: "#26282A"
   # inkousty
   ink: "#2B1D14"
   ink-soft: "#5A4636"
@@ -177,6 +181,15 @@ components:
     backgroundColor: "{colors.paper-rim}"
     textColor: "{colors.ink}"
     width: 3px
+  cardboard:
+    backgroundColor: "{colors.paper-kraft}"
+    textColor: "{colors.ink}"
+  gopro-case:
+    backgroundColor: "{colors.plastic-graphite}"
+    textColor: "{colors.on-dark}"
+  drone-bezel:
+    backgroundColor: "{colors.plastic-graphite-dark}"
+    textColor: "{colors.on-dark}"
   instax-frame:
     # coated print: no grain, gloss from --light-*
     backgroundColor: "{colors.paper-gloss}"
@@ -332,23 +345,23 @@ Testovaná písma, která **selhávají** na češtině a nesmí se použít: Ry
 
 Jediný zdroj světla **vlevo nahoře**, stín padá vpravo dolů. Výška papíru nad stolem je celé číslo **lift 0–5** a řídí tři věci naráz: stín, rychlost parallaxu v hero (`depth`) a pásmo z-indexu.
 
-| lift | Co to je | Stín (drop-shadow, kontaktní + ambientní) | depth | Pohyb? |
+| lift | Co to je | Stín: kontaktní + ambientní (ambientní posun = D × `--light-dx/dy`) | depth | Pohyb? |
 |---|---|---|---|---|
-| 0 | stůl, obloha, položený list | žádný | 0,05 | — |
-| 1 | papír přilepený na papír (štítek, tabulka) | `0 .5px .5px α.35` + `.5px 1px 2px α.16` | 0,15 | ano |
-| 2 | karta, tlačítko v klidu, moře | `0 1px 1px α.30` + `1px 3px 5px α.18` | 0,30 | ano |
-| 3 | pláž, zvednuté tlačítko (hover), fotka s páskou | `0 1px 1.5px α.28` + `2px 6px 10px α.20` | 0,50 | ano |
-| 4 | palmy, mraky vpředu, otevřený dialog | `0 2px 2px α.25` + `4px 12px 20px α.22` | 0,75 | **jen statické** |
-| 5 | prvek „vytržený ze stránky“ (maskot, lightbox) | `0 3px 3px α.20` + `8px 24px 36px α.25` | 1,00 | **jen statické** |
+| 0 | stůl, obloha, položený list | jen hrana `0 0 .5px α.18` (box: `0 0 0 .5px α.10`) | 0,05 | — |
+| 1 | papír přilepený na papír (štítek, tabulka) | `0 0 .5px α.30` + D 1,5 px, blur 2 px, α.20 | 0,15 | ano |
+| 2 | karta, tlačítko v klidu, moře | `0 .5px 1px α.28` + D 3 px, blur 4 px, α.22 | 0,30 | ano |
+| 3 | pláž, zvednuté tlačítko (hover), fotka s páskou | `0 .5px 1.5px α.26` + D 5,5 px, blur 9 px, α.22 | 0,50 | ano |
+| 4 | palmy, mraky vpředu, otevřený dialog | `0 1px 2px α.24` + D 10 px, blur 16 px, α.22 | 0,75 | **jen statické** |
+| 5 | prvek „vytržený ze stránky“ (maskot, lightbox) | `0 1px 3px α.20` + D 18 px, blur 30 px, α.24 | 1,00 | **jen statické** |
 
 - Barva stínu `rgb(60 38 20)` (teplá hnědá). Pure black stín prozradí, že to není papír.
-- Dvě vrstvy: ostrý **kontaktní** stín (papír se dotýká podkladu) a měkký **ambientní**. Jen ambientní vypadá jako plovoucí UI karta, jen kontaktní vypadá jako samolepka. Papír potřebuje oba.
+- Dvě vrstvy: **kontaktní** stín je všesměrový (papír se dotýká stolu i na osvětlené straně, jinak horní a levá hrana krémového listu zmizí v krémovém stole) a měkký **ambientní** stín je vržený podél jednotkového vektoru `--light-dx: .55` / `--light-dy: .85` (doprava dolů, ne svisle — svislý stín je „UI karta“). Jen ambientní vypadá jako plovoucí karta, jen kontaktní jako samolepka. Papír potřebuje oba. Hodnoty D/blur/α rostou s každým liftem, aby byl rozdíl 1 → 2 → 3 čitelný.
 - **Rozmazání ≤ 10 px na čemkoli, co se hýbe.** Vrstvy lift 4–5 se proto hýbou jen jako celek ve statickém wrapperu (viz Build).
-- Obdélníkové listy a karty dostávají `box-shadow` dvojče (`sheet-lift-1..3`), tvarované výřezy `filter: drop-shadow` na **statickém** wrapperu, interaktivní tvary předrozmazanou stínovou masku (viz Components → Tlačítko).
+- Papír a karton (listy i tvary) nesou stín jako `filter: drop-shadow` (`--lift-N`) na **statickém** wrapperu `.m__lift` — list má nůžkový `clip-path`, který by `box-shadow` zrušil. Rámečky fotek (instax, dron, GoPro) zůstávají obdélníky a používají `box-shadow` dvojče `--sheet-lift-N` ze stejných čísel (test `tools/tokens-css.test.ts`). Tlačítko má stín na statickém `span.paper-button__lift` stejně jako materiál.
 - Hover zvedá o jeden lift (2 → 3) a posouvá o `translate: 0 -2px`. Stisk vrací na lift 1. Nic jiného se při hoveru nemění (žádná změna barvy, žádný glow).
 - Z-pásma: `hero-back 0`, `sheet 1`, `hero-front 2`, `nav 10`, `dialog 20`. Uvnitř pásma rozhoduje lift.
 
-**Osvětlení jako vrstva (příprava na noc).** Vše, co souvisí se světlem, je oddělená skupina tokenů `--light-*` (`--light-x`, `--light-y`, `--shadow-rgb`, `--paper-brightness`, `--ambient-alpha`) nastavená na `html[data-lighting="day"]`. Slunce v hero je slot `hero-light-source`, který může nést i měsíc. Noční varianta (ztlumené světlo, měsíc místo slunce, lampičky nad textem) se **neimplementuje**, ale komponenty nikdy nečtou barvu stínu ani směr světla napevno, jen z těchto tokenů, aby `data-lighting="night"` šel přidat bez přepisu komponent. Odlesky (instax) čtou polohu světla z `--light-x`/`--light-y`; na telefonu může pozdější fáze tyto dva tokeny posouvat podle `DeviceOrientation` (lesk se hne s nakloněním telefonu, pár řádků JS, žádný 3D engine ani WebGL).
+**Osvětlení jako vrstva (příprava na noc).** Vše, co souvisí se světlem, je oddělená skupina tokenů `--light-*` (`--light-x`, `--light-y` = poloha světla nad stránkou pro odlesky; `--light-dx`, `--light-dy` = směr vrhání stínu; `--shadow-rgb`, `--paper-brightness`, `--ambient-alpha`) nastavená na `html[data-lighting="day"]`. Slunce v hero je slot `hero-light-source`, který může nést i měsíc. Noční varianta (ztlumené světlo, měsíc místo slunce, lampičky nad textem) se **neimplementuje**, ale komponenty nikdy nečtou barvu stínu ani směr světla napevno, jen z těchto tokenů, aby `data-lighting="night"` šel přidat bez přepisu komponent. Odlesky (instax) čtou polohu světla z `--light-x`/`--light-y`; na telefonu může pozdější fáze tyto dva tokeny posouvat podle `DeviceOrientation` (lesk se hne s nakloněním telefonu, pár řádků JS, žádný 3D engine ani WebGL).
 
 ## Paper & Texture
 
@@ -360,7 +373,7 @@ Papír se skládá ze tří vrstev v DOM, každá dělá jednu věc:
     .paper → barva + grain + maska tvaru, statický
 ```
 
-**Grain.** Jedna sdílená bezešvá šedá textura 512 × 512 (`grain-512.avif`, 20–50 kB) přes `background-blend-mode: multiply` nad barevným tokenem. Nahrazuje devět barevných textur ze starého dema (3,1 MB). Síla grainu: dekorace 1,0, pod body textem ≤ 0,15, stůl (`body`) 0,45 (`--tex-strength-table`, grain pod závojem barvy surface, aby pozadí bylo klidnější než papíry na něm). Karton nemá generovaný grain, ale fotografickou kraft dlaždici `cardboard-512.avif` (CC0, původ v `public/textures/SOURCES.md`); lesklý tisk (instax) nemá texturu žádnou. Volitelná druhá textura `fibre-512.avif` přes `soft-light` jen pro parchment a sand (recyklovaný papír).
+**Grain.** Jedna sdílená bezešvá šedá dlaždice 1024 × 1024 (`grain-1024.avif`, zobrazená na 512 px, ostrá na 2× displejích) centrovaná na střední šedou a míchaná **`soft-light`** nad barevným tokenem — průměrná barva papíru je přesně barva tokenu (`multiply` všechno ztmavoval o ~6 %, CTA přestávala být svou žlutou). Dlaždice má tři vrstvy: formaci papíru (pomalé mramorování 48 px / 12 px), zrno (jemný gauss) a pár vláken. Síla grainu: dekorace 0,6, pod body textem ≤ 0,15 (luminance σ ≤ 2 %), stůl (`body`) 0,25 — stůl je nejklidnější plocha, papíry na něm jsou drsnější. `fibre-1024.avif` je totéž s trojnásobkem vláken pro parchment a sand (recyklovaný papír). Karton nemá generovaný grain, ale fotografickou kraft dlaždici `cardboard-1024.avif` (CC0, high-pass, původ v `public/textures/SOURCES.md`); lesklý tisk (instax) nemá texturu žádnou.
 
 **Okraje** jsou pojmenované styly, generované **při buildu** ze zdrojových SVG tvarů (seedovaný šum, deterministicky), nikdy runtime SVG filtrem:
 

@@ -1,6 +1,12 @@
 /**
- * Seeded, seamless grayscale textures for the paper language (DESIGN.md § Paper & Texture,
- * § Materials). One neutral tile is multiplied over colour tokens, so all tiles are light.
+ * Seeded, seamless grayscale textures for the paper language (DESIGN.md § Paper & Texture).
+ * Tiles are centred on mid grey (0x80) and blended with `soft-light`, so the average colour of
+ * a textured paper stays exactly the token colour; `multiply` darkened everything by ~6 %.
+ * 1024 px tiles shown at 512 px keep their grain on 2× screens.
+ *
+ * grain  = formation (slow 2-D mottling) + tooth (fine gaussian) + a few fibres
+ * fibre  = the same with three times the fibres (recycled paper: parchment, sand)
+ * cardboard is a photographic CC0 tile, see tools/import-texture.ts
  *
  * Usage: tsx tools/generate-textures.ts public/textures
  */
@@ -8,11 +14,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { gaussian, mulberry32 } from './lib/noise';
+import { gaussian, mulberry32, valueNoise2d } from './lib/noise';
 
-/** cardboard is a photographic CC0 tile, see tools/import-texture.ts */
 export type TextureKind = 'grain' | 'fibre';
 export const TEXTURE_KINDS: readonly TextureKind[] = ['grain', 'fibre'];
+export const TEXTURE_SIZE = 1024;
+export const TEXTURE_CENTRE = 0x80;
 
 const clamp8 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
 const wrap = (v: number, size: number) => ((v % size) + size) % size;
@@ -36,43 +43,68 @@ function blurWrap(src: Float32Array, size: number, centreWeight: number): Float3
   return out;
 }
 
-function fillGaussian(size: number, base: number, sigma: number, rand: () => number): Float32Array {
+/** paper formation: two octaves of wrapping 2-D value noise (≈ 48 px and 12 px cells) */
+function formation(size: number, seed: number): Float32Array {
+  const coarse = valueNoise2d(seed, Math.round(size / 48), Math.round(size / 48));
+  const fine = valueNoise2d(seed + 1, Math.round(size / 12), Math.round(size / 12));
+  const cc = Math.round(size / 48);
+  const cf = Math.round(size / 12);
   const px = new Float32Array(size * size);
-  for (let i = 0; i < px.length; i++) px[i] = base + gaussian(rand) * sigma;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const v = y / size;
+      px[y * size + x] = 6 * coarse(u * cc, v * cc) + 3 * fine(u * cf, v * cf);
+    }
+  }
   return px;
 }
 
+/** tooth: fine gaussian speckle, softened once */
+function tooth(size: number, sigma: number, rand: () => number): Float32Array {
+  const px = new Float32Array(size * size);
+  for (let i = 0; i < px.length; i++) px[i] = gaussian(rand) * sigma;
+  return blurWrap(px, size, 0.5);
+}
+
 /** Short dark fibres drawn with wrapping so strokes crossing the edge continue on the other side. */
-function addFibres(px: Float32Array, size: number, count: number, rand: () => number): void {
+function addFibres(
+  px: Float32Array,
+  size: number,
+  count: number,
+  darken: [number, number],
+  rand: () => number,
+): void {
   for (let i = 0; i < count; i++) {
     let x = rand() * size;
     let y = rand() * size;
     const angle = rand() * Math.PI * 2;
     const length = 6 + rand() * 14;
-    const darken = 6 + rand() * 6;
+    const d = darken[0] + rand() * (darken[1] - darken[0]);
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     for (let s = 0; s < length; s++) {
-      px[wrap(Math.round(y), size) * size + wrap(Math.round(x), size)] -= darken;
+      px[wrap(Math.round(y), size) * size + wrap(Math.round(x), size)] -= d;
       x += dx;
       y += dy;
     }
   }
 }
 
-export async function generateTexture(kind: TextureKind, size = 512, seed = 2027): Promise<Buffer> {
+export async function generateTexture(
+  kind: TextureKind,
+  size = TEXTURE_SIZE,
+  seed = 2027,
+): Promise<Buffer> {
   const rand = mulberry32(seed + TEXTURE_KINDS.indexOf(kind) * 1000);
-  let px: Float32Array;
-  switch (kind) {
-    case 'grain':
-      px = blurWrap(fillGaussian(size, 0xf0, 6, rand), size, 0.5);
-      break;
-    case 'fibre':
-      px = fillGaussian(size, 0xee, 5, rand);
-      addFibres(px, size, 400, rand);
-      px = blurWrap(px, size, 0.6);
-      break;
-  }
+  const form = formation(size, seed);
+  const speck = tooth(size, 8, rand);
+  const px = new Float32Array(size * size);
+  for (let i = 0; i < px.length; i++) px[i] = TEXTURE_CENTRE + form[i] + speck[i];
+  const perTile = (size / 512) ** 2;
+  if (kind === 'grain') addFibres(px, size, Math.round(120 * perTile), [3, 5], rand);
+  else addFibres(px, size, Math.round(360 * perTile), [5, 9], rand);
+
   const raw = Buffer.alloc(size * size);
   for (let i = 0; i < raw.length; i++) raw[i] = clamp8(px[i]);
   return sharp(raw, { raw: { width: size, height: size, channels: 1 } })
@@ -81,27 +113,38 @@ export async function generateTexture(kind: TextureKind, size = 512, seed = 2027
     .toBuffer();
 }
 
+export interface TextureOutput {
+  format: 'avif' | 'webp';
+  quality: number;
+}
+
 /**
- * Lossy encodings tuned to keep the grain: at the default quality 50 AVIF halved the standard
- * deviation and smoothed the fine detail into blotches (review 2026-11-08). The test checks the
- * encoded file, not the PNG.
+ * One lossy file per tile, format chosen per content (measured 2026-11-08 on the 1024 tiles):
+ * random grain survives WebP far better per kB (q80: 53 kB, 83 % of the PNG's σ) than AVIF
+ * (q70: 96 kB, 86 %); the photographic cardboard compresses well as AVIF (q60: 85 kB, 97 %).
+ * The tests check the encoded file the page loads, not the PNG.
  */
-export async function encodeTexture(png: Buffer, format: 'avif' | 'webp'): Promise<Buffer> {
+export const TEXTURE_OUTPUT: Record<TextureKind, TextureOutput> = {
+  grain: { format: 'webp', quality: 80 },
+  fibre: { format: 'webp', quality: 80 },
+};
+
+export async function encodeTexture(png: Buffer, out: TextureOutput): Promise<Buffer> {
   const img = sharp(png).toColourspace('b-w');
-  return format === 'avif'
-    ? img.avif({ quality: 85, effort: 6, chromaSubsampling: '4:4:4' }).toBuffer()
-    : img.webp({ quality: 92, effort: 6 }).toBuffer();
+  return out.format === 'avif'
+    ? img.avif({ quality: out.quality, effort: 6, chromaSubsampling: '4:4:4' }).toBuffer()
+    : img.webp({ quality: out.quality, effort: 6 }).toBuffer();
 }
 
 async function writeAll(outDir: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
   for (const kind of TEXTURE_KINDS) {
     const png = await generateTexture(kind);
-    const base = join(outDir, `${kind}-512`);
+    const base = join(outDir, `${kind}-${TEXTURE_SIZE}`);
+    const out = TEXTURE_OUTPUT[kind];
     writeFileSync(`${base}.png`, png);
-    writeFileSync(`${base}.avif`, await encodeTexture(png, 'avif'));
-    writeFileSync(`${base}.webp`, await encodeTexture(png, 'webp'));
-    console.log(`wrote ${base}.{png,avif,webp}`);
+    writeFileSync(`${base}.${out.format}`, await encodeTexture(png, out));
+    console.log(`wrote ${base}.{png,${out.format}}`);
   }
 }
 

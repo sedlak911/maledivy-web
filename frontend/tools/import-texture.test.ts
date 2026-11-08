@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { encodeTexture, TEXTURE_CENTRE } from './generate-textures';
 import { importTexture, TEXTURE_SOURCES } from './import-texture';
 
 async function stats(png: Buffer) {
@@ -15,37 +16,65 @@ async function stats(png: Buffer) {
   return { meta, data, info, mean, sd: Math.sqrt(sq / data.length) };
 }
 
-describe('importTexture (CC0 photo → grayscale multiply tile)', () => {
-  const src = readFileSync(new URL('./sources/cardboard002-ambientcg-1k.jpg', import.meta.url));
+/** mean of 128×128 blocks: lighting/stains left in the photo show up as block variation */
+function blockSd(data: Buffer, size: number, block = 128): number {
+  const means: number[] = [];
+  for (let by = 0; by < size; by += block) {
+    for (let bx = 0; bx < size; bx += block) {
+      let s = 0;
+      for (let y = by; y < by + block; y++)
+        for (let x = bx; x < bx + block; x++) s += data[y * size + x];
+      means.push(s / (block * block));
+    }
+  }
+  const m = means.reduce((a, b) => a + b, 0) / means.length;
+  return Math.sqrt(means.reduce((a, v) => a + (v - m) ** 2, 0) / means.length);
+}
 
-  it('cardboard: 512×512 single-channel PNG, light enough to multiply over paper-sand', async () => {
-    const { meta, info, mean, sd } = await stats(
-      await importTexture(src, TEXTURE_SOURCES.cardboard),
-    );
-    expect(meta.width).toBe(512);
-    expect(meta.height).toBe(512);
+describe('importTexture (CC0 photo → soft-light tile)', () => {
+  const spec = TEXTURE_SOURCES.cardboard;
+  const src = readFileSync(new URL(`./${spec.file}`, import.meta.url));
+
+  it('cardboard: single-channel PNG centred on mid grey at the target contrast', async () => {
+    const { meta, info, mean, sd } = await stats(await importTexture(src, spec));
+    expect(meta.width).toBe(spec.size);
+    expect(meta.height).toBe(spec.size);
     expect(info.channels).toBe(1);
-    expect(mean).toBeGreaterThanOrEqual(0xc8);
-    expect(mean).toBeLessThanOrEqual(0xe8);
-    // visibly cardboard, not a flat tint: the photo's own contrast is stretched to the target
-    expect(sd).toBeGreaterThanOrEqual(TEXTURE_SOURCES.cardboard.sd * 0.8);
-    expect(sd).toBeLessThanOrEqual(TEXTURE_SOURCES.cardboard.sd * 1.2);
+    expect(mean).toBeGreaterThanOrEqual(TEXTURE_CENTRE - 2);
+    expect(mean).toBeLessThanOrEqual(TEXTURE_CENTRE + 2);
+    expect(sd).toBeGreaterThanOrEqual(spec.sd * 0.8);
+    expect(sd).toBeLessThanOrEqual(spec.sd * 1.2);
+  });
+
+  it('high-pass removed the photo lighting: no 100–200 px blotches that repeat per tile', async () => {
+    const { data } = await stats(await importTexture(src, spec));
+    expect(blockSd(data, spec.size)).toBeLessThan(1.2);
   });
 
   it('keeps the source tile seamless after resampling', async () => {
-    const { data } = await stats(await importTexture(src, TEXTURE_SOURCES.cardboard));
+    const { data } = await stats(await importTexture(src, spec));
+    const size = spec.size;
     let edgeDiff = 0;
     let innerDiff = 0;
-    for (let y = 0; y < 512; y++) {
-      edgeDiff += Math.abs(data[y * 512] - data[y * 512 + 511]);
-      innerDiff += Math.abs(data[y * 512 + 255] - data[y * 512 + 256]);
+    for (let y = 0; y < size; y++) {
+      edgeDiff += Math.abs(data[y * size] - data[y * size + size - 1]);
+      innerDiff += Math.abs(data[y * size + size / 2 - 1] - data[y * size + size / 2]);
     }
-    expect(edgeDiff / 512).toBeLessThan((innerDiff / 512) * 2 + 1);
+    expect(edgeDiff / size).toBeLessThan((innerDiff / size) * 2 + 1);
+  });
+
+  it('the encoded file keeps the texture under 110 kB', async () => {
+    const png = await importTexture(src, spec);
+    const encoded = await encodeTexture(png, spec.output);
+    const a = await stats(png);
+    const b = await stats(encoded);
+    expect(b.sd).toBeGreaterThanOrEqual(a.sd * 0.9);
+    expect(encoded.length).toBeLessThan(110_000);
   });
 
   it('is deterministic', async () => {
-    const a = await importTexture(src, TEXTURE_SOURCES.cardboard);
-    const b = await importTexture(src, TEXTURE_SOURCES.cardboard);
+    const a = await importTexture(src, spec);
+    const b = await importTexture(src, spec);
     expect(a.equals(b)).toBe(true);
   });
 });

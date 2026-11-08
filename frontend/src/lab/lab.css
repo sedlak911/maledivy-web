@@ -97,3 +97,11 @@
     margin-top: var(--space-s);
   }
 }
+
+@layer lab {
+  /* text-free probe for tests/shots/texture.spec.ts: average colour must equal the token */
+  .lab-probe {
+    width: 96px;
+    height: 96px;
+  }
+}
