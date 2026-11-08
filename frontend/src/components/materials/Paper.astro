@@ -6,7 +6,7 @@
  * torn sheet/shape brings the white fibre rim (.m__rim) behind it, a deckle sheet its feather. Text lives inside .m__paper;
  * only rectangular sheets should carry text.
  */
-import { cutPolygon } from '../../../tools/lib/cut';
+import { cutOutline } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio, shapeRimDataUri } from './shapes';
 import type { MaterialProps } from './types';
 import { assertLift, castLift, defaultTiltSign, hasRim, materialStyle, pageSeed } from './types';
@@ -26,12 +26,16 @@ const {
   tiltSign = defaultTiltSign(seed),
   static: isStatic = false,
   relief = false,
+  dogEar = false,
   as: Tag = 'div',
   class: className,
 } = Astro.props;
 
 if (relief && (shape !== undefined || cutout !== undefined)) {
   throw new Error('Paper: relief is for rectangular sheets only (spec § 4.1)');
+}
+if (dogEar && (shape !== undefined || cutout !== undefined || edge !== 'cut')) {
+  throw new Error('Paper: dogEar is for rectangular cut sheets only (spec § 4.3)');
 }
 if (shape !== undefined && !isShapeName(shape)) {
   throw new Error(
@@ -41,17 +45,27 @@ if (shape !== undefined && !isShapeName(shape)) {
 assertLift(lift, isStatic, 'Paper');
 
 const variant = shape ? 'm-paper--shape' : cutout ? 'm-paper--cutout' : 'm-paper--sheet';
-const style = materialStyle({
-  color,
-  tiltSign,
-  seed,
-  edge,
-  cut: cutPolygon,
-  mask: shape ? `url("${shapeDataUri(shape, edge, seed)}")` : cutout ? `url(${cutout})` : undefined,
-  maskRim: shape && edge === 'torn' ? `url("${shapeRimDataUri(shape)}")` : undefined,
-  ratio: shape ? shapeRatio(shape) : undefined,
-  isSheet: !shape && !cutout,
-});
+const outline = cutOutline(seed, { dogEar });
+const style = [
+  materialStyle({
+    color,
+    tiltSign,
+    seed,
+    edge,
+    cut: () => outline.polygon,
+    mask: shape
+      ? `url("${shapeDataUri(shape, edge, seed)}")`
+      : cutout
+        ? `url(${cutout})`
+        : undefined,
+    maskRim: shape && edge === 'torn' ? `url("${shapeRimDataUri(shape)}")` : undefined,
+    ratio: shape ? shapeRatio(shape) : undefined,
+    isSheet: !shape && !cutout,
+  }),
+  outline.flap && `--flap: ${outline.flap}`,
+]
+  .filter(Boolean)
+  .join('; ');
 const rim = hasRim(edge) && !cutout;
 ---
 
@@ -64,7 +78,7 @@ const rim = hasRim(edge) && !cutout;
     `cast-${castLift(lift, onLift)}`,
     `tilt-${tilt}`,
     `edge-${edge}`,
-    { static: isStatic, 'm-paper--relief': relief },
+    { static: isStatic, 'm-paper--relief': relief, 'm-paper--dog-ear': dogEar },
     className,
   ]}
   style={style}

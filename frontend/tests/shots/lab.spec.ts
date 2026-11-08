@@ -169,7 +169,10 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
   );
   expect(s.tapeFibre, 'fibre strong enough to show through').toBe('0.35');
   expect(s.tapeRotate).not.toBe('-3deg');
-  expect(s.tapeBackground, 'no opaque texture layer inside the tape').toBe('none');
+  expect(s.tapeBackground, 'no opaque texture layer inside the tape').not.toContain('url(');
+  expect(s.tapeBackground, 'only the translucent tent band over the photo edge').toMatch(
+    /^linear-gradient\(/,
+  );
   expect(s.tapeTexture).toContain('fibre');
   expect(s.tapeBlend).toBe('hard-light');
   expect(s.tapeInset).toContain('inset');
@@ -694,4 +697,44 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
     Math.abs(withBands.deeper.mean - without.deeper.mean),
     'the far crescent stays within 24 px',
   ).toBeLessThan(0.5);
+});
+
+/** Spec § 4.3: a folded corner shows the paper's back; washi tape tents over the photo's edge. */
+test('the dog-ear shows the back of the paper and the tape bridges the photo edge', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const sheet = page.locator('.lab-dog-ear');
+  await sheet.scrollIntoViewIfNeeded();
+  const s = await page.evaluate(() => {
+    const el = document.querySelector('.lab-dog-ear')!;
+    const lift = el.querySelector('.m__lift')!;
+    return {
+      clip: getComputedStyle(el.querySelector('.m__paper')!).clipPath,
+      flap: getComputedStyle(lift, '::after').clipPath,
+      flapImage: getComputedStyle(lift, '::after').backgroundImage,
+      tip: getComputedStyle(lift, '::before').translate,
+      tape: getComputedStyle(document.querySelector('.m__fastener--tape > .m__tape')!)
+        .backgroundImage,
+    };
+  });
+  expect(s.clip, 'the corner is cut along the chord').toContain('calc(100% - 18px)');
+  expect(s.flap).toContain('polygon(');
+  expect(s.flapImage).toContain('linear-gradient');
+  expect(s.tip, 'tip shadow thrown along the light: 2 × (.55, .85)').toBe('1.1px 1.7px');
+  expect(s.tape, 'tent band 46–58 %').toMatch(/linear-gradient\(.*46%.*50%.*54%.*58%/);
+
+  // the flap (back of the paper, rim-tinted and lit toward the tip) is paler than the face
+  const box = (await sheet.boundingBox())!;
+  const L = async (x: number, y: number) => {
+    const shot = await page.screenshot({ clip: { x: x - 3, y: y - 3, width: 6, height: 6 } });
+    const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 3)
+      sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    return sum / (data.length / 3);
+  };
+  const flap = await L(box.x + box.width - 13, box.y + box.height - 13);
+  const face = await L(box.x + box.width - 45, box.y + box.height - 13);
+  expect(flap).toBeGreaterThan(face + 1.5);
 });

@@ -347,6 +347,23 @@ describe('cutOutline / cutPolygon', () => {
     }
   });
 
+  it('a dog-eared outline drops the bottom-right corner and returns the flap (spec § 4.3)', () => {
+    const plain = cutOutline(5);
+    const corner = plain.polygon
+      .slice(8, -1)
+      .split(/,\s*(?![^()]*\))/)
+      .find((pt) => /^calc\(100% - [\d.]+px\) calc\(100% - [\d.]+px\)$/.test(pt))!;
+    expect(corner).toBeDefined();
+    const o = cutOutline(5, { dogEar: true });
+    expect(o.polygon).toContain('calc(100% - 18px) calc(100% -'); // the chord's point on the bottom edge
+    expect(o.polygon).toContain(') calc(100% - 18px)'); // and on the right edge
+    expect(o.polygon).not.toContain(corner); // the plain corner is gone
+    expect(o.flap).toMatch(/^polygon\(.*calc\(100% - 18px\) calc\(100% - 18px\)\)$/); // apex inward
+    expect(o.flap!.split(/,\s*(?![^()]*\))/).length).toBe(3);
+    expect(plain.flap).toBeUndefined();
+    expect(cutPolygon(5, { dogEar: true })).toBe(o.polygon);
+  });
+
   it('is deterministic per seed', () => {
     expect(cutPolygon(3)).toBe(cutPolygon(3));
     expect(cutPolygon(3)).not.toBe(cutPolygon(4));

@@ -429,3 +429,17 @@ describe('Rip (spec § 4.3: the table torn open over a sheet)', () => {
     expect(light).toContain('--rip-shade-near: var(--edge-rip-shade-near-top-2)'); // seed 4 → variant 2
   });
 });
+
+describe('Paper dog-ear (spec § 4.3)', () => {
+  it('folds the bottom-right corner of a cut sheet: class, flap polygon and a dog-eared clip', async () => {
+    const html = await render(Paper, { dogEar: true, seed: 5 });
+    expect(html).toMatch(/\bm-paper--dog-ear\b/);
+    expect(html).toContain('--flap: polygon(');
+    expect(html).toContain('calc(100% - 18px) calc(100% - 18px)');
+  });
+
+  it('refuses a dog-ear on shapes, cut-outs and non-cut edges', async () => {
+    await expect(render(Paper, { dogEar: true, edge: 'torn' })).rejects.toThrow(/dogEar/);
+    await expect(render(Paper, { dogEar: true, shape: 'cloud' })).rejects.toThrow(/dogEar/);
+  });
+});

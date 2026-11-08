@@ -419,6 +419,8 @@ Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním*
 Pravidla:
 - Fotky nikdy přímo na kartonu; mezi fotkou a kartonem je vždy papír (list) nebo páska.
 - Co leží na jiném kusu, dostane `onLift` = lift podkladu (viz Elevation & Depth): fotka na kartě `onLift={2}`, štítek na kartonu `onLift={4}`.
+- Ohnutý roh (`dogEar` na `Paper`): jen na rovném listu s okrajem `cut`, jen roh **odvrácený od světla** (ve dne vpravo dole), **jeden na obrazovku**, nikdy na kartě turnusu ani ve formuláři. Roh se ohne po tětivě 18 px; rub listu je `paper-rim` 30 % + barva papíru 70 %, od ohybu stín .12 ke špičce světlo .25 (`--light-angle-local`), pod špičkou stín .22 posunutý o L × 2 px. Stín listu (`drop-shadow`) sleduje ohnutou siluetu sám.
+- Páska přes hranu fotky se láme přes schod: pás 46–58 % výšky pásky, světlo .25 na 50 % (hřeben stanu), stín .12 na 54 %. Hrana fotky leží v polovině výšky pásky.
 - Průtrh (`Rip`) je **jeden na stránku**. Srpek stínu pod horní hranou ≤ 4 px, α ≤ 0,40 na deep a ≤ 0,25 na světlém papíru; co kříží okraj díry (fotka, štítek) má lift ≥ 3, leží ve slotu `over` a stín vrhá na stůl (`onLift={0}`). Karta zastrčená pod horní hranu je nejsilnější hloubkový cue na stránce — ořízne ji díra, srpek na ni dopadne.
 - Dva kusy vedle sebe (tlačítka, fotky) nikdy nesdílejí náklon: `tiltSign` se střídá ze seedu, a kde je nastavený ručně, je u sousedů opačný.
 - Fotky, pásky a kolíčky leží přes rohy karet, nikdy přes ovládací prvky: od tlačítka, odkazu nebo pole drží **≥ 12 px** (na mobilu se fotka v koláži posouvá pod tlačítko, ne přes něj).

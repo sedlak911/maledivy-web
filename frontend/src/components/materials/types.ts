@@ -48,6 +48,12 @@ export interface MaterialProps {
    */
   relief?: boolean;
   /**
+   * Rectangular `cut` sheets only: the bottom-right corner — the one turned away from the day
+   * light — folds over and shows the back of the paper (spec § 4.3). One per screen; never on a
+   * session card or a form.
+   */
+  dogEar?: boolean;
+  /**
    * Seed for the per-instance irregularities (scissor polygon, torn-strip variant). Defaults to
    * a build-time counter, so pass one when two instances must look identical.
    */

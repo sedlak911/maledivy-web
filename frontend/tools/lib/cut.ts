@@ -10,6 +10,8 @@ import { mulberry32 } from './noise';
 export interface CutOutline {
   /** clip-path for the paper itself */
   polygon: string;
+  /** dog-ear only: clip-path of the folded-over corner (the back of the paper), apex inward */
+  flap?: string;
   /** clip-path for Cardboard's left face (box: left −E, width E + 1.5 px, bottom −E) */
   faceLeft: string;
   /** clip-path for Cardboard's bottom face (box: left −E, right 0, height E + 1.5 px, bottom −E) */
@@ -18,10 +20,17 @@ export interface CutOutline {
 
 const fmt = (n: number) => (Math.round(n * 100) / 100).toString();
 const E = 'var(--edge-cardboard)';
+/** dog-ear (spec § 4.3): the bottom-right corner, the one turned away from the day light, folds
+ *  over along a chord 18 px from the corner on both sides */
+export const DOG_EAR_PX = 18;
+
+export interface CutOptions {
+  dogEar?: boolean;
+}
 /** [share of the side in %, floor in px] */
 type Offset = [string, string];
 
-export function cutOutline(seed: number): CutOutline {
+export function cutOutline(seed: number, opts: CutOptions = {}): CutOutline {
   const rand = mulberry32(seed * 31 + 11);
   const between = (lo: number, hi: number) => lo + rand() * (hi - lo);
   const corner = () => ({ x: fmt(between(0.6, 2)), y: fmt(between(0.6, 2)) });
@@ -65,7 +74,12 @@ export function cutOutline(seed: number): CutOutline {
     right(r1, inward()),
     ...nick(1, nickAt(r1, r2), right),
     right(r2, inward()),
-    `calc(100% - ${br.x}px) calc(100% - ${br.y}px)`,
+    ...(opts.dogEar
+      ? [
+          `calc(100% - ${br.x}px) calc(100% - ${DOG_EAR_PX}px)`,
+          `calc(100% - ${DOG_EAR_PX}px) calc(100% - ${br.y}px)`,
+        ]
+      : [`calc(100% - ${br.x}px) calc(100% - ${br.y}px)`]),
     bottom(b2, inward()),
     ...nick(2, nickAt(b1, b2), bottom).reverse(),
     bottom(b1, inward()),
@@ -87,7 +101,21 @@ export function cutOutline(seed: number): CutOutline {
     `${bl.x}px calc(100% - ${bl.y}px)`,
   ];
   const poly = (pts: string[]) => `polygon(${pts.join(', ')})`;
-  return { polygon: poly(points), faceLeft: poly(faceLeft), faceBottom: poly(faceBottom) };
+  // the corner mirrored across the chord: a right triangle whose apex points into the sheet
+  const flap = opts.dogEar
+    ? poly([
+        `calc(100% - ${br.x}px) calc(100% - ${DOG_EAR_PX}px)`,
+        `calc(100% - ${DOG_EAR_PX}px) calc(100% - ${br.y}px)`,
+        `calc(100% - ${DOG_EAR_PX}px) calc(100% - ${DOG_EAR_PX}px)`,
+      ])
+    : undefined;
+  return {
+    polygon: poly(points),
+    faceLeft: poly(faceLeft),
+    faceBottom: poly(faceBottom),
+    ...(flap && { flap }),
+  };
 }
 
-export const cutPolygon = (seed: number): string => cutOutline(seed).polygon;
+export const cutPolygon = (seed: number, opts: CutOptions = {}): string =>
+  cutOutline(seed, opts).polygon;

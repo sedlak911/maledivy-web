@@ -174,6 +174,38 @@
     position: relative;
   }
 
+  /* ---------- dog-ear (spec § 4.3): the far corner folds over and shows the paper's back ---------- */
+  /* the shadow under the tip: a pseudo painted before .m__paper, so it shows only where the
+     paper's clip-path left the corner empty, thrown along the light */
+  .m-paper--dog-ear > .m__lift::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    translate: calc(var(--light-dx) * 2px) calc(var(--light-dy) * 2px);
+    clip-path: var(--flap);
+    background: rgb(var(--shadow-rgb) / 0.22);
+    pointer-events: none;
+  }
+
+  /* the back of the paper: paler than the face, shaded from the fold toward the lit tip */
+  .m-paper--dog-ear {
+    --flap-color: color-mix(in oklab, var(--paper-color) 70%, var(--paper-rim));
+  }
+
+  .m-paper--dog-ear > .m__lift::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: var(--flap);
+    background-color: var(--flap-color);
+    background-image: linear-gradient(
+      var(--light-angle-local),
+      rgb(var(--shadow-rgb) / 0.12),
+      rgb(var(--light-rgb) / 0.25)
+    );
+    pointer-events: none;
+  }
+
   /* ---------- paper ---------- */
   .m__paper {
     position: relative;
@@ -498,6 +530,15 @@
     inset: 0;
     opacity: 0.55; /* the whole group, fibre included, is see-through */
     background-color: var(--tape-color);
+    /* the photo's edge runs through the tape's mid-height: the tape tents over the step, a lit
+       facet above the edge and a shaded one below (spec § 4.3, 46–58 %) */
+    background-image: linear-gradient(
+      to bottom,
+      transparent 46%,
+      rgb(var(--light-rgb) / 0.25) 50%,
+      rgb(var(--shadow-rgb) / 0.12) 54%,
+      transparent 58%
+    );
     /* a light line on the lit long edge (the tape's thickness), glue hairline on the other */
     box-shadow:
       inset 0 0.5px 0 rgb(var(--light-rgb) / 0.5),
