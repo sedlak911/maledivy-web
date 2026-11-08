@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { expect, type Page, test } from '@playwright/test';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { animatedProps, settled } from './helpers';
@@ -1144,5 +1146,170 @@ test.describe('the gallery', () => {
       .locator('.m__link')
       .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
     expect(links).toContain('/galerie/2099/9/');
+  });
+});
+
+test.describe('the whole site', () => {
+  test('every internal link and anchor resolves', async ({ page }) => {
+    test.setTimeout(240_000);
+    const problems: string[] = [];
+    let current = '/';
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') problems.push(`${current}: console: ${msg.text()}`);
+    });
+    page.on('response', (res) => {
+      if (res.status() >= 400) problems.push(`${current}: ${res.status()} ${res.url()}`);
+    });
+
+    // two pages no link leads to, shared or bookmarked from elsewhere, get the same checks
+    const queue = ['/', '/pro-rodice/', '/akce/tabor-2027/'];
+    const idsOf = new Map<string, Set<string>>();
+    const anchors: { from: string; path: string; id: string }[] = [];
+    const files = new Map<string, string>();
+
+    while (queue.length) {
+      current = queue.shift()!;
+      if (idsOf.has(current)) continue;
+      expect(idsOf.size, 'a crawl of 200 pages means something generates links').toBeLessThan(200);
+
+      const response = await page.goto(current, { waitUntil: 'networkidle' });
+      if (response?.status() !== 200) problems.push(`${current}: page ${response?.status()}`);
+      const facts = await page.evaluate(async () => {
+        // a lazy picture far down the page would hide its 404 from the crawl
+        await Promise.all(
+          [...document.images].map((img) => {
+            img.loading = 'eager';
+            return img.decode().catch(() => undefined);
+          }),
+        );
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          headings: [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((h) =>
+            Number(h.tagName[1]),
+          ),
+          noAlt: [...document.querySelectorAll('img:not([alt])')].map(
+            (img) => (img as HTMLImageElement).src,
+          ),
+          hrefs: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),
+          ids: [...document.querySelectorAll('[id]')].map((el) => el.id),
+        };
+      });
+
+      if (facts.overflow > 0)
+        problems.push(`${current}: wider than the screen by ${facts.overflow}`);
+      if (facts.headings.filter((level) => level === 1).length !== 1)
+        problems.push(`${current}: h1 count in ${facts.headings.join(' ')}`);
+      facts.headings.forEach((level, i) => {
+        if (i > 0 && level > facts.headings[i - 1]! + 1)
+          problems.push(`${current}: heading skips a level: ${facts.headings.join(' ')}`);
+      });
+      for (const src of facts.noAlt) problems.push(`${current}: no alt: ${src}`);
+      idsOf.set(current, new Set(facts.ids));
+
+      for (const href of facts.hrefs) {
+        if (/^(https?:|tel:|mailto:)/.test(href)) continue;
+        const url = new URL(href, `http://site${current}`);
+        const isFile = /\.[a-z0-9]+$/i.test(url.pathname);
+        if (isFile) files.set(url.pathname, current);
+        else {
+          if (!url.pathname.endsWith('/')) problems.push(`${current}: link without slash: ${href}`);
+          queue.push(url.pathname);
+        }
+        if (url.hash) anchors.push({ from: current, path: url.pathname, id: url.hash.slice(1) });
+      }
+    }
+
+    for (const { from, path, id } of anchors) {
+      if (!idsOf.get(path)?.has(id)) problems.push(`${from}: anchor to nothing: ${path}#${id}`);
+    }
+    for (const [file, from] of files) {
+      const status = (await page.request.get(file)).status();
+      if (status !== 200) problems.push(`${from}: file ${status}: ${file}`);
+    }
+
+    expect(problems).toEqual([]);
+    // a crawl stopped by one bad link above would pass everything else
+    expect([...idsOf.keys()]).toEqual(
+      expect.arrayContaining([
+        '/pro-rodice/',
+        '/kontakt/',
+        '/clanky/',
+        '/galerie/',
+        '/galerie/2026/',
+        '/galerie/2026/2/',
+        '/akce/tabor-2027/',
+      ]),
+    );
+  });
+
+  test('redirect targets exist', async ({ page }) => {
+    const map = readFileSync('../ops/redirects.map', 'utf8');
+    const targets = new Set([...map.matchAll(/^"[^"]+"\s+"([^"]+)";/gm)].map((m) => m[1]!));
+    expect(targets.size).toBeGreaterThan(0);
+    for (const target of targets) {
+      const url = new URL(target, 'http://site');
+      expect((await page.request.get(url.pathname)).status(), target).toBe(200);
+      if (url.hash) {
+        await page.goto(url.pathname);
+        await expect(page.locator(`[id="${url.hash.slice(1)}"]`), target).toHaveCount(1);
+      }
+    }
+  });
+
+  test('the landing page keeps its budget', async ({ page }) => {
+    await open(page);
+    const found = await page.evaluate(() => ({
+      links: [...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].map(
+        (link) => link.href,
+      ),
+      styles: [...document.querySelectorAll('style')].map((style) => style.textContent ?? ''),
+      external: [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(
+        (script) => script.src,
+      ),
+      inline: [...document.querySelectorAll('script:not([src])')].map(
+        (script) => script.textContent ?? '',
+      ),
+    }));
+    const linked = await Promise.all(
+      found.links.map(async (href) => (await page.request.get(href)).text()),
+    );
+    const gzipped = [...linked, ...found.styles].reduce(
+      (sum, css) => sum + gzipSync(css).length,
+      0,
+    );
+    expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(25_000);
+    expect(found.external, 'no script file on the landing page').toEqual([]);
+    const inlineBytes = Buffer.byteLength(found.inline.join(''));
+    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(400);
+  });
+
+  test('three materials on a screen at most', async ({ page }) => {
+    await open(page);
+    const crowded = await page.evaluate(() => {
+      const kinds = {
+        paper: '.m-paper',
+        cardboard: '.m-cardboard',
+        print: '.m-instax',
+        device: '.m-drone, .m-gopro, .m-dslr',
+        film: '.m-film',
+      };
+      const out: { y: number; on: string[] }[] = [];
+      const height = innerHeight;
+      for (let y = 0; y < document.documentElement.scrollHeight; y += height / 2) {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        const on = Object.entries(kinds)
+          .filter(([, selector]) =>
+            [...document.querySelectorAll(selector)].some((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.bottom > 0 && r.top < height;
+            }),
+          )
+          .map(([kind]) => kind);
+        if (on.length > 3) out.push({ y, on });
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return out;
+    });
+    expect(crowded).toEqual([]);
   });
 });

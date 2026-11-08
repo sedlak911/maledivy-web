@@ -9,9 +9,11 @@ import Paper from './materials/Paper.astro';
 
 interface Props {
   documents: DocumentData[];
+  /** one level under the section it lies in */
+  heading?: 'h2' | 'h3';
 }
 
-const { documents } = Astro.props;
+const { documents, heading: Heading = 'h3' } = Astro.props;
 ---
 
 {documents.length > 0 && (
@@ -21,7 +23,7 @@ const { documents } = Astro.props;
       <Paper color="cream" lift={1} tilt="xs" tiltSign={1} class="envelope__sheet" />
     </div>
     <Paper color="parchment" lift={2} class="envelope__body">
-      <h3 class="body envelope__title">Dokumenty</h3>
+      <Heading class="body envelope__title">Dokumenty</Heading>
       <ul class="envelope__list">
         {documents.map(({ nazev, soubor, rocnik, velikost }) => (
           <li>

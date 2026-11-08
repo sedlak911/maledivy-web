@@ -6,8 +6,18 @@ import { labPages } from '../../src/lab/index';
  * One full-page screenshot per lab page per viewport into lab-shots/, and a hard failure on any
  * console error or 404 — a missing mask or texture renders an invisible element, not an error.
  */
-for (const page of Object.keys(labPages)) {
-  test(`lab/${page} renders without console errors or missing assets`, async ({
+const shots: [name: string, path: string][] = [
+  ...Object.keys(labPages).map((name): [string, string] => [name, `/lab/${name}`]),
+  // the real pages, so a reviewer judges them the same way
+  ['site-landing', '/'],
+  ['site-rodice', '/pro-rodice/'],
+  ['site-kontakt', '/kontakt/'],
+  ['site-clanky', '/clanky/'],
+  ['site-galerie-2026', '/galerie/2026/'],
+];
+
+for (const [page, path] of shots) {
+  test(`${path} renders without console errors or missing assets`, async ({
     page: browser,
   }, testInfo) => {
     // a crop per section: lab/sections has many, each with its fixtures
@@ -21,7 +31,7 @@ for (const page of Object.keys(labPages)) {
       if (res.status() >= 400) missing.push(`${res.status()} ${res.url()}`);
     });
 
-    await browser.goto(`/lab/${page}`, { waitUntil: 'networkidle' });
+    await browser.goto(path, { waitUntil: 'networkidle' });
     await browser.evaluate(() => document.fonts.ready);
     await browser.waitForTimeout(250);
     const overflow = await browser.evaluate(

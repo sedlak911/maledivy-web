@@ -14,6 +14,10 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `docs/superpowers/plans/` | Implementační plány. |
 | `research/` | Podklady z průzkumu; čtou se, neupravují. |
 | `frontend/` | Astro 7, statický výstup. Viz `frontend/src/styles/README.md` pro pořadí vrstev CSS. |
+| `frontend/src/content/` | Obsah webu: kolekce (schémata v `frontend/src/lib/schemas.ts`). |
+| `frontend/src/lib/` | Načtení obsahu a pravidla zobrazení (`load.ts`, `content.ts`), formátování (`format.ts`), fotky, RSS. |
+| `frontend/src/components/sections/` | Sekce stránek; jejich pořadí je v `frontend/src/pages/index.astro`. |
+| `docs/obsah-chybi.md` | Co musí dodat nebo potvrdit majitel. |
 | `backend/` | FastAPI, až ve fázi 3. Do té doby jen README a kontrakt. |
 | `ops/` | nginx, redirecty, otel collector (rclone zálohy přijdou ve fázi 2, viz `docs/ops/backup.md`). |
 | `media/` | Fotky mimo git (volume na VPS, lokálně rsync). |
@@ -25,7 +29,7 @@ make install   # npm ci ve frontend/
 make dev       # Astro dev na 0.0.0.0:4321 (otevři z iPhonu přes IP Macu)
 make lint      # eslint + stylelint + prettier --check + astro check
 make test      # vitest
-make shots     # Playwright snapshoty lab stránek do frontend/lab-shots/ (390 / 1024 / 1440)
+make shots     # Playwright snapshoty lab a skutečných stránek do frontend/lab-shots/ (390 / 1024 / 1440)
 make brand     # logo: nav, hero, logo-flat.svg, metadata (tools/generate-logo.ts)
 make motion    # křivka zhoupnutí --ease-swing (tools/generate-motion.ts)
 make assets    # tokens + textures + edges + motion + brand (vše generované, deterministické)
@@ -51,6 +55,7 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 - Všechny generované assety (textury, okraje, tokeny) jsou deterministické podle seedu a commitují se. Listy dostávají `seed` automaticky (`pageSeed(Astro)`: hash cesty stránky + pořadí na stránce, takže nezávisí na pořadí buildu); výchozí `tiltSign` se z něj střídá; dva kusy, které mají vypadat stejně, dostanou stejný `seed` ručně. Fotografické textury jen pod CC0, původ v `frontend/public/textures/SOURCES.md`.
 - Mezera mezi textem a inline elementem nesmí viset na zlomu řádku ve zdrojovém `.astro`: kompresor HTML ji smaže a „s sebou“ se slepí s odkazem. Před zlomem patří `{' '}`.
 - Česká sazba (nezlomitelné mezery za k/s/v/z/o/u/i/a a mezi číslem a jednotkou) se dělá **po buildu** integrací `frontend/integrations/czech-typography.ts` (`tools/nbsp.ts`), jen v textových uzlech. V kódu `&nbsp;` ručně nepiš; dev server ji nemá.
+- Obsah se nevymýšlí: citace, jména, čísla, data a ceny jen ze starého webu nebo od majitele. Co chybí, jde do `docs/obsah-chybi.md` a nezobrazí se; nepotvrzený text má `draft: true` (vidět jen s `LAB_ENABLED`, s poznámkou „Návrh, čeká na potvrzení“). Citace rodičů se nenavrhují nikdy.
 - `docker-compose.yaml` a `.env` jsou živé a v `.gitignore`; verzují se jen `*.dist`.
 - Commit messages konvenční (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), s řádkem `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
 

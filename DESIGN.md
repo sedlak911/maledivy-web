@@ -359,6 +359,8 @@ Bez textury: **`.flat-ink`** (ruční výjimka: `.stamp`, `theme-word`, čísla 
 ```
 
 - **Šířka:** `.sheet` max 72 rem, vnitřní odsazení `max(24px, 4vw)`. Textové sloupce max 65 ch. Na desktopu dvousloupcové sekce (text + fotka/papírový prvek), na mobilu jeden sloupec, prvek pod textem.
+- **Podstránky** (`/pro-rodice/`, `/kontakt/`, `/clanky/`, `/akce/…`, `/galerie/…`): jeden list `.sheet` bez hero, `h1` na začátku listu. Sekce na listu dělí `gap` mřížky listu, ne vlastní `margin`.
+- **Hero do plánu 2B:** logo, slogan a dvě tlačítka na stole (`LandingHero`), koláž z diagramu přijde s ním.
 - **Zarovnání:** text vlevo. Na střed jen hero a krátké samostatné věty (citace, „co bude dál“). Nikdy justified.
 - **Vertikální rytmus:** mezi sekcemi `3xl` (96 px, fluidně až 120), uvnitř sekce `l`–`xl`. Mezery jsou větší než obvykle, protože papírové prvky potřebují vzduch, aby nepůsobily jako nepořádek.
 - **Overlap je povolen a žádoucí:** fotka s páskou může přesahovat okraj textového bloku o `m`, razítko přes roh karty, mascot vykukující z okraje listu. Vždy maximálně jeden přesah na sekci.
@@ -624,8 +626,10 @@ frontend/src/
   styles/base.css          ← reset, typografie, .sheet, @layer base
   components/materials/    ← Paper, Cardboard, Instax, DroneShot, GoProShot: společné rozhraní shape|cutout, lift, tilt, edge
   components/              ← TornEdge, Sheet, PaperButton, Stamp, Badge, NoticeBar, CookieBar, Clothesline, DocumentEnvelope, SignaturePad
+  components/sections/     ← sekce stránek: LandingHero, EventCard, Quote, AboutCamp, DayTimeline, Team, GalleryPreview, YearGallery, OtherEvents, References, ParentsInfo, FaqList, LatestArticles, JoinTeam
   components/Hero.astro    ← seedované mraky ve frontmatteru (mulberry32, seed z ročníku)
-  content/                 ← kolekce events, team, references, faq, articles, gallery, documents, site (schéma v content.config.ts)
+  content/                 ← kolekce events, team, references, faq, articles, gallery, documents, site, landing (schémata v lib/schemas.ts)
+  lib/                     ← load.ts + content.ts (načtení, draft, co se zobrazí), format.ts, photos.ts, rss.ts
   i18n/cs.json             ← UI texty; další locale přidá tools/translate, dnes se nevolá
   pages/lab/*.astro        ← laboratoř prototypů (paper, hero, sheet, nav, gallery, registration); v produkčním buildu vyloučena
   scripts/hero.ts          ← GSAP timeline v gsap.matchMedia(); čte --hero-scrub a --hero-scroll

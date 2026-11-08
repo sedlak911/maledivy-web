@@ -21,6 +21,8 @@ interface Props {
 }
 
 const { bloky, documents, poradatel, kontakt, heading: Heading = 'h2' } = Astro.props;
+/** one level under the section's name, whichever level that has */
+const Sub = Heading === 'h1' ? 'h2' : 'h3';
 ---
 
 <section class="parents" id="pro-rodice">
@@ -35,7 +37,7 @@ const { bloky, documents, poradatel, kontakt, heading: Heading = 'h2' } = Astro.
               <Stamp text="Důležité" />
             </span>
           )}
-          <h3 class="body parents__title">{nadpis}</h3>
+          <Sub class="body parents__title">{nadpis}</Sub>
           {text.map((paragraph) => (
             <p class="body">{paragraph}</p>
           ))}
@@ -44,7 +46,7 @@ const { bloky, documents, poradatel, kontakt, heading: Heading = 'h2' } = Astro.
     ))}
     <div class="parents__block" data-block="poradatel">
       <Paper color="cream" lift={1}>
-        <h3 class="body parents__title">Pořadatel a kontakt</h3>
+        <Sub class="body parents__title">Pořadatel a kontakt</Sub>
         <p class="body">
           {poradatel.nazev}, IČO {poradatel.ico}
           {poradatel.adresa && `, ${poradatel.adresa}`}
@@ -57,7 +59,7 @@ const { bloky, documents, poradatel, kontakt, heading: Heading = 'h2' } = Astro.
       </Paper>
     </div>
   </div>
-  <DocumentEnvelope documents={documents} />
+  <DocumentEnvelope documents={documents} heading={Sub} />
 </section>
 
 <style>

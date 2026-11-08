@@ -22,6 +22,8 @@ interface Props {
 }
 
 const { event, cta, vedouci, anchors = true, heading: Heading = 'h2' } = Astro.props;
+/** one level under the card's name, whichever level that has */
+const Sub = Heading === 'h1' ? 'h2' : 'h3';
 const t = cs.event;
 
 const older = (rok: number) => (rok === event.rok ? undefined : rok);
@@ -76,7 +78,7 @@ const sticker =
       </div>
       {event.zahrnuje.length > 0 && (
         <div class="event-card__life">
-          <h3 class="body event-card__life-title">{t.naTabore}</h3>
+          <Sub class="body event-card__life-title">{t.naTabore}</Sub>
           <ul class="body-sm">
             {event.zahrnuje.map((item) => (
               <li>{item}</li>

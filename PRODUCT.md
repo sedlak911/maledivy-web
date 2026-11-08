@@ -16,7 +16,7 @@ Stávající web `dt-maledivy.cz` běží na WordPressu (Elementor) a vyřizuje 
 |---|---|---|
 | 0 | Research, `DESIGN.md`, `PRODUCT.md` | hotovo |
 | 1 | Základ repa (Astro, tokeny, lint, Docker, docs) + laboratoř: `lab/paper`, `lab/hero`, `lab/sheet`, `lab/nav`, `lab/gallery` | probíhá |
-| 2 | Sestavení landing page z prototypů, obsah ze starého webu, články, dokumenty, galerie z `media/`, nasazení na VPS vedle WordPressu | — |
+| 2 | Sestavení landing page z prototypů, obsah ze starého webu, články, dokumenty, galerie z `media/`, nasazení na VPS vedle WordPressu. Po částech: 2A obsah a stránky, 2B hero a příběh, 2C fotky a nasazení | probíhá (2A hotovo) |
 | 3 | `lab/registration` (návrh s mock API) → vlastní registrace: ověření e‑mailu, podpis na papír, PDF s předvyplněnými údaji, backend FastAPI | — |
 | 4 | Správa fotek a obsahu (nahrávání na server, zálohy), noční „osvětlení“, překlady | — |
 
@@ -104,6 +104,7 @@ Obsah je v Astro content collections ve `frontend/src/content/`, próza česky, 
 | `gallery` | rok, seznam fotek z `media/` s rámečkem (`instax` / `drone` / `gopro`), popisek | výběr z Rajče, Google Drive a WP uploads |
 | `documents` | název, soubor, ročník, platnost | PDF ze starého webu (2022, 2026) |
 | `site` | slogan, notice, kontakty, IČO, URL přihlášky, sociální sítě | — |
+| `landing` | texty sekcí úvodní stránky: o táboře, jeden den, bloky pro rodiče, do týmu; nepotvrzené s `draft: true` | starý web, návrhy ke kontrole v `docs/obsah-chybi.md` |
 
 Fotky: originály **mimo git** v `media/` (Docker volume na VPS, lokálně rsync), kurátorovaný výběr se při buildu optimalizuje. Souhlasy s fotkami dětí rodiče podepisují (GDPR), přesto se do výběru dávají jen fotky, které vybereš.
 

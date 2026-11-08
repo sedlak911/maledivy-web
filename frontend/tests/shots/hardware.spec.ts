@@ -356,6 +356,61 @@ for (const lab of Object.keys(labPages)) {
   });
 }
 
+/** The same budget on a real page, where nothing but the screen divides the hardware. */
+for (const path of ['/', '/pro-rodice/']) {
+  test(`${path}: every screen keeps to 2 kinds and 6 pieces, 12 px from controls`, async ({
+    page,
+  }) => {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const s = await page.evaluate(() => {
+      const pieces: { kind: string; top: number; bottom: number }[] = [];
+      const add = (kind: string, el: Element) => {
+        const r = el.getBoundingClientRect();
+        pieces.push({ kind, top: r.top + scrollY, bottom: r.bottom + scrollY });
+      };
+      for (const el of document.querySelectorAll('.m[class*="fastener-"]')) {
+        const name = [...el.classList]
+          .find((c) => c.startsWith('fastener-'))!
+          .slice('fastener-'.length);
+        if (name !== 'none')
+          add(name === 'washi' ? 'tape' : name, el.querySelector('.m__fastener') ?? el);
+      }
+      for (const el of document.querySelectorAll('.hw')) {
+        if (!el.closest('.m[class*="fastener-"]'))
+          add([...el.classList].find((c) => c.startsWith('hw-'))!.slice('hw-'.length), el);
+      }
+
+      const over: string[] = [];
+      for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+        const on = pieces.filter((p) => p.bottom > y && p.top < y + innerHeight);
+        const kinds = new Set(on.map((p) => p.kind));
+        if (on.length > 6 || kinds.size > 2)
+          over.push(`${y}: ${on.length} pieces of ${[...kinds].join(' ')}`);
+      }
+
+      let nearest = Infinity;
+      const controls = [
+        ...document.querySelectorAll('a, button, input, select, textarea, summary'),
+      ];
+      for (const piece of document.querySelectorAll('.hw, .m__fastener')) {
+        const p = piece.getBoundingClientRect();
+        if (!p.width) continue;
+        for (const control of controls) {
+          if (control.matches('.m__link') && control.parentElement!.contains(piece)) continue;
+          const c = control.getBoundingClientRect();
+          if (!c.width) continue;
+          const dx = Math.max(c.left - p.right, p.left - c.right, 0);
+          const dy = Math.max(c.top - p.bottom, p.top - c.bottom, 0);
+          nearest = Math.min(nearest, Math.hypot(dx, dy));
+        }
+      }
+      return { count: pieces.length, over, nearest };
+    });
+    expect(s.over).toEqual([]);
+    expect(s.nearest, 'hardware keeps 12 px from every control').toBeGreaterThanOrEqual(12);
+  });
+}
+
 test('the desk composition reads as a desk, not a stationery shop', async ({ page }) => {
   await open(page);
   const budget = await budgetOf(page, '#composition');

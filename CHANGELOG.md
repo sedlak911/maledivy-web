@@ -14,6 +14,12 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ### Added
 
+- Fáze 2A „obsah a stránky“ (2026-11-09, plán `docs/superpowers/plans/2026-11-08-phase-2a-content-and-pages.md`): web má skutečný obsah a skutečné stránky. Texty, tým, FAQ, dokumenty a 11 článků jsou ze starého webu v kolekcích (`frontend/src/content/`), jejich pravidla zobrazení v `frontend/src/lib/`. `/` se skládá z 12 sekcí v `components/sections/` (karta turnusu, citace, o táboře, jeden den, tým, galerie, další akce, reference, pro rodiče, FAQ, články, do týmu), přibyly `/clanky/`, `/clanky/[slug]/`, `/rss.xml`, `/pro-rodice/`, `/kontakt/`, `/akce/[slug]/`, `/galerie/`, `/galerie/[rok]/` a stránka na každou fotku se sdíleným přechodem. Navigace, patička a pruh se zprávou jsou na všech stránkách kromě laboratoře. Mobilní menu se po odkazu na kotvu zavře malým inline skriptem (nový ADR), interní odkazy mají koncové lomítko.
+
+  Hlídání: procházení webu od `/` ověřuje stavy, kotvy, nadpisy, `alt`, lomítka a šířku; cíle přesměrování musí existovat; CSS úvodní stránky do 25 kB po gzipu, žádný soubor se skriptem; rozpočet hardwaru a tří materiálů po obrazovkách; v produkčním sestavení nejsou návrhy ani laboratoř.
+
+  Chybí: skutečné fotky (do plánu 2C jen ukázky, v produkci žádné), hero koláž a příběh (plán 2B), nasazení (plán 2C). Co musí dodat nebo potvrdit majitel, je v `docs/obsah-chybi.md`: termín a cena 2027, reference, dopis vedoucího, text o osobních údajích a návrhy textů s `draft: true`.
+
 - `FilmStrip` (2026-11-08, přání majitele): pruh 35mm filmu se skutečnými proporcemi přes `--film-u`, 1 až 4 políčka, díry perforace jsou skutečné díry (jedna cesta `evenodd` přes celý pruh), `drop-shadow` je sleduje; na okraji jen číslo políčka a trojúhelník jako cesty, žádné slovo a žádná značka. Nová barva `film-base` a komponenta `film-strip` v `DESIGN.md`.
 
 - `DslrShot` (2026-11-08, přání majitele): zrcadlovka zezadu pro fotky z foťáku, bez slov a značek, celá v `cqi`, lift 4 a `static`; silueta s hrbolem hranolu je jedna maska, tloušťka jde přes nový helper `sweptHull`. Reference `research/refs/dslr-back.png` se necommituje a nic se z ní nekopíruje.
