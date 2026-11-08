@@ -6,6 +6,7 @@ Pořadí CSS vrstev (`@layer`): `tokens, base, components, utilities, lab`.
 - `edges.generated.css` — generuje `npm run edges` (`tools/generate-edges.ts`): URL a rozměry okrajových pásků a konců pásky. Neupravovat ručně.
 - `tokens.css` — ručně psané tokeny, které spec design.md neumí (elevace, světlo, pohyb, okraje, textura, z, fokus).
 - `base.css` — reset, typografické role, fokus a **stůl**: `html` i `body` mají `background-color: var(--paper-table)` (bez barvy na kořeni by se barva `body` propagovala na plátno a pseudoelementy by neměly co míchat), `body` nese radiální spád světla a formaci papíru (`--tex-formation`, 701 px, `hard-light`), `body::before` reliéf-stín (`multiply`, `--relief-shade-alpha`) a `body::after` reliéf-světlo (`screen`, `--relief-light-alpha`), obojí pod obsahem (`isolation: isolate`, `z-index: -1`). (Komponenta `Sheet` přijde s `lab/sheet`.)
+- `base.css` dále nese fixové nadpisy: blok `@supports (background-clip: text) and (paint-order: stroke fill)` + `@media screen and (forced-colors: none)` (průhledný `color` jen tam, jinde platí plná barva z typografických rolí; hlídá `tools/marker-css.test.ts`).
 - Komponenty mají styly u sebe (`<style>` v `.astro` nebo `materials.css`).
 
 Stylelint hlídá barvy a radii přes tokeny (včetně zkratek `background`, `border`, `outline`) a zákaz animace `filter`/`mask`/`clip-path`/`box-shadow` i `transition: all`. Co lint neumí: `@keyframes` animující `filter`, a pravidlo „blur nad 10 px jen na statických prvcích“; každý `blur()` nad 10 px smí být jen v prvku s třídou `.static` a prochází review.
