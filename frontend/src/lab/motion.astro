@@ -4,6 +4,7 @@
  * of the catalogue, real or temporary. The motion tests in tests/shots/motion.spec.ts read this.
  */
 import PaperButton from '../components/PaperButton.astro';
+import Paper from '../components/materials/Paper.astro';
 import './lab.css';
 import './motion.css';
 ---
@@ -31,5 +32,46 @@ import './motion.css';
     <PaperButton href="#flip-button" variant="secondary">
       Přihlásit dítě
     </PaperButton>
+  </section>
+
+  <section class="lab__section" id="links">
+    <h2 class="display-md">Odkazy v textu</h2>
+    <Paper static lift={2} class="lab-motion__sheet">
+      <p class="lab-motion__text">
+        Přihlášky <a href="#links">najdete tady</a>, cenu <a href="#links">v ceníku</a> a co s sebou
+        <a href="#links">v seznamu</a>.
+      </p>
+      <p class="lab-motion__long">
+        <a href="#links">Odkaz na všechno, co rodiče před odjezdem na tábor potřebují vědět</a>
+      </p>
+      <p class="lab-motion__after">Tenhle odstavec se při hoveru nesmí pohnout.</p>
+    </Paper>
+    <Paper static lift={2} color="deep" class="on-dark lab-motion__sheet lab-motion__dark">
+      <p>
+        Na tmavém papíru <a href="#links">krémová vlnka</a>.
+      </p>
+      <Paper lift={3} onLift={2} class="lab-motion__on-dark-light">
+        <p>
+          Na světlém kuse <a href="#links">zase modrá</a>.
+        </p>
+      </Paper>
+    </Paper>
+  </section>
+
+  <section class="lab__section" id="ui-links">
+    <h2 class="display-md">Odkazy v rozhraní</h2>
+    <Paper static lift={2} class="lab-motion__sheet">
+      <nav aria-label="Ukázka odkazů v rozhraní" class="lab-motion__row">
+        <a class="ui-link" href="#ui-links">
+          Program
+        </a>
+        <a class="ui-link" href="#ui-links">
+          Turnusy
+        </a>
+        <a class="ui-link" href="#ui-links">
+          Přihláška
+        </a>
+      </nav>
+    </Paper>
   </section>
 </div>

@@ -201,3 +201,115 @@ test.describe('button', () => {
     });
   });
 });
+
+test.describe('links', () => {
+  test.skip(({ isMobile }) => isMobile, 'a phone has no hover');
+
+  const look = (page: Page, selector: string) =>
+    page.evaluate((sel) => {
+      const el = document.querySelector(sel)!;
+      const css = getComputedStyle(el);
+      return {
+        decoration: css.textDecorationLine,
+        image: css.backgroundImage,
+        duration: css.transitionDuration,
+        clone: css.boxDecorationBreak,
+        color: css.color,
+        rects: el.getClientRects().length,
+        running: el.getAnimations().length,
+      };
+    }, selector);
+
+  test('a text link swaps its underline for the wave at once, and nothing moves', async ({
+    page,
+  }) => {
+    await open(page);
+    const link = '#links .lab-motion__text a:nth-of-type(1)';
+    const next = page.locator('#links .lab-motion__after');
+    const [widthBefore, nextBefore] = [
+      (await page.locator(link).boundingBox())!.width,
+      await next.boundingBox(),
+    ];
+    expect((await look(page, link)).decoration).toBe('underline');
+    await page.hover(link);
+    const now = await look(page, link);
+    expect(now.decoration).toBe('none');
+    expect(now.image).toContain('underline-1');
+    expect(now.duration).toBe('0s');
+    expect(now.running).toBe(0);
+    expect((await page.locator(link).boundingBox())!.width).toBe(widthBefore);
+    expect(await next.boundingBox()).toEqual(nextBefore);
+  });
+
+  test('focus and active show the wave too; the three variants take turns', async ({ page }) => {
+    await open(page);
+    const nth = (n: number) => `#links .lab-motion__text a:nth-of-type(${n})`;
+    await page.locator(nth(1)).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    expect((await look(page, nth(1))).image, 'keyboard focus').toContain('underline-1');
+    await page.hover(nth(2));
+    expect((await look(page, nth(2))).image).toContain('underline-2');
+    await page.hover(nth(3));
+    await page.mouse.down();
+    expect((await look(page, nth(3))).image, 'while pressed').toContain('underline-3');
+    await page.mouse.up();
+  });
+
+  test('a link on dark paper takes the on-dark tile, on a light piece in dark paper the navy one', async ({
+    page,
+  }) => {
+    await open(page);
+    const probe = (value: string) =>
+      page.evaluate((v) => {
+        const el = document.createElement('i');
+        el.style.color = v;
+        document.body.append(el);
+        const color = getComputedStyle(el).color;
+        el.remove();
+        return color;
+      }, value);
+    const dark = '#links .lab-motion__dark > .m__lift > .m__paper > p a';
+    const light = '#links .lab-motion__on-dark-light a';
+    await page.hover(dark);
+    expect((await look(page, dark)).image).toContain('underline-on-dark-1');
+    expect((await look(page, dark)).color, 'readable on navy').toBe(
+      await probe('var(--color-on-dark)'),
+    );
+    await page.hover(light);
+    expect((await look(page, light)).image).toMatch(/underline-1/);
+    expect((await look(page, light)).color).toBe(await probe('var(--ink-navy)'));
+  });
+
+  test('a link over two lines keeps the wave on both', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const long = '#links .lab-motion__long a';
+    expect((await look(page, long)).rects).toBe(2);
+    await page.hover(long, { position: { x: 4, y: 4 } });
+    const now = await look(page, long);
+    expect(now.clone).toBe('clone');
+    expect(now.image).toContain('underline');
+    expect(now.rects).toBe(2);
+  });
+
+  test('a UI link fades in its wave and only that', async ({ page }) => {
+    await open(page);
+    await slowMotion(page);
+    const link = '#ui-links .ui-link:nth-of-type(2)';
+    const before = await page.locator(link).boundingBox();
+    await page.hover(link);
+    const moved = await page.locator(link).boundingBox();
+    expect(await animatedProps(page, '#ui-links')).toEqual(['opacity']);
+    const after = await page.evaluate((sel) => {
+      const css = getComputedStyle(document.querySelector(sel)!, '::after');
+      return { position: css.position, image: css.backgroundImage };
+    }, link);
+    expect(after.position).toBe('absolute');
+    expect(after.image).toContain('underline-2');
+    expect([moved!.width, moved!.height], 'hovering scrolls it into view, nothing else').toEqual([
+      before!.width,
+      before!.height,
+    ]);
+  });
+});

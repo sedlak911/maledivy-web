@@ -52,6 +52,13 @@
     --edge-tape-1: url('/edges/tape-1.svg');
     --edge-tape-2: url('/edges/tape-2.svg');
     --edge-tape-3: url('/edges/tape-3.svg');
+    --edge-underline-1: url('/edges/underline-1.svg');
+    --edge-underline-on-dark-1: url('/edges/underline-on-dark-1.svg');
+    --edge-underline-2: url('/edges/underline-2.svg');
+    --edge-underline-on-dark-2: url('/edges/underline-on-dark-2.svg');
+    --edge-underline-3: url('/edges/underline-3.svg');
+    --edge-underline-on-dark-3: url('/edges/underline-on-dark-3.svg');
+    --edge-underline-size: 96px 6px;
     --edge-flute: url('/edges/flute.svg');
   }
 }

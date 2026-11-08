@@ -10,8 +10,10 @@ import {
   generateFlute,
   generateRimStrip,
   generateRipBand,
+  generateUnderline,
   ripBandProfile,
   RIP_DEPTH,
+  UNDERLINE_TILE,
   generateTape,
   generateStrip,
   rimProfile,
@@ -531,5 +533,54 @@ describe('ripBandProfile / generateRipBand (spec § 4.3: inner shadow and far ri
       .at(-1)!
       .split(' ')[1];
     expect(yInner).toBeCloseTo(top[x] + (bottom[x] - top[x]) / 4, 1);
+  });
+});
+
+describe('generateUnderline', () => {
+  const INK = '#123456';
+  /** every y on the single path of a tile, in drawing order */
+  const ys = (svg: string) => {
+    const d = /<path[^>]* d="([^"]+)"/.exec(svg)![1];
+    return [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[2]));
+  };
+  const xs = (svg: string) => {
+    const d = /<path[^>]* d="([^"]+)"/.exec(svg)![1];
+    return [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[1]));
+  };
+
+  it('is one 1.5 px stroke with round ends, in the ink it is given', () => {
+    const svg = generateUnderline(1, INK);
+    expect(svg).toContain(`stroke="${INK}"`);
+    expect(svg).toContain('stroke-width="1.5"');
+    expect(svg).toContain('stroke-linecap="round"');
+    expect(svg).toContain('fill="none"');
+  });
+
+  it('runs seamlessly across the whole 96 × 6 tile', () => {
+    for (const seed of [1, 2, 3, 77]) {
+      const svg = generateUnderline(seed, INK);
+      expect(svg).toContain(`width="${UNDERLINE_TILE.width}"`);
+      expect(svg).toContain(`height="${UNDERLINE_TILE.height}"`);
+      const [x, y] = [xs(svg), ys(svg)];
+      expect(x[0]).toBe(0);
+      expect(x.at(-1)).toBe(96);
+      expect(y[0]).toBe(y.at(-1));
+    }
+  });
+
+  it('stays in the tile with its stroke, and swings at most 1.2 px either way', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const y = ys(generateUnderline(seed, INK));
+      const mid = UNDERLINE_TILE.height / 2;
+      expect(Math.max(...y.map((v) => Math.abs(v - mid)))).toBeLessThanOrEqual(1.2 + 1e-9);
+      expect(Math.min(...y) - 0.75).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...y) + 0.75).toBeLessThanOrEqual(UNDERLINE_TILE.height);
+      expect(Math.max(...y) - Math.min(...y), 'a wave, not a line').toBeGreaterThan(0.8);
+    }
+  });
+
+  it('is deterministic from the seed and differs between seeds', () => {
+    expect(generateUnderline(5, INK)).toBe(generateUnderline(5, INK));
+    expect(generateUnderline(5, INK)).not.toBe(generateUnderline(6, INK));
   });
 });

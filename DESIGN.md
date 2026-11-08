@@ -317,7 +317,7 @@ Ze starého dema zůstávají Amatic SC a Pangolin **jen jako volitelné akcenty
 - Nadpisy mohou mít náklon `tilt-xs` (±0,5°), nikdy víc. Body text má náklon 0.
 - Žádné verzálky jako „eyebrow“ popisky nad nadpisy, žádný `letter-spacing` na verzálkách jako dekorace. Verzálky má jen Amatic SC svou povahou.
 - Nezdůrazňujeme jedno slovo v nadpisu jinou barvou nebo kurzívou. Tematické slovo v hero je výjimka a je samostatný řádek, ne zvýraznění ve větě.
-- Odkazy v textu: ink-navy, podtržení `text-decoration-thickness: 2px`, `text-underline-offset: 3px`. Na hover se podtržení stane ručně kresleným (SVG vlnovka), nic jiného se nehýbe.
+- Odkazy v textu: ink-navy, podtržení `text-decoration-thickness: 2px`, `text-underline-offset: 3px`. Na hover, klávesnicový fokus i stisk se podtržení hned vymění za ručně kreslenou vlnovku (dlaždice `underline-{1,2,3}.svg`, tah 1,5 px, barva zapečená z `colors.link`, na tmavém papíru `underline-on-dark-*` z `colors.on-dark`, varianty se střídají přes `:nth-of-type`, takže fungují i v Markdownu), bez přechodu; nic jiného se nehýbe a odkaz přes dva řádky drží vlnku na obou. Odkaz v rozhraní (`.ui-link`, menu, patička) je v klidu bez čáry a vlnka se do něj prolne (`opacity`, `--dur-fast`). Tlačítko a odkazovaná fotka (`.m__link`) vlnku nemají.
 - Fonty self-hostované jako WOFF2 s českým subsetem (`U+0020-007E, U+00A0-00FF, U+0100-017F, U+2013-2014, U+2018-201E, U+2026, U+20AC`), `font-display: swap`, size-adjusted fallback (Astro Fonts API). Preload jen fontu H1. Rozpočet ≤ 3 rodiny, ≤ 120 kB.
 
 Testovaná písma, která **selhávají** na češtině a nesmí se použít: Rye, Jolly Lodger, Fredericka the Great, Lilita One, Fredoka, Sniglet, Permanent Marker, Rock Salt, Gochi Hand, Architects Daughter.

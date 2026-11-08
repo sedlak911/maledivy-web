@@ -99,10 +99,74 @@
     max-width: 100%;
   }
 
+  /* a link in text: a straight line at rest, a hand-drawn wave when it answers. The wave comes in
+     three variants taking turns, so links from Markdown get them too, without a component */
+  :root {
+    --wave-1: var(--edge-underline-1);
+    --wave-2: var(--edge-underline-2);
+    --wave-3: var(--edge-underline-3);
+  }
+
   a {
+    --wave: var(--wave-1);
+
     color: var(--color-link);
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
+  }
+
+  a:nth-of-type(3n + 2) {
+    --wave: var(--wave-2);
+  }
+
+  a:nth-of-type(3n) {
+    --wave: var(--wave-3);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:not(.paper-button, .ui-link, .m__link):hover {
+      text-decoration: none;
+      background: var(--wave) repeat-x 0 100% / var(--edge-underline-size);
+      padding-block-end: 4px;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+  }
+
+  a:not(.paper-button, .ui-link, .m__link):is(:focus-visible, :active) {
+    text-decoration: none;
+    background: var(--wave) repeat-x 0 100% / var(--edge-underline-size);
+    padding-block-end: 4px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* a link in the interface (menu, footer): no line at rest, the wave fades in and nothing else */
+  .ui-link {
+    position: relative;
+    text-decoration: none;
+  }
+
+  .ui-link::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    block-size: 6px;
+    background: var(--wave) repeat-x 0 0 / var(--edge-underline-size);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ui-link:hover::after {
+      opacity: 1;
+    }
+  }
+
+  .ui-link:is(:focus-visible, :active)::after {
+    opacity: 1;
   }
 
   button {
@@ -120,10 +184,18 @@
      says otherwise, and the paper under a rip is the dark paper itself) */
   .on-dark {
     --color-heading: var(--color-on-dark);
+    --color-link: var(--color-on-dark);
+    --wave-1: var(--edge-underline-on-dark-1);
+    --wave-2: var(--edge-underline-on-dark-2);
+    --wave-3: var(--edge-underline-on-dark-3);
   }
 
   .on-dark .m:not(.on-dark, .rip__under) {
     --color-heading: var(--ink-navy);
+    --color-link: var(--ink-navy);
+    --wave-1: var(--edge-underline-1);
+    --wave-2: var(--edge-underline-2);
+    --wave-3: var(--edge-underline-3);
   }
 
   /* typographic roles (DESIGN.md § Typography) */

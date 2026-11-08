@@ -10,4 +10,9 @@
     gap: var(--space-l);
     align-items: center;
   }
+
+  .lab-motion__sheet {
+    max-inline-size: 36rem;
+    margin-block-end: var(--space-m);
+  }
 }
