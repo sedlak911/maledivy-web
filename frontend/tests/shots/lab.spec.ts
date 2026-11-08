@@ -160,11 +160,12 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
     /^url\([^,]*tape-[123]\.svg[^,]*\)$/,
   );
   expect(s.tapeShadow, 'no drop-shadow through translucent tape (it went grey)').toBe('none');
+  // review 6: a near-white veil vanished on cream and white; washi has a pigment (rice paper)
   expect(s.tapeColor, 'tape colour is opaque; the group carries the transparency').toBe(
-    'rgb(252, 251, 246)',
+    'rgb(233, 222, 196)',
   );
   expect(s.tapeOpacity, 'see-through as a group, so the fibre blends before compositing').toBe(
-    '0.5',
+    '0.55',
   );
   expect(s.tapeFibre, 'fibre strong enough to show through').toBe('0.35');
   expect(s.tapeRotate).not.toBe('-3deg');
@@ -228,7 +229,9 @@ test('object details: arches on the flute, flat glass, one gloss band, warm thre
   expect(s.glassShadow, 'hard crescent catch-light').toMatch(
     /inset 0\.8px 0\.8px|rgba\(255, 255, 255, 0\.45\) 0\.8px 0\.8px 0px -0\.1px inset/,
   );
-  expect(s.frameCoat, 'the gloss band crosses the frame').toContain('linear-gradient(125deg');
+  expect(s.frameCoat, 'the gloss band crosses the frame').toMatch(
+    /linear-gradient\((calc\(|[\d.]+deg)/,
+  );
   expect(s.printCoat, 'the print carries no second band').toBe('none');
   expect(s.printHairline).toContain('0.5px');
   // the secondary thread is warm (toward wood), not grey: red − blue ≥ 40
@@ -236,6 +239,65 @@ test('object details: arches on the flute, flat glass, one gloss band, warm thre
   expect(s.primary.join()).not.toBe(s.secondary.join());
   // the primary thread is brown (toward wood), not mustard/olive: R > G + 35
   expect(s.primary[0] - s.primary[1]).toBeGreaterThanOrEqual(35);
+});
+
+/** Review 6: the "real objects" layer — tape visible on cream, caption off the photo, screens with glass. */
+test('tape shows on the cream table, the caption clears the photo, screens sit under glass', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const tape = page.locator('.lab__row .m-instax .m__fastener--tape > .m__tape').first();
+  await tape.scrollIntoViewIfNeeded();
+  const box = (await tape.boundingBox())!;
+  const luma = async (x: number, y: number) => {
+    const shot = await page.screenshot({ clip: { x, y, width: 3, height: 2 } });
+    const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 3)
+      sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    return sum / (data.length / 3);
+  };
+  // the upper part of the tape lies over the bare table; 40 px to the left is table alone
+  const onTape = await luma(box.x + box.width / 2, box.y + box.height * 0.15);
+  const table = await luma(box.x - 40, box.y + box.height * 0.15);
+  expect(Math.abs(onTape - table), 'tape over cream must read (ΔL ≥ 4)').toBeGreaterThanOrEqual(4);
+
+  const s = await page.evaluate(() => {
+    const rect = (el: Element) => el.getBoundingClientRect();
+    const prints = [...document.querySelectorAll('.m-instax')];
+    const captionGaps = prints.map((p) => {
+      const photo = rect(p.querySelector('.m__photo')!);
+      const caption = rect(p.querySelector('.m__caption')!);
+      return caption.top - photo.bottom;
+    });
+    const coats = prints.map(
+      (p) => getComputedStyle(p.querySelector('.m__frame')!, '::after').backgroundImage,
+    );
+    const drone = document.querySelector('.m-drone .m__photo')!;
+    const gopro = document.querySelector('.m-gopro .m__photo')!;
+    const card = rect(document.querySelector('.lab-collage__card')!);
+    const photo = rect(document.querySelector('.lab-collage__photo')!);
+    const overlapX = Math.min(card.right, photo.right) - Math.max(card.left, photo.left);
+    const overlapY = Math.min(card.bottom, photo.bottom) - Math.max(card.top, photo.top);
+    return {
+      captionGaps,
+      coats,
+      droneGlass: getComputedStyle(drone, '::after').backgroundImage,
+      droneLip: getComputedStyle(drone, '::after').boxShadow,
+      goproGlass: getComputedStyle(gopro, '::after').backgroundImage,
+      overlap: Math.min(overlapX, overlapY),
+    };
+  });
+  for (const gap of s.captionGaps)
+    expect(gap, 'caption never touches the photo').toBeGreaterThanOrEqual(1);
+  expect(new Set(s.coats).size, 'no two prints share the same gloss band').toBe(s.coats.length);
+  expect(s.droneGlass).toContain('linear-gradient');
+  expect(s.droneLip).toContain('inset');
+  expect(s.goproGlass).toContain('linear-gradient');
+  expect(
+    s.overlap,
+    `collage photo overlaps the card (${testInfo.project.name})`,
+  ).toBeGreaterThanOrEqual(24);
 });
 
 /** Review 5: the only yellow on the page is never covered; tape must not grey the table. */
@@ -264,8 +326,9 @@ test('the collage photo keeps clear of the CTA and tape only lightens what it co
   let sum = 0;
   for (let i = 0; i < data.length; i += 3) sum += luma(i);
   const tapeL = sum / (data.length / 3);
-  // the collage tape lies over the navy sheet and the gloss frame; over navy it must be lighter
-  expect(tapeL).toBeGreaterThan(60);
+  // the collage tape lies over the navy sheet (L ≈ 25) and the gloss frame; over navy it must be
+  // clearly lighter — rice-paper pigment at .55 lands near L 58 (review 6)
+  expect(tapeL).toBeGreaterThan(45);
 });
 
 /** Review 3: the same tile at the same offset on every piece looked stamped; plastics match. */
@@ -365,6 +428,14 @@ test('hyphenation is limited to body copy and swatch labels sit on the table', a
 /** Cascade layers must be declared before any component CSS, or base `a { color }` wins. */
 test('404 button keeps its own ink over the base link colour', async ({ page }, testInfo) => {
   await page.goto('/404.html', { waitUntil: 'networkidle' });
+  // review 6: two buttons placed by hand never share a lean
+  const leans = await page.evaluate(() =>
+    [...document.querySelectorAll('.not-found__actions .paper-button')].map((b) =>
+      Math.sign(parseFloat(getComputedStyle(b).rotate)),
+    ),
+  );
+  expect(leans.length).toBe(2);
+  expect(leans[0]).not.toBe(leans[1]);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: `lab-shots/404-${testInfo.project.name}.png`, fullPage: true });
   const colours = await page.evaluate(() => {

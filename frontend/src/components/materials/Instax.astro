@@ -7,7 +7,7 @@
  */
 import { Picture } from 'astro:assets';
 import type { PhotoProps } from './types';
-import { TILT_DEG, assertLift, defaultTiltSign, pageSeed, tapeStyle } from './types';
+import { TILT_DEG, assertLift, defaultTiltSign, glossStyle, pageSeed, tapeStyle } from './types';
 import './materials.css';
 
 type Props = PhotoProps;
@@ -37,7 +37,7 @@ assertLift(lift, isStatic, 'Instax');
     { static: isStatic },
     className,
   ]}
-  style={`--tilt-sign: ${tiltSign}; ${tapeStyle(seed, TILT_DEG[tilt] * tiltSign)}`}
+  style={`--tilt-sign: ${tiltSign}; ${glossStyle(seed)}; ${tapeStyle(seed, TILT_DEG[tilt] * tiltSign)}`}
 >
   <div class="m__lift">
     <div class="m__frame">

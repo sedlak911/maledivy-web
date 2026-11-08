@@ -310,14 +310,24 @@
    * light on the frame, a smaller one on the print, a faint shade on the far side; all static.
    * The photo window has a hairline inset so the print reads as set into the frame.
    */
+  /* a size container for the caption's cqi; inline-size containment has no intrinsic width, so
+     the print takes its box's width explicitly (callers cap it with max-width as before) */
+  .m-instax {
+    container-type: inline-size;
+    inline-size: 100%;
+  }
+
+  /* real Instax Square proportions: 7 % sides, 22 % chin (15 % left the caption on the photo) */
   .m-instax > .m__lift > .m__frame {
-    padding: 6% 6% 15%;
+    padding: 7% 7% 22%;
     border-radius: var(--rounded-print);
     background-color: var(--paper-gloss);
   }
 
-  /* coating: a soft highlight toward the light, one gloss band at 35° with a hard edge running
-     across frame and print alike, a catch-light on the lit edges, shade on the far side */
+  /* coating: a soft highlight toward the light, one gloss band at 35° *on screen* (the print's
+     tilt is taken back out: a reflection of one light does not turn with the print), its start
+     and strength seeded per print, a hard edge running across frame and print alike, a
+     catch-light on the lit edges, shade on the far side */
   .m-instax > .m__lift > .m__frame::after {
     content: '';
     position: absolute;
@@ -330,11 +340,11 @@
         rgb(255 255 255 / 0) 70%
       ),
       linear-gradient(
-        125deg,
-        rgb(255 255 255 / 0) 40%,
-        rgb(255 255 255 / 0.12) 40%,
-        rgb(255 255 255 / 0.12) 46%,
-        rgb(255 255 255 / 0) 58%
+        calc(125deg - var(--tilt, 0deg) * var(--tilt-sign, 1)),
+        rgb(255 255 255 / 0) var(--gloss-at, 40%),
+        rgb(255 255 255 / var(--gloss-alpha, 0.12)) var(--gloss-at, 40%),
+        rgb(255 255 255 / var(--gloss-alpha, 0.12)) calc(var(--gloss-at, 40%) + 6%),
+        rgb(255 255 255 / 0) calc(var(--gloss-at, 40%) + 18%)
       ),
       linear-gradient(
         to bottom right,
@@ -364,7 +374,10 @@
   /* the figure's own caption, laid over the frame's foot */
   .m-instax > .m__caption {
     position: absolute;
-    inset: auto 6% 3%;
+    inset: auto 7% 6cqi;
+    /* the caption scales with the print: a 20 px line on a 180 px print touched the photo (review 6) */
+    font-size: clamp(0.8rem, 8.5cqi, var(--text-note));
+    line-height: 1;
     text-align: center;
     color: var(--color-text-muted);
   }
@@ -389,7 +402,7 @@
   .m__fastener--tape > .m__tape {
     position: absolute;
     inset: 0;
-    opacity: 0.5; /* the whole group, fibre included, is half transparent */
+    opacity: 0.55; /* the whole group, fibre included, is see-through */
     background-color: var(--tape-color);
     /* a light line on the lit long edge (the tape's thickness), glue hairline on the other */
     box-shadow:
@@ -473,6 +486,18 @@
     aspect-ratio: 16 / 9;
     background-color: var(--ink);
     box-shadow: 0 0 0 2px var(--color-plastic-graphite);
+  }
+
+  /* the LCD is the glossiest thing on the table: one glare from the light, and the bezel lip
+     shading the recessed screen on the lit side (review 6: flat screens read as a mock-up) */
+  :is(.m-drone, .m-gopro) > .m__lift > .m__frame > .m__photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: linear-gradient(135deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 42%);
+    box-shadow: inset 1px 1px 1.5px rgb(var(--shadow-rgb) / 0.5);
+    pointer-events: none;
   }
 
   .m__hud {

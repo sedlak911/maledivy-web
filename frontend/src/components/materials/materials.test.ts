@@ -156,6 +156,23 @@ describe('strip phase (review 4: D3)', () => {
   });
 });
 
+describe('instax gloss band (review 6)', () => {
+  it('each print places the gloss band by seed: start 30–55 %, alpha .08–.14', async () => {
+    const seen = new Set<string>();
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const html = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed });
+      const at = +html.match(/--gloss-at:\s*([\d.]+)%/)![1];
+      const alpha = +html.match(/--gloss-alpha:\s*([\d.]+)/)![1];
+      expect(at).toBeGreaterThanOrEqual(30);
+      expect(at).toBeLessThanOrEqual(55);
+      expect(alpha).toBeGreaterThanOrEqual(0.08);
+      expect(alpha).toBeLessThanOrEqual(0.14);
+      seen.add(`${at}/${alpha}`);
+    }
+    expect(seen.size).toBe(6);
+  });
+});
+
 describe('cut shape variants (review 5: E2)', () => {
   it('a cut shape picks one of three outlines by seed; torn shapes keep their rim', async () => {
     const mask = (html: string) => html.match(/--mask:\s*url\(([^)]+)\)/)![1];

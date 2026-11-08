@@ -123,6 +123,7 @@
   @media (max-width: 720px) {
     .lab-collage > .m__lift > .m__paper {
       grid-template-columns: 1fr;
+      row-gap: 0; /* the photo's negative margin was eaten by the gap (review 6) */
     }
 
     /* the photo still lies over the card's corner, 12 px and more below its button (review 5) */
@@ -133,7 +134,7 @@
     .lab-collage__photo {
       justify-self: end;
       margin-inline-end: calc(-1 * var(--space-s));
-      margin-top: -32px;
+      margin-top: -28px; /* 28 px over the card, ≥ 12 px below its tilted button */
       max-width: 62%;
     }
   }

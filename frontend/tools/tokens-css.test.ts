@@ -91,6 +91,9 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
 
   it('lift 0 still has an edge (a flat sheet is not invisible)', () => {
     expect(token('--lift-0')).not.toBe('none');
+    // review 6: a sheet glued flat still shows its thickness away from the light
+    expect(token('--lift-0')).toContain('var(--light-dx)');
+    expect(token('--lift-0')).toContain('var(--light-dy)');
     expect(token('--sheet-lift-0')).toMatch(/0 0 0 0\.5px/);
   });
 

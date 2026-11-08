@@ -160,6 +160,15 @@ export const flutePhase = (seed: number): number => Math.floor(mulberry32(seed *
 /** where this sheet's torn strip starts (0–1919 px): two full-width sheets never share a tear */
 export const stripPhase = (seed: number): number => Math.floor(mulberry32(seed * 29 + 3)() * 1920);
 
+/**
+ * Where this print's gloss band starts (30–55 % along the 125° axis) and how strong it is
+ * (α .08–.14): the same stripe on every print became a pattern in a gallery (review 6).
+ */
+export function glossStyle(seed: number): string {
+  const rand = mulberry32(seed * 43 + 17);
+  return `--gloss-at: ${(30 + rand() * 25).toFixed(1)}%; --gloss-alpha: ${(0.08 + rand() * 0.06).toFixed(3)}`;
+}
+
 /** the tilt tokens of tokens.css, in degrees, for maths done at build time */
 export const TILT_DEG: Record<Tilt, number> = { none: 0, xs: 0.5, sm: 1.25, md: 2.5, lg: 5 };
 

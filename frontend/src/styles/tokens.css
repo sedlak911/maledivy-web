@@ -38,7 +38,8 @@
     /* washi tape: lighter than every paper (it may only lighten what it covers). Opaque here;
        .m__tape takes opacity .5 as a group — a translucent colour under the blended fibre let
        half the grey tile through unblended and the tape went grey (review 5) */
-    --tape-color: rgb(252 251 246);
+    /* review 6: a near-white veil vanished on cream and white; washi has a pigment (rice paper) */
+    --tape-color: rgb(233 222 196);
 
     /* text measure and rhythm */
     --measure: 28em; /* ≈ 65 Czech characters in Nunito (0.43 em per char) */
@@ -123,7 +124,11 @@
      * standard deviation in Chromium and renders twice as soft, so the drop-shadow twins carry half
      * the blur for the same look (tools/tokens-css.test.ts checks). Lift 4–5 are static only.
      */
-    --lift-0: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / calc(0.18 * var(--shadow-gain, 1))));
+    --lift-0: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / calc(0.18 * var(--shadow-gain, 1))))
+      drop-shadow(
+        calc(var(--light-dx) * 0.5px) calc(var(--light-dy) * 0.5px) 0
+          rgb(var(--shadow-rgb) / calc(0.16 * var(--shadow-gain, 1)))
+      );
     --lift-1: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-gain, 1))))
       drop-shadow(
         calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 1px
