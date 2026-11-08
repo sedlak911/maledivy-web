@@ -1,0 +1,74 @@
+---
+/**
+ * What the camp is, in the words of the old site: an introduction and four points. Paragraphs on the
+ * sheet with one paper leaf reaching over its edge (DESIGN.md § Layout allows one overhang here).
+ */
+import type { PublishedLanding } from '../../lib/content';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  oTabore: PublishedLanding['oTabore'];
+}
+
+const { uvod, body } = Astro.props.oTabore;
+---
+
+<section class="about" id="o-tabore">
+  <h2 class="display-md">O táboře</h2>
+  {uvod.map((text) => (
+    <p class="body about__intro">{text}</p>
+  ))}
+  <div class="about__points">
+    {body.map(({ nadpis, text, draft }) => (
+      <div class="about__point">
+        {draft && <DraftNote />}
+        <h3 class="display-sm">{nadpis}</h3>
+        {text.map((paragraph) => (
+          <p class="body">{paragraph}</p>
+        ))}
+      </div>
+    ))}
+  </div>
+  <div class="about__leaf" aria-hidden="true">
+    <Paper shape="palm-leaf" color="palm" lift={1} tilt="md" tiltSign={-1} static />
+  </div>
+</section>
+
+<style>
+  @layer components {
+    .about {
+      position: relative;
+      display: grid;
+      gap: var(--space-m);
+    }
+
+    .about__points {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: var(--space-l) var(--space-xl);
+      margin-block-start: var(--space-s);
+    }
+
+    .about__point {
+      display: grid;
+      align-content: start;
+      gap: var(--space-xs);
+    }
+
+    /* over the sheet's right edge, beside the heading and clear of every word */
+    .about__leaf {
+      position: absolute;
+      inset-block-start: calc(-1 * var(--space-s));
+      inset-inline-end: calc(-1 * var(--sheet-pad-inline) - var(--space-l));
+      inline-size: 12rem;
+      pointer-events: none;
+    }
+
+    @media (max-width: 48rem) {
+      .about__leaf {
+        inline-size: 7rem;
+      }
+    }
+  }
+</style>

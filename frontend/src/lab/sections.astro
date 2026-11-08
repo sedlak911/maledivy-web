@@ -4,8 +4,10 @@
  * Everything here is a fixture, marked as a sample, and never reaches production.
  */
 import NoticeBar from '../components/NoticeBar.astro';
+import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import Quote from '../components/sections/Quote.astro';
+import Team from '../components/sections/Team.astro';
 import { ctaFor } from '../lib/content';
 import type { EventData } from '../lib/schemas';
 import './lab.css';
@@ -96,6 +98,53 @@ const cards: Record<string, EventData> = {
         />
       </div>
     ))}
+  </section>
+
+  <section class="lab__section" id="empty">
+    <h2 class="display-md">Sekce bez dat</h2>
+    <p>Pod tímto nadpisem nesmí nic být: den chybí, den je prázdný, tým je prázdný.</p>
+    <div data-empty="den-chybi">
+      <DayTimeline den={undefined} />
+    </div>
+    <div data-empty="den-prazdny">
+      <DayTimeline den={{ polozky: [], dest: [] }} />
+    </div>
+    <div data-empty="tym-prazdny">
+      <Team team={[]} />
+    </div>
+  </section>
+
+  <section class="lab__section" id="team-photos">
+    <h2 class="display-md">Tým s fotkou a dopisem</h2>
+    <div data-team="s-fotkou">
+      <Team
+        team={[
+          {
+            jmeno: 'Ukázka Vedoucí',
+            funkce: 'hlavni-vedouci',
+            role: 'Hlavní vedoucí',
+            foto: 'sample-instax.jpg',
+            text: 'Ukázka textu o zkušenostech hlavního vedoucího.',
+            dopis: ['Ukázka dopisu rodičům, první odstavec.', 'Ukázka dopisu, druhý odstavec.'],
+            poradi: 1,
+          },
+          {
+            jmeno: 'Ukázka Zdravotnice',
+            funkce: 'zdravotnice',
+            role: 'Zdravotnice',
+            poradi: 2,
+          },
+          {
+            jmeno: 'Ukázka',
+            funkce: 'vedouci',
+            role: 'Vedoucí',
+            foto: 'sample-gopro.jpg',
+            poradi: 3,
+          },
+          { jmeno: 'Příklad', funkce: 'vedouci', role: 'Vedoucí', poradi: 4 },
+        ]}
+      />
+    </div>
   </section>
 
   <section class="lab__section" id="quote">

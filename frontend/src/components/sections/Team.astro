@@ -1,0 +1,103 @@
+---
+/**
+ * Who looks after the children (DESIGN.md § Tým): the main leader bigger, with a letter to the
+ * parents once there is one, then those with a role of their own, then the instructors by nickname.
+ * Without people there is no section at all.
+ */
+import type { TeamData } from '../../lib/schemas';
+import Paper from '../materials/Paper.astro';
+import TeamCard from './TeamCard.astro';
+
+interface Props {
+  team: TeamData[];
+}
+
+const { team } = Astro.props;
+const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
+const core = team.filter((person) => !['hlavni-vedouci', 'vedouci'].includes(person.funkce));
+const instructors = team.filter((person) => person.funkce === 'vedouci');
+const lean = (i: number) => (i % 2 ? 1 : -1);
+---
+
+{team.length > 0 && (
+  <section class="team" id="tym">
+    <h2 class="display-md">Tým</h2>
+    {leader && (
+      <div class="team__leader">
+        <TeamCard person={leader} big tiltSign={-1} />
+        {leader.dopis && (
+          <Paper
+            color="parchment"
+            edge="deckle"
+            lift={1}
+            tilt="xs"
+            tiltSign={1}
+            class="team__letter"
+          >
+            {leader.dopis.map((paragraph) => (
+              <p class="body">{paragraph}</p>
+            ))}
+            <p class="note team__signature">{leader.jmeno}</p>
+          </Paper>
+        )}
+      </div>
+    )}
+    {core.length > 0 && (
+      <div class="team__core">
+        {core.map((person, i) => (
+          <TeamCard person={person} tiltSign={lean(i)} />
+        ))}
+      </div>
+    )}
+    {instructors.length > 0 && (
+      <div class="team__instructors">
+        {instructors.map((person, i) => (
+          <TeamCard person={person} tiltSign={lean(i)} />
+        ))}
+      </div>
+    )}
+  </section>
+)}
+
+<style>
+  @layer components {
+    .team {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .team__leader {
+      display: grid;
+      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+      gap: var(--space-l) var(--space-xl);
+      align-items: start;
+    }
+
+    .team :global(.team__letter > .m__lift > .m__paper) {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .team__core,
+    .team__instructors {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+      gap: var(--space-m);
+    }
+
+    /* the labels with a role take more room than a nickname */
+    .team__core {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+    }
+
+    .team__core :global(.team-card) {
+      max-inline-size: 13rem;
+    }
+
+    @media (max-width: 48rem) {
+      .team__leader {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+</style>

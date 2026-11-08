@@ -1,3 +1,4 @@
+import cs from '../i18n/cs.json';
 import { isLabEnabled } from './lab-flag';
 import type { DocumentData, EventData, GalleryData, LandingData, SiteData } from './schemas';
 
@@ -81,4 +82,17 @@ export function noticeNow(site: SiteData, today: string): SiteData['notice'] {
   if (notice.od && today < notice.od) return undefined;
   if (notice.do && today > notice.do) return undefined;
   return notice;
+}
+
+/** The menu: a section without data has no item here, so no link ever leads nowhere. */
+export function navItems(hasDay: boolean, hasEvent: boolean): { text: string; href: string }[] {
+  return [
+    { text: cs.nav.oTabore, href: '/#o-tabore' },
+    ...(hasDay ? [{ text: cs.nav.program, href: '/#den' }] : []),
+    ...(hasEvent ? [{ text: cs.nav.termin, href: '/#termin' }] : []),
+    { text: cs.nav.proRodice, href: '/#pro-rodice' },
+    { text: cs.nav.galerie, href: '/galerie/' },
+    { text: cs.nav.clanky, href: '/clanky/' },
+    { text: cs.nav.kontakt, href: '/kontakt/' },
+  ];
 }

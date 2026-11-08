@@ -1,18 +1,22 @@
 ---
+import AboutCamp from '../components/sections/AboutCamp.astro';
+import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import LandingHero from '../components/sections/LandingHero.astro';
 import Quote from '../components/sections/Quote.astro';
+import Team from '../components/sections/Team.astro';
 import Sheet from '../components/Sheet.astro';
 import Layout from '../layouts/Layout.astro';
 import { ctaFor, mainEvent } from '../lib/content';
 import { formatTermin } from '../lib/format';
-import { loadEvents, loadReferences, loadSite, loadTeam } from '../lib/load';
+import { loadEvents, loadLanding, loadReferences, loadSite, loadTeam } from '../lib/load';
 
-const [site, events, team, references] = await Promise.all([
+const [site, events, team, references, landing] = await Promise.all([
   loadSite(),
   loadEvents(),
   loadTeam(),
   loadReferences(),
+  loadLanding(),
 ]);
 const event = mainEvent(events);
 const cta = ctaFor(event);
@@ -31,6 +35,9 @@ const reference = references[0];
     <div class="landing">
       {event && <EventCard event={event} cta={cta} vedouci={vedouci} />}
       {reference && <Quote reference={reference} />}
+      <AboutCamp oTabore={landing.oTabore} />
+      <DayTimeline den={landing.den} />
+      <Team team={team} />
     </div>
   </Sheet>
 </Layout>

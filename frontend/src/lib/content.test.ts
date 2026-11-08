@@ -6,6 +6,7 @@ import {
   currentDocuments,
   eventsWithPage,
   mainEvent,
+  navItems,
   noticeNow,
   otherEvents,
   published,
@@ -204,5 +205,26 @@ describe('content is read only through lib/load', () => {
       .flatMap((dir) => files(join(root, dir)))
       .filter((file) => /getCollection\(|getEntry\(/.test(readFileSync(file, 'utf8')));
     expect(direct).toEqual([]);
+  });
+});
+
+describe('navItems', () => {
+  const hrefs = (hasDay: boolean, hasEvent: boolean) =>
+    navItems(hasDay, hasEvent).map((item) => item.href);
+
+  it('links to a section only when the section has data', () => {
+    expect(hrefs(false, true)).not.toContain('/#den');
+    expect(hrefs(true, false)).not.toContain('/#termin');
+    expect(hrefs(true, true)).toEqual(expect.arrayContaining(['/#den', '/#termin']));
+  });
+
+  it('always has the pages that exist anyway', () => {
+    expect(hrefs(false, false)).toEqual([
+      '/#o-tabore',
+      '/#pro-rodice',
+      '/galerie/',
+      '/clanky/',
+      '/kontakt/',
+    ]);
   });
 });

@@ -33,6 +33,11 @@ const { as: Tag = 'div', class: className } = Astro.props;
       color: var(--color-text);
     }
 
+    /* DESIGN.md § Layout: a column of text is 65 characters at most */
+    .sheet :global(p) {
+      max-inline-size: 65ch;
+    }
+
     /* the torn edge is the same paper as the sheet, or the join would show */
     .sheet,
     .sheet__edge {

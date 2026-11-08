@@ -1,0 +1,116 @@
+---
+/**
+ * One day at camp (DESIGN.md § Časová osa dne): a dotted route like on a map with paper stops on it,
+ * and what happens when it rains. The stops are parts of the day, not hours, and their order is the
+ * order of the data, so nothing here is numbered. Without data there is no section at all.
+ */
+import type { PublishedLanding } from '../../lib/content';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  den: PublishedLanding['den'];
+}
+
+const { den } = Astro.props;
+---
+
+{den && den.polozky.length > 0 && (
+  <section class="day" id="den">
+    <div class="day__head">
+      {den.draft && <DraftNote />}
+      <h2 class="display-md">Jeden den na táboře</h2>
+    </div>
+    <ol class="day__route">
+      {den.polozky.map(({ cas, text }, i) => (
+        <li class="day__stop">
+          <Paper color="parchment" lift={1} tilt="xs" tiltSign={i % 2 ? 1 : -1}>
+            <h3 class="display-sm flat-ink day__time">{cas}</h3>
+            <p class="body">{text}</p>
+          </Paper>
+        </li>
+      ))}
+    </ol>
+    {den.dest.length > 0 && (
+      <Paper color="sky" lift={1} tilt="sm" tiltSign={1} class="day__rain">
+        {den.dest.map((paragraph) => (
+          <p class="body">{paragraph}</p>
+        ))}
+      </Paper>
+    )}
+  </section>
+)}
+
+<style>
+  @layer components {
+    .day {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--space-l) var(--space-xl);
+      align-items: start;
+    }
+
+    .day__head {
+      display: grid;
+      grid-column: 1 / -1;
+      gap: var(--space-2xs);
+    }
+
+    .day__route {
+      position: relative;
+      display: grid;
+      gap: var(--space-m);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* the route: round dots at a walking pace, from the first stop to the last */
+    .day__route::before {
+      content: '';
+      position: absolute;
+      inset-block: var(--space-l);
+      inset-inline-start: 7px;
+      inline-size: 4px;
+      background-image: radial-gradient(circle, var(--color-text-muted) 1.6px, transparent 2px);
+      background-size: 4px 12px;
+    }
+
+    .day__stop {
+      position: relative;
+      padding-inline-start: var(--space-l);
+    }
+
+    .day__stop::before {
+      content: '';
+      position: absolute;
+      inset-block-start: var(--space-m);
+      inset-inline-start: 0;
+      inline-size: 18px;
+      block-size: 18px;
+      border: 3px solid var(--paper-cream);
+      border-radius: var(--rounded-pill);
+      background-color: var(--paper-coral);
+    }
+
+    .day :global(.day__stop > .m > .m__lift > .m__paper) {
+      display: grid;
+      gap: var(--space-3xs);
+      padding: var(--space-xs) var(--space-m);
+    }
+
+    .day :global(.day__rain) {
+      margin-block-start: var(--space-m);
+    }
+
+    @media (max-width: 48rem) {
+      .day {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .day :global(.day__rain) {
+        margin-block-start: 0;
+      }
+    }
+  }
+</style>

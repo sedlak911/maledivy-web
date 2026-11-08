@@ -587,3 +587,111 @@ test.describe('the top of the page', () => {
     for (const lines of heights) expect(Math.round(lines)).toBe(1);
   });
 });
+
+test.describe('about, one day and the team', () => {
+  test('without data a section leaves nothing behind', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    for (const name of ['den-chybi', 'den-prazdny', 'tym-prazdny']) {
+      const html = await page.locator(`[data-empty="${name}"]`).evaluate((el) => el.innerHTML);
+      expect(html.trim(), name).toBe('');
+    }
+  });
+
+  test('every link in the menu to this page has its section', async ({ page }) => {
+    await open(page);
+    const hrefs = await page
+      .locator('.site-nav__items a')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+    for (const href of hrefs.filter((h) => h.startsWith('/#') && h !== '/#pro-rodice')) {
+      await expect(page.locator(href.slice(1)), href).toHaveCount(1);
+    }
+  });
+
+  test('about has its four points', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#o-tabore h2')).toHaveText('O táboře');
+    await expect(page.locator('#o-tabore .about__point')).toHaveCount(4);
+    await expect(page.locator('#o-tabore')).toContainText('Bez telefonů');
+  });
+
+  test('the day is a list in time order, with rain', async ({ page }) => {
+    await open(page);
+    const stops = page.locator('#den ol > li');
+    await expect(page.locator('#den .day__time')).toHaveText([
+      'Ráno',
+      'Dopoledne',
+      'V poledne',
+      'Odpoledne',
+      'Večer',
+    ]);
+    for (const stop of await stops.all()) await expect(stop.locator('p')).not.toBeEmpty();
+    await expect(page.locator('#den .day__rain')).toContainText('Když prší');
+    const numbering = await page
+      .locator('#den ol')
+      .evaluate((el) => getComputedStyle(el).listStyleType);
+    expect(numbering).toBe('none');
+    await expect(page.locator('#den')).toContainText('Návrh, čeká na potvrzení');
+  });
+
+  test('the day stops do not lean the same way', async ({ page }) => {
+    await open(page);
+    const signs = await page
+      .locator('#den ol > li > .m')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue('--tilt-sign')));
+    expect(signs.length).toBe(5);
+    for (let i = 1; i < signs.length; i++) expect(signs[i]).not.toBe(signs[i - 1]);
+  });
+
+  test('the main leader is bigger, and a person without a photo gets a label', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const width = (sel: string) =>
+      page
+        .locator(sel)
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().width);
+    const leader = await width('#tym .team__leader .team-card');
+    const instructor = await width('#tym .team__instructors .team-card');
+    expect(leader).toBeGreaterThanOrEqual(1.4 * instructor);
+
+    await expect(page.locator('#tym .m-instax')).toHaveCount(0);
+    await expect(page.locator('#tym .team-card__label')).toHaveCount(12);
+    await expect(page.locator('#tym .team__letter')).toHaveCount(0);
+    await expect(page.locator('#tym')).toContainText('Marek Holčák');
+    await expect(page.locator('#tym')).toContainText('Vendula Poláčková');
+    await expect(page.locator('#tym')).toContainText('Zdravotnice');
+  });
+
+  test('instructors go by one word', async ({ page }) => {
+    await open(page);
+    const names = await page.locator('#tym .team__instructors .team-card__name').allTextContents();
+    expect(names.length).toBe(7);
+    for (const name of names) expect(name.trim()).toMatch(/^\S+$/);
+  });
+
+  test('a photo and a letter appear when they exist', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const team = page.locator('[data-team="s-fotkou"]');
+    await expect(team.locator('.team__leader .m-instax')).toHaveCount(1);
+    await expect(team.locator('.team__letter')).toContainText('Ukázka dopisu');
+    await expect(team.locator('.team__letter .note')).toHaveText('Ukázka Vedoucí');
+    const edge = await team.locator('.team__letter').getAttribute('class');
+    expect(edge).toContain('edge-deckle');
+  });
+
+  test('a text column stays under 65 ch', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const over = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.textContent = '0';
+      return [...document.querySelectorAll('.sheet p')].flatMap((p) => {
+        p.append(probe);
+        const ch = probe.getBoundingClientRect().width;
+        probe.remove();
+        return p.getBoundingClientRect().width > 65 * ch + 1 ? [p.textContent!.slice(0, 40)] : [];
+      });
+    });
+    expect(over).toEqual([]);
+  });
+});

@@ -1,0 +1,74 @@
+---
+/**
+ * One person: a print with the first name in handwriting, or, for someone without a photo, a paper
+ * label with the same name. A person is never an empty frame.
+ */
+import { photoFor } from '../../lib/photos';
+import type { TeamData } from '../../lib/schemas';
+import Instax from '../materials/Instax.astro';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  person: TeamData;
+  big?: boolean;
+  tiltSign: 1 | -1;
+}
+
+const { person, big = false, tiltSign } = Astro.props;
+const photo = person.foto ? photoFor(person.foto) : undefined;
+const role = person.funkce === 'vedouci' ? undefined : person.role;
+---
+
+<div class:list={['team-card', { 'team-card--big': big }]}>
+  {photo ? (
+    <Instax
+      src={photo}
+      alt={`Fotka: ${person.jmeno}`}
+      caption={person.jmeno}
+      fastener={big ? 'tape' : 'none'}
+      tilt="sm"
+      tiltSign={tiltSign}
+    />
+  ) : (
+    <Paper color="cream" lift={1} tilt="sm" tiltSign={tiltSign} class="team-card__label">
+      <p class="note team-card__name">{person.jmeno}</p>
+    </Paper>
+  )}
+  {role && <p class="body-sm team-card__role">{role}</p>}
+  {big && person.text && <p class="body team-card__text">{person.text}</p>}
+</div>
+
+<style>
+  @layer components {
+    .team-card {
+      display: grid;
+      align-content: start;
+      gap: var(--space-2xs);
+      inline-size: 100%;
+      max-inline-size: 9rem;
+    }
+
+    .team-card--big {
+      gap: var(--space-xs);
+      max-inline-size: 18rem;
+    }
+
+    .team-card :global(.team-card__label > .m__lift > .m__paper) {
+      padding: var(--space-xs) var(--space-s);
+    }
+
+    .team-card--big :global(.team-card__label > .m__lift > .m__paper) {
+      padding: var(--space-m);
+    }
+
+    .team-card--big .team-card__name {
+      font-size: var(--display-sm);
+      line-height: var(--leading-display-sm);
+    }
+
+    .team-card__role {
+      color: var(--color-text-muted);
+      padding-inline: var(--space-2xs);
+    }
+  }
+</style>

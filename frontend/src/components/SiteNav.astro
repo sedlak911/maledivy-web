@@ -5,7 +5,7 @@
  * popover or of position: sticky (rule R7). A section without data has no item here.
  */
 import cs from '../i18n/cs.json';
-import { ctaFor, mainEvent } from '../lib/content';
+import { ctaFor, mainEvent, navItems } from '../lib/content';
 import { loadEvents, loadLanding } from '../lib/load';
 import Logo from './brand/Logo.astro';
 import PaperButton from './PaperButton.astro';
@@ -14,15 +14,7 @@ import PaperMenu from './PaperMenu.astro';
 const [events, landing] = await Promise.all([loadEvents(), loadLanding()]);
 const event = mainEvent(events);
 const cta = ctaFor(event);
-const items = [
-  { text: cs.nav.oTabore, href: '/#o-tabore' },
-  ...(landing.den ? [{ text: cs.nav.program, href: '/#den' }] : []),
-  ...(event ? [{ text: cs.nav.termin, href: '/#termin' }] : []),
-  { text: cs.nav.proRodice, href: '/#pro-rodice' },
-  { text: cs.nav.galerie, href: '/galerie/' },
-  { text: cs.nav.clanky, href: '/clanky/' },
-  { text: cs.nav.kontakt, href: '/kontakt/' },
-];
+const items = navItems(Boolean(landing.den), Boolean(event));
 ---
 
 <header class="site-nav">
