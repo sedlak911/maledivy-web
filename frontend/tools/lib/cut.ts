@@ -1,7 +1,7 @@
 /**
  * Scissor-cut outline for a rectangular sheet as a CSS polygon. Corners are pulled in 0.6–2 px;
  * each side is three straight strokes (two breaks at 15–85 %) whose offsets scale with the sheet
- * (`calc(P% + Qpx)`, so a hero sheet is as hand-cut as a button), plus one small nick 0.8–1 px
+ * (`min(P% + Qpx, 2px)`, so a hero sheet is as hand-cut as a button), plus one small nick 0.8–1 px
  * deep on one side. Deterministic per seed. Used at build time by Paper/Cardboard (clip-path)
  * and PaperButton; the same corners give Cardboard its two mitred faces.
  */
@@ -49,10 +49,12 @@ export function cutOutline(seed: number): CutOutline {
   const [r1, r2] = along();
   const [b1, b2] = along();
   const [l1, l2] = along();
-  const top = (pos: string, [p, q]: Offset) => `${pos}% calc(${p}% + ${q}px)`;
-  const right = (pos: string, [p, q]: Offset) => `calc(100% - ${p}% - ${q}px) ${pos}%`;
-  const bottom = (pos: string, [p, q]: Offset) => `${pos}% calc(100% - ${p}% - ${q}px)`;
-  const left = (pos: string, [p, q]: Offset) => `calc(${p}% + ${q}px) ${pos}%`;
+  // every break is capped at 2 px: a 3.5 px peak mid-edge read as a crease (review 3)
+  const cap = ([p, q]: Offset) => `min(${p}% + ${q}px, 2px)`;
+  const top = (pos: string, off: Offset) => `${pos}% ${cap(off)}`;
+  const right = (pos: string, off: Offset) => `calc(100% - ${cap(off)}) ${pos}%`;
+  const bottom = (pos: string, off: Offset) => `${pos}% calc(100% - ${cap(off)})`;
+  const left = (pos: string, off: Offset) => `${cap(off)} ${pos}%`;
   const nickAt = (a: string, b: string) => fmt((+a + +b) / 2);
   const points = [
     `${tl.x}px ${tl.y}px`,

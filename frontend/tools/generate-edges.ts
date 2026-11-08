@@ -15,7 +15,7 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svgPathProperties } from 'svg-path-properties';
 import { cutOutline, cutPolygon } from './lib/cut';
-import { fbm1d, mulberry32, smoothstep01 } from './lib/noise';
+import { fbm1d, gaussian, mulberry32, smoothstep01 } from './lib/noise';
 
 export { cutOutline, cutPolygon };
 
@@ -232,18 +232,24 @@ export function generateDeckleRimStrip(side: Side, seed: number, width = STRIP_W
 export function generateRimStrip(side: Side, seed: number, width = STRIP_WIDTH): string {
   const depth = STRIP_DEPTH.torn;
   const rim = rimProfile(stripProfile('torn', seed, width), seed);
+  const paper = stripProfile('torn', seed, width);
   const rand = mulberry32(seed * 13 + 1);
   const pts: string[] = [];
-  let nextSpike = 2 + Math.floor(rand() * 7);
+  // fibres: lognormal length 0.4–2.5 px, leaning up to ±40° from the normal, about one per
+  // 4 px, mostly where the core shows (review 3: equal perpendicular ticks read as a comb)
+  let nextFibre = 2 + Math.floor(rand() * 4);
   for (let x = 0; x <= width; x++) {
     const y = rim[x];
-    if (x === nextSpike && x > 0 && x < width - 1) {
-      const len = 1 + rand() * 1.5;
-      pts.push(`${fmt(x - 0.2)} ${fmt(flip(y, side, depth))}`);
-      pts.push(`${fmt(x)} ${fmt(flip(Math.max(0, y - len), side, depth))}`);
-      pts.push(`${fmt(x + 0.2)} ${fmt(flip(y, side, depth))}`);
-      nextSpike = x + 3 + Math.floor(rand() * 7);
+    const inRun = paper[x] - y > 0.3;
+    if (x === nextFibre && x > 1 && x < width - 2 && (inRun || rand() < 0.3)) {
+      const len = Math.min(2.5, Math.max(0.4, Math.exp(0.45 * gaussian(rand))));
+      const lean = Math.tan(((rand() * 80 - 40) * Math.PI) / 180) * len;
+      pts.push(`${fmt(x - 0.3)} ${fmt(flip(y, side, depth))}`);
+      pts.push(`${fmt(x + lean)} ${fmt(flip(Math.max(0, y - len), side, depth))}`);
+      pts.push(`${fmt(x + 0.3)} ${fmt(flip(y, side, depth))}`);
+      nextFibre = x + 2 + Math.floor(rand() * 5);
     } else {
+      if (x === nextFibre) nextFibre = x + 2 + Math.floor(rand() * 5);
       pts.push(`${fmt(x)} ${fmt(flip(y, side, depth))}`);
     }
   }
@@ -284,44 +290,81 @@ function pathBboxWidth(props: InstanceType<typeof svgPathProperties>, total: num
   return max - min || 1;
 }
 
-/** torn outline of a closed path plus its rim, both as point lists in viewBox units */
-function tornSamples(
+/**
+ * Torn outline of a closed path plus its rim, as point lists in viewBox units (one sample per
+ * px). The same recipe as the strips: coarse 5.5 + fine 2.5 px peak-to-peak plus a few bites,
+ * and a rim that shows the core only in runs. `offPx`/`gapPx` are the px values behind them.
+ */
+export function tornShape(
   d: string,
   seed: number,
   designWidthPx: number,
   viewBoxWidth?: number,
-): { paper: Array<[number, number]>; rim: Array<[number, number]> } {
+): {
+  paper: Array<[number, number]>;
+  rim: Array<[number, number]>;
+  offPx: number[];
+  gapPx: number[];
+} {
   const props = new svgPathProperties(d);
   const total = props.getTotalLength();
   const scale = (viewBoxWidth ?? pathBboxWidth(props, total)) / designWidthPx; // units per px
-  const n = Math.max(120, Math.round(total / scale)); // one sample per px
-  const tear = fbm1d(
+  const lengthPx = total / scale;
+  const n = Math.max(120, Math.round(lengthPx));
+  const along = (i: number) => (i / n) * lengthPx; // position in px
+  const coarseFn = fbm1d(
     seed,
-    total,
-    octaves([64, 32, 16, 8, 4]).map((o) => ({ ...o, period: o.period * scale })),
+    lengthPx,
+    [128, 64, 32, 16].map((period) => ({ period, amp: period ** 0.5 })),
   );
-  const raw: number[] = [];
-  for (let i = 0; i < n; i++) raw.push(tear((i / n) * total));
-  const off = normalise(raw, AMPLITUDE.torn * scale);
-  const slow = fbm1d(seed + 5, total, [{ period: 64 * scale, amp: 1 }]);
+  const fineFn = fbm1d(seed + 77, lengthPx, octaves([8, 4, 2]));
+  const coarse = normalise(
+    Array.from({ length: n }, (_, i) => coarseFn(along(i))),
+    5.5,
+  );
+  const fine = normalise(
+    Array.from({ length: n }, (_, i) => fineFn(along(i))),
+    2.5,
+  );
+  const rand = mulberry32(seed * 7 + 3);
+  const biteCount = Math.max(2, Math.round((lengthPx / 640) * (2 + rand() * 3)));
+  const bites = Array.from({ length: biteCount }, () => ({
+    x0: rand() * lengthPx,
+    w: 12 + rand() * 10,
+    depth: 3 + rand() * 2,
+    steepLeft: rand() < 0.5,
+  }));
+  const bite = (x: number) =>
+    bites.reduce((acc, b) => {
+      const dx = ((((x - b.x0 + lengthPx / 2) % lengthPx) + lengthPx) % lengthPx) - lengthPx / 2;
+      const u = dx / b.w;
+      const k = u < 0 === b.steepLeft ? 3 : 1.2;
+      return acc + b.depth * Math.exp(-((u * k) ** 2));
+    }, 0);
+  const offPx = Array.from({ length: n }, (_, i) => coarse[i] + fine[i] - bite(along(i)));
+  const slow = fbm1d(seed + 5, lengthPx, [{ period: 64, amp: 1 }]);
+  const gapPx: number[] = [];
   const paper: Array<[number, number]> = [];
   const rim: Array<[number, number]> = [];
   for (let i = 0; i < n; i++) {
-    const l = (i / n) * total;
-    const s = sampleAt(props, l);
-    const gap = (1 + 2 * ((Math.max(-1, Math.min(1, slow(l))) + 1) / 2)) * scale; // 1–3 px
-    paper.push([s.x + s.nx * off[i], s.y + s.ny * off[i]]);
-    rim.push([s.x + s.nx * (off[i] - gap), s.y + s.ny * (off[i] - gap)]);
+    const s = sampleAt(props, (i / n) * total);
+    const slope = Math.abs(offPx[(i + 1) % n] - offPx[(i - 1 + n) % n]) / 2;
+    const wander = (Math.max(-1, Math.min(1, slow(along(i)))) + 1) / 2;
+    const gap = Math.min(6, Math.max(0, 4 * wander - 1.3) + 0.8 * slope);
+    gapPx.push(gap);
+    const off = offPx[i] * scale;
+    paper.push([s.x + s.nx * off, s.y + s.ny * off]);
+    rim.push([s.x + s.nx * (off - gap * scale), s.y + s.ny * (off - gap * scale)]);
   }
-  return { paper, rim };
+  return { paper, rim, offPx, gapPx };
 }
 
 const polyline = (pts: Array<[number, number]>) =>
   `${pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${fmt(x)} ${fmt(y)}`).join(' ')} Z`;
 
 /**
- * Roughen a closed path. `cut`: straight scissor snips of 4–12 px with ±0.4 px kinks at the
- * ends (and a 1 px kink now and then). `torn`: fBm tear of AMPLITUDE.torn px peak-to-peak.
+ * Roughen a closed path. `cut`: scissor strokes of 8–24 px, slightly bowed, with small kinks
+ * where they meet. `torn`: the strip recipe (fBm tear, AMPLITUDE.torn px peak-to-peak, bites).
  * Both are scaled from px to viewBox units through designWidthPx.
  */
 export function roughenPath(
@@ -331,7 +374,7 @@ export function roughenPath(
   designWidthPx: number,
   viewBoxWidth?: number,
 ): string {
-  if (style === 'torn') return polyline(tornSamples(d, seed, designWidthPx, viewBoxWidth).paper);
+  if (style === 'torn') return polyline(tornShape(d, seed, designWidthPx, viewBoxWidth).paper);
 
   const props = new svgPathProperties(d);
   const total = props.getTotalLength();
@@ -340,12 +383,22 @@ export function roughenPath(
   const pts: Array<[number, number]> = [];
   let l = 0;
   let k = 0;
-  while (l < total - 4 * scale) {
-    const s = sampleAt(props, l);
-    const kink = k % 7 === 6 ? 1 : 0.4;
-    const off = (rand() * 2 - 1) * kink * scale;
-    pts.push([s.x + s.nx * off, s.y + s.ny * off]);
-    l += (4 + rand() * 8) * scale; // short snips: a curve becomes many small straight cuts
+  // scissor strokes of 8–24 px, each bowed 0.3–0.6 px (a blade follows a slight arc), with a
+  // 0.4 px kink where strokes meet and a 0.6 px restart jog now and then (review 3: equal
+  // straight segments made a circle low-poly)
+  while (l < total - 8 * scale) {
+    const segment = Math.min((8 + rand() * 16) * scale, total - l);
+    const kink = (rand() * 2 - 1) * (k % 9 === 8 ? 0.6 : 0.4) * scale;
+    const bow = (0.3 + rand() * 0.3) * scale;
+    // the stroke follows the curve, sampled every ~5 px: the kink fades out, the bow peaks mid-way
+    const steps = Math.max(2, Math.round(segment / (5 * scale)));
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      const s = sampleAt(props, l + t * segment);
+      const off = kink * (1 - t) + bow * Math.sin(Math.PI * t);
+      pts.push([s.x + s.nx * off, s.y + s.ny * off]);
+    }
+    l += segment;
     k++;
   }
   return polyline(pts);
@@ -440,7 +493,7 @@ function writeAll(root: string): void {
       join(outShapes, `${name}.cut.svg`),
       shapeSvg(shape, padCut, roughenPath(shape.d, 'cut', seed, designWidth, shape.w)),
     );
-    const torn = tornSamples(shape.d, seed + 1, designWidth, shape.w);
+    const torn = tornShape(shape.d, seed + 1, designWidth, shape.w);
     writeFileSync(
       join(outShapes, `${name}.torn.svg`),
       shapeSvg(shape, padTorn, polyline(torn.paper)),

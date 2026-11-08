@@ -13,8 +13,10 @@ import {
   roughenPath,
   STRIP_DEPTH,
   stripProfile,
+  tornShape,
   type StripStyle,
 } from './generate-edges';
+import { svgPathProperties } from 'svg-path-properties';
 
 const cloudD = readFileSync(resolve(__dirname, '../src/assets/shapes/cloud.svg'), 'utf8').match(
   /d="([^"]+)"/,
@@ -175,10 +177,33 @@ describe('generateStrip', () => {
     }
   });
 
-  it('rim strip has fibre spikes (more vertices than the paper line)', () => {
-    const paper = points(generateStrip('torn', 'top', 1));
+  it('rim strip has fibres of varied length and angle, about one per 4 px, not a comb', () => {
     const rim = points(generateRimStrip('top', 1));
-    expect(rim.length).toBeGreaterThan(paper.length + 60);
+    // a fibre is a point whose y differs from both neighbours by more than 0.3 px
+    const tips: Array<{ len: number; lean: number }> = [];
+    for (let i = 1; i < rim.length - 1; i++) {
+      const [px, py] = rim[i - 1];
+      const [x, y] = rim[i];
+      const [nx, ny] = rim[i + 1];
+      if (py - y > 0.3 && ny - y > 0.3) {
+        tips.push({ len: (py + ny) / 2 - y, lean: x - (px + nx) / 2 });
+      }
+    }
+    expect(tips.length).toBeGreaterThanOrEqual(1920 / 8);
+    expect(tips.length).toBeLessThanOrEqual(1920 / 2.5);
+    const sd = (v: number[]) => {
+      const m = v.reduce((a, b) => a + b, 0) / v.length;
+      return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length);
+    };
+    const lens = tips.map((t) => t.len);
+    expect(Math.min(...lens)).toBeGreaterThanOrEqual(0.35);
+    expect(Math.max(...lens)).toBeLessThanOrEqual(2.6);
+    expect(sd(lens), 'lengths vary (lognormal), not all 1.5 px').toBeGreaterThan(0.3);
+    const leans = tips.map((t) => t.lean);
+    expect(sd(leans), 'fibres lean ±40°, not all perpendicular').toBeGreaterThan(0.3);
+    expect(Math.max(...leans.map(Math.abs))).toBeLessThanOrEqual(
+      2.6 * Math.tan((40 * Math.PI) / 180) + 0.4,
+    );
   });
 });
 
@@ -240,10 +265,10 @@ describe('cutOutline / cutPolygon', () => {
 
   it('breaks scale with the side: a % of the sheet plus a px floor, nicks 0.5–1 px', () => {
     const { polygon } = cutOutline(7);
-    const breaks = [...polygon.matchAll(/calc\((?:100% - )?([\d.]+)% [+-] ([\d.]+)px\)/g)].filter(
-      (m) => m[1] !== '100',
-    ); // corners are plain calc(100% - Npx)
+    // review 3: a 3.5 px break mid-edge read as a crease, so every break is capped at 2 px
+    const breaks = [...polygon.matchAll(/min\(([\d.]+)% \+ ([\d.]+)px, 2px\)/g)];
     expect(breaks.length).toBeGreaterThanOrEqual(8);
+    expect(polygon).not.toMatch(/calc\([\d.]+% \+/);
     for (const m of breaks) {
       expect(+m[1]).toBeGreaterThanOrEqual(0.15);
       expect(+m[1]).toBeLessThanOrEqual(0.5);
@@ -278,12 +303,59 @@ describe('cutOutline / cutPolygon', () => {
   });
 });
 
+describe('tornShape (shapes tear like strips, rim in runs)', () => {
+  it('tears 6–15 px peak-to-peak with the strip recipe and hides the rim on 25–60 % of the edge', () => {
+    const { offPx, gapPx } = tornShape(cloudD, 1, 320);
+    const range = Math.max(...offPx) - Math.min(...offPx);
+    expect(range).toBeGreaterThanOrEqual(6);
+    expect(range).toBeLessThanOrEqual(15);
+    const hidden = gapPx.filter((g) => g < 0.3).length / gapPx.length;
+    expect(hidden).toBeGreaterThanOrEqual(0.25);
+    expect(hidden).toBeLessThanOrEqual(0.6);
+    expect(Math.max(...gapPx)).toBeLessThanOrEqual(6);
+    // the rim comes in runs (10–60 px), not as a flicker: few transitions per 100 px
+    let transitions = 0;
+    for (let i = 1; i < gapPx.length; i++) {
+      if (gapPx[i] < 0.3 !== gapPx[i - 1] < 0.3) transitions++;
+    }
+    expect(transitions / (gapPx.length / 100)).toBeLessThan(8);
+  });
+});
+
 describe('roughenPath', () => {
+  /** nearest distance from a point to a densely sampled polyline */
+  function distToPath(pathPts: Array<[number, number]>, [x, y]: [number, number]): number {
+    let best = Infinity;
+    for (const [px, py] of pathPts) best = Math.min(best, Math.hypot(px - x, py - y));
+    return best;
+  }
+
+  it('cut: segments of 8–24 px bowed 0.3–0.6 px, so a circle is no longer low-poly', () => {
+    const designWidth = 320;
+    const pts = points(roughenPath(cloudD, 'cut', 1, designWidth));
+    const original = new svgPathProperties(cloudD);
+    const total = original.getTotalLength();
+    const base: Array<[number, number]> = [];
+    for (let l = 0; l < total; l += 0.5) {
+      const p = original.getPointAtLength(l);
+      base.push([p.x, p.y]);
+    }
+    const bx = base.map((p) => p[0]);
+    const unitsPerPx = (Math.max(...bx) - Math.min(...bx)) / designWidth;
+    // strokes follow the curve (every point within 1.1 px of the outline) and bow out 0.3–0.6 px
+    const dist = pts.map((m) => distToPath(base, m) / unitsPerPx);
+    expect(Math.max(...dist)).toBeLessThanOrEqual(1.1);
+    const bowed = dist.filter((b) => b >= 0.25 && b <= 0.7).length / dist.length;
+    expect(bowed).toBeGreaterThanOrEqual(0.3);
+    // one point every ~5 px along the stroke, so a 118 px coconut is round, not a 22-gon
+    expect(pts.length).toBeGreaterThanOrEqual(base.length / 14);
+  });
+
   it('cut: straight scissor runs — far fewer vertices than one per 2 px, silhouette kept', () => {
     const d = roughenPath(cloudD, 'cut', 1, 320);
     const pts = points(d);
     expect(pts.length).toBeGreaterThanOrEqual(30);
-    expect(pts.length).toBeLessThan(200);
+    expect(pts.length).toBeLessThan(320);
     const rough = bbox(pts);
     expect(rough.w).toBeLessThanOrEqual(460 + 6);
     expect(rough.h).toBeLessThanOrEqual(210 + 6);
