@@ -3,7 +3,7 @@
  * Structure: .m (layer, moves) > .m__lift (static, shadow) > .m__paper / .m__frame (static).
  * Only transform/opacity may ever animate on .m; nothing inside .m__lift animates (rule R1).
  *
- * Paper, cardboard and the two devices carry their lift as a drop-shadow on .m__lift: it follows
+ * Paper, cardboard and the devices carry their lift as a drop-shadow on .m__lift: it follows
  * the mask of a shape, the scissor clip-path of a sheet and the whole silhouette of a device. Photo
  * frames keep their box and use the box-shadow twins. Materials nest (a note on a cardboard base),
  * so every selector reaches its parts with child combinators only.
@@ -166,9 +166,23 @@
     border-radius: var(--rounded-print);
   }
 
+  /* over the fastener, clear of the print's own shadow */
   .m__link:focus-visible {
-    outline: var(--focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--focus-offset);
+    z-index: 1;
+    outline-offset: 7px;
+  }
+
+  /* the print is a light piece, but its ring lies round it, on the dark paper */
+  .on-dark .m.is-link > .m__link {
+    --color-focus-ring: var(--color-focus-ring-on-dark);
+  }
+
+  /* the print swings out from under a pointer near its edge: the reach goes as far as the swing,
+     or the hover would flip on and off */
+  .m.is-link.fastener-peg > .m__link::before {
+    content: '';
+    position: absolute;
+    inset: -16px;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1346,31 +1360,57 @@
     translate: calc(var(--light-dx) * 0.6px) calc(var(--light-dy) * 0.6px);
   }
 
-  /* rubber: darker, pebbled with one catch-light per pebble, pressed into the body */
+  /* rubber: darker, finely pebbled in a staggered grid, pressed into the body with a rim of plain
+     body round it, so the keys and the small buttons stay on smooth plastic */
   .m-dslr__grip {
     position: absolute;
-    inset: 13cqi 0 0 74cqi;
-    border-radius: var(--rounded-device-body) 0 0 var(--rounded-device-body);
+    inset: 20cqi 3.5cqi 3cqi 77cqi;
+    border-radius: var(--rounded-device-body) var(--rounded-device-body) var(--rounded-device)
+      var(--rounded-device-body);
     background-color: var(--color-plastic-graphite-dark);
-    background-image: radial-gradient(
-      circle 0.28cqi at var(--spec-x) var(--spec-y),
-      rgb(var(--light-rgb) / 0.09) 99%,
-      rgb(var(--light-rgb) / 0)
-    );
-    background-size: 1.1cqi 1.1cqi;
+    background-image:
+      radial-gradient(
+        circle 0.2cqi at var(--spec-x) var(--spec-y),
+        rgb(var(--light-rgb) / 0.06) 99%,
+        rgb(var(--light-rgb) / 0)
+      ),
+      radial-gradient(
+        circle 0.2cqi at var(--spec-x) var(--spec-y),
+        rgb(var(--light-rgb) / 0.06) 99%,
+        rgb(var(--light-rgb) / 0)
+      );
+    background-position:
+      0 0,
+      0.31cqi 0.31cqi;
+    background-size: 0.62cqi 0.62cqi;
     box-shadow: inset calc(var(--light-dx) * 0.8px) calc(var(--light-dy) * 0.8px) 0
       rgb(var(--plastic-shade-rgb) / 0.55);
   }
 
   .m-dslr__shoe {
+    /* dark metal, near the body: a slab of plain steel-dark read as a block of wood */
+    --device-metal: color-mix(
+      in oklab,
+      var(--color-metal-steel-dark) 40%,
+      var(--color-plastic-graphite-dark)
+    );
+
     position: absolute;
-    top: -2cqi;
+    top: -1.5cqi;
     left: 40cqi;
     display: block;
     width: 17cqi;
-    height: 2cqi;
+    height: 1.5cqi;
     border-radius: var(--rounded-soft) var(--rounded-soft) 0 0;
-    background-color: var(--color-metal-steel-dark);
+    background-color: var(--device-metal);
+  }
+
+  /* the slot between the two rails of the shoe */
+  .m-dslr__shoe::after {
+    content: '';
+    position: absolute;
+    inset: 0.45cqi 2.2cqi 0;
+    background-color: var(--color-plastic-graphite-dark);
   }
 
   /* the mode dial, tucked under the shoulder: its ridges are vertical, the light falls over them */
@@ -1478,12 +1518,12 @@
   /* the thumb wheel: a knurled rim, one ring inside it, a button in the middle */
   .m-dslr__wheel {
     position: absolute;
-    top: 34.5cqi;
-    left: 70.5cqi;
+    top: 35.5cqi;
+    left: 70cqi;
     display: grid;
     place-items: center;
-    width: 23cqi;
-    height: 23cqi;
+    width: 21cqi;
+    height: 21cqi;
     border-radius: var(--rounded-pill);
     background-color: var(--color-plastic-graphite-dark);
     background-image:
@@ -1493,8 +1533,8 @@
         rgb(var(--plastic-shade-rgb) / 0.3)
       ),
       repeating-conic-gradient(
-        rgb(var(--plastic-shade-rgb) / 0.42) 0 3deg,
-        rgb(var(--light-rgb) / 0.05) 3deg 6deg
+        rgb(var(--plastic-shade-rgb) / 0.42) 0 2deg,
+        rgb(var(--light-rgb) / 0.05) 2deg 4deg
       );
     box-shadow: calc(var(--light-dx) * 1.2px) calc(var(--light-dy) * 1.2px) 2px
       rgb(var(--plastic-shade-rgb) / 0.7);
@@ -1514,8 +1554,8 @@
   }
 
   .m-dslr__wheel-ring {
-    width: 14cqi;
-    height: 14cqi;
+    width: 16.5cqi;
+    height: 16.5cqi;
     box-shadow:
       calc(var(--light-dx) * 0.6px) calc(var(--light-dy) * 0.6px) 1px
         rgb(var(--plastic-shade-rgb) / 0.6),
@@ -1524,8 +1564,8 @@
   }
 
   .m-dslr__wheel-button {
-    width: 7cqi;
-    height: 7cqi;
+    width: 6.5cqi;
+    height: 6.5cqi;
     box-shadow:
       calc(var(--light-dx) * 0.6px) calc(var(--light-dy) * 0.6px) 1px
         rgb(var(--plastic-shade-rgb) / 0.7),
@@ -1556,6 +1596,11 @@
     background-color: var(--ink);
   }
 
+  /* a failed photo: the alt's first line stays above the focus brackets in the middle */
+  .m-dslr .m__photo img {
+    line-height: 12cqi;
+  }
+
   /* the info strip along the foot of the screen, and the one pictogram on it */
   .m-dslr__strip {
     fill: var(--ink);
@@ -1584,6 +1629,8 @@
 
     container-type: inline-size;
     inline-size: 100%;
+    /* one scale of film: a strip of one frame is not three times the size of a strip of three */
+    max-inline-size: calc(var(--film-frames) * 14rem);
   }
 
   .m-film > .m__lift > .m__frame {
@@ -1620,12 +1667,14 @@
     stroke: var(--paper-sand);
     stroke-opacity: 0.8;
     stroke-width: 0.28;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     pointer-events: none;
   }
 
   .m-film__rim > g > .m-film__triangle {
     fill: var(--paper-sand);
-    fill-opacity: 0.8;
+    fill-opacity: 0.55;
     stroke: none;
   }
 }

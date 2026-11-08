@@ -43,6 +43,9 @@ assertLift(lift, isStatic, 'Instax');
 if (href && lift > 2) {
   throw new Error('Instax: a linked print lies at lift ≤ 2 (DESIGN.md § Motion)');
 }
+if (href && !alt.trim()) {
+  throw new Error('Instax: a linked print needs an alt, it names the link');
+}
 
 const tiltDeg = TILT_DEG[tilt] * tiltSign;
 const isWashi = fastener === 'washi';

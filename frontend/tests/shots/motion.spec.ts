@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { contrastRatio } from '../../tools/lib/contrast';
 
 /** Spec § 4.8 and § 6 row D: what moves, how long, around what, and nothing else. */
 const ALLOWED = new Set([
@@ -89,10 +90,10 @@ test('the motion tokens are there, and reduced motion takes them away', async ({
   expect(parseFloat(reduced.stagger)).toBe(0);
 });
 
-test('nothing outside the allowed list is in transition on a fresh page', async ({ page }) => {
+test('a fresh page runs nothing by itself', async ({ page }) => {
   await open(page);
   await slowMotion(page);
-  for (const prop of await animatedProps(page)) expect(ALLOWED.has(prop), prop).toBe(true);
+  expect(await animatedProps(page)).toEqual([]);
 });
 
 test.describe('button', () => {
@@ -320,6 +321,38 @@ test.describe('links', () => {
     expect(now.rects).toBe(2);
   });
 
+  test('a ring round a text link does not bite the next letter', async ({ page }) => {
+    await open(page);
+    const link = '#links .lab-motion__text a:nth-of-type(1)';
+    await page.locator(link).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const s = await page.evaluate((sel) => {
+      const c = getComputedStyle(document.querySelector(sel)!);
+      return { width: c.outlineWidth, offset: c.outlineOffset };
+    }, link);
+    expect(s).toEqual({ width: '2px', offset: '1px' });
+  });
+
+  test('a UI link keeps its wave inside its ring and a 44 px reach', async ({ page }) => {
+    await open(page);
+    const link = '#ui-links .ui-link:nth-of-type(1)';
+    await page.locator(link).scrollIntoViewIfNeeded();
+    const s = await page.evaluate((sel) => {
+      const el = document.querySelector(sel)!;
+      const r = el.getBoundingClientRect();
+      const reaches = (dy: number) =>
+        document.elementFromPoint(r.left + 4, r.top + r.height / 2 + dy) === el;
+      return {
+        padding: getComputedStyle(el).paddingBottom,
+        wave: getComputedStyle(el, '::after').bottom,
+        above: reaches(-21),
+        below: reaches(21),
+      };
+    }, link);
+    expect(s).toEqual({ padding: '6px', wave: '0px', above: true, below: true });
+  });
+
   test('a UI link fades in its wave and only that', async ({ page }) => {
     await open(page);
     await slowMotion(page);
@@ -342,7 +375,8 @@ test.describe('links', () => {
 });
 
 test.describe('a print as a link', () => {
-  const print = (fastener: string) => `.m-instax.is-link.fastener-${fastener}`;
+  const print = (fastener: string) =>
+    `:is(#link-tape, #link-clip) .m-instax.is-link.fastener-${fastener}`;
 
   test.describe('with a mouse', () => {
     test.skip(({ isMobile }) => isMobile, 'a phone has no hover');
@@ -426,6 +460,11 @@ test.describe('a print as a link', () => {
         };
       }, sel);
       expect(s).toEqual({ outline: 'solid', scale: '1.015', after: '1' });
+      const ring = await page.evaluate((f) => {
+        const link = getComputedStyle(document.querySelector(`${f} > .m__link`)!);
+        return { z: link.zIndex, offset: link.outlineOffset, clip: link.clipPath };
+      }, sel);
+      expect(ring).toEqual({ z: '1', offset: '7px', clip: 'none' });
     });
   });
 
@@ -564,6 +603,58 @@ test.describe('a photo on the line', () => {
       expect(widest, 'never past the 2° of the swing').toBeLessThanOrEqual(2.05);
     });
 
+    test('at the peak the swinging print stays off its neighbour', async ({ page }) => {
+      await open(page);
+      await page.locator(photo).scrollIntoViewIfNeeded();
+      await page.hover(link);
+      await seek(page, photo, 261);
+      const s = await page.evaluate((sel) => {
+        const box = (el: Element) => el.querySelector('.m__frame')!.getBoundingClientRect();
+        const swinging = document.querySelector(sel)!;
+        return {
+          right: box(swinging).right,
+          next: box(swinging.nextElementSibling!).left,
+        };
+      }, photo);
+      expect(s.next - s.right).toBeGreaterThanOrEqual(1);
+    });
+
+    test('a pointer near its edge does not make the print flicker', async ({ page }) => {
+      await open(page);
+      await page.locator(photo).scrollIntoViewIfNeeded();
+      const corner = await page.evaluate((sel) => {
+        const fig = document.querySelector(sel)!;
+        const far = document.createElement('i');
+        far.style.cssText = 'position:absolute;left:3px;bottom:3px;width:1px;height:1px';
+        fig.append(far);
+        const r = far.getBoundingClientRect();
+        far.remove();
+        return { x: r.x, y: r.y };
+      }, photo);
+      await page.mouse.move(corner.x, corner.y);
+      await page.evaluate((sel) => {
+        const el = document.querySelector(sel)!;
+        const state = { count: 0, last: el.matches(':hover') };
+        (window as unknown as { hovered: typeof state }).hovered = state;
+        const read = () => {
+          const now = el.matches(':hover');
+          if (now !== state.last) state.count++;
+          state.last = now;
+          requestAnimationFrame(read);
+        };
+        requestAnimationFrame(read);
+      }, photo);
+      // a hand is never quite still, and every small move makes the browser test the hover again
+      for (let i = 0; i < 40; i++) {
+        await page.mouse.move(corner.x + (i % 2) * 0.5, corner.y);
+        await page.waitForTimeout(30);
+      }
+      const toggles = await page.evaluate(
+        () => (window as unknown as { hovered: { count: number } }).hovered.count,
+      );
+      expect(toggles).toBe(0);
+    });
+
     test('under the flipped light the swing is the same and the shadow turns', async ({ page }) => {
       await open(page);
       const flipped = '#flip .m-instax.is-link';
@@ -579,6 +670,50 @@ test.describe('a photo on the line', () => {
       const offsets = [...shadow.matchAll(/\) (-?[\d.]+)px/g)].map((m) => Number(m[1]));
       expect(Math.min(...offsets), shadow).toBeLessThan(0);
     });
+  });
+
+  test('the rope runs through the jaws of every peg, and casts a shadow', async ({ page }) => {
+    await open(page);
+    const lines = await page.evaluate(() =>
+      [...document.querySelectorAll('.clothesline')].map((clothesline) => {
+        const line = clothesline.querySelector('.clothesline__line')!;
+        const rope = line.querySelector<SVGPathElement>('path:last-child')!;
+        const total = rope.getTotalLength();
+        const matrix = rope.getScreenCTM()!;
+        const screen = (at: number) => {
+          const p = rope.getPointAtLength(at);
+          return new DOMPoint(p.x, p.y).matrixTransform(matrix);
+        };
+        const ropeAt = (x: number) => {
+          let best = screen(0);
+          for (let i = 0; i <= 400; i++) {
+            const p = screen((total * i) / 400);
+            if (Math.abs(p.x - x) < Math.abs(best.x - x)) best = p;
+          }
+          return best.y;
+        };
+        return {
+          crossings: [...clothesline.querySelectorAll('.m__fastener--peg')].map((peg) => {
+            const r = peg.getBoundingClientRect();
+            return (ropeAt(r.left + r.width / 2) - r.top) / r.height;
+          }),
+          paths: line.querySelectorAll('path').length,
+          shade: getComputedStyle(line.querySelector('path')!).translate,
+        };
+      }),
+    );
+    expect(lines.length, 'the row of three and the single print').toBe(2);
+    for (const s of lines) {
+      expect(s.crossings.length).toBeGreaterThan(0);
+      for (const at of s.crossings) {
+        expect(at, 'between the spring and the print').toBeGreaterThanOrEqual(0.36);
+        expect(at).toBeLessThanOrEqual(0.62);
+      }
+      expect(s.paths).toBe(2);
+    }
+    // in the row, the flipped section has its light on the other side
+    expect(parseFloat(lines[0].shade), 'away from the light').toBeGreaterThan(0);
+    expect(parseFloat(lines[1].shade), 'away from the flipped light').toBeLessThan(0);
   });
 
   test.describe('on touch', () => {
@@ -672,6 +807,55 @@ test.describe('FAQ', () => {
     expect(s).toEqual({ clip: 'none', filter: 'none', radius: true, shadow: true });
   });
 
+  test('the card is paper with an index tab outside it, and a question that wraps stays aligned', async ({
+    page,
+  }) => {
+    await open(page);
+    const s = await page.evaluate((sel) => {
+      const card = document.querySelector(sel)!;
+      const row = card.querySelector('.faq__tab')!;
+      const tab = getComputedStyle(row, '::before');
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--paper-sea)';
+      document.body.append(probe);
+      const sea = getComputedStyle(probe).color;
+      probe.remove();
+      const range = document.createRange();
+      range.selectNodeContents(row);
+      return {
+        tabColor: tab.backgroundColor,
+        sea,
+        tabLeft: parseFloat(tab.left),
+        tabZ: tab.zIndex,
+        tabRight: tab.borderTopRightRadius,
+        isolation: getComputedStyle(card).isolation,
+        grain: getComputedStyle(card).backgroundImage,
+        marker: getComputedStyle(row).listStyleType,
+        display: getComputedStyle(row).display,
+        questionLeft: range.getBoundingClientRect().left,
+      };
+    }, first);
+    expect(s.tabColor, 'nothing else on the page is yellow').toBe(s.sea);
+    expect(s.tabLeft, 'it sticks out of the card').toBeLessThanOrEqual(-12);
+    expect(s.tabRight, 'only its free corners are round').toBe('0px');
+    expect(s.tabZ, 'under the focus ring').toBe('-1');
+    expect(s.isolation).toBe('isolate');
+    expect(s.grain).toContain('grain');
+    expect(s.marker).toBe('none');
+    expect(s.display).toBe('grid');
+    await page.click(`${first} > .faq__tab`);
+    await settled(page, '#faq');
+    const answerLeft = await page.evaluate((sel) => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector(`${sel} .faq__answer p`)!);
+      return range.getBoundingClientRect().left;
+    }, first);
+    expect(
+      Math.abs(answerLeft - s.questionLeft),
+      'the answer lines up with the question',
+    ).toBeLessThan(1.5);
+  });
+
   test.describe('with a mouse', () => {
     test.skip(({ isMobile }) => isMobile, 'a phone has no hover');
 
@@ -692,12 +876,16 @@ test.describe('FAQ', () => {
       }, first);
       expect(s).toEqual({ shadow: true, onCard: 0 });
       await settled(page, first);
-      expect(
-        await page.evaluate(
-          (sel) => getComputedStyle(document.querySelector(`${sel} > .faq__tab`)!).translate,
-          first,
-        ),
-      ).toBe('-0.55px -0.85px');
+      const tab = await page.evaluate(
+        (sel) => ({
+          row: getComputedStyle(document.querySelector(`${sel} > .faq__tab`)!).translate,
+          tab: getComputedStyle(document.querySelector(`${sel} > .faq__tab`)!, '::before')
+            .translate,
+        }),
+        first,
+      );
+      expect(tab.tab, 'the paper tab moves toward the light').toBe('-1.1px -1.7px');
+      expect(tab.row, 'the text stays sharp').toBe('none');
     });
   });
 
@@ -713,6 +901,15 @@ test.describe('FAQ', () => {
         first,
       ),
     ).toBe('solid');
+    await settled(page, first);
+    expect(
+      await page.evaluate(
+        (sel) =>
+          getComputedStyle(document.querySelector(`${sel} > .faq__tab`)!, '::before').translate,
+        first,
+      ),
+      'focus does what hover does',
+    ).toBe('-1.1px -1.7px');
     await page.keyboard.press('Enter');
     expect(await opened()).toBe(true);
     await page.keyboard.press('Enter');
@@ -799,21 +996,104 @@ test.describe('mobile menu', () => {
     await expect(page.locator(nav)).toBeHidden();
   });
 
-  test('swinging items make no scrollbars at 390 px', async ({ page }) => {
+  test('swinging items stay on a 390 px screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
     await page.click(toggle);
     await page.waitForTimeout(260);
     const s = await page.evaluate((sel) => {
-      const menu = document.querySelector(sel)!;
+      const parts = [
+        document.querySelector(sel)!,
+        ...document.querySelectorAll(`${sel} :is(.paper-menu__item, .paper-menu__peg)`),
+      ].map((el) => el.getBoundingClientRect());
       const root = document.documentElement;
       return {
-        menu: menu.scrollWidth - menu.clientWidth,
+        left: Math.min(...parts.map((r) => r.left)),
+        right: Math.max(...parts.map((r) => r.right)),
         page: root.scrollWidth - root.clientWidth,
       };
     }, nav);
-    expect(s.menu).toBeLessThanOrEqual(0);
+    expect(s.left).toBeGreaterThanOrEqual(0);
+    expect(s.right).toBeLessThanOrEqual(390);
     expect(s.page).toBeLessThanOrEqual(0);
+  });
+
+  test('a closed menu takes no taps, even where popover is missing', async ({ page }) => {
+    await open(page);
+    const display = await page.evaluate((sel) => {
+      const menu = document.querySelector(sel)!;
+      menu.removeAttribute('popover');
+      return getComputedStyle(menu).display;
+    }, nav);
+    expect(display).toBe('none');
+  });
+
+  test('each row hangs from its own string, by a real peg, under the navigation', async ({
+    page,
+  }) => {
+    await open(page);
+    await page.click(toggle);
+    await expect(page.locator(nav)).toBeVisible();
+    const s = await page.evaluate((sel) => {
+      const menu = document.querySelector(sel)!;
+      const sheet = menu.querySelector('.paper-menu__sheet')!.getBoundingClientRect();
+      return {
+        strings: [...menu.querySelectorAll('.paper-menu__string path:last-child')].map((p) =>
+          p.getAttribute('d'),
+        ),
+        // a string that stops short of the edge is a string tied to nothing
+        shortOfEdge: [...menu.querySelectorAll('.paper-menu__string')].map((string) => {
+          const r = string.getBoundingClientRect();
+          return Math.max(r.left - sheet.left, sheet.right - r.right);
+        }),
+        pegs: menu.querySelectorAll('svg.paper-menu__peg').length,
+        weight: getComputedStyle(menu.querySelector('.ui-link')!).fontWeight,
+        top: parseFloat(getComputedStyle(menu).top),
+      };
+    }, nav);
+    expect(new Set(s.strings).size, 'no two alike').toBe(3);
+    for (const gap of s.shortOfEdge) expect(gap, 'off both edges').toBeLessThanOrEqual(0.5);
+    expect(s.pegs).toBe(3);
+    expect(s.weight).toBe('700');
+    expect(s.top, 'the navigation stays in sight').toBeGreaterThanOrEqual(72);
+  });
+
+  test('a finger reaches a menu link anywhere along its row', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await page.click(toggle);
+    await expect(page.locator(nav)).toBeVisible();
+    await settled(page, nav);
+    const s = await page.evaluate((sel) => {
+      const menu = document.querySelector(sel)!;
+      const r = menu.getBoundingClientRect();
+      const link = menu.querySelector('.paper-menu__item')!.getBoundingClientRect();
+      const y = link.top + link.height / 2;
+      const at = (x: number, dy: number) =>
+        document.elementFromPoint(x, y + dy)?.closest('.ui-link') !== null &&
+        document.elementFromPoint(x, y + dy)?.closest('.ui-link') !== undefined;
+      return {
+        far: at(r.right - 24, 0),
+        above: at(link.left + 20, -21),
+        below: at(link.left + 20, 21),
+      };
+    }, nav);
+    expect(s).toEqual({ far: true, above: true, below: true });
+  });
+
+  test('the ring of a menu link goes round its whole tag', async ({ page }) => {
+    await open(page);
+    await page.click(toggle);
+    await expect(page.locator(nav)).toBeVisible();
+    await page.keyboard.press('Tab');
+    const s = await page.evaluate((sel) => {
+      const item = document.querySelector(`${sel} .paper-menu__item`)!;
+      return {
+        item: getComputedStyle(item).outlineStyle,
+        link: getComputedStyle(item.querySelector('.ui-link')!).outlineStyle,
+      };
+    }, nav);
+    expect(s).toEqual({ item: 'solid', link: 'none' });
   });
 });
 
@@ -884,6 +1164,41 @@ test.describe('field', () => {
         line,
       ),
     ).toBe('none');
+  });
+
+  test('typed text sits on the line and a label stays near its own line', async ({ page }) => {
+    await open(page);
+    const s = await page.evaluate(() => {
+      const first = document.querySelector('#fields .field')!;
+      const c = getComputedStyle(first.querySelector('.field__control')!);
+      const gap = getComputedStyle(document.querySelector('.lab-motion__fields')!).rowGap;
+      const probe = document.createElement('i');
+      probe.style.width = 'var(--space-l)';
+      document.body.append(probe);
+      const large = getComputedStyle(probe).width;
+      probe.remove();
+      return { padding: c.paddingTop, height: c.height, gap, large };
+    });
+    expect(s.padding).toBe('18px');
+    expect(s.height).toBe('48px');
+    expect(s.gap).toBe(s.large);
+  });
+
+  test('in forced colours the line of a field stays', async ({ page }) => {
+    await open(page);
+    await page.emulateMedia({ forcedColors: 'active' });
+    const s = await page.evaluate((sel) => {
+      const c = getComputedStyle(document.querySelector(sel)!);
+      const probe = document.createElement('i');
+      probe.style.forcedColorAdjust = 'none';
+      probe.style.backgroundColor = 'CanvasText';
+      document.body.append(probe);
+      const ink = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { adjust: c.forcedColorAdjust, color: c.backgroundColor, ink };
+    }, line);
+    expect(s.adjust).toBe('none');
+    expect(s.color).toBe(s.ink);
   });
 
   test('in forced colours the focus still shows', async ({ page }) => {
@@ -1036,7 +1351,7 @@ test.describe('the whole catalogue', () => {
       await landed('link');
       expect((await css('#links .lab-motion__text a')).image).toContain('underline-1');
 
-      const print = '.m-instax.is-link.fastener-tape';
+      const print = '#link-tape .m-instax.is-link.fastener-tape';
       await page.hover(`${print} > .m__link`);
       await landed('print');
       expect((await css(print)).scale).toBe('1.015');
@@ -1078,14 +1393,80 @@ test.describe('the whole catalogue', () => {
       await page.hover(tab);
       await settled(page, tab);
       expect(
-        await page.evaluate((s) => getComputedStyle(document.querySelector(s)!).translate, tab),
-      ).toBe('0.55px -0.85px');
+        await page.evaluate(
+          (s) => getComputedStyle(document.querySelector(s)!, '::before').translate,
+          tab,
+        ),
+      ).toBe('1.1px -1.7px');
     });
   });
 
   test('lab/motion runs without a script of its own', async ({ page }) => {
     await open(page);
     expect(await page.evaluate(() => document.scripts.length)).toBe(0);
+  });
+});
+
+test.describe('on dark paper', () => {
+  const sun = (page: Page) =>
+    page.evaluate(() => {
+      const el = document.createElement('i');
+      el.style.color = 'var(--paper-sun)';
+      document.body.append(el);
+      const color = getComputedStyle(el).color;
+      el.remove();
+      return color;
+    });
+  const ringOf = async (page: Page, sel: string) => {
+    await page.locator(sel).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    return page.evaluate((s) => {
+      const c = getComputedStyle(document.querySelector(s)!);
+      return { color: c.outlineColor, style: c.outlineStyle };
+    }, sel);
+  };
+
+  test('the focus ring is sun on dark paper, navy on a light piece lying there', async ({
+    page,
+  }) => {
+    await open(page);
+    const expected = await sun(page);
+    for (const sel of [
+      '#on-dark .paper-button--primary',
+      '#on-dark .paper-button--secondary',
+      '#on-dark .m__link',
+    ]) {
+      expect(await ringOf(page, sel), sel).toEqual({ color: expected, style: 'solid' });
+    }
+    const light = await ringOf(page, '#links .lab-motion__on-dark-light a');
+    expect(light.color, 'sun on cream cannot be seen').not.toBe(expected);
+  });
+
+  test('a secondary button and an FAQ card keep their ink on dark paper', async ({ page }) => {
+    await open(page);
+    const s = await page.evaluate(() => {
+      const hex = (v: string) =>
+        `#${v
+          .match(/\d+/g)!
+          .slice(0, 3)
+          .map((n) => (+n).toString(16).padStart(2, '0'))
+          .join('')}`;
+      const q = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+      return {
+        button: hex(q('#on-dark .paper-button--secondary').color),
+        paper: hex(q('#on-dark .paper-button--secondary .paper-button__paper').backgroundColor),
+        text: hex(q('#on-dark .faq').color),
+        card: hex(q('#on-dark .faq').backgroundColor),
+        chevron: hex(
+          getComputedStyle(document.querySelector('#on-dark .faq__tab')!, '::after')
+            .backgroundColor,
+        ),
+      };
+    });
+    expect(contrastRatio(s.button, s.paper), 'secondary button').toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(s.text, s.card), 'FAQ card').toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(s.chevron, s.card), 'its marker').toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -1123,13 +1504,23 @@ test.describe('frame strips', () => {
     await open(page);
     // getAnimations() does not list ::details-content, so it cannot be sought: time runs 10× slower
     await page.addStyleTag({ content: ':root { --dur-base: 3.2s; }' });
+    // a fixed clip: locator.screenshot() waits for the box to stop growing, so every frame came out
+    // as the finished card
     const section = page.locator('#faq');
     await section.scrollIntoViewIfNeeded();
+    const box = (await section.boundingBox())!;
+    // from left of the card, so the tab sticking out of it is in the picture
+    const clip = {
+      x: box.x - 24,
+      y: box.y,
+      width: Math.min(box.width, 760) + 24,
+      height: box.height + 120,
+    };
     await page.click('#faq .faq:nth-of-type(1) > .faq__tab');
     const start = Date.now();
     for (const ms of [0, 80, 160, 320]) {
       await page.waitForTimeout(Math.max(0, start + ms * 10 - Date.now()));
-      await section.screenshot({ path: shot('faq', ms) });
+      await page.screenshot({ path: shot('faq', ms), clip });
     }
   });
 

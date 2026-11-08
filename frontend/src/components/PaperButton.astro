@@ -80,7 +80,7 @@ const attrs = href ? { href } : { type, popovertarget };
 
     .paper-button--secondary {
       --btn-paper: var(--color-surface);
-      --btn-ink: var(--color-heading);
+      --btn-ink: var(--ink-navy);
       /* on pale paper a thread toward ink went grey: this one goes toward wood */
       --btn-thread: color-mix(in oklab, var(--btn-paper), var(--paper-wood) 55%);
     }
@@ -180,8 +180,7 @@ const attrs = href ? { href } : { type, popovertarget };
       filter: var(--lift-1);
     }
 
-    .paper-button--on-dark:focus-visible,
-    .on-dark .paper-button:focus-visible {
+    .paper-button--on-dark:focus-visible {
       outline-color: var(--color-focus-ring-on-dark);
     }
   }

@@ -34,6 +34,9 @@ export default {
           'none',
           '0',
           'initial',
+          // forced colours: the system's own palette, which no token may stand for
+          'CanvasText',
+          'Highlight',
           // the shadow colour is always the token --shadow-rgb with a per-level alpha
           '/^rgb\\(var\\(--shadow-rgb\\) \\/ /',
           // highlights are always the light colour token with a per-use alpha

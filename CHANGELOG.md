@@ -8,6 +8,10 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 - Vrstvení v průtrhu (2026-11-08, připomínka majitele): teplý stín byl na navy skoro neviditelný, karta a fotka tam neměly výšku a karta v barvě stolu se s ním slévala, takže navy četlo jako horní vrstva. Na tmavém papíru teď stíní `--shadow-on-dark-rgb`, stejně i kus přes tmavý průtrh (vzhled na stole se nemění), a měkký stín pod hranou stolu je široký 14 px místo 7.
 
+- Fáze D, opravný průchod po revizi kódu a grafika (2026-11-08): obrys fokusu se viditelností řídí podle toho, na čem leží (na tmavém papíru sun, na světlém kusu navy, u odkazované fotky opět sun); text na `.on-dark` dostal vlastní barvu (předtím inkoust na navy) a sekundární tlačítko na tmavém papíru drží navy; zavřené menu už bez podpory `popover` nebere klepnutí; linka pole přežije vynucené barvy; odkazovaná fotka bez `alt` je chyba buildu; prst dosáhne na odkaz v rozhraní v rozsahu 44 px a na odkaz v menu v celé řadě.
+
+  Vzhled: FAQ je papír se záložkou `paper-sea` vně karty a vystřiženým trojúhelníkem; šňůra vede čelistmi kolíčků na všech šířkách a vrhá stín; v menu má každá řada vlastní provázek přes oba okraje listu a skutečný kolíček; psaný text sedí na lince pole; zrcadlovka má úchop uvnitř těla, menší kolečko s jemnými zuby a sáňky z tmavého kovu; film drží jedno měřítko bez ohledu na počet políček; přístroje drží poměr šířek. Testy, které nemohly selhat (alt rozbité fotky na zrcadlovce, čekání na FAQ, prázdná smyčka u klidu po načtení), teď selhat můžou.
+
 ### Added
 
 - `FilmStrip` (2026-11-08, přání majitele): pruh 35mm filmu se skutečnými proporcemi přes `--film-u`, 1 až 4 políčka, díry perforace jsou skutečné díry (jedna cesta `evenodd` přes celý pruh), `drop-shadow` je sleduje; na okraji jen číslo políčka a trojúhelník jako cesty, žádné slovo a žádná značka. Nová barva `film-base` a komponenta `film-strip` v `DESIGN.md`.

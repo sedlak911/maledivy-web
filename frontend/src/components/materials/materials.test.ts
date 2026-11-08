@@ -551,6 +551,10 @@ describe('Instax as a link', () => {
     );
   });
 
+  it('a linked print must have an alt, because it names the link', async () => {
+    await expect(render(Instax, { src: '/m.jpg', alt: ' ', href: '/a' })).rejects.toThrow(/alt/);
+  });
+
   it('a print without href stays inert: lift 3, no link', async () => {
     const html = await render(Instax, { src: '/m.jpg', alt: 'Západ' });
     expect(html).toMatch(/class="[^"]*\blift-3\b/);

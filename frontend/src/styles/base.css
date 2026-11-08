@@ -116,12 +116,12 @@
   }
 
   a:nth-of-type(3n + 2),
-  li:nth-of-type(3n + 2) > a {
+  li:nth-of-type(3n + 2) a {
     --wave: var(--wave-2);
   }
 
   a:nth-of-type(3n),
-  li:nth-of-type(3n) > a {
+  li:nth-of-type(3n) a {
     --wave: var(--wave-3);
   }
 
@@ -135,6 +135,12 @@
     }
   }
 
+  /* the ring of a link in text must not bite the letters next to it */
+  a:not(.paper-button, .ui-link, .m__link):focus-visible {
+    outline-width: 2px;
+    outline-offset: 1px;
+  }
+
   a:not(.paper-button, .ui-link, .m__link):is(:focus-visible, :active) {
     text-decoration: none;
     background: var(--wave) repeat-x 0 100% / var(--edge-underline-size);
@@ -146,14 +152,23 @@
   /* a link in the interface (menu, footer): no line at rest, the wave fades in and nothing else */
   .ui-link {
     position: relative;
+    padding-block-end: 6px;
     text-decoration: none;
+  }
+
+  /* the link's reach for a finger: 44 px whatever the size of its text */
+  .ui-link::before {
+    content: '';
+    position: absolute;
+    inset-block: calc((100% - 44px) / 2);
+    inset-inline: 0;
   }
 
   .ui-link::after {
     content: '';
     position: absolute;
     inset-inline: 0;
-    inset-block-start: 100%;
+    inset-block-end: 0;
     block-size: 6px;
     background: var(--wave) repeat-x 0 0 / var(--edge-underline-size);
     opacity: 0;
@@ -187,6 +202,7 @@
   .on-dark {
     --color-heading: var(--color-on-dark);
     --color-link: var(--color-on-dark);
+    --color-focus-ring: var(--color-focus-ring-on-dark);
     --wave-1: var(--edge-underline-on-dark-1);
     --wave-2: var(--edge-underline-on-dark-2);
     --wave-3: var(--edge-underline-on-dark-3);
@@ -197,6 +213,7 @@
   .on-dark .m:not(.on-dark, .rip__under) {
     --color-heading: var(--ink-navy);
     --color-link: var(--ink-navy);
+    --color-focus-ring: var(--ink-navy);
     --wave-1: var(--edge-underline-1);
     --wave-2: var(--edge-underline-2);
     --wave-3: var(--edge-underline-3);
@@ -334,10 +351,6 @@
   :focus-visible {
     outline: var(--focus-width) solid var(--color-focus-ring);
     outline-offset: var(--focus-offset);
-  }
-
-  .on-dark :focus-visible {
-    outline-color: var(--color-focus-ring-on-dark);
   }
 
   /* pieces lying on dark paper cast a deeper, darker shadow: without it they have no height there

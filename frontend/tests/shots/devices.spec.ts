@@ -294,12 +294,29 @@ for (const device of ['.m-drone', '.m-gopro', '.m-dslr']) {
       };
     });
     expect(contrastRatio(c.text, c.screen)).toBeGreaterThanOrEqual(4.5);
+    if (device === '.m-dslr') {
+      // the strip lies along the foot of the screen: what the first line has to clear are the
+      // focus brackets in the middle, and at the smallest size this device is used
+      const room = await figure.evaluate((el) => {
+        (el as HTMLElement).style.inlineSize = '240px';
+        const screen = el.querySelector('.m__photo')!.getBoundingClientRect();
+        const img = getComputedStyle(el.querySelector('img')!);
+        const tops = [...el.querySelectorAll('.m__hud path')].map(
+          (n) => n.getBoundingClientRect().top - screen.top,
+        );
+        return {
+          lineFoot: parseFloat(img.lineHeight) / 2 + parseFloat(img.fontSize) / 2,
+          brackets: Math.min(...tops),
+        };
+      });
+      expect(room.lineFoot, 'the alt clears the brackets').toBeLessThan(room.brackets);
+      return;
+    }
     const alt = await figure.evaluate((el) => {
       const screen = el.querySelector('.m__photo')!.getBoundingClientRect();
-      // what lies in the way of the first line: a strip along the foot of the screen does not
-      const marks = [...el.querySelectorAll('.m__hud rect, .m__hud-ticks')]
-        .map((n) => n.getBoundingClientRect().bottom - screen.top)
-        .filter((bottom) => bottom < screen.height / 2);
+      const marks = [...el.querySelectorAll('.m__hud rect, .m__hud-ticks')].map(
+        (n) => n.getBoundingClientRect().bottom - screen.top,
+      );
       return {
         firstLine: parseFloat(getComputedStyle(el.querySelector('img')!).lineHeight) / 2,
         hudBottom: Math.max(...marks),
@@ -360,6 +377,9 @@ test('the DSLR keeps its geometry at any width', async ({ page }) => {
         screen: box('.m__photo'),
         panel: box('.m-dslr__panel'),
         wheel: box('.m-dslr__wheel'),
+        ring: box('.m-dslr__wheel-ring'),
+        hub: box('.m-dslr__wheel-button'),
+        shoe: box('.m-dslr__shoe'),
         container: getComputedStyle(el).containerType,
       };
     }, width);
@@ -370,7 +390,10 @@ test('the DSLR keeps its geometry at any width', async ({ page }) => {
     expect(r.screen.width / width, 'screen').toBeCloseTo(0.6, 1);
     expect(r.screen.width / r.screen.height, 'the sensor 3:2').toBeCloseTo(1.5, 0);
     expect(r.panel.width / width, 'panel').toBeCloseTo(0.64, 1);
-    expect(r.wheel.width / width, 'wheel').toBeCloseTo(0.23, 1);
+    expect(r.wheel.width / width, 'wheel').toBeCloseTo(0.21, 2);
+    expect(r.ring.width / width, 'a narrow toothed rim').toBeCloseTo(0.165, 2);
+    expect(r.hub.width / width, 'hub').toBeCloseTo(0.065, 2);
+    expect(r.shoe.height / width, 'a low shoe').toBeCloseTo(0.015, 2);
     const share = (r.screen.width * r.screen.height) / (r.width * r.height);
     expect(share, 'the photo takes a third of the camera').toBeGreaterThan(0.31);
     expect(share).toBeLessThan(0.35);
@@ -387,6 +410,28 @@ test('the DSLR shadow follows the hump, the dial and the shoe', async ({ page })
   expect(s.frame).toBe('none');
   expect(s.lift).toContain('drop-shadow');
   expect(s.bodyMask, 'the silhouette is a drawn shape').toContain('svg');
+});
+
+test('the grip lies inside the body, clear of the keys and the small buttons', async ({ page }) => {
+  await open(page);
+  const s = await page.locator('#devices .m-dslr').evaluate((el) => {
+    const r = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+    const rs = (sel: string) => [...el.querySelectorAll(sel)].map((n) => n.getBoundingClientRect());
+    const grip = r('.m-dslr__grip');
+    const frame = r('.m__frame');
+    return {
+      gripLeft: grip.left,
+      gripTop: grip.top,
+      gripRightMargin: frame.right - grip.right,
+      gripFootMargin: frame.bottom - grip.bottom,
+      keysRight: Math.max(...rs('.m-dslr__key').map((k) => k.right)),
+      buttonsFoot: Math.max(...rs('.m-dslr__button').map((b) => b.bottom)),
+    };
+  });
+  expect(s.keysRight).toBeLessThan(s.gripLeft);
+  expect(s.buttonsFoot).toBeLessThan(s.gripTop);
+  expect(s.gripRightMargin, 'a rim of plain body round it').toBeGreaterThan(0);
+  expect(s.gripFootMargin).toBeGreaterThan(0);
 });
 
 test('the small buttons stand out from the rubber they sit on', async ({ page }) => {
@@ -494,12 +539,15 @@ test.describe('film', () => {
       .first()
       .evaluate((el) =>
         [...el.querySelectorAll<SVGPathElement>('.m-film__rim path')].map((path) => {
-          const y = Number(
-            /translate\([\d.]+ ([\d.]+)\)/.exec(path.getAttribute('transform')!)![1],
-          );
+          const transform = path.getAttribute('transform')!;
+          const y = Number(/translate\([\d.]+ ([\d.]+)\)/.exec(transform)![1]);
+          const scale = Number(/scale\(([\d.]+)\)/.exec(transform)?.[1] ?? 1);
           const box = path.getBBox();
-          const stroke = path.classList.contains('m-film__triangle') ? 0 : 0.14;
-          return { top: y + box.y - stroke, bottom: y + box.y + box.height + stroke };
+          const stroke = path.classList.contains('m-film__triangle') ? 0 : 0.14 * scale;
+          return {
+            top: y + box.y * scale - stroke,
+            bottom: y + (box.y + box.height) * scale + stroke,
+          };
         }),
       );
     const [photoFoot, holeTop] = [5.5 + 24, 35 - 1 - 1.98];
@@ -507,6 +555,23 @@ test.describe('film', () => {
       expect(top - photoFoot, 'under the photo').toBeGreaterThanOrEqual(0.2);
       expect(holeTop - bottom, 'over the holes').toBeGreaterThanOrEqual(0.2);
     }
+  });
+
+  test('a strip is one scale of film, whatever its frame count, and asks for the right photo', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const s = await page.locator('#film .m-film').evaluateAll((strips) =>
+      strips.map((el) => ({
+        perFrame: el.getBoundingClientRect().width / el.querySelectorAll('.m__photo').length,
+        sizes: el.querySelector('img')!.getAttribute('sizes'),
+        count: el.querySelectorAll('.m__photo').length,
+      })),
+    );
+    expect(Math.abs(s[0].perFrame - s[1].perFrame), 'same film').toBeLessThan(12);
+    expect(s[0].sizes).toContain(`${Math.round(90 / s[0].count)}vw`);
+    expect(s[1].sizes).toContain(`${Math.round(90 / s[1].count)}vw`);
   });
 
   test('the shadow is a drop-shadow, the hotspot turns with the light', async ({ page }) => {

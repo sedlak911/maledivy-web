@@ -199,10 +199,6 @@
     justify-items: start;
   }
 
-  .lab-hardware__film-single {
-    max-inline-size: 22rem;
-  }
-
   /* lab/hardware: a device is used about 1.25× wider than a print */
   .lab-hardware__devices {
     display: grid;
@@ -261,6 +257,15 @@
 
   .lab-hardware__device {
     max-inline-size: 30rem;
+  }
+
+  /* the three devices at the widths DESIGN.md gives them: drone 1, GoPro .85, DSLR 1.15 */
+  .lab-hardware__device:has(> .m-drone) {
+    max-inline-size: 87%;
+  }
+
+  .lab-hardware__device:has(> .m-gopro) {
+    max-inline-size: 74%;
   }
 
   .lab-hardware__print {

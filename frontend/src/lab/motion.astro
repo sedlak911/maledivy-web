@@ -105,6 +105,11 @@ import './motion.css';
         preserveAspectRatio="none"
         aria-hidden="true"
       >
+        <path
+          class="clothesline__shade"
+          d="M0 6 Q500 56 1000 6"
+          vector-effect="non-scaling-stroke"
+        ></path>
         <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
       </svg>
       <Instax
@@ -166,25 +171,84 @@ import './motion.css';
 
   <section class="lab__section" id="menu">
     <h2 class="display-md">Mobilní menu</h2>
-    <PaperButton popovertarget="lab-menu">Otevřít menu</PaperButton>
+    <div class="lab-motion__row">
+      <PaperButton popovertarget="lab-menu">Otevřít menu</PaperButton>
+    </div>
     <nav id="lab-menu" popover class="paper-menu" aria-label="Ukázkové menu">
       <div class="paper-menu__lift">
         <div class="paper-menu__sheet">
           <ul class="paper-menu__list">
-            <li class="paper-menu__item" style="--stagger-index: 0; --swing-sign: 1">
-              <a class="ui-link" href="#menu">
-                Program
-              </a>
+            <li class="paper-menu__row">
+              <svg
+                class="paper-menu__string"
+                viewBox="0 0 100 8"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  class="paper-menu__string-shade"
+                  d="M0 2 Q50 6 100 3"
+                  vector-effect="non-scaling-stroke"
+                ></path>
+                <path d="M0 2 Q50 6 100 3" vector-effect="non-scaling-stroke"></path>
+              </svg>
+              <div class="paper-menu__item" style="--stagger-index: 0; --swing-sign: 1">
+                <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
+                  <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z"></path>
+                  <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15"></path>
+                </svg>
+                <a class="ui-link" href="#menu">
+                  Program
+                </a>
+              </div>
             </li>
-            <li class="paper-menu__item" style="--stagger-index: 1; --swing-sign: -1">
-              <a class="ui-link" href="#menu">
-                Turnusy
-              </a>
+            <li class="paper-menu__row">
+              <svg
+                class="paper-menu__string"
+                viewBox="0 0 100 8"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  class="paper-menu__string-shade"
+                  d="M0 3 Q50 8 100 2"
+                  vector-effect="non-scaling-stroke"
+                ></path>
+                <path d="M0 3 Q50 8 100 2" vector-effect="non-scaling-stroke"></path>
+              </svg>
+              <div class="paper-menu__item" style="--stagger-index: 1; --swing-sign: -1">
+                <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
+                  <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z"></path>
+                  <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15"></path>
+                </svg>
+                <a class="ui-link" href="#menu">
+                  Turnusy
+                </a>
+              </div>
             </li>
-            <li class="paper-menu__item" style="--stagger-index: 2; --swing-sign: 1">
-              <a class="ui-link" href="#menu">
-                Přihláška
-              </a>
+            <li class="paper-menu__row">
+              <svg
+                class="paper-menu__string"
+                viewBox="0 0 100 8"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  class="paper-menu__string-shade"
+                  d="M0 2 Q50 5 100 4"
+                  vector-effect="non-scaling-stroke"
+                ></path>
+                <path d="M0 2 Q50 5 100 4" vector-effect="non-scaling-stroke"></path>
+              </svg>
+              <div class="paper-menu__item" style="--stagger-index: 2; --swing-sign: 1">
+                <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
+                  <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z"></path>
+                  <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15"></path>
+                </svg>
+                <a class="ui-link" href="#menu">
+                  Přihláška
+                </a>
+              </div>
             </li>
           </ul>
         </div>
@@ -235,6 +299,11 @@ import './motion.css';
           preserveAspectRatio="none"
           aria-hidden="true"
         >
+          <path
+            class="clothesline__shade"
+            d="M0 6 Q500 56 1000 6"
+            vector-effect="non-scaling-stroke"
+          ></path>
           <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
         </svg>
         <Instax
@@ -247,5 +316,26 @@ import './motion.css';
         />
       </div>
     </div>
+  </section>
+
+  <section class="lab__section" id="on-dark">
+    <h2 class="display-md">Na tmavém papíru</h2>
+    <Paper static lift={2} color="deep" class="on-dark lab-motion__sheet">
+      <div class="lab-motion__row">
+        <PaperButton href="#on-dark">Přihlásit dítě</PaperButton>
+        <PaperButton href="#on-dark" variant="secondary">
+          Zobrazit program
+        </PaperButton>
+      </div>
+      <div class="lab-motion__dark-print">
+        <Instax src={photo} alt="Fotka na tmavém papíru" href="#on-dark" onLift={2} seed={41} />
+      </div>
+      <details class="faq" name="lab-faq-dark">
+        <summary class="faq__tab">Karta FAQ na tmavém papíru</summary>
+        <div class="faq__answer">
+          <p>Text zůstává inkoustový a kroužek navy.</p>
+        </div>
+      </details>
+    </Paper>
   </section>
 </div>
