@@ -57,10 +57,15 @@
     --tilt-lg: 5deg; /* decorative scraps */
 
     /* edges */
-    --edge-cut-amp: 1.5px;
-    --edge-torn-amp: 4px;
-    --edge-deckle-amp: 2.5px;
-    --edge-torn-depth: 24px;
+    /* peak-to-peak amplitudes (documentation; the generator owns the numbers) */
+    --edge-cut-amp: 1.4px;
+    --edge-torn-amp: 8px;
+    --edge-deckle-amp: 4px;
+    --edge-pinking-amp: 4px;
+    /* strip heights: must match STRIP_DEPTH in tools/generate-edges.ts */
+    --edge-torn-depth: 16px;
+    --edge-deckle-depth: 6px;
+    --edge-pinking-depth: 5px;
     --edge-rim-width: 3px;
     --edge-rim-color: var(--paper-rim);
     --edge-torn-top-1: url('/edges/torn-top-1.svg');
@@ -69,8 +74,18 @@
     --edge-torn-bottom-1: url('/edges/torn-bottom-1.svg');
     --edge-torn-bottom-2: url('/edges/torn-bottom-2.svg');
     --edge-torn-bottom-3: url('/edges/torn-bottom-3.svg');
+    --edge-torn-rim-top-1: url('/edges/torn-rim-top-1.svg');
+    --edge-torn-rim-top-2: url('/edges/torn-rim-top-2.svg');
+    --edge-torn-rim-top-3: url('/edges/torn-rim-top-3.svg');
+    --edge-torn-rim-bottom-1: url('/edges/torn-rim-bottom-1.svg');
+    --edge-torn-rim-bottom-2: url('/edges/torn-rim-bottom-2.svg');
+    --edge-torn-rim-bottom-3: url('/edges/torn-rim-bottom-3.svg');
     --edge-deckle-top-1: url('/edges/deckle-top-1.svg');
     --edge-deckle-bottom-1: url('/edges/deckle-bottom-1.svg');
+    --edge-deckle-top-2: url('/edges/deckle-top-2.svg');
+    --edge-deckle-bottom-2: url('/edges/deckle-bottom-2.svg');
+    --edge-deckle-top-3: url('/edges/deckle-top-3.svg');
+    --edge-deckle-bottom-3: url('/edges/deckle-bottom-3.svg');
     --edge-pinking-top-1: url('/edges/pinking-top-1.svg');
     --edge-pinking-bottom-1: url('/edges/pinking-bottom-1.svg');
     --edge-cardboard: 5px; /* visible thickness of cardboard on the left and bottom */

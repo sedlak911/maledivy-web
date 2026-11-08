@@ -45,3 +45,25 @@ export function valueNoise1d(seed: number, period?: number): (t: number) => numb
     return lattice(i) + (lattice(i + 1) - lattice(i)) * smoothstep(f);
   };
 }
+
+export const smoothstep01 = (t: number): number => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+/**
+ * 1-D fractional Brownian motion that repeats exactly every `width` px: each octave is a
+ * periodic value noise with an integer number of lattice cells across the width. Amplitudes
+ * are taken as given (callers normalise the result to a peak-to-peak they want).
+ */
+export function fbm1d(
+  seed: number,
+  width: number,
+  octaves: ReadonlyArray<{ period: number; amp: number }>,
+): (x: number) => number {
+  const layers = octaves.map((o, k) => {
+    const count = Math.max(1, Math.round(width / o.period));
+    return { fn: valueNoise1d(seed + 1000 * (k + 1), count), count, amp: o.amp };
+  });
+  return (x) => layers.reduce((acc, l) => acc + l.amp * l.fn((x / width) * l.count), 0);
+}

@@ -1,9 +1,12 @@
 /**
  * Build-time edge generator (DESIGN.md § Paper & Texture → Okraje).
- * - Seamless repeat-x strips for torn / deckle / pinking edges of sheets (public/edges/).
- * - Roughened hero shapes: every src/assets/shapes/*.svg becomes <name>.cut.svg and
- *   <name>.torn.svg in src/assets/shapes/generated/.
- * Everything is deterministic from a seed, so output is committed and diffable.
+ * - Seamless repeat-x strips for torn / deckle / pinking edges of sheets (public/edges/), plus
+ *   the white fibre rim that sits behind a torn edge (torn-rim-*).
+ * - Hero shapes: every src/assets/shapes/*.svg becomes <name>.cut.svg (straight scissor runs
+ *   with small kinks), <name>.torn.svg (fBm tear) and <name>.torn-rim.svg.
+ * - cutPolygon(): the per-sheet clip-path that takes the ruler-straight rectangle away.
+ * Everything is deterministic from a seed, so output is committed and diffable. Amplitudes are
+ * in CSS px; shapes convert through their design width so every piece tears by the same px.
  *
  * Usage: tsx tools/generate-edges.ts
  */
@@ -11,128 +14,325 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svgPathProperties } from 'svg-path-properties';
-import { valueNoise1d } from './lib/noise';
+import { fbm1d, mulberry32, smoothstep01 } from './lib/noise';
 
 export type EdgeStyle = 'cut' | 'torn' | 'deckle' | 'pinking';
 export type StripStyle = Exclude<EdgeStyle, 'cut'>;
 export type Side = 'top' | 'bottom';
 
-/** amplitudes in px, from DESIGN.md tokens --edge-*-amp */
-export const AMPLITUDE: Record<Exclude<EdgeStyle, 'pinking'>, number> = {
-  cut: 1.5,
-  torn: 4,
-  deckle: 2.5,
+/** peak-to-peak amplitudes in px (DESIGN.md tokens --edge-*-amp) */
+export const AMPLITUDE = { cut: 1.4, torn: 8, deckle: 4, pinking: 4 } as const;
+/** strip heights in px (DESIGN.md tokens --edge-*-depth) */
+export const STRIP_DEPTH: Record<StripStyle, number> = { torn: 16, deckle: 6, pinking: 5 };
+/** width at which each hero shape is designed to render, px; roughness is scaled by it */
+export const DESIGN_WIDTH_PX: Record<string, number> = {
+  cloud: 320,
+  sun: 260,
+  'palm-leaf': 420,
+  'palm-tree-trunk': 120,
+  beach: 1440,
+  sea: 1440,
+  coconut: 72,
 };
 
 const STRIP_WIDTH = 640;
-const STRIP_DEPTH = 24;
-const STEP = 2;
+const TAPER_PX = 16;
 const fmt = (n: number) => (Math.round(n * 100) / 100).toString();
+const octaves = (periods: number[]) => periods.map((period) => ({ period, amp: period ** 0.75 }));
+
+function sampled(fn: (x: number) => number, width: number): number[] {
+  const out: number[] = [];
+  for (let x = 0; x <= width; x++) out.push(fn(x));
+  return out;
+}
+
+/** scale a zero-mean sequence so its peak-to-peak equals `pp` */
+function normalise(values: number[], pp: number): number[] {
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const centred = values.map((v) => v - mean);
+  const range = Math.max(...centred) - Math.min(...centred) || 1;
+  return centred.map((v) => (v * pp) / range);
+}
+
+/** 0.2 at both ends of the strip rising to 1 within TAPER_PX: a sheet corner lands on calm paper */
+const taper = (x: number, width: number) =>
+  0.2 + 0.8 * smoothstep01(Math.min(x, width - x) / TAPER_PX);
 
 /**
- * y per x sample across the strip (x = 0, STEP, …, width inclusive), inside [0, depth].
- * Periodic by construction: sines with integer wave counts plus periodic value noise.
+ * y per px across the strip (x = 0 … width inclusive), inside [0, STRIP_DEPTH]. For a top strip
+ * y is where the paper starts (larger y = more paper torn away). Periodic by construction.
  */
-export function stripProfile(
-  style: StripStyle,
-  seed: number,
-  width = STRIP_WIDTH,
-  depth = STRIP_DEPTH,
-): number[] {
-  const n = width / STEP;
+export function stripProfile(style: StripStyle, seed: number, width = STRIP_WIDTH): number[] {
+  const depth = STRIP_DEPTH[style];
+  const n = width;
   const ys: number[] = [];
-  const mid = depth / 2;
+
   if (style === 'pinking') {
-    const period = 16;
-    for (let i = 0; i <= n; i++) {
-      const x = i * STEP;
-      const phase = (x % period) / period;
-      const tri = phase < 0.5 ? phase * 2 : 2 - phase * 2; // 0..1..0
-      ys.push(mid + (tri - 0.5) * depth * 0.8);
-    }
+    // 90° teeth: period 8 px, 4 px deep, slope exactly ±1 px/px
+    for (let x = 0; x <= n; x++) ys.push(0.5 + Math.abs(((x % 8) / 8) * 2 - 1) * AMPLITUDE.pinking);
     return ys;
   }
-  const coarseWaves = style === 'torn' ? 6 : 5;
-  const coarseAmp = style === 'torn' ? depth * 0.3 : depth * 0.22;
-  const jagPeriod = style === 'torn' ? 160 : 40; // lattice points across the strip
-  const jagAmp = style === 'torn' ? depth * 0.2 : depth * 0.06;
-  const jag = valueNoise1d(seed, jagPeriod);
-  const phase = (seed * 0.731) % 1;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n; // 0..1 across the strip
-    const coarse =
-      Math.sin(2 * Math.PI * (coarseWaves * t + phase)) * 0.6 +
-      Math.sin(2 * Math.PI * (coarseWaves * 2 * t + phase * 3)) * 0.4;
-    let y = mid + coarse * coarseAmp + jag(t * jagPeriod) * jagAmp;
-    y = Math.min(depth - 0.5, Math.max(0.5, y));
-    ys.push(y);
+
+  if (style === 'deckle') {
+    const wave = normalise(sampled(fbm1d(seed, width, octaves([48, 24, 12, 6, 3])), width), 4);
+    for (let x = 0; x <= n; x++) {
+      ys.push(Math.min(depth - 0.3, Math.max(0.3, depth / 2 + wave[x] * taper(x, width))));
+    }
+    ys[n] = ys[0];
+    return ys;
   }
-  ys[n] = ys[0]; // exact seam
+
+  // torn: fBm tear — mid frequencies carry the tear (a real tear is jagged, not hilly): coarse
+  // 5.5 px + fine 2.5 px peak-to-peak, plus a few asymmetric bites
+  const coarse = normalise(
+    sampled(
+      fbm1d(
+        seed,
+        width,
+        [128, 64, 32, 16].map((period) => ({ period, amp: period ** 0.5 })),
+      ),
+      width,
+    ),
+    5.5,
+  );
+  const fine = normalise(sampled(fbm1d(seed + 77, width, octaves([8, 4, 2])), width), 2.5);
+  const rand = mulberry32(seed * 7 + 3);
+  const bites = Array.from({ length: 2 + Math.floor(rand() * 3) }, () => ({
+    x0: rand() * width,
+    w: 12 + rand() * 10,
+    depth: 3 + rand() * 2,
+    steepLeft: rand() < 0.5,
+  }));
+  const bite = (x: number) =>
+    bites.reduce((acc, b) => {
+      const dx = ((((x - b.x0 + width / 2) % width) + width) % width) - width / 2;
+      const u = dx / b.w;
+      const k = u < 0 === b.steepLeft ? 3 : 1.2;
+      return acc + b.depth * Math.exp(-((u * k) ** 2));
+    }, 0);
+  const base = 6;
+  for (let x = 0; x <= n; x++) {
+    const y = base + taper(x, width) * (coarse[x] + fine[x] + bite(x));
+    ys.push(Math.min(depth - 0.5, Math.max(0.5, y)));
+  }
+  ys[n] = ys[0];
   return ys;
 }
 
-/** Black-filled SVG usable as a CSS mask tile (repeat-x). */
+/**
+ * The fibre rim behind a torn edge, as a y profile 0.3–6 px outside the paper line: a slow
+ * wander (1–4 px) plus extra width on steep flanks, where real paper shows more of its core.
+ */
+export function rimProfile(paper: number[], seed: number): number[] {
+  const n = paper.length - 1;
+  const slow = fbm1d(seed + 5, n, [{ period: 64, amp: 1 }]);
+  const rim: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const prev = paper[(((i - 1) % n) + n) % n];
+    const next = paper[(i + 1) % n];
+    const slope = Math.abs(next - prev) / 2;
+    const wander = (Math.max(-1, Math.min(1, slow(i))) + 1) / 2; // 0..1
+    const gap = Math.min(6, Math.max(0.3, 1 + 3 * wander + 0.8 * slope));
+    rim.push(Math.max(0, paper[i] - gap));
+  }
+  rim[n] = rim[0];
+  return rim;
+}
+
+const flip = (y: number, side: Side, depth: number) => (side === 'top' ? y : depth - y);
+
+function stripPath(ys: number[], side: Side, width: number, depth: number): string {
+  const pts = ys.map((y, x) => `${fmt(x)} ${fmt(flip(y, side, depth))}`);
+  return side === 'top'
+    ? `M${pts[0]} ${pts
+        .slice(1)
+        .map((p) => `L${p}`)
+        .join(' ')} L${width} ${depth} L0 ${depth} Z`
+    : `M0 0 L${width} 0 ${[...pts]
+        .reverse()
+        .map((p) => `L${p}`)
+        .join(' ')} Z`;
+}
+
+const svgWrap = (width: number, depth: number, paths: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${depth}" preserveAspectRatio="none">${paths}</svg>\n`;
+
+/** Black-filled SVG usable as a CSS mask tile (repeat-x). Deckle adds a translucent feather. */
 export function generateStrip(
   style: StripStyle,
   side: Side,
   seed: number,
   width = STRIP_WIDTH,
-  depth = STRIP_DEPTH,
 ): string {
-  const ys = stripProfile(style, seed, width, depth);
-  const pts = ys.map((y, i) => [i * STEP, side === 'top' ? y : depth - y] as const);
-  let d: string;
-  if (side === 'top') {
-    // paper exists below the jagged line
-    d = `M${fmt(pts[0][0])} ${fmt(pts[0][1])} ${pts
-      .slice(1)
-      .map(([x, y]) => `L${fmt(x)} ${fmt(y)}`)
-      .join(' ')} L${width} ${depth} L0 ${depth} Z`;
-  } else {
-    // paper exists above the jagged line
-    d = `M0 0 L${width} 0 ${[...pts]
-      .reverse()
-      .map(([x, y]) => `L${fmt(x)} ${fmt(y)}`)
-      .join(' ')} Z`;
+  const depth = STRIP_DEPTH[style];
+  const ys = stripProfile(style, seed, width);
+  let paths = `<path fill="#000" d="${stripPath(ys, side, width, depth)}"/>`;
+  if (style === 'deckle') {
+    const feather = ys.map((y) => Math.max(0, y - 1.5));
+    paths = `<path fill="#000" fill-opacity=".45" d="${stripPath(feather, side, width, depth)}"/>${paths}`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${depth}" preserveAspectRatio="none"><path fill="#000" d="${d}"/></svg>\n`;
+  return svgWrap(width, depth, paths);
 }
 
-/** Resample a closed path every STEP px and push each point along its normal by seeded noise. */
-export function roughenPath(d: string, style: Exclude<EdgeStyle, 'pinking'>, seed: number): string {
+/** Mask for the rim element behind a torn edge: rim profile with short fibre spikes. */
+export function generateRimStrip(side: Side, seed: number, width = STRIP_WIDTH): string {
+  const depth = STRIP_DEPTH.torn;
+  const rim = rimProfile(stripProfile('torn', seed, width), seed);
+  const rand = mulberry32(seed * 13 + 1);
+  const pts: string[] = [];
+  let nextSpike = 2 + Math.floor(rand() * 7);
+  for (let x = 0; x <= width; x++) {
+    const y = rim[x];
+    if (x === nextSpike && x > 0 && x < width - 1) {
+      const len = 1 + rand() * 1.5;
+      pts.push(`${fmt(x - 0.2)} ${fmt(flip(y, side, depth))}`);
+      pts.push(`${fmt(x)} ${fmt(flip(Math.max(0, y - len), side, depth))}`);
+      pts.push(`${fmt(x + 0.2)} ${fmt(flip(y, side, depth))}`);
+      nextSpike = x + 3 + Math.floor(rand() * 7);
+    } else {
+      pts.push(`${fmt(x)} ${fmt(flip(y, side, depth))}`);
+    }
+  }
+  const d =
+    side === 'top'
+      ? `M${pts[0]} ${pts
+          .slice(1)
+          .map((p) => `L${p}`)
+          .join(' ')} L${width} ${depth} L0 ${depth} Z`
+      : `M0 0 L${width} 0 ${[...pts]
+          .reverse()
+          .map((p) => `L${p}`)
+          .join(' ')} Z`;
+  return svgWrap(width, depth, `<path fill="#000" d="${d}"/>`);
+}
+
+/**
+ * Scissor-cut outline for a rectangular sheet as a CSS polygon: corners pulled in 0.4–1.4 px and
+ * one small facet break per side between 30 % and 70 %. Deterministic per seed.
+ */
+export function cutPolygon(seed: number): string {
+  const rand = mulberry32(seed * 31 + 11);
+  const j = () => fmt(0.4 + rand());
+  const b = () => fmt(0.3 + rand() * 0.3);
+  const p = () => (Math.round((30 + rand() * 40) * 10) / 10).toString();
+  const tl = [j(), j()];
+  const tr = [j(), j()];
+  const br = [j(), j()];
+  const bl = [j(), j()];
+  return `polygon(${[
+    `${tl[0]}px ${tl[1]}px`,
+    `${p()}% ${b()}px`,
+    `calc(100% - ${tr[0]}px) ${tr[1]}px`,
+    `calc(100% - ${b()}px) ${p()}%`,
+    `calc(100% - ${br[0]}px) calc(100% - ${br[1]}px)`,
+    `${p()}% calc(100% - ${b()}px)`,
+    `${bl[0]}px calc(100% - ${bl[1]}px)`,
+    `${b()}px ${p()}%`,
+  ].join(', ')})`;
+}
+
+interface Sample {
+  x: number;
+  y: number;
+  nx: number;
+  ny: number;
+}
+
+function sampleAt(props: InstanceType<typeof svgPathProperties>, l: number): Sample {
+  const p = props.getPointAtLength(l);
+  const t = props.getTangentAtLength(l);
+  return { x: p.x, y: p.y, nx: -t.y, ny: t.x };
+}
+
+function pathBboxWidth(props: InstanceType<typeof svgPathProperties>, total: number): number {
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0; i < 200; i++) {
+    const { x } = props.getPointAtLength((i / 200) * total);
+    min = Math.min(min, x);
+    max = Math.max(max, x);
+  }
+  return max - min || 1;
+}
+
+/** torn outline of a closed path plus its rim, both as point lists in viewBox units */
+function tornSamples(
+  d: string,
+  seed: number,
+  designWidthPx: number,
+  viewBoxWidth?: number,
+): { paper: Array<[number, number]>; rim: Array<[number, number]> } {
   const props = new svgPathProperties(d);
   const total = props.getTotalLength();
-  const n = Math.max(100, Math.round(total / STEP));
-  const amp = AMPLITUDE[style];
-  const coarsePeriod = style === 'cut' ? 12 : style === 'torn' ? 24 : 16;
-  const finePeriod = style === 'cut' ? 90 : style === 'torn' ? 400 : 160;
-  const fineShare = style === 'cut' ? 0.2 : style === 'torn' ? 0.45 : 0.3;
-  const coarse = valueNoise1d(seed, coarsePeriod);
-  const fine = valueNoise1d(seed + 101, finePeriod);
-  const parts: string[] = [];
+  const scale = (viewBoxWidth ?? pathBboxWidth(props, total)) / designWidthPx; // units per px
+  const n = Math.max(120, Math.round(total / scale)); // one sample per px
+  const tear = fbm1d(
+    seed,
+    total,
+    octaves([64, 32, 16, 8, 4]).map((o) => ({ ...o, period: o.period * scale })),
+  );
+  const raw: number[] = [];
+  for (let i = 0; i < n; i++) raw.push(tear((i / n) * total));
+  const off = normalise(raw, AMPLITUDE.torn * scale);
+  const slow = fbm1d(seed + 5, total, [{ period: 64 * scale, amp: 1 }]);
+  const paper: Array<[number, number]> = [];
+  const rim: Array<[number, number]> = [];
   for (let i = 0; i < n; i++) {
-    const t = i / n;
-    const l = t * total;
-    const p = props.getPointAtLength(l);
-    const tan = props.getTangentAtLength(l);
-    const nx = -tan.y;
-    const ny = tan.x;
-    const off =
-      amp * ((1 - fineShare) * coarse(t * coarsePeriod) + fineShare * fine(t * finePeriod));
-    parts.push(`${i === 0 ? 'M' : 'L'}${fmt(p.x + nx * off)} ${fmt(p.y + ny * off)}`);
+    const l = (i / n) * total;
+    const s = sampleAt(props, l);
+    const gap = (1 + 2 * ((Math.max(-1, Math.min(1, slow(l))) + 1) / 2)) * scale; // 1–3 px
+    paper.push([s.x + s.nx * off[i], s.y + s.ny * off[i]]);
+    rim.push([s.x + s.nx * (off[i] - gap), s.y + s.ny * (off[i] - gap)]);
   }
-  return `${parts.join(' ')} Z`;
+  return { paper, rim };
 }
 
-function roughenSvg(svg: string, style: 'cut' | 'torn', seed: number): string {
+const polyline = (pts: Array<[number, number]>) =>
+  `${pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${fmt(x)} ${fmt(y)}`).join(' ')} Z`;
+
+/**
+ * Roughen a closed path. `cut`: straight scissor snips of 4–12 px with ±0.4 px kinks at the
+ * ends (and a 1 px kink now and then). `torn`: fBm tear of AMPLITUDE.torn px peak-to-peak.
+ * Both are scaled from px to viewBox units through designWidthPx.
+ */
+export function roughenPath(
+  d: string,
+  style: 'cut' | 'torn',
+  seed: number,
+  designWidthPx: number,
+  viewBoxWidth?: number,
+): string {
+  if (style === 'torn') return polyline(tornSamples(d, seed, designWidthPx, viewBoxWidth).paper);
+
+  const props = new svgPathProperties(d);
+  const total = props.getTotalLength();
+  const scale = (viewBoxWidth ?? pathBboxWidth(props, total)) / designWidthPx;
+  const rand = mulberry32(seed * 17 + 5);
+  const pts: Array<[number, number]> = [];
+  let l = 0;
+  let k = 0;
+  while (l < total - 4 * scale) {
+    const s = sampleAt(props, l);
+    const kink = k % 7 === 6 ? 1 : 0.4;
+    const off = (rand() * 2 - 1) * kink * scale;
+    pts.push([s.x + s.nx * off, s.y + s.ny * off]);
+    l += (4 + rand() * 8) * scale; // short snips: a curve becomes many small straight cuts
+    k++;
+  }
+  return polyline(pts);
+}
+
+function parseShape(svg: string): { x: number; y: number; w: number; h: number; d: string } {
   const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1];
-  const d = svg.match(/d="([^"]+)"/)?.[1];
+  const d = svg.match(/\sd="([^"]+)"/)?.[1];
   if (!viewBox || !d) throw new Error('shape svg needs viewBox and a single path d');
   const [x, y, w, h] = viewBox.split(/\s+/).map(Number);
-  const pad = Math.ceil(AMPLITUDE[style] * 2);
-  const vb = `${x - pad} ${y - pad} ${w + 2 * pad} ${h + 2 * pad}`;
-  const rough = roughenPath(d.replace(/\s+/g, ' ').trim(), style, seed);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" preserveAspectRatio="xMidYMid meet"><path fill="#000" d="${rough}"/></svg>\n`;
+  return { x, y, w, h, d: d.replace(/\s+/g, ' ').trim() };
+}
+
+function shapeSvg(vb: { x: number; y: number; w: number; h: number }, pad: number, d: string) {
+  const box = `${vb.x - pad} ${vb.y - pad} ${vb.w + 2 * pad} ${vb.h + 2 * pad}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="xMidYMid meet"><path fill="#000" d="${d}"/></svg>\n`;
 }
 
 function writeAll(root: string): void {
@@ -142,28 +342,51 @@ function writeAll(root: string): void {
   mkdirSync(edgesDir, { recursive: true });
   mkdirSync(outShapes, { recursive: true });
 
-  for (const style of ['torn', 'deckle', 'pinking'] as StripStyle[]) {
-    for (const side of ['top', 'bottom'] as Side[]) {
-      for (const variant of [1, 2, 3]) {
-        const seed = 2027 + variant * 17 + (side === 'top' ? 0 : 500);
+  let strips = 0;
+  for (const side of ['top', 'bottom'] as Side[]) {
+    for (const variant of [1, 2, 3]) {
+      const seed = 2027 + variant * 17 + (side === 'top' ? 0 : 500);
+      for (const style of ['torn', 'deckle', 'pinking'] as StripStyle[]) {
         writeFileSync(
           join(edgesDir, `${style}-${side}-${variant}.svg`),
           generateStrip(style, side, seed),
         );
+        strips++;
       }
+      writeFileSync(
+        join(edgesDir, `torn-rim-${side}-${variant}.svg`),
+        generateRimStrip(side, seed),
+      );
+      strips++;
     }
   }
-  console.log(`wrote 18 strips to ${edgesDir}`);
+  console.log(`wrote ${strips} strips to ${edgesDir}`);
 
   const shapes = readdirSync(shapesDir).filter((f) => f.endsWith('.svg'));
   for (const file of shapes) {
     const name = basename(file, '.svg');
-    const svg = readFileSync(join(shapesDir, file), 'utf8');
+    const designWidth = DESIGN_WIDTH_PX[name];
+    if (!designWidth) throw new Error(`add ${name} to DESIGN_WIDTH_PX in tools/generate-edges.ts`);
+    const shape = parseShape(readFileSync(join(shapesDir, file), 'utf8'));
     const seed = [...name].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
-    writeFileSync(join(outShapes, `${name}.cut.svg`), roughenSvg(svg, 'cut', seed));
-    writeFileSync(join(outShapes, `${name}.torn.svg`), roughenSvg(svg, 'torn', seed + 1));
+    const scale = shape.w / designWidth;
+    const padCut = Math.ceil(1.5 * scale) + 1;
+    const padTorn = Math.ceil((AMPLITUDE.torn / 2 + 3) * scale) + 1;
+    writeFileSync(
+      join(outShapes, `${name}.cut.svg`),
+      shapeSvg(shape, padCut, roughenPath(shape.d, 'cut', seed, designWidth, shape.w)),
+    );
+    const torn = tornSamples(shape.d, seed + 1, designWidth, shape.w);
+    writeFileSync(
+      join(outShapes, `${name}.torn.svg`),
+      shapeSvg(shape, padTorn, polyline(torn.paper)),
+    );
+    writeFileSync(
+      join(outShapes, `${name}.torn-rim.svg`),
+      shapeSvg(shape, padTorn, polyline(torn.rim)),
+    );
   }
-  console.log(`wrote ${shapes.length * 2} roughened shapes to ${outShapes}`);
+  console.log(`wrote ${shapes.length * 3} shape outlines to ${outShapes}`);
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];

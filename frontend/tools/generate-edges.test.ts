@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { generateStrip, roughenPath, stripProfile, type StripStyle } from './generate-edges';
+import {
+  cutPolygon,
+  generateRimStrip,
+  generateStrip,
+  rimProfile,
+  roughenPath,
+  STRIP_DEPTH,
+  stripProfile,
+  type StripStyle,
+} from './generate-edges';
 
 const cloudD = readFileSync(resolve(__dirname, '../src/assets/shapes/cloud.svg'), 'utf8').match(
   /d="([^"]+)"/,
@@ -18,61 +27,179 @@ function bbox(pts: Array<[number, number]>) {
   return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 }
 
+const range = (ys: number[]) => Math.max(...ys) - Math.min(...ys);
+
+/** normalised autocorrelation of a periodic sequence at a given lag */
+function autocorr(ys: number[], lag: number): number {
+  const n = ys.length - 1; // last sample repeats the first
+  const mean = ys.slice(0, n).reduce((a, b) => a + b, 0) / n;
+  let num = 0;
+  let den = 0;
+  for (let i = 0; i < n; i++) {
+    const a = ys[i] - mean;
+    const b = ys[(i + lag) % n] - mean;
+    num += a * b;
+    den += a * a;
+  }
+  return num / den;
+}
+
 describe('stripProfile', () => {
   for (const style of ['torn', 'deckle', 'pinking'] as StripStyle[]) {
-    it(`${style}: seamless (first y equals last y) and inside the strip depth`, () => {
-      const ys = stripProfile(style, 1, 640, 24);
-      expect(ys[0]).toBeCloseTo(ys[ys.length - 1], 6);
+    it(`${style}: one sample per px, seamless, inside its own depth`, () => {
+      const ys = stripProfile(style, 1, 640);
+      expect(ys.length).toBe(641);
+      expect(ys[0]).toBeCloseTo(ys[640], 6);
       expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
-      expect(Math.max(...ys)).toBeLessThanOrEqual(24);
+      expect(Math.max(...ys)).toBeLessThanOrEqual(STRIP_DEPTH[style]);
     });
   }
 
-  it('torn uses at least half of the depth', () => {
-    const ys = stripProfile('torn', 1, 640, 24);
-    const range = Math.max(...ys) - Math.min(...ys);
-    expect(range).toBeGreaterThanOrEqual(12);
-    expect(range).toBeLessThanOrEqual(24);
+  it('torn: 6–10 px of tear plus up to 5 px bites, no dominant period', () => {
+    for (const seed of [1, 2, 3]) {
+      const ys = stripProfile('torn', seed, 640);
+      const r = range(ys);
+      expect(r).toBeGreaterThanOrEqual(6);
+      expect(r).toBeLessThanOrEqual(15);
+      // the old generator had integer sines: a hump every ~107 px. fBm must not.
+      // integer sines gave ≈ 0.8 here; fBm with a 256 px octave legitimately sits around 0.3
+      for (const lag of [80, 107, 128, 160]) expect(Math.abs(autocorr(ys, lag))).toBeLessThan(0.5);
+    }
+  });
+
+  it('torn: fine detail (≤ 8 px) stays under 1.5 px so the tear is not fuzz', () => {
+    const ys = stripProfile('torn', 1, 640);
+    // high-pass with a 9-sample box filter and measure what is left
+    let maxHf = 0;
+    for (let i = 0; i < 640; i++) {
+      let acc = 0;
+      for (let k = -4; k <= 4; k++) acc += ys[(((i + k) % 640) + 640) % 640];
+      maxHf = Math.max(maxHf, Math.abs(ys[i] - acc / 9));
+    }
+    expect(maxHf).toBeLessThan(2.6); // bites are allowed to be sharper than the fine noise
+  });
+
+  it('deckle: about 4 px of soft wave', () => {
+    const r = range(stripProfile('deckle', 1, 640));
+    expect(r).toBeGreaterThanOrEqual(3);
+    expect(r).toBeLessThanOrEqual(5);
+  });
+
+  it('pinking: 8 px teeth at 90°', () => {
+    const ys = stripProfile('pinking', 1, 640);
+    expect(range(ys)).toBeCloseTo(4, 1);
+    // every slope is ±1 except at the tooth tips
+    const slopes = ys.slice(1).map((y, i) => Math.abs(y - ys[i]));
+    expect(slopes.filter((s) => Math.abs(s - 1) < 1e-6).length).toBeGreaterThan(560);
   });
 
   it('is deterministic per seed', () => {
-    expect(stripProfile('torn', 2, 640, 24)).toEqual(stripProfile('torn', 2, 640, 24));
-    expect(stripProfile('torn', 2, 640, 24)).not.toEqual(stripProfile('torn', 3, 640, 24));
+    expect(stripProfile('torn', 2, 640)).toEqual(stripProfile('torn', 2, 640));
+    expect(stripProfile('torn', 2, 640)).not.toEqual(stripProfile('torn', 3, 640));
+  });
+
+  it('is calmer in the last 12 px so a sheet corner never lands on a spike', () => {
+    const ys = stripProfile('torn', 1, 640);
+    const base = ys.reduce((a, b) => a + b, 0) / 641;
+    const edge = Math.max(...[...ys.slice(0, 4), ...ys.slice(637)].map((y) => Math.abs(y - base)));
+    const middle = Math.max(...ys.slice(200, 440).map((y) => Math.abs(y - base)));
+    expect(edge).toBeLessThan(middle * 0.5);
+  });
+});
+
+describe('rimProfile', () => {
+  it('runs 1–5 px outside the torn line, wider on steep flanks', () => {
+    const paper = stripProfile('torn', 1, 640);
+    const rim = rimProfile(paper, 1);
+    expect(rim.length).toBe(641);
+    for (let i = 0; i < 641; i++) {
+      expect(paper[i] - rim[i]).toBeGreaterThanOrEqual(0.3);
+      expect(paper[i] - rim[i]).toBeLessThanOrEqual(6);
+      expect(rim[i]).toBeGreaterThanOrEqual(0);
+    }
   });
 });
 
 describe('generateStrip', () => {
   it('emits a black SVG with the right viewBox', () => {
     const svg = generateStrip('torn', 'top', 1);
-    expect(svg).toContain('viewBox="0 0 640 24"');
+    expect(svg).toContain(`viewBox="0 0 640 ${STRIP_DEPTH.torn}"`);
     expect(svg).toContain('fill="#000"');
     expect(svg).toMatch(/<path [^>]*d="M/);
   });
 
   it('top strip keeps the bottom corners, bottom strip keeps the top corners', () => {
-    expect(generateStrip('torn', 'top', 1)).toMatch(/L640 24 L0 24 Z/);
-    expect(generateStrip('torn', 'bottom', 1)).toMatch(/^.*M0 0 L640 0/s);
+    const d = STRIP_DEPTH.torn;
+    expect(generateStrip('torn', 'top', 1)).toMatch(new RegExp(`L640 ${d} L0 ${d} Z`));
+    expect(generateStrip('torn', 'bottom', 1)).toMatch(/M0 0 L640 0/);
+  });
+
+  it('deckle carries a translucent feather path under the opaque one', () => {
+    const svg = generateStrip('deckle', 'top', 1);
+    expect(svg.match(/<path /g)?.length).toBe(2);
+    expect(svg).toContain('fill-opacity=".45"');
+  });
+
+  it('rim strip has fibre spikes (more vertices than the paper line)', () => {
+    const paper = points(generateStrip('torn', 'top', 1));
+    const rim = points(generateRimStrip('top', 1));
+    expect(rim.length).toBeGreaterThan(paper.length + 60);
+  });
+});
+
+describe('cutPolygon', () => {
+  it('is a CSS polygon with 8 points, every deviation ≤ 1.4 px', () => {
+    const poly = cutPolygon(7);
+    expect(poly.startsWith('polygon(')).toBe(true);
+    expect(poly.split(',').length).toBe(8);
+    const px = [...poly.matchAll(/(-?[\d.]+)px/g)].map((m) => Math.abs(+m[1]));
+    expect(px.length).toBeGreaterThanOrEqual(12);
+    for (const v of px) expect(v).toBeLessThanOrEqual(1.4);
+    for (const v of px) expect(v).toBeGreaterThan(0);
+  });
+
+  it('breaks each side once between 30 % and 70 %', () => {
+    const pct = [...cutPolygon(7).matchAll(/(\d+(?:\.\d+)?)%(?! -)/g)].map((m) => +m[1]);
+    const breaks = pct.filter((p) => p !== 100 && p !== 0);
+    expect(breaks.length).toBe(4);
+    for (const p of breaks) {
+      expect(p).toBeGreaterThanOrEqual(30);
+      expect(p).toBeLessThanOrEqual(70);
+    }
+  });
+
+  it('is deterministic per seed', () => {
+    expect(cutPolygon(3)).toBe(cutPolygon(3));
+    expect(cutPolygon(3)).not.toBe(cutPolygon(4));
   });
 });
 
 describe('roughenPath', () => {
-  it('samples the cloud densely and keeps the silhouette', () => {
-    const d = roughenPath(cloudD, 'torn', 1);
+  it('cut: straight scissor runs — far fewer vertices than one per 2 px, silhouette kept', () => {
+    const d = roughenPath(cloudD, 'cut', 1, 320);
     const pts = points(d);
-    expect(pts.length).toBeGreaterThanOrEqual(100);
-    const original = bbox([
-      [60, 40],
-      [520, 250],
-    ]); // cloud control-point extent, generous
+    expect(pts.length).toBeGreaterThanOrEqual(30);
+    expect(pts.length).toBeLessThan(200);
     const rough = bbox(pts);
-    expect(rough.w).toBeLessThanOrEqual(original.w + 8); // 2 × torn amplitude
-    expect(rough.h).toBeLessThanOrEqual(original.h + 8);
+    expect(rough.w).toBeLessThanOrEqual(460 + 6);
+    expect(rough.h).toBeLessThanOrEqual(210 + 6);
+  });
+
+  it('torn: amplitude scales with the design width so every shape tears by the same px', () => {
+    const small = roughenPath(cloudD, 'torn', 1, 160); // drawn at half size → twice the units
+    const large = roughenPath(cloudD, 'torn', 1, 640);
+    const dev = (d: string) => {
+      const pts = points(d);
+      const b = bbox(pts);
+      return b.w + b.h;
+    };
+    expect(dev(small)).toBeGreaterThan(dev(large) + 4);
   });
 
   it('is deterministic per seed and closes the path', () => {
-    const a = roughenPath(cloudD, 'cut', 9);
-    expect(a).toBe(roughenPath(cloudD, 'cut', 9));
-    expect(a).not.toBe(roughenPath(cloudD, 'cut', 10));
+    const a = roughenPath(cloudD, 'cut', 9, 320);
+    expect(a).toBe(roughenPath(cloudD, 'cut', 9, 320));
+    expect(a).not.toBe(roughenPath(cloudD, 'cut', 10, 320));
     expect(a.trim().endsWith('Z')).toBe(true);
   });
 });

@@ -1,0 +1,97 @@
+# Material Fidelity Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Lab/paper přestane číst jako „CSS boxy s šumem“: každý list má nůžkový obrys, okraje jsou fBm místo sinusů, textura nemění barvu tokenu, stíny vycházejí z `--light-*`, karton má dvě zkosené hrany, páska je matná washi, fotografické objekty mají správné materiály.
+
+**Architecture:** Vše zůstává CSS + build-time SVG. Generátory v `frontend/tools/` dostanou fBm a nůžkový řez; Paper/Cardboard nesou stín jen jako `drop-shadow` na `.m__lift` (clip-path ruší box-shadow), box-shadow dvojčata zůstávají pro rámečky fotek. Texturová dlaždice je centrovaná na 0x80 a míchá se `soft-light`, takže průměrná barva = token.
+
+**Tech Stack:** Astro 7, Vitest, Playwright, sharp, TypeScript.
+
+**Spec:** `DESIGN.md` (sekce Paper & Texture, Elevation & Depth, Materials, Components) + review 2026-11-08 (vizuální, Opus) — nálezy 1–25 níže odkazované jako R1…R25.
+
+## Global Constraints
+
+- Barvy jen z tokenů, radius jen `--rounded-*`; nikdy transition na filter/mask/clip-path/box-shadow.
+- Lift 4–5 statický. Text jen na Paper, grain pod textem ≤ 0,15 (nově: luminance σ ≤ 2 %).
+- Vše generované deterministické podle seedu a commitované.
+- Próza česky, kód anglicky.
+
+## Rulings (rozpory ve spec, rozhodnuto zde)
+
+- Stůl je **krémový papír** (Layout vyhrává nad Overview); Overview se přeformuluje.
+- Páska je **matná washi** `rgb(244 238 222 / .62)`, ne žlutá — jediná žlutá je CTA.
+- Instax smí mít `rounded-soft` (3 px) — skutečný instant print má zaoblené rohy; výjimka zapsaná v § Shapes.
+- Hero tvary (slunce s paprsky, list s zářezy, pláž) a reálné fotky řeší `lab/hero` a obsah; tady ne (R24, část R25).
+
+## Review Focus
+
+1. Vnořené materiály po přechodu na clip-path + drop-shadow (test z foundation zůstává zelený).
+2. Mean-preserving textura: průměrná barva CTA ±ΔE 2 od `#F6C445` (Playwright pixel test).
+3. Dvojčata stínů drop-shadow/box-shadow mají stejné offsety, blur a alfy (vitest nad tokens.css).
+4. Torn profil: peak-to-peak 6–10 px, žádná dominantní perioda (autokorelace), STEP 1.
+5. Nůžkový polygon: 8–12 bodů, odchylky ≤ 1,4 px, deterministický podle seedu.
+
+---
+
+### Task 1: fBm okraje, nůžkový řez, rim strips (R2, R11, R14, R15, R20, R21)
+
+**Files:** `frontend/tools/lib/noise.ts` (+`fbm1d`), `frontend/tools/generate-edges.ts`, `frontend/tools/generate-edges.test.ts`, `frontend/src/styles/tokens.css` (depth tokens, strip vars), `frontend/public/edges/*`.
+
+- fBm oktávy 256/128/64/32/16/8/4 px, amplituda ∝ period^0.75, normalizace na ~8 px p-p, oktávy ≤ 8 px ≤ 1,5 px; 2–4 „bites“ na 640 px (3–5 px hluboké, asymetrické). `--edge-torn-depth: 12px`.
+- Deckle: fBm 48/24/12/6/3, 4 px p-p, druhá cesta 1,5 px ven s `fill-opacity=".45"`; strip výška 6 px, `--edge-deckle-depth: 6px`. Bez rimu.
+- Pinking: perioda 8 px, hloubka 4 px, `--edge-pinking-depth: 5px`.
+- Rim strips `torn-rim-{top,bottom}-{1,2,3}.svg`: rim = paper − (1 + 3·fbm_slow) − 0,8·|slope|, vlákna 0,4 px.
+- Taper amplitudy na 30 % v posledních 12 px každého stripu.
+- Shapes: `designWidthPx` per shape; cut = rovné úseky 18–48 px s kinky ±0,5 px; torn = fBm + `<name>.torn-rim.svg`.
+- Export `cutPolygon(seed, w?, h?): string` (CSS polygon s px/% souřadnicemi, rohy 0,4–1,4 px, jeden lom na stranu v 30–70 %).
+- Tests: p-p amplitude v rozsahu; autokorelace při lagu 107 px < 0,3; STEP 1 (počet bodů = width+1); pinking úhel ~90°; cutPolygon deterministický, ≤ 1,4 px.
+
+### Task 2: Textura a světlo jako jeden systém (R3, R6, R9, R13, R17)
+
+**Files:** `frontend/tools/generate-textures.ts` (+test), `frontend/tools/import-texture.ts` (high-pass), `frontend/src/styles/tokens.css`, `frontend/src/styles/base.css`, `frontend/tools/tokens-css.test.ts` (nový: dvojčata stínů), `DESIGN.md` (§ Paper & Texture, § Elevation).
+
+- Grain: formation (2-D value noise 48 px ±4, 12 px ±3) + tooth (σ 4) + ~120 vláken; centrováno na 0x80; `--tex-blend: soft-light`; 1024 px dlaždice při `background-size: 512px`.
+- `--tex-strength-table: .25`, `--tex-strength-deco: .6`, text .15 zůstává (σ ≤ 2 %).
+- Cardboard tile: high-pass (σ 48) → mean 0x80 (soft-light), sd 7.
+- Světlo: `--light-dx: .55; --light-dy: .85`; ambient offset D = 1.5/3/5.5/10/18 px, blur 2/4/9/16/30, α .20/.22/.22/.22/.24; kontakt `0 0 .5px α.30` … `0 1px 3px α.20`; lift 0 `0 0 0 .5px α.10`. Drop-shadow i box-shadow z týchž čísel (test).
+- `--measure: 28em`.
+- Tokens: `paper-kraft #C49A6C`, `plastic-graphite #3B3D40`, `plastic-graphite-dark #26282A` v DESIGN.md.
+
+### Task 3: Paper/Cardboard s clip-path a zkosenou hranou (R1, R4, R5)
+
+**Files:** `frontend/src/components/materials/{Paper,Cardboard}.astro`, `materials.css`, `materials.test.ts`, `frontend/src/lab/paper.astro`.
+
+- Paper sheet `edge-cut`: `--cut: polygon(...)` ze `cutPolygon(seed)`; `clip-path: var(--cut)` na `.m__paper`; stín všech Paper/Cardboard na `.m__lift` přes `--lift-N`.
+- Cardboard: `.m__edge` → dvě plochy `.m__edge-left` (`brightness(.9)`, svislé linky) a `.m__edge-bottom` (`brightness(.62)`, flute tile SVG 6×5 px mezi dvěma linery), mitred polygony; výchozí barva `kraft`.
+- Lab: text na kartonu jen jako Paper štítek; střídat tiltSign.
+
+### Task 4: PaperButton a páska (R7, R8, R16)
+
+**Files:** `frontend/src/components/PaperButton.astro`, `materials.css` (tape), `frontend/public/edges/tape-{left,right}-1.svg`, `DESIGN.md` (§ Components Tlačítko, tabulka okrajů — páska).
+
+- `span.paper-button__lift` statický s `filter: var(--lift-2)`, hover `--lift-3`, active `--lift-1` (bez transition); hover `translate` na `.paper-button`.
+- `--btn-cut` polygon jednou; `::before` pryč.
+- Stitch: SVG rect inset 6 px, `stroke-dasharray 5 3.5`, width 1.5, round caps, barva `color-mix(in oklab, var(--btn-paper), var(--ink) 40%)`.
+- Páska: washi barva, rovné dlouhé hrany, utržené krátké konce (masky left/right), `top: 0; translate: -50% -50%`, stín přes `filter: var(--lift-1)` na statickém wrapperu.
+
+### Task 5: Fotografické objekty (R10, R12, R19)
+
+**Files:** `materials.css`, `Instax.astro` (figcaption jako dítě figure, `<Picture>` avif+webp, lift check), `GoProShot.astro`, `DroneShot.astro`, `DESIGN.md` (§ Shapes výjimka, Materials řádky).
+
+- Instax: gloss radial u světla (.16), shade .035, foto `inset 0 0 0 .5px shadow/.22`, rám `rounded-soft`.
+- GoPro: graphite case, lens 34 % výšky v hranatém pouzdru radius 6 px (`--rounded-gopro`), bevel.
+- Drone: graphite bezel 3 %/9 % brada, screen border 2 px, HUD kompasové značky `plastic`-světlé; bez textu.
+
+### Task 6: Lab, typografie, DESIGN rozpory (R18, R22, R23, R25 část)
+
+**Files:** `frontend/src/lab/paper.astro`, `lab.css`, `base.css`, `DESIGN.md`.
+
+- `hyphens` jen na `.body/.body-sm` + `hyphenate-limit-chars: 8 4 4; text-wrap: pretty`.
+- Swatch popisky pod vzorkem (`.note`, nowrap); labely bez „·“ řetězců.
+- Koláž buňka: deep torn sheet > cream card > instax s páskou přes oba > CTA. Deep panel jako `Paper color="deep" edge="torn"`. Type specimen gap `--space-l`, display-lg přidán.
+- DESIGN.md: Overview stůl = krémový papír; páska washi; Instax radius výjimka.
+
+### Task 7: Snímky + druhé review
+
+- `make lint && make test && make shots`, prohlédnout výřezy; nový Opus review stejnou osnovou; nálezy `must/should` → další pass.
