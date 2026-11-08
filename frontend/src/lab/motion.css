@@ -231,6 +231,74 @@
     inset: -0.6rem calc(-1 * var(--space-s));
   }
 
+  /*
+   * A form field: a line on the paper. Focus draws a pen stroke over it from the left; the line
+   * under it stays. An error turns both to danger at once and shakes nothing. The focus outline is
+   * off only where the stroke can be seen: forced colours drop backgrounds, so there it comes back.
+   */
+  .lab-motion__fields {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  .field {
+    display: grid;
+    grid-template-rows: auto 48px 3px;
+  }
+
+  .field__label {
+    font-weight: 700;
+  }
+
+  .field__control {
+    block-size: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  .field__line,
+  .field__pen {
+    grid-area: 3 / 1;
+  }
+
+  .field__line {
+    align-self: start;
+    block-size: 2px;
+    background-color: var(--ink-soft);
+  }
+
+  .field__pen {
+    block-size: 3px;
+    background-color: var(--ink-navy);
+    transform-origin: 0 50%;
+    scale: 0 1;
+    transition: scale var(--dur-base) var(--ease-out);
+  }
+
+  .field__control:focus-visible ~ .field__pen {
+    scale: 1 1;
+  }
+
+  .field__control:user-invalid ~ :is(.field__line, .field__pen) {
+    background-color: var(--color-danger);
+  }
+
+  @media (forced-colors: none) {
+    .field__control:focus-visible {
+      outline: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .field__control:focus-visible {
+      outline: 2px solid CanvasText;
+    }
+  }
+
   .lab-motion__sheet {
     max-inline-size: 36rem;
     margin-block-end: var(--space-m);

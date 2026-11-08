@@ -789,3 +789,94 @@ test.describe('mobile menu', () => {
     expect(s.page).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe('field', () => {
+  const control = '#fields .field:nth-of-type(1) .field__control';
+  const line = '#fields .field:nth-of-type(1) .field__line';
+  const pen = '#fields .field:nth-of-type(1) .field__pen';
+
+  const resolved = (page: Page, value: string) =>
+    page.evaluate((v) => {
+      const el = document.createElement('i');
+      el.style.color = v;
+      document.body.append(el);
+      const color = getComputedStyle(el).color;
+      el.remove();
+      return color;
+    }, value);
+
+  const css = (page: Page, sel: string) =>
+    page.evaluate((s) => {
+      const c = getComputedStyle(document.querySelector(s)!);
+      return {
+        scale: c.scale,
+        origin: c.transformOrigin,
+        height: c.blockSize,
+        color: c.backgroundColor,
+        translate: c.translate,
+      };
+    }, sel);
+
+  test('focus draws the pen from the left and the line stays', async ({ page }) => {
+    await open(page);
+    const lineBefore = await css(page, line);
+    await slowMotion(page);
+    await page.focus(control);
+    expect(await animatedProps(page, '#fields')).toEqual(['scale']);
+    await page.evaluate(
+      (s) =>
+        document
+          .querySelector(s)!
+          .getAnimations()
+          .forEach((a) => a.finish()),
+      pen,
+    );
+    const drawn = await css(page, pen);
+    expect(drawn.scale).toBe('1');
+    expect(drawn.origin.startsWith('0px')).toBe(true);
+    expect(drawn.height).toBe('3px');
+    expect(drawn.color).toBe(await resolved(page, 'var(--ink-navy)'));
+    expect(await css(page, line)).toEqual(lineBefore);
+    expect(lineBefore.height).toBe('2px');
+    expect(lineBefore.color).toBe(await resolved(page, 'var(--ink-soft)'));
+  });
+
+  test('an invalid field turns danger at once and does not shake', async ({ page }) => {
+    await open(page);
+    await page.fill(control, 'x');
+    await page.fill(control, '');
+    await page.evaluate((s) => (document.querySelector(s) as HTMLElement).blur(), control);
+    const now = await css(page, line);
+    expect(now.color).toBe(await resolved(page, 'var(--color-danger)'));
+    expect(
+      await page.evaluate((s) => document.querySelector(s)!.getAnimations().length, line),
+    ).toBe(0);
+    expect(
+      await page.evaluate(
+        (s) => getComputedStyle(document.querySelector(s)!.closest('.field')!).translate,
+        line,
+      ),
+    ).toBe('none');
+  });
+
+  test('in forced colours the focus still shows', async ({ page }) => {
+    await open(page);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.focus(control);
+    expect(
+      await page.evaluate(
+        (s) => getComputedStyle(document.querySelector(s)!).outlineStyle,
+        control,
+      ),
+    ).toBe('solid');
+  });
+
+  test('the control does not zoom the page on iOS', async ({ page }) => {
+    await open(page);
+    const size = await page.evaluate(
+      (s) => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize),
+      control,
+    );
+    expect(size).toBeGreaterThanOrEqual(16);
+  });
+});

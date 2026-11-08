@@ -228,4 +228,24 @@ import './motion.css';
       </div>
     </nav>
   </section>
+
+  <section class="lab__section" id="fields">
+    <h2 class="display-md">Pole formuláře</h2>
+    <Paper static lift={2} class="lab-motion__sheet">
+      <div class="lab-motion__fields">
+        <label class="field">
+          <span class="field__label">Jméno dítěte</span>
+          <input class="field__control" name="lab-name" autocomplete="off" required />
+          <span class="field__line"></span>
+          <span class="field__pen"></span>
+        </label>
+        <label class="field">
+          <span class="field__label">E-mail rodiče</span>
+          <input class="field__control" type="email" name="lab-email" autocomplete="off" required />
+          <span class="field__line"></span>
+          <span class="field__pen"></span>
+        </label>
+      </div>
+    </Paper>
+  </section>
 </div>
