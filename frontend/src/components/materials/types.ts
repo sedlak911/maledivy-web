@@ -15,7 +15,8 @@ export type PaperColor =
   | 'palm-dark'
   | 'coral'
   | 'wine'
-  | 'wood';
+  | 'wood'
+  | 'kraft';
 
 /** height above the table: drives shadow, parallax depth and z order (DESIGN.md § Elevation) */
 export type Lift = 0 | 1 | 2 | 3 | 4 | 5;
@@ -38,6 +39,11 @@ export interface MaterialProps {
   edge?: Edge;
   /** lift 4–5 must be static: the piece never sits in an animated layer */
   static?: boolean;
+  /**
+   * Seed for the per-instance irregularities (scissor polygon, torn-strip variant). Defaults to
+   * a build-time counter, so pass one when two instances must look identical.
+   */
+  seed?: number;
   as?: 'div' | 'section' | 'article' | 'figure' | 'aside' | 'header' | 'footer' | 'nav';
   class?: string;
 }
@@ -55,10 +61,52 @@ export interface PhotoProps {
 
 export const MAX_MOVING_LIFT: Lift = 3;
 
+/**
+ * Build-time counter behind the default `seed`. It lives in this module (not in a component's
+ * frontmatter, which runs per render) so consecutive instances get consecutive seeds and the
+ * output is still deterministic for a given render order.
+ */
+let seedCounter = 0;
+export const nextSeed = (): number => (seedCounter += 1);
+
 export function assertLift(lift: Lift, isStatic: boolean, component: string): void {
   if (lift > MAX_MOVING_LIFT && !isStatic) {
     throw new Error(
       `${component}: lift ${lift} must be static — set the "static" prop (DESIGN.md § Elevation & Depth)`,
     );
   }
+}
+
+export interface MaterialStyleInput {
+  color: PaperColor;
+  tiltSign: 1 | -1;
+  seed: number;
+  edge: Edge;
+  cut: (seed: number) => string;
+  mask?: string;
+  maskRim?: string;
+  ratio?: number;
+  isSheet: boolean;
+}
+
+/**
+ * Inline custom properties shared by Paper and Cardboard. Strip variants are chosen here (CSS
+ * cannot index a token by number): three profiles exist per edge style, picked by seed.
+ */
+export function materialStyle(i: MaterialStyleInput): string {
+  const variant = 1 + (Math.abs(i.seed) % 3);
+  const parts: Array<string | false | undefined> = [
+    `--paper-color: var(--paper-${i.color})`,
+    `--tilt-sign: ${i.tiltSign}`,
+    i.mask && `--mask: ${i.mask}`,
+    i.maskRim && `--mask-rim: ${i.maskRim}`,
+    i.ratio !== undefined && `--ratio: ${i.ratio.toFixed(4)}`,
+    i.isSheet && `--cut: ${i.cut(i.seed)}`,
+    i.isSheet && i.edge !== 'cut' && `--strip-top: var(--edge-${i.edge}-top-${variant})`,
+    i.isSheet && i.edge !== 'cut' && `--strip-bottom: var(--edge-${i.edge}-bottom-${variant})`,
+    i.isSheet && i.edge !== 'cut' && `--strip-depth: var(--edge-${i.edge}-depth)`,
+    i.isSheet && i.edge === 'torn' && `--strip-rim-top: var(--edge-torn-rim-top-${variant})`,
+    i.isSheet && i.edge === 'torn' && `--strip-rim-bottom: var(--edge-torn-rim-bottom-${variant})`,
+  ];
+  return parts.filter(Boolean).join('; ');
 }

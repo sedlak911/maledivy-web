@@ -59,12 +59,50 @@ describe('Paper', () => {
   });
 });
 
+describe('Paper sheets are never ruler-straight (review 2026-11-08)', () => {
+  it('carries a seeded scissor polygon for clip-path', async () => {
+    const html = await render(Paper, { color: 'cream', lift: 1, seed: 5 });
+    expect(html).toMatch(/--cut:\s*polygon\(/);
+    const again = await render(Paper, { color: 'cream', lift: 1, seed: 5 });
+    expect(again.match(/--cut:\s*(polygon\([^;"]+\))/)![1]).toBe(
+      html.match(/--cut:\s*(polygon\([^;"]+\))/)![1],
+    );
+    const other = await render(Paper, { color: 'cream', lift: 1, seed: 6 });
+    expect(other).not.toContain(html.match(/--cut:\s*(polygon\([^;"]+\))/)![1]);
+  });
+
+  it('torn sheet picks a strip variant by seed and brings the fibre rim; deckle has no rim', async () => {
+    const torn = await render(Paper, { edge: 'torn', seed: 1 });
+    expect(torn).toMatch(/--strip-top:\s*var\(--edge-torn-top-[123]\)/);
+    expect(torn).toMatch(/--strip-rim-top:\s*var\(--edge-torn-rim-top-[123]\)/);
+    expect(torn).toContain('m__rim');
+    const deckle = await render(Paper, { edge: 'deckle', seed: 1 });
+    expect(deckle).toMatch(/--strip-top:\s*var\(--edge-deckle-top-[123]\)/);
+    expect(deckle).not.toContain('m__rim');
+    expect(deckle).toContain('--strip-depth: var(--edge-deckle-depth)');
+  });
+
+  it('torn shape brings its own rim mask', async () => {
+    const html = await render(Paper, { shape: 'cloud', edge: 'torn' });
+    expect(html).toContain('m__rim');
+    expect(html).toMatch(/--mask-rim:\s*url\(/);
+  });
+});
+
 describe('Cardboard', () => {
   it('renders the visible thickness edge and defaults to a static high lift', async () => {
     const html = await render(Cardboard, { shape: 'beach', color: 'sand' });
     expect(html).toContain('m-cardboard');
     expect(html).toContain('m__edge');
     expect(html).toContain('lift-4');
+  });
+
+  it('sheets get two mitred faces (left and bottom) and default to kraft', async () => {
+    const html = await render(Cardboard, {});
+    expect(html).toContain('m__edge-left');
+    expect(html).toContain('m__edge-bottom');
+    expect(html).toContain('--paper-color: var(--paper-kraft)');
+    expect(html).toMatch(/--cut:\s*polygon\(/);
   });
 });
 

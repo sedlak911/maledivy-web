@@ -14,7 +14,10 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svgPathProperties } from 'svg-path-properties';
+import { cutPolygon } from './lib/cut';
 import { fbm1d, mulberry32, smoothstep01 } from './lib/noise';
+
+export { cutPolygon };
 
 export type EdgeStyle = 'cut' | 'torn' | 'deckle' | 'pinking';
 export type StripStyle = Exclude<EdgeStyle, 'cut'>;
@@ -204,31 +207,6 @@ export function generateRimStrip(side: Side, seed: number, width = STRIP_WIDTH):
           .map((p) => `L${p}`)
           .join(' ')} Z`;
   return svgWrap(width, depth, `<path fill="#000" d="${d}"/>`);
-}
-
-/**
- * Scissor-cut outline for a rectangular sheet as a CSS polygon: corners pulled in 0.4–1.4 px and
- * one small facet break per side between 30 % and 70 %. Deterministic per seed.
- */
-export function cutPolygon(seed: number): string {
-  const rand = mulberry32(seed * 31 + 11);
-  const j = () => fmt(0.4 + rand());
-  const b = () => fmt(0.3 + rand() * 0.3);
-  const p = () => (Math.round((30 + rand() * 40) * 10) / 10).toString();
-  const tl = [j(), j()];
-  const tr = [j(), j()];
-  const br = [j(), j()];
-  const bl = [j(), j()];
-  return `polygon(${[
-    `${tl[0]}px ${tl[1]}px`,
-    `${p()}% ${b()}px`,
-    `calc(100% - ${tr[0]}px) ${tr[1]}px`,
-    `calc(100% - ${b()}px) ${p()}%`,
-    `calc(100% - ${br[0]}px) calc(100% - ${br[1]}px)`,
-    `${p()}% calc(100% - ${b()}px)`,
-    `${bl[0]}px calc(100% - ${bl[1]}px)`,
-    `${b()}px ${p()}%`,
-  ].join(', ')})`;
 }
 
 interface Sample {

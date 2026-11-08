@@ -3,9 +3,10 @@
  * Structure: .m (layer, moves) > .m__lift (static, shadow) > .m__paper / .m__frame (static).
  * Only transform/opacity may ever animate on .m; nothing inside .m__lift animates (rule R1).
  *
- * Materials nest (a note on a cardboard base), so every selector below reaches its parts with
- * child combinators only — a descendant selector would hand the outer lift and grain to the inner
- * material.
+ * Paper and cardboard carry their lift as a drop-shadow on .m__lift: it follows the mask of a
+ * shape and the scissor clip-path of a sheet. Photo frames keep their box and use the
+ * box-shadow twins. Materials nest (a note on a cardboard base), so every selector reaches its
+ * parts with child combinators only.
  */
 @layer components {
   /* ---------- layer ---------- */
@@ -45,97 +46,52 @@
     height: 100%;
   }
 
-  /*
-   * Shaped pieces, cutouts and sheets with a torn/deckle/pinking edge carry their shadow as a
-   * drop-shadow on the static wrapper (it follows the mask). Plain sheets and photo frames use the
-   * box-shadow twins below.
-   */
-  .lift-1:is(
-      .m-paper--shape,
-      .m-paper--cutout,
-      .m-cardboard--shape,
-      .m-cardboard--cutout,
-      .m-paper--sheet.edge-torn,
-      .m-paper--sheet.edge-deckle,
-      .m-paper--sheet.edge-pinking
-    )
-    > .m__lift {
+  /* ---------- lift: paper and cardboard (drop-shadow on the static wrapper) ---------- */
+  :is(.m-paper, .m-cardboard).lift-0 > .m__lift {
+    filter: var(--lift-0);
+  }
+
+  :is(.m-paper, .m-cardboard).lift-1 > .m__lift {
     filter: var(--lift-1);
   }
 
-  .lift-2:is(
-      .m-paper--shape,
-      .m-paper--cutout,
-      .m-cardboard--shape,
-      .m-cardboard--cutout,
-      .m-paper--sheet.edge-torn,
-      .m-paper--sheet.edge-deckle,
-      .m-paper--sheet.edge-pinking
-    )
-    > .m__lift {
+  :is(.m-paper, .m-cardboard).lift-2 > .m__lift {
     filter: var(--lift-2);
   }
 
-  .lift-3:is(
-      .m-paper--shape,
-      .m-paper--cutout,
-      .m-cardboard--shape,
-      .m-cardboard--cutout,
-      .m-paper--sheet.edge-torn,
-      .m-paper--sheet.edge-deckle,
-      .m-paper--sheet.edge-pinking
-    )
-    > .m__lift {
+  :is(.m-paper, .m-cardboard).lift-3 > .m__lift {
     filter: var(--lift-3);
   }
 
-  .lift-4:is(
-      .m-paper--shape,
-      .m-paper--cutout,
-      .m-cardboard--shape,
-      .m-cardboard--cutout,
-      .m-paper--sheet.edge-torn,
-      .m-paper--sheet.edge-deckle,
-      .m-paper--sheet.edge-pinking
-    )
-    > .m__lift {
+  :is(.m-paper, .m-cardboard).lift-4 > .m__lift {
     filter: var(--lift-4);
   }
 
-  .lift-5:is(
-      .m-paper--shape,
-      .m-paper--cutout,
-      .m-cardboard--shape,
-      .m-cardboard--cutout,
-      .m-paper--sheet.edge-torn,
-      .m-paper--sheet.edge-deckle,
-      .m-paper--sheet.edge-pinking
-    )
-    > .m__lift {
+  :is(.m-paper, .m-cardboard).lift-5 > .m__lift {
     filter: var(--lift-5);
   }
 
-  .lift-1:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
+  /* ---------- lift: photo frames (box-shadow twins) ---------- */
+  .lift-0 > .m__lift > .m__frame {
+    box-shadow: var(--sheet-lift-0);
+  }
+
   .lift-1 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-1);
   }
 
-  .lift-2:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-2 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-2);
   }
 
-  .lift-3:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-3 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-3);
   }
 
-  .lift-4:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-4 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-4);
   }
 
-  .lift-5:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-5 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-5);
   }
@@ -146,10 +102,9 @@
     width: 100%;
     height: 100%;
     background-color: var(--paper-color);
-    filter: brightness(var(--paper-brightness, 1));
   }
 
-  /* grain as a pseudo so its strength is a token: decorative pieces 1, text sheets 0.15 */
+  /* grain as a pseudo so its strength is a token: decorative pieces 0.6, text sheets 0.15 */
   .m__paper::before {
     content: '';
     position: absolute;
@@ -165,6 +120,7 @@
     position: relative;
   }
 
+  /* shapes and raster cutouts: one alpha mask for paper, rim and cardboard copy alike */
   :is(.m-paper--shape, .m-paper--cutout, .m-cardboard--shape, .m-cardboard--cutout)
     > .m__lift
     > :is(.m__paper, .m__edge) {
@@ -180,53 +136,64 @@
     aspect-ratio: var(--ratio, 1);
   }
 
-  /* sheets: text-safe grain, optional torn/deckle/pinking strips top and bottom */
+  /* ---------- sheets: scissor outline, text-safe grain, optional strips ---------- */
   .m-paper--sheet {
     --tex-strength: var(--tex-strength-text);
+  }
+
+  :is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > :is(.m__paper, .m__rim) {
+    clip-path: var(--cut);
   }
 
   :is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper {
     padding: var(--space-m);
   }
 
-  .m-paper--sheet.edge-torn > .m__lift > :is(.m__paper, .m__rim) {
-    --strip-top: var(--edge-torn-top-1);
-    --strip-bottom: var(--edge-torn-bottom-1);
-  }
-
-  .m-paper--sheet.edge-deckle > .m__lift > :is(.m__paper, .m__rim) {
-    --strip-top: var(--edge-deckle-top-1);
-    --strip-bottom: var(--edge-deckle-bottom-1);
-  }
-
-  .m-paper--sheet.edge-pinking > .m__lift > .m__paper {
-    --strip-top: var(--edge-pinking-top-1);
-    --strip-bottom: var(--edge-pinking-bottom-1);
-  }
-
-  /* the box-shadow would draw the rectangle behind the strips; the lift moves to .m__lift above */
-  .m-paper--sheet:is(.edge-torn, .edge-deckle, .edge-pinking) > .m__lift > .m__paper,
-  .m-paper--sheet:is(.edge-torn, .edge-deckle) > .m__lift > .m__rim {
-    padding-block: calc(var(--space-m) + var(--edge-torn-depth));
+  /* torn / deckle / pinking: strips masked top and bottom; variant and depth come inline */
+  .m-paper--sheet:is(.edge-torn, .edge-deckle, .edge-pinking) > .m__lift > .m__paper {
+    padding-block: calc(var(--space-m) + var(--strip-depth));
     mask-image: var(--strip-top), linear-gradient(#000 0 0), var(--strip-bottom);
     mask-size:
-      640px var(--edge-torn-depth),
-      100% calc(100% - 2 * var(--edge-torn-depth)),
-      640px var(--edge-torn-depth);
+      640px var(--strip-depth),
+      100% calc(100% - 2 * var(--strip-depth)),
+      640px var(--strip-depth);
     mask-position:
       top left,
-      0 var(--edge-torn-depth),
+      0 var(--strip-depth),
       bottom left;
     mask-repeat: repeat-x, no-repeat, repeat-x;
-    box-shadow: none;
   }
 
   /* the white fibre core that makes a torn edge read as torn: a sibling behind the paper */
   .m__rim {
     position: absolute;
-    inset: calc(-1 * var(--edge-rim-width)) 0;
+    inset: 0;
     background-color: var(--edge-rim-color);
+    background-image: var(--tex-fibre);
+    background-size: var(--tex-size);
+    background-blend-mode: var(--tex-blend);
     pointer-events: none;
+  }
+
+  .m-paper--sheet.edge-torn > .m__lift > .m__rim {
+    mask-image: var(--strip-rim-top), linear-gradient(#000 0 0), var(--strip-rim-bottom);
+    mask-size:
+      640px var(--strip-depth),
+      100% calc(100% - 2 * var(--strip-depth)),
+      640px var(--strip-depth);
+    mask-position:
+      top left,
+      0 var(--strip-depth),
+      bottom left;
+    mask-repeat: repeat-x, no-repeat, repeat-x;
+  }
+
+  .m-paper--shape.edge-torn > .m__lift > .m__rim {
+    mask-image: var(--mask-rim);
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-mode: alpha;
   }
 
   /* ---------- cardboard ---------- */
@@ -234,6 +201,7 @@
     --tex: var(--tex-cardboard);
   }
 
+  /* shapes: an offset copy stands in for the thickness until lab/hero extrudes at build time */
   .m-cardboard > .m__lift > .m__edge {
     position: absolute;
     inset: 0;
@@ -245,6 +213,64 @@
       transparent 1px 4px
     );
     filter: brightness(0.72);
+    pointer-events: none;
+  }
+
+  /*
+   * sheets: two mitred faces. The left face points toward the light (lighter, liner lines);
+   * the bottom face is in shadow and shows the flute profile between two liners. Both run
+   * 1.5 px under the paper so the scissor corners never open a gap.
+   */
+  .m-cardboard--sheet > .m__lift > .m__edge-left {
+    position: absolute;
+    top: 0;
+    bottom: calc(-1 * var(--edge-cardboard));
+    left: calc(-1 * var(--edge-cardboard));
+    width: calc(var(--edge-cardboard) + 1.5px);
+    clip-path: polygon(
+      100% 0,
+      100% calc(100% - var(--edge-cardboard)),
+      0 100%,
+      0 var(--edge-cardboard)
+    );
+    background-color: var(--paper-color);
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgb(var(--shadow-rgb) / 0.22) 0 0.7px,
+      transparent 0.7px 2.4px
+    );
+    filter: brightness(0.9);
+    pointer-events: none;
+  }
+
+  .m-cardboard--sheet > .m__lift > .m__edge-bottom {
+    position: absolute;
+    right: 0;
+    bottom: calc(-1 * var(--edge-cardboard));
+    left: calc(-1 * var(--edge-cardboard));
+    height: calc(var(--edge-cardboard) + 1.5px);
+    clip-path: polygon(
+      var(--edge-cardboard) 0,
+      100% 0,
+      calc(100% - var(--edge-cardboard)) 100%,
+      0 100%
+    );
+    background-color: var(--paper-color);
+    background-image:
+      var(--edge-flute),
+      linear-gradient(
+        rgb(var(--shadow-rgb) / 0.4) 0 0.7px,
+        transparent 0.7px calc(100% - 0.7px),
+        rgb(var(--shadow-rgb) / 0.4) calc(100% - 0.7px)
+      );
+    background-size:
+      6px var(--edge-cardboard),
+      100% 100%;
+    background-position:
+      0 1.5px,
+      0 0;
+    background-repeat: repeat-x, no-repeat;
+    filter: brightness(0.62);
     pointer-events: none;
   }
 
@@ -384,7 +410,6 @@
     padding: 6% 6% 6% 14%;
     background-color: var(--ink-soft);
     border-radius: var(--rounded-gopro);
-    box-shadow: var(--sheet-lift-3);
   }
 
   .m-gopro > .m__lift > .m__frame > .m__photo {

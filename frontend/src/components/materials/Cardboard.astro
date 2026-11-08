@@ -1,11 +1,14 @@
 ---
 /**
- * Cardboard — thick board with a visible corrugated edge on the left and bottom.
- * Always static (lift 4–5 by default): hero beach and palms, navigation, notice bar, 404.
+ * Cardboard — thick kraft board. A sheet shows its thickness as two mitred faces (left, toward
+ * the light, lighter; bottom darker with the flute profile); shapes still use an offset copy
+ * until a build-time extrusion exists (lab/hero). Always static (lift 4–5 by default): hero
+ * beach and palms, navigation, notice bar, 404. Text never sits on it directly — put a Paper on it.
  */
+import { cutPolygon } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio } from './shapes';
 import type { MaterialProps } from './types';
-import { assertLift } from './types';
+import { assertLift, materialStyle, nextSeed } from './types';
 import './materials.css';
 
 type Props = MaterialProps;
@@ -13,11 +16,12 @@ type Props = MaterialProps;
 const {
   shape,
   cutout,
-  color = 'sand',
+  color = 'kraft',
   lift = 4,
   tilt = 'none',
   tiltSign = 1,
   edge = 'cut',
+  seed = nextSeed(),
   static: isStatic = true,
   as: Tag = 'div',
   class: className,
@@ -30,20 +34,22 @@ if (shape !== undefined && !isShapeName(shape)) {
 }
 assertLift(lift, isStatic, 'Cardboard');
 
+const isSheet = !shape && !cutout;
 const variant = shape
   ? 'm-cardboard--shape'
   : cutout
     ? 'm-cardboard--cutout'
     : 'm-cardboard--sheet';
-const mask = shape ? `url("${shapeDataUri(shape, edge)}")` : cutout ? `url(${cutout})` : undefined;
-const style = [
-  `--paper-color: var(--paper-${color})`,
-  `--tilt-sign: ${tiltSign}`,
-  mask && `--mask: ${mask}`,
-  shape && `--ratio: ${shapeRatio(shape).toFixed(4)}`,
-]
-  .filter(Boolean)
-  .join('; ');
+const style = materialStyle({
+  color,
+  tiltSign,
+  seed,
+  edge: 'cut', // board is always scissor-cut; strips are a paper thing
+  cut: cutPolygon,
+  mask: shape ? `url("${shapeDataUri(shape, edge)}")` : cutout ? `url(${cutout})` : undefined,
+  ratio: shape ? shapeRatio(shape) : undefined,
+  isSheet,
+});
 ---
 
 <Tag
@@ -60,7 +66,14 @@ const style = [
   style={style}
 >
   <div class="m__lift">
-    <div class="m__edge" aria-hidden="true"></div>
+    {isSheet ? (
+      <>
+        <div class="m__edge-left" aria-hidden="true" />
+        <div class="m__edge-bottom" aria-hidden="true" />
+      </>
+    ) : (
+      <div class="m__edge" aria-hidden="true" />
+    )}
     <div class="m__paper">
       <slot />
     </div>

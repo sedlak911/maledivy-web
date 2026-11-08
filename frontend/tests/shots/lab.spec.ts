@@ -59,20 +59,37 @@ test('nested material keeps its own lift and grain', async ({ page }) => {
       return getComputedStyle(el, pseudo);
     };
     return {
-      outerPaperShadow: read('.lab-nested-outer > .m__lift > .m__paper').boxShadow,
-      innerPaperShadow: read('.lab-nested-inner > .m__lift > .m__paper').boxShadow,
+      outerLiftFilter: read('.lab-nested-outer > .m__lift').filter,
       innerLiftFilter: read('.lab-nested-inner > .m__lift').filter,
       innerGrain: read('.lab-nested-inner > .m__lift > .m__paper', '::before').backgroundImage,
     };
   });
   await expect(outer).toBeVisible();
-  expect(styles.innerPaperShadow, 'inner sheet uses its own lift').not.toBe(
-    styles.outerPaperShadow,
+  expect(styles.innerLiftFilter, 'inner sheet casts its own, smaller shadow').toContain(
+    'drop-shadow',
   );
-  expect(styles.innerLiftFilter, 'inner lift wrapper carries no inherited drop-shadow').toBe(
-    'none',
-  );
+  expect(styles.innerLiftFilter, 'inner sheet uses its own lift').not.toBe(styles.outerLiftFilter);
   expect(styles.innerGrain, 'inner paper uses paper grain, not cardboard').toContain('grain-1024');
+});
+
+/** Sheets are clipped by their scissor polygon and every lift, even 0, casts something. */
+test('cut sheets are clipped and lift 0 keeps an edge', async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const styles = await page.evaluate(() => {
+    const sheet = document.querySelector('.m-paper--sheet.edge-cut > .m__lift > .m__paper')!;
+    const lift0 = document.querySelector('.m-paper.lift-0 > .m__lift')!;
+    const torn = document.querySelector('.m-paper--sheet.edge-torn > .m__lift > .m__rim')!;
+    return {
+      clip: getComputedStyle(sheet).clipPath,
+      lift0: getComputedStyle(lift0).filter,
+      shadowOnPaper: getComputedStyle(sheet).boxShadow,
+      rimMask: getComputedStyle(torn).maskImage,
+    };
+  });
+  expect(styles.clip.startsWith('polygon(')).toBe(true);
+  expect(styles.lift0).toContain('drop-shadow');
+  expect(styles.shadowOnPaper, 'shadow lives on .m__lift, not the clipped paper').toBe('none');
+  expect(styles.rimMask).toContain('torn-rim');
 });
 
 /** Cascade layers must be declared before any component CSS, or base `a { color }` wins. */

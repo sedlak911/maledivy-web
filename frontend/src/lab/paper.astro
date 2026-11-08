@@ -57,7 +57,7 @@ const CREAM = '#FBF3E0';
     </h2>
     <div class="lab__row lab__row--wide">
       <div class="lab__cell">
-        <Paper color="parchment" lift={2} tilt="xs" edge="torn">
+        <Paper color="parchment" lift={2} tilt="xs" tiltSign={1} edge="torn">
           <h3 class="display-sm">Papír</h3>
           <p class="body-sm">
             Matný, tenký, grain pod textem 0,15. Jediný materiál, na kterém se smí psát.
@@ -66,11 +66,16 @@ const CREAM = '#FBF3E0';
         <span class="lab__label">Paper · parchment · lift 2 · torn</span>
       </div>
       <div class="lab__cell">
-        <Cardboard color="sand" lift={4} tilt="xs">
-          <h3 class="display-sm">Karton</h3>
-          <p class="body-sm">Tlustý, viditelná hrana vlevo a dole, vždy statický.</p>
+        <Cardboard lift={4} tilt="sm" tiltSign={-1}>
+          <Paper color="cream" lift={1} tilt="xs">
+            <h3 class="display-sm">Karton</h3>
+            <p class="body-sm">
+              Tlustý, dvě zkosené hrany vlevo a dole, vždy statický. Text na něm leží na papírovém
+              štítku, nikdy přímo.
+            </p>
+          </Paper>
         </Cardboard>
-        <span class="lab__label">Cardboard · sand · lift 4 · static</span>
+        <span class="lab__label">Cardboard, kraft, lift 4, statický, s papírovým štítkem</span>
       </div>
       <div class="lab__cell">
         <Instax
@@ -82,21 +87,20 @@ const CREAM = '#FBF3E0';
         <span class="lab__label">Instax · tape · lift 3 · tilt md</span>
       </div>
       <div class="lab__cell">
-        <DroneShot src={droneSample} alt="Ukázková fotka: tábořiště z výšky" />
+        <DroneShot src={droneSample} alt="Ukázková fotka: tábořiště z výšky" tiltSign={-1} />
         <span class="lab__label">DroneShot · lift 3 · tilt xs</span>
       </div>
       <div class="lab__cell">
-        <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tiltSign={-1} />
+        <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tiltSign={1} />
         <span class="lab__label">GoProShot · lift 3 · tilt sm</span>
       </div>
       <div class="lab__cell">
-        <Cardboard color="sand" lift={4} class="lab-nested-outer">
-          <p class="body-sm">Karton jako podložka, lísteček leží na něm.</p>
-          <Paper color="cream" lift={1} tilt="sm" tiltSign={-1} class="lab-nested-inner">
-            <p class="note">vlastní stín, vlastní grain</p>
+        <Cardboard color="sand" lift={4} tiltSign={-1} class="lab-nested-outer">
+          <Paper color="parchment" lift={1} tilt="sm" tiltSign={-1} class="lab-nested-inner">
+            <p class="note">lísteček na kartonu: vlastní stín, vlastní grain</p>
           </Paper>
         </Cardboard>
-        <span class="lab__label">Paper v Cardboard · vnoření nedědí lift ani texturu</span>
+        <span class="lab__label">Paper v Cardboard: vnoření nedědí lift ani texturu</span>
       </div>
     </div>
   </section>
