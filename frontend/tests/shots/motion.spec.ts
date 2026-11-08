@@ -56,7 +56,7 @@ test('the motion tokens are there, and reduced motion takes them away', async ({
   expect(parseFloat(day.delta), 'minified, so .6deg').toBe(0.6);
   expect(day.stagger).toBe('60ms');
   expect(day.ease).toMatch(/^linear\(0, /);
-  expect(day.press).toContain('--light-dx');
+  expect(day.press, 'away from the light, by day right and down').toMatch(/^calc\(0?\.55 \* 1px\)/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const reduced = await read();
   expect(parseFloat(reduced.swing)).toBe(0.01);

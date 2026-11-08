@@ -12,13 +12,9 @@ const POINTS = 24;
 const PEAK = 3.33;
 
 const curve = (t: number, a: number) =>
-  1 -
-  Math.exp(-2 * t) *
-    (1 - t ** 4) *
-    (Math.cos(5 * Math.PI * t) - a * Math.sin(5 * Math.PI * t));
+  1 - Math.exp(-2 * t) * (1 - t ** 4) * (Math.cos(5 * Math.PI * t) - a * Math.sin(5 * Math.PI * t));
 
-const sampled = (a: number) =>
-  Array.from({ length: POINTS }, (_, i) => curve(i / (POINTS - 1), a));
+const sampled = (a: number) => Array.from({ length: POINTS }, (_, i) => curve(i / (POINTS - 1), a));
 
 /** the points themselves, with the start-up strength found so that the peak of the samples is PEAK */
 export function swingSamples(): number[] {
