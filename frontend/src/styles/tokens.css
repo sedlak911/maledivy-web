@@ -76,6 +76,9 @@
     --dur-base: 320ms;
     --dur-slow: 600ms;
     --dur-land: 900ms;
+    --dur-swing: 2s; /* one damped swing, with --ease-swing from motion.generated.css */
+    --swing-delta: 0.6deg; /* the rest it swings to: × the easing's peak 3.33 reaches 2° */
+    --stagger: 60ms; /* between the items of one movement */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* paper settling */
     --ease-in: cubic-bezier(0.64, 0, 0.78, 0); /* paper leaving */
     --ease-sway: cubic-bezier(0.45, 0, 0.55, 1); /* sine in-out for loops */
@@ -133,6 +136,8 @@
       --dur-base: 0.01ms;
       --dur-slow: 0.01ms;
       --dur-land: 0.01ms;
+      --dur-swing: 0.01ms;
+      --stagger: 0ms;
       --sway-amp: 0deg;
       --breathe-amp: 1;
       --reveal-shift: 0px;
@@ -162,6 +167,7 @@
     --spec-x: calc(50% - var(--light-dx) * 22%);
     --spec-y: calc(50% - var(--light-dy) * 22%);
     --lift-shift: calc(var(--light-dx) * -2px) calc(var(--light-dy) * -2px);
+    --press-shift: calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px);
     --face-left-light: calc(0.78 + 0.2 * var(--light-dx));
     --face-bottom-light: calc(0.78 - 0.2 * var(--light-dy));
     --face-left-plastic-light: calc(1.04 + 0.51 * var(--light-dx));

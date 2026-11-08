@@ -1,0 +1,77 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Spec § 4.8 and § 6 row D: only what the compositor can move may animate, plus block-size on the
+ * FAQ. display, overlay and content-visibility are discrete bookkeeping of opening and closing.
+ * Stylelint forbids the bad ones by name; this says what is allowed, everywhere in src.
+ */
+const TRANSITIONS = new Set([
+  'translate',
+  'rotate',
+  'scale',
+  'opacity',
+  'block-size',
+  'display',
+  'overlay',
+  'content-visibility',
+]);
+const KEYFRAMES = new Set(['translate', 'rotate', 'scale', 'opacity']);
+
+const src = resolve(__dirname, '../src');
+const files = (readdirSync(src, { recursive: true }) as string[])
+  .filter((f) => /\.(css|astro)$/.test(f) && !f.includes('.generated.'))
+  .map((f) => [f, stripComments(readFileSync(resolve(src, f), 'utf8'))] as const);
+
+function stripComments(code: string): string {
+  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+}
+
+/** split on commas that are not inside var(), calc() or a timing function */
+function topLevel(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of value) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+    } else current += ch;
+  }
+  parts.push(current);
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
+function transitioned(css: string): string[] {
+  return [...css.matchAll(/(?:^|[\s;{])transition(?:-property)?\s*:\s*([^;}]+)/g)].flatMap((m) =>
+    topLevel(m[1]).map((part) => part.split(/\s+/)[0]),
+  );
+}
+
+function keyframed(css: string): string[] {
+  return [...css.matchAll(/@keyframes[^{]+\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)].flatMap((m) =>
+    [...m[1].matchAll(/([a-z-]+)\s*:/g)].map((d) => d[1]),
+  );
+}
+
+describe('what may animate (spec § 4.8)', () => {
+  it('walks every stylesheet and component', () => {
+    expect(files.map(([f]) => f)).toContain('components/PaperButton.astro');
+    expect(transitioned(files.find(([f]) => f === 'components/PaperButton.astro')![1])).toContain(
+      'translate',
+    );
+  });
+
+  it.each(files)('%s transitions only what is allowed', (_, css) => {
+    for (const property of transitioned(css)) {
+      if (property !== 'none') expect(TRANSITIONS, property).toContain(property);
+    }
+  });
+
+  it.each(files)('%s keyframes only what is allowed', (_, css) => {
+    for (const property of keyframed(css)) expect(KEYFRAMES, property).toContain(property);
+  });
+});

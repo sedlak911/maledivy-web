@@ -543,13 +543,17 @@ Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Pouz
 - Slunce: `scale 1 → 1.04`, 6 s, alternate; paprsky rotují 0,5°/s.
 - Všechny smyčky se pozastaví, když hero odjede z obrazovky (IntersectionObserver) a při `data-motion="paused"`.
 
-**3. Reakce na akci.** Hover tlačítka (lift + 2 px, 180 ms ease-out), rozložení FAQ (320 ms), zhoupnutí fotky (2 s tlumený), otevření lightboxu (View Transition), položky menu na provázku. Pohyb odpovídá na dotyk a ukazuje, co se změnilo.
+**3. Reakce na akci.** Hover tlačítka (ke světlu o `--lift-shift`, lift 2 → 3, 180 ms ease-out), rozložení FAQ (320 ms), zhoupnutí fotky (tlumené 2 s, transition s `--ease-swing`, nikdy keyframes: při odjetí kurzoru se plynule vrací a při načtení se nepřehraje), otevření lightboxu (View Transition), položky menu na provázku. Pohyb odpovídá na dotyk a ukazuje, co se změnilo.
+
+- **Co se smí hýbat:** jen `translate`, `rotate`, `scale`, `opacity` a na FAQ `block-size`; diskrétní `display`, `overlay` a `content-visibility` s `allow-discrete` nic nekreslí a jsou povolené (test `tools/motion-audit.test.ts`). Přechodný pohyb nejvýš 2° a 3 px od klidu.
+- **Stín se neanimuje.** Na malých a rychlých kusech (tlačítko) se přepíná. Na velkých (≥ 120 px a nárůst D ≥ 2,5 px) se prolíná: dvě statické stínové vrstvy, kterým se prohodí opacity.
+- **Hover jen pod `@media (hover: hover) and (pointer: fine)`.** Na dotyku platí jen `:active` a nic se nehoupe. Upevnění je osa otáčení: přilepená fotka se pohne kolem pásky, kolíčku, špendlíku nebo sponky, hardware se vůči ní nehýbe.
 
 **Co se nehýbe:** sekce se při scrollu **neobjevují**. Žádný fade-and-slide-up na každé sekci. Povolena je jediná výjimka: „papír dosedne na stůl“ (`translate 12px`, `rotate 1°`, opacity) přes CSS `animation-timeline: view()` jen pro fotky a útržky s páskou, za `@supports` a bez reduced-motion. Text se neobjevuje nikdy.
 
-**Tokeny:** `dur-fast 180ms`, `dur-base 320ms`, `dur-slow 600ms`, `dur-land 900ms`; `ease-out cubic-bezier(.22,1,.36,1)` (papír dosedá), `ease-in cubic-bezier(.64,0,.78,0)` (papír odlétá), `ease-sway cubic-bezier(.45,0,.55,1)` (smyčky). Enter animace vždy ease-out, nikdy ease-in.
+**Tokeny:** `dur-instant 90ms` (stisk), `dur-fast 180ms`, `dur-base 320ms`, `dur-slow 600ms`, `dur-land 900ms`, `dur-swing 2s`; `ease-out cubic-bezier(.22,1,.36,1)` (papír dosedá), `ease-in cubic-bezier(.64,0,.78,0)` (papír odlétá), `ease-sway cubic-bezier(.45,0,.55,1)` (smyčky), `ease-swing` (generovaný `make motion`: tlumený kosinus v `linear()`, 24 bodů, vrchol 3,33, nad `swing-delta` 0,6° dá 2°); `stagger 60ms` mezi položkami jednoho pohybu; `press-shift` je stisk od světla, opak `lift-shift`. Enter animace vždy ease-out, nikdy ease-in.
 
-**Reduced motion** (`prefers-reduced-motion: reduce`): hero je statická koláž 100svh bez pinu a scrubu, list leží hned pod ní s utrženým okrajem lehce překrývajícím pláž (záporný margin), smyčky vypnuté, durace 0,01 ms, opacity přechody povoleny. Implementačně: CSS výchozí stav *je* tento, GSAP větev `matchMedia("(prefers-reduced-motion: no-preference)")` se jen nespustí.
+**Reduced motion** (`prefers-reduced-motion: reduce`): hero je statická koláž 100svh bez pinu a scrubu, list leží hned pod ní s utrženým okrajem lehce překrývajícím pláž (záporný margin), smyčky vypnuté, durace včetně `dur-swing` 0,01 ms, `stagger` 0, koncové stavy platí, opacity přechody povoleny. Implementačně: CSS výchozí stav *je* tento, GSAP větev `matchMedia("(prefers-reduced-motion: no-preference)")` se jen nespustí.
 
 ## Theme Layer (tematická vrstva ročníku)
 

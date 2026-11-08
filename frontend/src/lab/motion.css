@@ -1,0 +1,13 @@
+/*
+ * lab/motion: the motion recipes of elements that exist only from phase 2 (FAQ, mobile menu, the
+ * line of photos, form fields), built here on temporary markup and named as the components will be.
+ * Never imported by production pages.
+ */
+@layer lab {
+  .lab-motion__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-l);
+    align-items: center;
+  }
+}

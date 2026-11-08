@@ -1,0 +1,24 @@
+---
+/**
+ * lab/motion — how the interactive pieces answer (DESIGN.md § Motion, spec § 4.8): every control
+ * of the catalogue, real or temporary. The motion tests in tests/shots/motion.spec.ts read this.
+ */
+import PaperButton from '../components/PaperButton.astro';
+import './lab.css';
+import './motion.css';
+---
+
+<div class="lab lab-motion">
+  <header class="lab__header">
+    <p class="display-lg">lab / motion</p>
+    <p>Jak kusy odpovídají na akci: ke světlu, kolem upevnění, bez skriptu.</p>
+  </header>
+
+  <section class="lab__section" id="button">
+    <h2 class="display-md">Tlačítko</h2>
+    <div class="lab-motion__row">
+      <PaperButton href="#button">Přihlásit dítě</PaperButton>
+      <p class="lab-motion__neighbour">Soused se při hoveru nehýbe.</p>
+    </div>
+  </section>
+</div>
