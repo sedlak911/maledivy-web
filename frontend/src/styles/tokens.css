@@ -12,6 +12,13 @@
     --tex-fibre: url('/textures/fibre-1024.webp');
     --tex-cardboard: url('/textures/cardboard-1024.avif');
     --tex-plastic: url('/textures/plastic-1024.webp'); /* speckle only: drone, GoPro */
+    /* felt pen strokes of the display headings: only lift above 0x80, the tile spans 8 em so they
+       scale with the type (spec § 4.7). The veil is 1 − strength: hero and lg 1, md .8, sm .5 */
+    --tex-marker: url('/textures/marker-1024.webp');
+    --marker-size: 8em;
+    --marker-veil-md: 0.2;
+    --marker-veil-sm: 0.5;
+    --heading-rgb: 18 48 74; /* --color-heading as a triplet, for the veil */
     --tex-size: 512px;
     --tex-blend: hard-light;
     --tex-strength-deco: 0.6; /* ≈ 7 levels */

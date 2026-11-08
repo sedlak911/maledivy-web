@@ -38,6 +38,8 @@ export default {
           '/^rgb\\(var\\(--shadow-rgb\\) \\/ /',
           // highlights are always the light colour token with a per-use alpha
           '/^rgb\\(var\\(--light-rgb\\) \\/ /',
+          // the veil of the marker headings: the heading colour with a per-size alpha
+          '/^rgb\\(var\\(--heading-rgb\\) \\/ /',
         ],
         ignoreFunctions: false,
         disableFix: true,
@@ -55,7 +57,7 @@ export default {
       { message: 'Class names: lowercase, dashes, optional __element and --modifier' },
     ],
     'custom-property-pattern': [
-      '^(paper|ink|color|tex|light|ambient|shadow|lift|sheet-lift|depth|tilt|edge|tape|font|text|display|leading|tracking|measure|space|section|sheet|dur|ease|loop|sway|breathe|hero|reveal|z|focus|rounded|note|body|ui|strip|ratio|mask|btn|cut|face|flute|gloss|relief|rip|spec|cast|flap)(-[a-z0-9]+)*$',
+      '^(paper|ink|color|tex|light|ambient|shadow|lift|sheet-lift|depth|tilt|edge|tape|font|text|display|leading|tracking|measure|space|section|sheet|dur|ease|loop|sway|breathe|hero|reveal|z|focus|rounded|note|body|ui|strip|ratio|mask|btn|cut|face|flute|gloss|relief|rip|spec|cast|flap|marker|heading)(-[a-z0-9]+)*$',
       { message: 'Custom property prefix must be one of the DESIGN.md token groups' },
     ],
     // tokens.css legitimately defines the raw palette; everything else must reference it

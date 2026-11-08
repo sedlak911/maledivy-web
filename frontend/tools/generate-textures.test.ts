@@ -1,8 +1,11 @@
 import sharp from 'sharp';
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { contrastRatio } from './lib/contrast';
 import {
   encodeTexture,
   generateTexture,
+  MARKER,
   TEXTURE_OUTPUT,
   TEXTURE_SIZE,
   type TextureKind,
@@ -124,4 +127,114 @@ describe('encodeTexture', () => {
       expect(encoded.length).toBeLessThan(110_000);
     });
   }
+});
+
+describe('marker tile (spec § 4.7): lightens a navy fill, never darkens it', () => {
+  let png: Buffer;
+  let data: Buffer;
+  const size = TEXTURE_SIZE;
+  const hexOf = (rgb: number[]) =>
+    `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  const percentile = (d: Uint8Array | Buffer, p: number) => {
+    const hist = new Array(256).fill(0);
+    for (const v of d) hist[v]++;
+    let acc = 0;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v];
+      if (acc >= d.length * p) return v;
+    }
+    return 255;
+  };
+  /** autocorrelation at `lag` px along an angle measured from +x, counter-clockwise on screen */
+  const autocorrelation = (angleDeg: number, lag: number) => {
+    const dx = Math.round(Math.cos((angleDeg * Math.PI) / 180) * lag);
+    const dy = -Math.round(Math.sin((angleDeg * Math.PI) / 180) * lag);
+    let mean = 0;
+    for (const v of data) mean += v;
+    mean /= data.length;
+    let acc = 0;
+    let variance = 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const a = data[y * size + x] - mean;
+        const b = data[((y + dy + size) % size) * size + ((x + dx + size) % size)] - mean;
+        acc += a * b;
+        variance += a * a;
+      }
+    }
+    return acc / variance;
+  };
+
+  beforeAll(async () => {
+    png = await generateTexture('marker');
+    data = await sharp(png).toColourspace('b-w').raw().toBuffer();
+  }, 60_000);
+
+  it('only lifts: min ≥ 0x7F, p99 ≤ 0x90', () => {
+    let min = 255;
+    for (const v of data) if (v < min) min = v;
+    expect(min).toBeGreaterThanOrEqual(0x7f);
+    expect(percentile(data, 0.99)).toBeLessThanOrEqual(0x90);
+  });
+
+  it('is mostly full ink: mean 0x83–0x86, ≥ 70 % of pixels ≤ 0x82', () => {
+    let sum = 0;
+    let low = 0;
+    for (const v of data) {
+      sum += v;
+      if (v <= 0x82) low++;
+    }
+    expect(sum / data.length).toBeGreaterThanOrEqual(0x83);
+    expect(sum / data.length).toBeLessThanOrEqual(0x86);
+    expect(low / data.length).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('is seamless: the wrap-around seam is no rougher than the inside of the tile', () => {
+    const across = (x0: number, x1: number) => {
+      let acc = 0;
+      for (let y = 0; y < size; y++) acc += Math.abs(data[y * size + x0] - data[y * size + x1]);
+      return acc / size;
+    };
+    expect(across(size - 1, 0)).toBeLessThan(across(511, 512) * 1.4);
+    const down = (y0: number, y1: number) => {
+      let acc = 0;
+      for (let x = 0; x < size; x++) acc += Math.abs(data[y0 * size + x] - data[y1 * size + x]);
+      return acc / size;
+    };
+    expect(down(size - 1, 0)).toBeLessThan(down(511, 512) * 1.4);
+  });
+
+  // measured past the width of a bundle: at 6 px the next but one hair of a 3 px spaced bundle answers
+  it('runs along the strokes: autocorrelation at 12 px is ≥ 3× stronger along 82° than across', () => {
+    const along = autocorrelation(MARKER.angle, 12);
+    const acrossStrokes = Math.abs(autocorrelation(MARKER.angle - 90, 12));
+    expect(along).toBeGreaterThanOrEqual(3 * acrossStrokes);
+  });
+
+  it('is deterministic', async () => {
+    expect(Buffer.compare(await generateTexture('marker'), png)).toBe(0);
+  });
+
+  it('the page file is WebP q60 within 28 kB and keeps the ceiling', async () => {
+    const out = TEXTURE_OUTPUT.marker;
+    expect(out).toEqual({ format: 'webp', quality: 60 });
+    const webp = await encodeTexture(png, out);
+    expect(webp.length).toBeLessThanOrEqual(28_000);
+    const decoded = await sharp(webp).toColourspace('b-w').raw().toBuffer();
+    expect(percentile(decoded, 0.99)).toBeLessThanOrEqual(0x90);
+  });
+
+  it('worst pixel: navy lifted by the tile p99 in hard-light on parchment with grain −3 is ≥ 7 : 1', () => {
+    const t = percentile(data, 0.99) / 255;
+    const navy = [18, 48, 74];
+    const lifted = navy.map((v) => {
+      const c = v / 255;
+      return (t < 0.5 ? 2 * c * t : 1 - 2 * (1 - c) * (1 - t)) * 255;
+    });
+    const parchment = hexOf([0xf3 - 3, 0xe3 - 3, 0xbf - 3]);
+    expect(contrastRatio(hexOf(lifted), parchment)).toBeGreaterThanOrEqual(7);
+    expect(readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8')).toContain(
+      'ink-navy: "#12304A"',
+    );
+  });
 });

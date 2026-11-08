@@ -142,6 +142,58 @@
     line-height: var(--leading-display-sm);
   }
 
+  /*
+   * Felt pen headings (spec § 4.7): a solid navy fill, the stroke tile in hard-light over it and
+   * a navy veil for the strength, all clipped by the glyphs, under a solid navy edge. The fill
+   * paints first, so nothing waits for the tile. Print, forced colours and browsers without the
+   * features keep the plain `color` above; so do .flat-ink and headings on dark paper.
+   */
+  @supports (background-clip: text) and (paint-order: stroke fill) {
+    @media screen and (forced-colors: none) {
+      :is(.display-hero, .display-lg, .display-md, .display-sm):not(.flat-ink, .on-dark *) {
+        /* diacritics and descenders stick out of a line-height of 1 and must not be clipped */
+        padding: 0.25em 0.1em;
+        margin: -0.25em -0.1em;
+        color: transparent;
+        -webkit-text-stroke: 0.012em var(--color-heading);
+        paint-order: stroke fill;
+        background-image:
+          linear-gradient(rgb(var(--heading-rgb) / var(--marker-veil, 0)) 0 0), var(--tex-marker),
+          linear-gradient(var(--color-heading) 0 0);
+        background-position:
+          0 0,
+          var(--marker-offset, 0 0),
+          0 0;
+        background-size: auto, var(--marker-size), auto;
+        background-blend-mode: normal, var(--tex-blend), normal;
+        background-clip: text;
+      }
+
+      .display-md:not(.flat-ink, .on-dark *) {
+        --marker-veil: var(--marker-veil-md);
+      }
+
+      .display-sm:not(.flat-ink, .on-dark *) {
+        --marker-veil: var(--marker-veil-sm);
+      }
+
+      /* the transparent colour is inherited: a child of a heading gets a solid one back */
+      :is(.display-hero, .display-lg, .display-md, .display-sm):not(.flat-ink, .on-dark *) > * {
+        color: var(--color-heading);
+        -webkit-text-stroke: 0;
+      }
+
+      :is(.display-hero, .display-lg, .display-md, .display-sm):not(
+          .flat-ink,
+          .on-dark *
+        )::selection {
+        color: var(--paper-cream);
+        -webkit-text-fill-color: var(--paper-cream);
+        background-color: var(--color-heading);
+      }
+    }
+  }
+
   .note {
     font-family: var(--font-face-note, var(--font-note)), cursive;
     font-size: var(--text-note);
