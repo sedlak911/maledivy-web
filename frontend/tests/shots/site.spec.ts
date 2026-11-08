@@ -1086,7 +1086,9 @@ test.describe('the gallery', () => {
     await open(page, '/galerie/2026/');
     await page.locator('.clothesline .m__link').nth(1).click();
     await page.waitForURL('**/galerie/2026/2/');
-    expect(await page.evaluate(() => (window as unknown as { ran: boolean }).ran)).toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { ran?: boolean }).ran))
+      .toBe(true);
   });
 
   test('with reduced motion there is no transition', async ({ page }) => {
@@ -1100,7 +1102,9 @@ test.describe('the gallery', () => {
     await open(page, '/galerie/2026/');
     await page.locator('.clothesline .m__link').nth(1).click();
     await page.waitForURL('**/galerie/2026/2/');
-    expect(await page.evaluate(() => (window as unknown as { ran: boolean }).ran)).toBe(false);
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { ran?: boolean }).ran))
+      .toBe(false);
   });
 
   test('it is CSS only', async ({ page }) => {
