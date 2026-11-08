@@ -1,0 +1,43 @@
+{
+  "name": "maledivy-web-frontend",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "lint": "eslint . && stylelint \"src/**/*.{css,astro}\" && prettier --check . && astro check",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "tokens": "tsx tools/tokens-from-design.ts ../DESIGN.md src/styles/tokens.generated.css",
+    "textures": "tsx tools/generate-textures.ts public/textures",
+    "edges": "tsx tools/generate-edges.ts",
+    "shots": "playwright test tests/shots"
+  },
+  "dependencies": {
+    "astro": "^7.4.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^10.14.0",
+    "eslint-plugin-astro": "^1.7.0",
+    "postcss-html": "^2.0.0",
+    "prettier": "^3.9.10",
+    "prettier-plugin-astro": "^1.1.2",
+    "stylelint": "^17.16.0",
+    "stylelint-config-standard": "^40.0.0",
+    "stylelint-declaration-strict-value": "^1.12.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^4.1.12",
+    "yaml": "^2.9.1"
+  },
+  "private": true
+}

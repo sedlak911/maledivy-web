@@ -1,0 +1,11 @@
+dist/
+.astro/
+node_modules/
+lab-shots/
+test-results/
+playwright-report/
+public/edges/
+public/textures/
+src/assets/shapes/generated/
+src/styles/tokens.generated.css
+package-lock.json
