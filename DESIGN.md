@@ -351,12 +351,14 @@ Jediný zdroj světla **vlevo nahoře**, stín padá vpravo dolů. Výška papí
 | 0 | stůl, obloha, položený list | jen hrana `0 0 .5px α.18` (box: `0 0 0 .5px α.10`) | 0,05 | — |
 | 1 | papír přilepený na papír (štítek, tabulka) | `0 0 .5px α.30` + D 1,5 px, blur 2 px, α.20 | 0,15 | ano |
 | 2 | karta, tlačítko v klidu, moře | `0 .5px 1px α.28` + D 3 px, blur 4 px, α.22 | 0,30 | ano |
-| 3 | pláž, zvednuté tlačítko (hover), fotka s páskou | `0 .5px 1.5px α.26` + D 5,5 px, blur 9 px, α.22 | 0,50 | ano |
-| 4 | palmy, mraky vpředu, otevřený dialog | `0 1px 2px α.24` + D 10 px, blur 16 px, α.22 | 0,75 | **jen statické** |
-| 5 | prvek „vytržený ze stránky“ (maskot, lightbox) | `0 1px 3px α.20` + D 18 px, blur 30 px, α.24 | 1,00 | **jen statické** |
+| 3 | pláž, zvednuté tlačítko (hover), fotka s páskou | `0 .5px 1.5px α.26` + D 5,5 px, blur 6 px, α.24 | 0,50 | ano |
+| 4 | palmy, mraky vpředu, otevřený dialog | `0 1px 2px α.24` + D 10 px, blur 12 px, α.24 | 0,75 | **jen statické** |
+| 5 | prvek „vytržený ze stránky“ (maskot, lightbox) | `0 1px 3px α.20` + D 18 px, blur 22 px, α.26 | 1,00 | **jen statické** |
 
 - Barva stínu `rgb(60 38 20)` (teplá hnědá). Pure black stín prozradí, že to není papír.
 - Dvě vrstvy: **kontaktní** stín je všesměrový (papír se dotýká stolu i na osvětlené straně, jinak horní a levá hrana krémového listu zmizí v krémovém stole) a měkký **ambientní** stín je vržený podél jednotkového vektoru `--light-dx: .55` / `--light-dy: .85` (doprava dolů, ne svisle — svislý stín je „UI karta“). Jen ambientní vypadá jako plovoucí karta, jen kontaktní jako samolepka. Papír potřebuje oba. Hodnoty D/blur/α rostou s každým liftem, aby byl rozdíl 1 → 2 → 3 čitelný.
+- Ambientní blur je od liftu 3 nejvýš 0,8 × D: měkčí stín přetékal i na osvětlenou stranu a vypadal jako UI karta. Každá alfa je násobená `--shadow-gain` (1 na stole, 1,6 uvnitř tmavého papíru `.on-dark`, kde hnědý stín .22 na námořnické modři skoro nebyl vidět).
+- **Stůl je osvětlený, ne papír:** `body` má radiální spád od `--light-x`/`--light-y` (`--shadow-rgb` 0 → 6 %), aby se krémový list oddělil od krémového stolu ztmavnutím stolu a směr světla byl čitelný i bez stínů.
 - Tabulka uvádí hodnoty `box-shadow`. Dvojčata `drop-shadow()` nesou **poloviční blur** (v Chromiu je to směrodatná odchylka, ne velikost rozostření), aby obě vypadaly stejně; test `tools/tokens-css.test.ts` to hlídá.
 - **Rozmazání ≤ 10 px na čemkoli, co se hýbe.** Vrstvy lift 4–5 se proto hýbou jen jako celek ve statickém wrapperu (viz Build).
 - Papír a karton (listy i tvary) nesou stín jako `filter: drop-shadow` (`--lift-N`) na **statickém** wrapperu `.m__lift` — list má nůžkový `clip-path`, který by `box-shadow` zrušil. Rámečky fotek (instax, dron, GoPro) zůstávají obdélníky a používají `box-shadow` dvojče `--sheet-lift-N` ze stejných čísel (test `tools/tokens-css.test.ts`). Tlačítko má stín na statickém `span.paper-button__lift` stejně jako materiál.

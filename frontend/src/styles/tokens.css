@@ -17,56 +17,6 @@
     --tex-strength-deco: 0.6; /* ≈ 7 levels */
     --tex-strength-text: 0.25; /* ≈ 3 levels, under the 2 % (5-level) budget for body text */
     --tex-strength-table: 0.12; /* ≈ 1.4 levels: the table is the calmest surface */
-
-    /* elevation: lift 0–5 drives shadow, parallax depth and z order; see --light-* for the light */
-    /*
-     * Two layers per lift: an omnidirectional contact shadow (the paper touches the table even on
-     * its lit side) and an ambient shadow thrown along --light-dx/--light-dy at distance D.
-     * D = 1.5 / 3 / 5.5 / 10 / 18 px, box-shadow blur 2 / 4 / 9 / 16 / 30 px. drop-shadow() blur is a
-     * standard deviation in Chromium and renders twice as soft, so the drop-shadow twins carry half
-     * the blur for the same look (tools/tokens-css.test.ts checks). Lift 4–5 are static only.
-     */
-    --lift-0: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / 0.18));
-    --lift-1: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / 0.3))
-      drop-shadow(
-        calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 1px rgb(var(--shadow-rgb) / 0.2)
-      );
-    --lift-2: drop-shadow(0 0.5px 0.5px rgb(var(--shadow-rgb) / 0.28))
-      drop-shadow(
-        calc(var(--light-dx) * 3px) calc(var(--light-dy) * 3px) 2px rgb(var(--shadow-rgb) / 0.22)
-      );
-    --lift-3: drop-shadow(0 0.5px 0.75px rgb(var(--shadow-rgb) / 0.26))
-      drop-shadow(
-        calc(var(--light-dx) * 5.5px) calc(var(--light-dy) * 5.5px) 4.5px
-          rgb(var(--shadow-rgb) / 0.22)
-      );
-    --lift-4: drop-shadow(0 1px 1px rgb(var(--shadow-rgb) / 0.24))
-      drop-shadow(
-        calc(var(--light-dx) * 10px) calc(var(--light-dy) * 10px) 8px rgb(var(--shadow-rgb) / 0.22)
-      );
-    --lift-5: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.2))
-      drop-shadow(
-        calc(var(--light-dx) * 18px) calc(var(--light-dy) * 18px) 15px rgb(var(--shadow-rgb) / 0.24)
-      );
-
-    /* box-shadow twins for photo frames (rectangles that keep their box) */
-    --sheet-lift-0: 0 0 0 0.5px rgb(var(--shadow-rgb) / 0.1);
-    --sheet-lift-1:
-      0 0 0.5px rgb(var(--shadow-rgb) / 0.3),
-      calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 2px rgb(var(--shadow-rgb) / 0.2);
-    --sheet-lift-2:
-      0 0.5px 1px rgb(var(--shadow-rgb) / 0.28),
-      calc(var(--light-dx) * 3px) calc(var(--light-dy) * 3px) 4px rgb(var(--shadow-rgb) / 0.22);
-    --sheet-lift-3:
-      0 0.5px 1.5px rgb(var(--shadow-rgb) / 0.26),
-      calc(var(--light-dx) * 5.5px) calc(var(--light-dy) * 5.5px) 9px rgb(var(--shadow-rgb) / 0.22);
-    --sheet-lift-4:
-      0 1px 2px rgb(var(--shadow-rgb) / 0.24),
-      calc(var(--light-dx) * 10px) calc(var(--light-dy) * 10px) 16px rgb(var(--shadow-rgb) / 0.22);
-    --sheet-lift-5:
-      0 1px 3px rgb(var(--shadow-rgb) / 0.2),
-      calc(var(--light-dx) * 18px) calc(var(--light-dy) * 18px) 30px rgb(var(--shadow-rgb) / 0.24);
-
     /* parallax depth factor per lift (hero) */
     --depth-0: 0.05;
     --depth-1: 0.15;
@@ -153,5 +103,76 @@
       --reveal-tilt: 0deg;
       --hero-scroll: 0svh;
     }
+  }
+
+  /*
+   * Elevation tokens are declared on every element, not on :root: var() inside a custom property
+   * is substituted where the property is declared, and these read var(--shadow-gain) (1.6 inside
+   * .on-dark) and var(--light-dx/dy), which must be the values at the piece that casts the shadow.
+   */
+  *,
+  ::before,
+  ::after {
+    /* elevation: lift 0–5 drives shadow, parallax depth and z order; see --light-* for the light */
+    /*
+     * Two layers per lift: an omnidirectional contact shadow (the paper touches the table even on
+     * its lit side) and an ambient shadow thrown along --light-dx/--light-dy at distance D.
+     * D = 1.5 / 3 / 5.5 / 10 / 18 px, box-shadow blur 2 / 4 / 6 / 12 / 22 px (≤ 0.8 × D from lift 3,
+     * so the lit side gets no halo). Every alpha is × var(--shadow-gain): 1 on the table, 1.6 inside
+     * dark paper (.on-dark), where a brown shadow at .22 barely read. drop-shadow() blur is a
+     * standard deviation in Chromium and renders twice as soft, so the drop-shadow twins carry half
+     * the blur for the same look (tools/tokens-css.test.ts checks). Lift 4–5 are static only.
+     */
+    --lift-0: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / calc(0.18 * var(--shadow-gain, 1))));
+    --lift-1: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-gain, 1))))
+      drop-shadow(
+        calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 1px
+          rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1)))
+      );
+    --lift-2: drop-shadow(0 0.5px 0.5px rgb(var(--shadow-rgb) / calc(0.28 * var(--shadow-gain, 1))))
+      drop-shadow(
+        calc(var(--light-dx) * 3px) calc(var(--light-dy) * 3px) 2px
+          rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-gain, 1)))
+      );
+    --lift-3: drop-shadow(
+        0 0.5px 0.75px rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)))
+      )
+      drop-shadow(
+        calc(var(--light-dx) * 5.5px) calc(var(--light-dy) * 5.5px) 3px
+          rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)))
+      );
+    --lift-4: drop-shadow(0 1px 1px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1))))
+      drop-shadow(
+        calc(var(--light-dx) * 10px) calc(var(--light-dy) * 10px) 6px
+          rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)))
+      );
+    --lift-5: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1))))
+      drop-shadow(
+        calc(var(--light-dx) * 18px) calc(var(--light-dy) * 18px) 11px
+          rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)))
+      );
+
+    /* box-shadow twins for photo frames (rectangles that keep their box) */
+    --sheet-lift-0: 0 0 0 0.5px rgb(var(--shadow-rgb) / calc(0.1 * var(--shadow-gain, 1)));
+    --sheet-lift-1:
+      0 0 0.5px rgb(var(--shadow-rgb) / calc(0.3 * var(--shadow-gain, 1))),
+      calc(var(--light-dx) * 1.5px) calc(var(--light-dy) * 1.5px) 2px
+        rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1)));
+    --sheet-lift-2:
+      0 0.5px 1px rgb(var(--shadow-rgb) / calc(0.28 * var(--shadow-gain, 1))),
+      calc(var(--light-dx) * 3px) calc(var(--light-dy) * 3px) 4px
+        rgb(var(--shadow-rgb) / calc(0.22 * var(--shadow-gain, 1)));
+    --sheet-lift-3:
+      0 0.5px 1.5px rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1))),
+      calc(var(--light-dx) * 5.5px) calc(var(--light-dy) * 5.5px) 6px
+        rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)));
+    --sheet-lift-4:
+      0 1px 2px rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1))),
+      calc(var(--light-dx) * 10px) calc(var(--light-dy) * 10px) 12px
+        rgb(var(--shadow-rgb) / calc(0.24 * var(--shadow-gain, 1)));
+    --sheet-lift-5:
+      0 1px 3px rgb(var(--shadow-rgb) / calc(0.2 * var(--shadow-gain, 1))),
+      calc(var(--light-dx) * 18px) calc(var(--light-dy) * 18px) 22px
+        rgb(var(--shadow-rgb) / calc(0.26 * var(--shadow-gain, 1)));
   }
 }

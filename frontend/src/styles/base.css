@@ -24,7 +24,14 @@
     color: var(--color-text);
     /* the table: the shared grain multiplied, then veiled by the surface colour (--tex-strength-table) */
     background-color: var(--color-surface);
+    /* the light falls off from --light-x/--light-y across the table: cream sheets separate
+       from the cream table by the table darkening, not by the paper getting a tint */
     background-image:
+      radial-gradient(
+        ellipse 140% 120% at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
+        rgb(var(--shadow-rgb) / 0),
+        rgb(var(--shadow-rgb) / 0.06)
+      ),
       linear-gradient(
         color-mix(
             in srgb,
@@ -34,8 +41,8 @@
           0 0
       ),
       var(--tex-grain);
-    background-size: auto, var(--tex-size);
-    background-blend-mode: normal, var(--tex-blend);
+    background-size: auto, auto, var(--tex-size);
+    background-blend-mode: normal, normal, var(--tex-blend);
     font-family: var(--font-face-body, var(--font-body)), system-ui, sans-serif;
     font-size: var(--text-body);
     font-weight: var(--font-weight-body);
@@ -154,6 +161,11 @@
 
   .on-dark :focus-visible {
     outline-color: var(--color-focus-ring-on-dark);
+  }
+
+  /* pieces lying on dark paper cast a deeper shadow (a brown .22 on navy barely read) */
+  .on-dark :is(.m, .paper-button) {
+    --shadow-gain: 1.6;
   }
 
   .visually-hidden {

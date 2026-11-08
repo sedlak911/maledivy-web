@@ -145,6 +145,23 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
   expect(s.tapeInset).toContain('inset');
 });
 
+/** Review 3: cream on cream needs the table lit; a card on navy needs a deeper shadow. */
+test('the table has a light falloff and shadows deepen inside dark paper', async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => {
+    const inner = document.querySelector('.lab-collage__card > .m__lift')!;
+    const outer = document.querySelector('.lab-collage > .m__lift')!;
+    return {
+      table: getComputedStyle(document.body).backgroundImage,
+      innerFilter: getComputedStyle(inner).filter,
+      outerFilter: getComputedStyle(outer).filter,
+    };
+  });
+  expect(s.table).toContain('radial-gradient');
+  expect(s.innerFilter, 'alpha .22 × 1.6').toMatch(/rgba\(60, 38, 20, 0\.35[0-9]?\)/);
+  expect(s.outerFilter, 'the dark sheet itself keeps the normal gain').not.toMatch(/0\.35/);
+});
+
 /** Review 3: the same tile at the same offset on every piece looked stamped; plastics match. */
 test('grain is registered per piece and both plastics share one fine-speckle recipe', async ({
   page,

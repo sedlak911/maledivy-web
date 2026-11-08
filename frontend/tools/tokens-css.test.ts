@@ -14,7 +14,7 @@ function token(name: string): string {
 function shadowNumbers(value: string): string[] {
   return [
     ...value.matchAll(
-      /calc\(var\(--light-d[xy]\) \* ([\d.]+)px\)|(?<!\w)([\d.]+)px|\/ ([\d.]+)\)/g,
+      /calc\(var\(--light-d[xy]\) \* ([\d.]+)px\)|(?<!\w)([\d.]+)px|\/ calc\(([\d.]+) \* var\(--shadow-gain, 1\)\)\)/g,
     ),
   ].map((m) => m[1] ?? m[2] ?? m[3]);
 }
@@ -37,6 +37,36 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
       expect(dropAmbientBlur, `lift ${n} ambient blur`).toBeCloseTo(boxAmbientBlur / 2, 5);
       expect(drop[drop.length - 3], `lift ${n} D`).toBe(box[box.length - 3]);
     }
+  });
+
+  it('every shadow alpha is scaled by --shadow-gain so dark papers can deepen their shadows', () => {
+    for (const n of [0, 1, 2, 3, 4, 5]) {
+      for (const name of [`--lift-${n}`, `--sheet-lift-${n}`]) {
+        const value = token(name);
+        expect(value, name).not.toMatch(/\/ [\d.]+\)/);
+        expect(value, name).toContain('* var(--shadow-gain, 1)');
+      }
+    }
+    const base = readFileSync(resolve(__dirname, '../src/styles/base.css'), 'utf8');
+    expect(base).toMatch(/\.on-dark :is\(\.m, \.paper-button\) \{\s*--shadow-gain: 1\.6;/);
+    // var() inside a custom property resolves where that property is declared, so the lift
+    // tokens are declared on every element, not on :root (else the gain is always the fallback)
+    const universal = css.search(/\*,\s*::before,\s*::after \{/);
+    expect(universal).toBeGreaterThan(-1);
+    expect(css.indexOf('--lift-0:')).toBeGreaterThan(universal);
+    expect(css.indexOf('--sheet-lift-5:')).toBeGreaterThan(universal);
+  });
+
+  it('ambient σ stays ≤ 0.8 × its offset from lift 3 up: no halo on the lit side', () => {
+    for (const n of [3, 4, 5]) {
+      const drop = shadowNumbers(token(`--lift-${n}`));
+      const D = +drop[drop.length - 3];
+      const sigma = +drop[drop.length - 2];
+      expect(sigma, `lift ${n}: σ ${sigma} vs D ${D}`).toBeLessThanOrEqual(0.8 * D + 1e-6);
+    }
+    expect(token('--sheet-lift-3')).toContain('6px');
+    expect(token('--sheet-lift-4')).toContain('12px');
+    expect(token('--sheet-lift-5')).toContain('22px');
   });
 
   it('ambient offsets read the light direction instead of hard-coding it', () => {
