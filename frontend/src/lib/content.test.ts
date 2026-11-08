@@ -12,6 +12,7 @@ import {
   published,
   publishedGallery,
   publishedLanding,
+  yearsWithContent,
 } from './content';
 import { eventSchema, type EventData, type SiteData, teamSchema } from './schemas';
 
@@ -226,5 +227,15 @@ describe('navItems', () => {
       '/clanky/',
       '/kontakt/',
     ]);
+  });
+});
+
+describe('yearsWithContent', () => {
+  it('drops a year with neither photos nor an album', () => {
+    const years = [
+      { rok: 2026, externi: 'https://example.com/', fotky: [] },
+      { rok: 2025, fotky: [] },
+    ];
+    expect(yearsWithContent(years).map((year) => year.rok)).toEqual([2026]);
   });
 });

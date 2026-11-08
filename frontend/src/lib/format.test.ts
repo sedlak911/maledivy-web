@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDny, formatKc, formatMista, formatTermin, telHref } from './format';
+import {
+  formatDate,
+  formatDny,
+  formatFotky,
+  formatKc,
+  formatMista,
+  formatTermin,
+  telHref,
+} from './format';
 
 describe('formatTermin', () => {
   it('one month: the month once', () => {
@@ -52,5 +60,13 @@ describe('formatDny', () => {
 describe('telHref', () => {
   it('makes a phone link without the spaces', () => {
     expect(telHref('736 210 687')).toBe('tel:+420736210687');
+  });
+});
+
+describe('formatFotky', () => {
+  it('declines the photos', () => {
+    expect(formatFotky(1)).toBe('1 fotka');
+    expect(formatFotky(3)).toBe('3 fotky');
+    expect(formatFotky(12)).toBe('12 fotek');
   });
 });

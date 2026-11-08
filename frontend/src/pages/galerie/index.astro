@@ -1,0 +1,49 @@
+---
+import Paper from '../../components/materials/Paper.astro';
+import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
+import Layout from '../../layouts/Layout.astro';
+import { yearsWithContent } from '../../lib/content';
+import { formatFotky } from '../../lib/format';
+import { loadGallery } from '../../lib/load';
+
+const years = yearsWithContent(await loadGallery());
+---
+
+<Layout title="Galerie — DT Maledivy" description="Fotky z táborů Maledivy, rok po roce.">
+  <Sheet>
+    <h1 class="display-lg">{cs.gallery.nadpis}</h1>
+    <ul class="gallery-years">
+      {years.map(({ rok, fotky }, i) => (
+        <li>
+          <Paper color="cream" lift={1} tilt="xs" tiltSign={i % 2 ? 1 : -1}>
+            <a class="display-md flat-ink" href={`/galerie/${rok}/`}>
+              {rok}
+            </a>
+            <p class="body-sm">
+              {fotky.length > 0 ? formatFotky(fotky.length) : cs.gallery.jenAlbum}
+            </p>
+          </Paper>
+        </li>
+      ))}
+    </ul>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .gallery-years {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+      gap: var(--space-l);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .gallery-years :global(.m__paper) {
+      display: grid;
+      gap: var(--space-3xs);
+    }
+  }
+</style>

@@ -39,3 +39,9 @@ export function formatDny(n: number): string {
 export function telHref(telefon: string): string {
   return `tel:+420${telefon.replace(/\s/g, '')}`;
 }
+
+export function formatFotky(n: number): string {
+  if (n === 1) return '1 fotka';
+  if (n >= 2 && n <= 4) return `${n} fotky`;
+  return `${n} fotek`;
+}

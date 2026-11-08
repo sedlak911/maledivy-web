@@ -11,14 +11,17 @@ import DslrShot from './materials/DslrShot.astro';
 import FilmStrip from './materials/FilmStrip.astro';
 import GoProShot from './materials/GoProShot.astro';
 import Instax from './materials/Instax.astro';
+import type { Lift } from './materials/types';
 
 interface Props {
   foto: Pick<PhotoData, 'soubor' | 'ramecek' | 'alt' | 'popisek'>;
   href?: string | undefined;
   transitionName?: string | undefined;
+  /** lift 5 is a photo's own page: fetched at once, straight and static */
+  lift?: Lift;
 }
 
-const { foto, href, transitionName } = Astro.props;
+const { foto, href, transitionName, lift } = Astro.props;
 const src = photoFor(foto.soubor);
 const { alt, popisek, ramecek } = foto;
 const Device = { drone: DroneShot, gopro: GoProShot, dslr: DslrShot }[
@@ -26,6 +29,8 @@ const Device = { drone: DroneShot, gopro: GoProShot, dslr: DslrShot }[
 ];
 const Wrapper = href ? 'a' : 'div';
 const wrapperProps = href ? { href, 'aria-label': alt } : {};
+const onItsPage = lift === 5;
+const raised = lift ? { lift, static: lift >= 4 } : {};
 ---
 
 {ramecek === 'instax' ? (
@@ -36,13 +41,16 @@ const wrapperProps = href ? { href, 'aria-label': alt } : {};
     href={href}
     transitionName={transitionName}
     fastener="none"
+    eager={onItsPage}
+    tilt={onItsPage ? 'none' : 'md'}
+    {...raised}
   />
 ) : (
   <Wrapper class="photo-frame" {...wrapperProps}>
     {ramecek === 'film' ? (
-      <FilmStrip frames={[{ src, alt }]} />
+      <FilmStrip frames={[{ src, alt }]} {...raised} />
     ) : (
-      <Device src={src} alt={alt} tilt="none" />
+      <Device src={src} alt={alt} tilt="none" {...raised} />
     )}
   </Wrapper>
 )}

@@ -32,6 +32,11 @@ export function publishedLanding(
   };
 }
 
+/** A year in the gallery needs photos or an album: anything else would be an empty page. */
+export function yearsWithContent<T extends GalleryData>(years: T[]): T[] {
+  return years.filter((year) => year.fotky.length > 0 || year.externi);
+}
+
 export function publishedGallery(
   gallery: GalleryData,
   showDrafts = isLabEnabled(import.meta.env.LAB_ENABLED),

@@ -37,6 +37,8 @@ const {
   static: isStatic = false,
   seed = pageSeed(Astro),
   tiltSign = defaultTiltSign(seed),
+  transitionName,
+  eager = false,
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'Instax');
@@ -71,13 +73,17 @@ const axisStyle = fastener === 'pin' ? pinStyle(seed) : fastener === 'clip' ? cl
 >
   <div class="m__lift">
     <div class="m__frame">
-      <div class="m__photo">
+      <div
+        class="m__photo"
+        style={transitionName ? `view-transition-name: ${transitionName}` : undefined}
+      >
         {typeof src === 'string' ? (
-          <img src={src} alt={alt} loading="lazy" decoding="async" />
+          <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
         ) : (
           <Picture
             src={src}
             alt={alt}
+            loading={eager ? 'eager' : 'lazy'}
             formats={['avif', 'webp']}
             widths={[320, 640, 960]}
             sizes="(max-width: 640px) 90vw, 420px"

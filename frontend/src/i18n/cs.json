@@ -37,7 +37,10 @@
   "gallery": {
     "nadpis": "Galerie",
     "vse": "Zobrazit všechny fotky z roku",
-    "rajce": "Fotky na Rajčeti"
+    "rajce": "Fotky na Rajčeti",
+    "album": "Celé album na Rajčeti",
+    "jenAlbum": "album na Rajčeti",
+    "vsechnyRoky": "Všechny roky"
   },
   "draft": "Návrh, čeká na potvrzení"
 }

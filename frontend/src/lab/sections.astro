@@ -13,6 +13,7 @@ import GalleryPreview from '../components/sections/GalleryPreview.astro';
 import OtherEvents from '../components/sections/OtherEvents.astro';
 import Quote from '../components/sections/Quote.astro';
 import References from '../components/sections/References.astro';
+import YearGallery from '../components/sections/YearGallery.astro';
 import Team from '../components/sections/Team.astro';
 import { ctaFor } from '../lib/content';
 import type { EventData } from '../lib/schemas';
@@ -172,6 +173,26 @@ const cards: Record<string, EventData> = {
     </div>
     <div data-empty="galerie-prazdna">
       <GalleryPreview years={[]} />
+    </div>
+  </section>
+
+  <section class="lab__section" id="year-many">
+    <h2 class="display-md">Rok s mnoha fotkami</h2>
+    <div data-fixture="rok-mnoho">
+      <YearGallery
+        year={{
+          rok: 2099,
+          externi: 'https://www.rajce.idnes.cz/ukazka',
+          fotky: [
+            { soubor: 'sample-drone.jpg', ramecek: 'drone', alt: 'Ukázka z dronu' },
+            ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+              soubor: 'sample-instax.jpg',
+              ramecek: 'instax' as const,
+              alt: `Ukázka číslo ${n}`,
+            })),
+          ],
+        }}
+      />
     </div>
   </section>
 

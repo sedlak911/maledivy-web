@@ -6,6 +6,7 @@
 import cs from '../../i18n/cs.json';
 import { photoFor } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
+import '../../styles/view-transitions.css';
 import Clothesline from '../Clothesline.astro';
 import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
@@ -18,7 +19,11 @@ const { years } = Astro.props;
 const year = years.find((y) => y.fotky.some((foto) => foto.ramecek === 'instax'));
 // only prints hang on a line; the number in the address is the photo's place in the whole year
 const photos = (year?.fotky ?? [])
-  .map((foto, i) => ({ ...foto, href: `/galerie/${year?.rok}/${i + 1}/` }))
+  .map((foto, i) => ({
+    ...foto,
+    href: `/galerie/${year?.rok}/${i + 1}/`,
+    name: `foto-${year?.rok}-${i + 1}`,
+  }))
   .filter((foto) => foto.ramecek === 'instax')
   .slice(0, 3);
 const album = years.find((y) => y.externi)?.externi;
@@ -38,6 +43,7 @@ const album = years.find((y) => y.externi)?.externi;
               caption={foto.popisek}
               fastener="peg"
               href={foto.href}
+              transitionName={foto.name}
               tilt="sm"
               tiltSign={i % 2 ? 1 : -1}
             />

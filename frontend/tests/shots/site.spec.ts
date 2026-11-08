@@ -1013,3 +1013,132 @@ test.describe('pages of their own', () => {
     });
   }
 });
+
+test.describe('the gallery', () => {
+  const names = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('main *')]
+        .map((el) => getComputedStyle(el).viewTransitionName)
+        .filter((name) => name !== 'none'),
+    );
+
+  test('all years are listed, newest first', async ({ page }) => {
+    await open(page, '/galerie/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    const years = await page
+      .locator('.gallery-years a')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+    expect(years).toEqual(['/galerie/2026/', '/galerie/2025/', '/galerie/2024/']);
+  });
+
+  test('a year without own photos points to its album', async ({ page }) => {
+    await open(page, '/galerie/2024/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('main a[href*="rajce"]')).toHaveCount(1);
+    await expect(page.locator('.clothesline')).toHaveCount(0);
+    await expect(page.locator('main figure')).toHaveCount(0);
+    await expect(page.locator('main a[href="/galerie/"]')).toHaveCount(1);
+  });
+
+  test('a year with photos hangs them and still has its album', async ({ page }) => {
+    await open(page, '/galerie/2026/');
+    await expect(page.locator('.clothesline .m-instax')).toHaveCount(3);
+    await expect(page.locator('main a[href*="rajce"]')).toHaveCount(1);
+    await expect(page.locator('main')).toContainText('Návrh, čeká na potvrzení');
+  });
+
+  test('one page per photo: shareable, with back and neighbours', async ({ page }) => {
+    const links = async () =>
+      page
+        .locator('.photo-page__nav a')
+        .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+
+    await open(page, '/galerie/2026/2/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    expect(await links()).toEqual(['/galerie/2026/1/', '/galerie/2026/', '/galerie/2026/3/']);
+
+    await open(page, '/galerie/2026/1/');
+    expect(await links()).toEqual(['/galerie/2026/', '/galerie/2026/2/']);
+
+    await open(page, '/galerie/2026/3/');
+    expect(await links()).toEqual(['/galerie/2026/2/', '/galerie/2026/']);
+  });
+
+  test('the photo lifts by a shared name', async ({ page }) => {
+    await open(page, '/galerie/2026/');
+    const thumbs = await names(page);
+    expect(thumbs).toEqual(['foto-2026-1', 'foto-2026-2', 'foto-2026-3']);
+
+    await open(page, '/galerie/2026/2/');
+    expect(await names(page)).toEqual(['foto-2026-2']);
+
+    await open(page);
+    expect(await names(page)).toEqual(['foto-2026-1', 'foto-2026-2', 'foto-2026-3']);
+  });
+
+  test('going to a photo really runs the transition', async ({ page }) => {
+    await page.addInitScript(() => {
+      addEventListener('pagereveal', (event) => {
+        const reveal = event as Event & { viewTransition: unknown };
+        (window as unknown as { ran: boolean }).ran = Boolean(reveal.viewTransition);
+      });
+    });
+    await open(page, '/galerie/2026/');
+    await page.locator('.clothesline .m__link').nth(1).click();
+    await page.waitForURL('**/galerie/2026/2/');
+    expect(await page.evaluate(() => (window as unknown as { ran: boolean }).ran)).toBe(true);
+  });
+
+  test('with reduced motion there is no transition', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      addEventListener('pagereveal', (event) => {
+        const reveal = event as Event & { viewTransition: unknown };
+        (window as unknown as { ran: boolean }).ran = Boolean(reveal.viewTransition);
+      });
+    });
+    await open(page, '/galerie/2026/');
+    await page.locator('.clothesline .m__link').nth(1).click();
+    await page.waitForURL('**/galerie/2026/2/');
+    expect(await page.evaluate(() => (window as unknown as { ran: boolean }).ran)).toBe(false);
+  });
+
+  test('it is CSS only', async ({ page }) => {
+    await open(page, '/galerie/2026/2/');
+    const scripts = await page.evaluate(() =>
+      [...document.scripts].map((script) => script.getAttribute('src')),
+    );
+    expect(scripts).toEqual([null]);
+  });
+
+  test('alt is there and the shadow is static', async ({ page }) => {
+    await open(page, '/galerie/2026/2/');
+    const photo = page.locator('main .m.lift-5');
+    await expect(photo).toHaveCount(1);
+    await expect(photo).toHaveClass(/static/);
+    await expect(photo.locator('img')).toHaveAttribute('alt', /\S/);
+    await expect(photo.locator('img')).toHaveAttribute('loading', 'eager');
+  });
+
+  test('the photo fits on a laptop screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/galerie/2026/2/');
+    const bottom = await page
+      .locator('main .m.lift-5')
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThanOrEqual(900);
+  });
+
+  test('more photos than the budget of pegs lie without one', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const year = page.locator('[data-fixture="rok-mnoho"]');
+    await expect(year.locator('.m__fastener--peg')).toHaveCount(6);
+    await expect(year.locator('.clothesline')).toHaveCount(2);
+    await expect(year.locator('.m-instax')).toHaveCount(8);
+    await expect(year.locator('.m-drone')).toHaveCount(1);
+    const links = await year
+      .locator('.m__link')
+      .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+    expect(links).toContain('/galerie/2099/9/');
+  });
+});

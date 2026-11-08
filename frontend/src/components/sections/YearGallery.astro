@@ -1,0 +1,88 @@
+---
+/**
+ * One year of photos: prints on lines, and whatever a line cannot hold lying below it. A screen may
+ * have six pegs at most (DESIGN.md § Hardware) and a phone shows many short lines at once, so only
+ * six prints hang. A device has no peg at all. A year without photos has only its album.
+ */
+import cs from '../../i18n/cs.json';
+import { photoFor } from '../../lib/photos';
+import type { GalleryData } from '../../lib/schemas';
+import '../../styles/view-transitions.css';
+import Clothesline from '../Clothesline.astro';
+import DraftNote from '../DraftNote.astro';
+import Instax from '../materials/Instax.astro';
+import PhotoFrame from '../PhotoFrame.astro';
+
+const ON_A_LINE = 3;
+const PEGS = 6;
+
+interface Props {
+  year: GalleryData;
+}
+
+const { rok, externi, fotky } = Astro.props.year;
+const photos = fotky.map((foto, i) => ({
+  foto,
+  href: `/galerie/${rok}/${i + 1}/`,
+  name: `foto-${rok}-${i + 1}`,
+}));
+const hung = photos.filter(({ foto }) => foto.ramecek === 'instax').slice(0, PEGS);
+const lying = photos.filter((photo) => !hung.includes(photo));
+const lines = Array.from({ length: Math.ceil(hung.length / ON_A_LINE) }, (_, i) =>
+  hung.slice(i * ON_A_LINE, (i + 1) * ON_A_LINE),
+);
+---
+
+<div class="year-gallery">
+  {fotky.some((foto) => foto.draft) && <DraftNote />}
+  {lines.map((line) => (
+    <Clothesline single={line.length === 1}>
+      {line.map(({ foto, href, name }, i) => (
+        <Instax
+          src={photoFor(foto.soubor)}
+          alt={foto.alt}
+          caption={foto.popisek}
+          fastener="peg"
+          href={href}
+          transitionName={name}
+          tilt="sm"
+          tiltSign={i % 2 ? 1 : -1}
+        />
+      ))}
+    </Clothesline>
+  ))}
+  {lying.length > 0 && (
+    <div class="year-gallery__rest">
+      {lying.map(({ foto, href, name }) => (
+        <PhotoFrame foto={foto} href={href} transitionName={name} />
+      ))}
+    </div>
+  )}
+  {externi && (
+    <p>
+      <a href={externi}>{cs.gallery.album}</a>
+    </p>
+  )}
+</div>
+
+<style>
+  @layer components {
+    .year-gallery {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-l);
+    }
+
+    .year-gallery :global(.clothesline) {
+      inline-size: 100%;
+      margin-inline: auto;
+    }
+
+    .year-gallery__rest {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+      gap: var(--space-xl) var(--space-l);
+      align-items: start;
+    }
+  }
+</style>

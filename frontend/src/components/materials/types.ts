@@ -82,8 +82,10 @@ export interface PhotoProps {
   static?: boolean;
   /** picks the torn tape ends; defaults to the build-time counter like Paper's */
   seed?: number;
-  /** view-transition-name of the photo, so a print lifts into its own page (plan 2A Task 12) */
+  /** view-transition-name of the photo, so a print lifts into its own page (DESIGN.md § Fotka) */
   transitionName?: string | undefined;
+  /** the page's main picture: fetched at once, not when scrolled to */
+  eager?: boolean;
   class?: string;
 }
 

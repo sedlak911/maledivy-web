@@ -1,0 +1,9 @@
+/*
+ * A photo lifts from the line into its own page (DESIGN.md § Fotka): a cross-document View Transition,
+ * no script. Both pages have to ask for it, so the pieces that link to a photo import this file.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
