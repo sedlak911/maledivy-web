@@ -1,0 +1,44 @@
+---
+/**
+ * Rip — the table torn open over a sheet of paper (spec § 4.3). The table stays the real body:
+ * the under-paper is a torn Paper at lift 0 whose strips cut the hole, and three absolutely
+ * positioned bands follow the same tear inside `.rip__hole`, the box of the hole itself, so content
+ * in the `over` slot can be laid out around it without moving the bands. Under the top edge, which faces the light, a near
+ * crescent of shadow (α .40 on dark paper, .25 on light) and a far one (α .14, standing in for
+ * blur); along the bottom edge, which is lit, the table's pale fibre rim. Content in the default
+ * slot lies in the hole and is clipped by it — a card tucked under the tear is the strongest
+ * depth cue on the page. Content in the `over` slot lies across the edge at lift ≥ 3 and casts
+ * to the table (onLift 0). One rip per page.
+ */
+import Paper from './Paper.astro';
+import type { MaterialProps, PaperColor } from './types';
+import { pageSeed, ripStyle } from './types';
+import './materials.css';
+
+interface Props {
+  color?: PaperColor;
+  seed?: number;
+  class?: string;
+  as?: MaterialProps['as'];
+}
+
+/** papers dark enough that pieces on them need the on-dark shadow gain and focus ring */
+const DARK: PaperColor[] = ['deep', 'wine', 'wood', 'palm-dark', 'coral'];
+
+const { color = 'deep', seed = pageSeed(Astro), as: Tag = 'div', class: className } = Astro.props;
+---
+
+<Tag
+  class:list={['rip', { 'on-dark': DARK.includes(color) }, className]}
+  style={ripStyle(seed, color)}
+>
+  <div class="rip__hole">
+    <Paper color={color} edge="torn" lift={0} seed={seed} class="rip__under">
+      <slot />
+    </Paper>
+    <span class="rip__shade rip__shade--near" aria-hidden="true"></span>
+    <span class="rip__shade rip__shade--far" aria-hidden="true"></span>
+    <span class="rip__rim" aria-hidden="true"></span>
+  </div>
+  <slot name="over" />
+</Tag>

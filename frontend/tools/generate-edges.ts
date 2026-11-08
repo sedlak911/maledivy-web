@@ -471,17 +471,86 @@ function shapeSvg(vb: { x: number; y: number; w: number; h: number }, pad: numbe
 }
 
 /** Everything CSS needs to know about the strips: the token sheet Layout imports. */
+/* ---------- rip bands (spec § 4.3): the table torn open over a sheet ---------- */
+
+/**
+ * The day light's shadow throw per px of height (tokens --light-dx / --light-dy). The rip bands
+ * are baked for it, like the relief tiles: a lighting from another side needs a mirrored set.
+ */
+export const LIGHT_THROW = { dx: 0.55, dy: 0.85 } as const;
+/** rip band tiles are the torn strip plus room for the far shade to reach below the deepest tear */
+export const RIP_DEPTH = STRIP_DEPTH.torn + 8;
+/** reach of each band in px of height: near crescent, far crescent (fakes the blur), lit rim */
+export const RIP_BAND = { 'shade-near': 3.5, 'shade-far': 8, rim: 2.5 } as const;
+/** spec § 4.3: the crescent is at most 4 px wide, even on a flank squarely facing the light */
+export const RIP_NEAR_MAX_PX = 4;
+export type RipBand = keyof typeof RIP_BAND;
+
+/**
+ * Top and bottom of a rip band per px, in tile coordinates (y down, RIP_DEPTH tall). The table is
+ * the layer above the hole, so its shadow is the table's own region shifted by the light throw:
+ * under the top tear p(x) the shade fills p(x) … p(x − dx) + dy. The rim at the bottom tear is the
+ * table minus itself shifted the same way, RIP_DEPTH − q(x) … RIP_DEPTH − q(x − dx) + dy: a band
+ * that thickens on flanks facing the light (dx·q′ + dy) and thins on those turned away, like
+ * Lambert shading of the edge. Flanks turned away can leave either band empty.
+ */
+export function ripBandProfile(
+  kind: RipBand,
+  seed: number,
+  width = STRIP_WIDTH,
+): { top: number[]; bottom: number[] } {
+  const paper = stripProfile('torn', seed, width);
+  const n = width;
+  const dx = LIGHT_THROW.dx * RIP_BAND[kind];
+  const dy = LIGHT_THROW.dy * RIP_BAND[kind];
+  const at = (x: number) => {
+    const xi = ((x % n) + n) % n;
+    const i = Math.floor(xi);
+    const f = xi - i;
+    return paper[i] * (1 - f) + paper[(i + 1) % n] * f;
+  };
+  const top: number[] = [];
+  const bottom: number[] = [];
+  for (let x = 0; x <= n; x++) {
+    if (kind === 'rim') {
+      const edge = RIP_DEPTH - paper[x];
+      top.push(edge);
+      bottom.push(Math.min(RIP_DEPTH, Math.max(edge, RIP_DEPTH - at(x - dx) + dy)));
+    } else {
+      top.push(paper[x]);
+      const reach = kind === 'shade-near' ? RIP_NEAR_MAX_PX : Infinity;
+      bottom.push(Math.min(paper[x] + reach, Math.max(paper[x], at(x - dx) + dy)));
+    }
+  }
+  return { top, bottom };
+}
+
+/** Black-filled band between the two profiles, a repeat-x mask tile of RIP_DEPTH px. */
+export function generateRipBand(kind: RipBand, seed: number, width = STRIP_WIDTH): string {
+  const { top, bottom } = ripBandProfile(kind, seed, width);
+  const fwd = top.map((y, x) => `L${fmt(x)} ${fmt(y)}`);
+  const back = bottom.map((y, x) => `L${fmt(x)} ${fmt(y)}`).reverse();
+  const d = `M${fmt(0)} ${fmt(top[0])} ${fwd.slice(1).join(' ')} ${back.join(' ')} Z`;
+  return svgWrap(width, RIP_DEPTH, `<path fill="#000" d="${d}"/>`);
+}
+
 export function edgeTokensCss(): string {
   const lines = [
     `--edge-strip-width: ${STRIP_WIDTH}px;`,
     ...Object.entries(AMPLITUDE).map(([k, v]) => `--edge-${k}-amp: ${v}px;`),
     ...Object.entries(STRIP_DEPTH).map(([k, v]) => `--edge-${k}-depth: ${v}px;`),
+    `--edge-rip-depth: ${RIP_DEPTH}px;`,
   ];
   for (const style of ['torn', 'deckle', 'pinking', 'torn-rim', 'deckle-rim']) {
     for (const side of ['top', 'bottom']) {
       for (const v of [1, 2, 3]) {
         lines.push(`--edge-${style}-${side}-${v}: url('/edges/${style}-${side}-${v}.svg');`);
       }
+    }
+  }
+  for (const band of ['shade-near-top', 'shade-far-top', 'rim-bottom']) {
+    for (const v of [1, 2, 3]) {
+      lines.push(`--edge-rip-${band}-${v}: url('/edges/rip-${band}-${v}.svg');`);
     }
   }
   for (const v of [1, 2, 3]) lines.push(`--edge-tape-${v}: url('/edges/tape-${v}.svg');`);
@@ -525,6 +594,14 @@ function writeAll(root: string): void {
         generateDeckleRimStrip(side, seed),
       );
       strips += 2;
+      // rip bands follow the same tear as torn-<side>-<variant>: same seed, same phase
+      for (const kind of (side === 'top' ? ['shade-near', 'shade-far'] : ['rim']) as RipBand[]) {
+        writeFileSync(
+          join(edgesDir, `rip-${kind}-${side}-${variant}.svg`),
+          generateRipBand(kind, seed),
+        );
+        strips++;
+      }
     }
   }
   for (const variant of [1, 2, 3]) {

@@ -105,6 +105,75 @@
     box-shadow: var(--sheet-lift-5);
   }
 
+  /* ---------- rip: the table torn open over a sheet (spec § 4.3) ---------- */
+  .rip {
+    position: relative;
+    display: block;
+  }
+
+  /* the box of the hole: the under-paper stretches to it, the bands are laid over it */
+  .rip__hole {
+    position: relative;
+    display: grid;
+  }
+
+  /* the torn edge is the TABLE's edge: its fibre core is tinted toward paper-table, not toward
+     the paper in the hole; .m declares its own --edge-rim-color, so the under-paper needs it too */
+  .rip,
+  .rip__hole > .rip__under {
+    --edge-rim-color: color-mix(in oklab, var(--paper-table) 30%, var(--paper-rim));
+  }
+
+  /* the hole casts nothing outward; the paper in it sinks under an inner shadow */
+  .rip__hole > .rip__under > .m__lift {
+    filter: none;
+  }
+
+  .rip__hole > .rip__under > .m__lift > .m__paper {
+    box-shadow: inset 0 0 28px rgb(var(--shadow-rgb) / 0.2);
+  }
+
+  .rip__shade,
+  .rip__rim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask-size: var(--edge-strip-width) var(--edge-rip-depth);
+    mask-repeat: repeat-x;
+  }
+
+  .rip__shade--near {
+    background-color: rgb(var(--shadow-rgb) / 0.4);
+    mask-image: var(--rip-shade-near);
+    mask-position: var(--strip-x, 0) 0;
+  }
+
+  /* on light paper the same crescent at .40 reads as a painted stripe (spec: ≤ .25) */
+  .rip:not(.on-dark) > .rip__shade--near {
+    background-color: rgb(var(--shadow-rgb) / 0.25);
+  }
+
+  .rip__shade--far {
+    background-color: rgb(var(--shadow-rgb) / 0.14);
+    mask-image: var(--rip-shade-far);
+    mask-position: var(--strip-x, 0) 0;
+  }
+
+  .rip__rim {
+    background-color: var(--edge-rim-color);
+    background-image: var(--tex-fibre);
+    background-size: var(--tex-size);
+    background-position: var(--tex-offset, 0 0);
+    background-blend-mode: var(--tex-blend);
+    mask-image: var(--rip-rim);
+    mask-position: var(--strip-x, 0) 100%;
+  }
+
+  /* anything laid across the edge (the over slot) paints above the bands */
+  .rip > :not(.rip__hole) {
+    position: relative;
+  }
+
   /* ---------- paper ---------- */
   .m__paper {
     position: relative;

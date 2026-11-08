@@ -207,3 +207,19 @@ export function tapeStyle(seed: number, tiltDeg = 0): string {
     `--tape-width: ${width.toFixed(1)}%`,
   ].join('; ');
 }
+
+/**
+ * Inline custom properties of a rip (spec § 4.3): the tear's phase and variant, derived from the
+ * seed exactly as `materialStyle` derives them for the torn under-paper, so the shade and rim bands
+ * follow the very tear that masks the paper.
+ */
+export function ripStyle(seed: number, color: PaperColor = 'deep'): string {
+  const variant = 1 + (Math.abs(seed) % 3);
+  return [
+    `--paper-color: var(--paper-${color})`,
+    `--strip-x: ${stripPhase(seed)}px`,
+    `--rip-shade-near: var(--edge-rip-shade-near-top-${variant})`,
+    `--rip-shade-far: var(--edge-rip-shade-far-top-${variant})`,
+    `--rip-rim: var(--edge-rip-rim-bottom-${variant})`,
+  ].join('; ');
+}

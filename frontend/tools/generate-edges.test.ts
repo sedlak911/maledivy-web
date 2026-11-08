@@ -9,6 +9,9 @@ import {
   generateDeckleRimStrip,
   generateFlute,
   generateRimStrip,
+  generateRipBand,
+  ripBandProfile,
+  RIP_DEPTH,
   generateTape,
   generateStrip,
   rimProfile,
@@ -445,5 +448,49 @@ describe('roughenPath', () => {
     expect(a).toBe(roughenPath(cloudD, 'cut', 9, 320));
     expect(a).not.toBe(roughenPath(cloudD, 'cut', 10, 320));
     expect(a.trim().endsWith('Z')).toBe(true);
+  });
+});
+
+describe('ripBandProfile / generateRipBand (spec § 4.3: inner shadow and far rim of a rip)', () => {
+  const thickness = (kind: 'shade-near' | 'shade-far' | 'rim', seed: number) => {
+    const { top, bottom } = ripBandProfile(kind, seed);
+    return top.map((t, i) => bottom[i] - t);
+  };
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+
+  it('near shade is a band ≈ 3 px thick right under the top tear, following its profile, ≤ 4 px', () => {
+    const { top } = ripBandProfile('shade-near', 7);
+    expect(top).toEqual(stripProfile('torn', 7));
+    const t = thickness('shade-near', 7);
+    // flanks turned away from the light thin the shadow (dy − dx·p′), flanks facing it widen it
+    expect(Math.min(...t)).toBeGreaterThanOrEqual(1.5);
+    expect(mean(t)).toBeGreaterThanOrEqual(2.5);
+    expect(mean(t)).toBeLessThanOrEqual(3.5);
+    expect(Math.max(...t), 'spec § 4.3: crescent ≤ 4 px').toBeLessThanOrEqual(4 + 1e-6);
+  });
+
+  it('far shade is thicker (≈ 6–8 px) and the rim hugs the bottom tear at ≈ 2 px', () => {
+    const far = thickness('shade-far', 7);
+    expect(mean(far)).toBeGreaterThanOrEqual(6);
+    expect(mean(far)).toBeLessThanOrEqual(8);
+    const { top, bottom } = ripBandProfile('rim', 507);
+    const paper = stripProfile('torn', 507);
+    for (let i = 0; i < top.length; i += 97) expect(top[i]).toBeCloseTo(RIP_DEPTH - paper[i], 6);
+    expect(Math.max(...bottom)).toBeLessThanOrEqual(RIP_DEPTH);
+    const rim = thickness('rim', 507);
+    expect(mean(rim)).toBeGreaterThanOrEqual(1.7);
+    expect(mean(rim)).toBeLessThanOrEqual(2.5);
+  });
+
+  it('bands are seamless across the strip ends and deterministic per seed', () => {
+    for (const kind of ['shade-near', 'shade-far', 'rim'] as const) {
+      const { top, bottom } = ripBandProfile(kind, 7);
+      expect(Math.abs(top[0] - top[top.length - 1])).toBeLessThan(0.1);
+      expect(Math.abs(bottom[0] - bottom[bottom.length - 1])).toBeLessThan(0.1);
+      const svg = generateRipBand(kind, 7);
+      expect(svg).toBe(generateRipBand(kind, 7));
+      expect(svg).toContain(`viewBox="0 0 1920 ${RIP_DEPTH}"`);
+      expect(svg).toContain('fill="#000"');
+    }
   });
 });

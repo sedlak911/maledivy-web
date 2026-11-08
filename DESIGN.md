@@ -413,11 +413,13 @@ Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním*
 | **Karton** | `Cardboard` | tlustý (viditelná hrana 5 px, dvě zkosené plochy), fotografická kraft textura `cardboard-1024` (CC0, viz `public/textures/SOURCES.md`), hnědší odstín nebo barevný potisk, ostré `cut` okraje | 4–5 | hero pláž a palmy, navigace, notifikační pruh, cookie lišta, velká upozornění, 404 |
 | **Lesklý tisk (instax)** | `Instax` | fotka s bílým lesklým rámečkem (`paper-gloss`, křídový papír **bez grainu**; proporce Instax Square: 7 % po stranách, brada 22 %, rohy `rounded.print` 8 px; popisek se škáluje s tiskem — `clamp(.8rem, 8.5cqi, note)`, nikdy se nedotýká fotky), odlesk podle světla: radiální highlight na straně `--light-x`/`--light-y` (bílá 30 → 0 % přes rámeček), catch-light 0,5 px na osvětlených hranách rámečku, jeden lesklý pruh pod 35° **vůči obrazovce** (náklon tisku se odečítá — odraz jednoho světla se s fotkou neotáčí; začátek 30–55 % a síla 8–14 % ze seedu, aby galerie neměla dvanáct stejných pruhů; jedna ostrá hrana a měkký doběh, ~18 % šířky) přes rám **i** fotku jako jedna vrstva laku, jemné ztmavení odvrácené strany (`--shadow-rgb` 3,5 %); okno fotky má jen ostrou vlasovou linku 0,5 px **nad** obrázkem a pod fotkou je `paper-gloss`, ne inkoust — jediná povolená „záře“, statická; přilepená páskou nebo kolíčkem, `tilt-md` | 3 | galerie, tým, reference, náhledy článků |
 | **Obrazovka dronu** | `DroneShot` | fotka jako náhled v ovladači: grafitový bezel (`plastic-graphite-dark`, brada 9 %), 2 px rámeček obrazovky, matný plast (grain 0,5), tenké světlé HUD značky v rozích + kompasové dílky jako jediný dekor, bez animace; displej pod sklem: jeden odlesk 135° (bílá 8 → 0 % do 42 %) a vnitřní stín lemu bezelu na osvětlené straně (`inset 1px 1px 1.5px`) — bez něj je to obrázek v krabičce | 3 | letecké fotky tábořiště, hero rekvizita volitelně |
+| **Průtrh** | `Rip` | stůl utržený nad listem: pod dírou list `torn` bez liftu s vnitřním stínem `inset 0 0 28px shadow/.2`; horní hrana (ke světlu) vrhá dovnitř dva srpky z téže trhliny (`rip-shade-near` 3,5 px · L, α .40; `rip-shade-far` 8 px · L, α .14 místo rozostření), spodní hrana (osvětlená) ukazuje lem stolu (`rip-rim` 2,5 px · L, `paper-rim` 30 % `paper-table` + `fibre`); pásy sdílejí seed, variantu i fázi s listem | 0 (díra), přes okraj ≥ 3 | sekce Příběh, jediný na stránce |
 | **GoPro** | `GoProShot` | fotka v „krabičce“: grafitové pouzdro (`plastic-graphite`), zaoblené rohy `rounded.print` 8 px, hranaté pouzdro objektivu vlevo nahoře (22 % výšky) s plochým sklem z `plastic-graphite-dark` (tmavne ke středu, dva vlasové kroužky prvků na 55 a 78 % poloměru, tvrdý srpkový catch-light 0,8 px + tečka; žádný kulový gradient, nikdy inkoust), displej pod sklem jako u dronu, široký záběr | 3 | akční fotky z her a vody |
 
 Pravidla:
 - Fotky nikdy přímo na kartonu; mezi fotkou a kartonem je vždy papír (list) nebo páska.
 - Co leží na jiném kusu, dostane `onLift` = lift podkladu (viz Elevation & Depth): fotka na kartě `onLift={2}`, štítek na kartonu `onLift={4}`.
+- Průtrh (`Rip`) je **jeden na stránku**. Srpek stínu pod horní hranou ≤ 4 px, α ≤ 0,40 na deep a ≤ 0,25 na světlém papíru; co kříží okraj díry (fotka, štítek) má lift ≥ 3, leží ve slotu `over` a stín vrhá na stůl (`onLift={0}`). Karta zastrčená pod horní hranu je nejsilnější hloubkový cue na stránce — ořízne ji díra, srpek na ni dopadne.
 - Dva kusy vedle sebe (tlačítka, fotky) nikdy nesdílejí náklon: `tiltSign` se střídá ze seedu, a kde je nastavený ručně, je u sousedů opačný.
 - Fotky, pásky a kolíčky leží přes rohy karet, nikdy přes ovládací prvky: od tlačítka, odkazu nebo pole drží **≥ 12 px** (na mobilu se fotka v koláži posouvá pod tlačítko, ne přes něj).
 - Odlesk na instaxu se nehýbe, ani na hover. Hover zvedá, nekleští.
@@ -438,6 +440,8 @@ Pravidla:
 ## Components
 
 **Notifikační pruh.** Kartonový pruh pod navigací (`Cardboard`, lift 4, výška 48–56 px), jedna zpráva ze `site.notice` (text, typ `info` | `prihlasky` | `plno`, platnost od–do), odkaz Nunito 700, zavírací křížek jako papírový štítek. Zavření se pamatuje v `localStorage` podle id zprávy. Typ `prihlasky` má barvu `paper-sun`, `plno` `paper-coral-text` s cream textem, `info` karton přirozený. Nahrazuje jakoukoli vstupní bránu nebo překryvné okno.
+
+**Průtrh.** `Rip` (viz Materials): sekce Příběh leží v díře ve stole — tmavý papír (`deep`) pod utrženým stolem, karta s obsahem zastrčená pod horní hranu, fotka nebo mapa přes okraj. Komponenta nemá vlastní „víko“: stůl zůstává skutečným `body`, díra je list `torn` s liftem 0 a tři pásy sledují stejnou trhlinu (masky `rip-*` z `generate-edges`, zapečené pro denní světlo jako reliéf stolu). Jeden na stránku; v hero ani ve formuláři nikdy.
 
 **Cookie lišta.** Stejná komponenta jako notifikační pruh, přišpendlená dole, s dvěma tlačítky (`button-primary` „Souhlasím“, `button-secondary` „Jen nezbytné“). Zapíná se jen pokud web používá cookies; dnes nepoužívá.
 
@@ -577,7 +581,7 @@ frontend/src/
   scripts/motion-toggle.ts ← pauza smyček, localStorage
   theme/<rok>/             ← tematická vrstva: SVG prvky, Pribeh.astro, theme.css (jen slotové hodnoty)
 frontend/public/textures/grain-1024.webp, fibre-1024.webp, cardboard-1024.avif (+ .png mezivýstupy, SOURCES.md)
-frontend/public/edges/{torn,deckle,pinking}-{top,bottom}-{1,2,3}.svg, torn-rim-*, deckle-rim-*, tape-{1,2,3}.svg, flute.svg
+frontend/public/edges/{torn,deckle,pinking}-{top,bottom}-{1,2,3}.svg, torn-rim-*, deckle-rim-*, rip-shade-{near,far}-top-*, rip-rim-bottom-*, tape-{1,2,3}.svg, flute.svg
 frontend/tools/generate-edges.ts   ← build-time generátor okrajů (fBm podél normály cesty) + src/styles/edges.generated.css
 frontend/integrations/czech-typography.ts ← po buildu: nezlomitelné mezery v textových uzlech (tools/nbsp.ts)
 frontend/tools/bake-cutouts.mjs    ← export hero vrstev do AVIF/WebP ze stejných SVG

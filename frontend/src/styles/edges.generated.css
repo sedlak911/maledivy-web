@@ -9,6 +9,7 @@
     --edge-torn-depth: 16px;
     --edge-deckle-depth: 6px;
     --edge-pinking-depth: 5px;
+    --edge-rip-depth: 24px;
     --edge-torn-top-1: url('/edges/torn-top-1.svg');
     --edge-torn-top-2: url('/edges/torn-top-2.svg');
     --edge-torn-top-3: url('/edges/torn-top-3.svg');
@@ -39,6 +40,15 @@
     --edge-deckle-rim-bottom-1: url('/edges/deckle-rim-bottom-1.svg');
     --edge-deckle-rim-bottom-2: url('/edges/deckle-rim-bottom-2.svg');
     --edge-deckle-rim-bottom-3: url('/edges/deckle-rim-bottom-3.svg');
+    --edge-rip-shade-near-top-1: url('/edges/rip-shade-near-top-1.svg');
+    --edge-rip-shade-near-top-2: url('/edges/rip-shade-near-top-2.svg');
+    --edge-rip-shade-near-top-3: url('/edges/rip-shade-near-top-3.svg');
+    --edge-rip-shade-far-top-1: url('/edges/rip-shade-far-top-1.svg');
+    --edge-rip-shade-far-top-2: url('/edges/rip-shade-far-top-2.svg');
+    --edge-rip-shade-far-top-3: url('/edges/rip-shade-far-top-3.svg');
+    --edge-rip-rim-bottom-1: url('/edges/rip-rim-bottom-1.svg');
+    --edge-rip-rim-bottom-2: url('/edges/rip-rim-bottom-2.svg');
+    --edge-rip-rim-bottom-3: url('/edges/rip-rim-bottom-3.svg');
     --edge-tape-1: url('/edges/tape-1.svg');
     --edge-tape-2: url('/edges/tape-2.svg');
     --edge-tape-3: url('/edges/tape-3.svg');

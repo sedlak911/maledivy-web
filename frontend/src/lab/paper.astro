@@ -13,6 +13,7 @@ import DroneShot from '../components/materials/DroneShot.astro';
 import GoProShot from '../components/materials/GoProShot.astro';
 import Instax from '../components/materials/Instax.astro';
 import Paper from '../components/materials/Paper.astro';
+import Rip from '../components/materials/Rip.astro';
 import type { Edge, Lift, PaperColor, Tilt } from '../components/materials/types';
 import droneSample from '../assets/lab/sample-drone.jpg';
 import goproSample from '../assets/lab/sample-gopro.jpg';
@@ -109,35 +110,47 @@ const swatches = paperColors.map((color) => {
       </div>
       <div class="lab__cell">
         <Cardboard color="sand" lift={4} tiltSign={-1} class="lab-nested-outer">
-          <Paper color="parchment" lift={1} tilt="sm" tiltSign={-1} class="lab-nested-inner">
-            <p class="note">lísteček na kartonu: vlastní stín, vlastní grain</p>
+          <Paper
+            color="parchment"
+            lift={5}
+            onLift={4}
+            static
+            tilt="sm"
+            tiltSign={-1}
+            class="lab-nested-inner"
+          >
+            <p class="note">lísteček na kartonu: stín jen o schod výš, vlastní grain</p>
           </Paper>
         </Cardboard>
-        <span class="lab__label">Paper v Cardboard: vnoření nedědí lift ani texturu</span>
+        <span class="lab__label">
+          Paper v Cardboard: lift 5 na kartonu lift 4, onLift 4 → stín Δ1; textura se nedědí
+        </span>
       </div>
     </div>
     <div class="lab__row lab__row--wide">
-      <Paper color="deep" lift={1} edge="torn" class="lab-collage on-dark">
+      <Rip color="deep" class="lab-collage">
         <Paper color="cream" lift={2} tilt="xs" class="lab-collage__card">
-          <h3 class="display-sm">Koláž: list na hlubině</h3>
+          <h3 class="display-sm">Průtrh: karta zastrčená pod stůl</h3>
           <p class="body-sm measure">
-            Tak budou materiály ležet na sobě i na webu: tmavý utržený list, na něm krémová karta s
-            textem, přes roh fotka s páskou a jedno žluté tlačítko.
+            Stůl je na tomhle místě utržený a pod ním leží tmavý papír. Horní hrana díry je
+            přivrácená ke světlu a vrhá na kartu srpek stínu, spodní hrana je osvětlená a ukazuje
+            světlé vlákno. Fotka leží přes okraj a stín hází až na stůl.
           </p>
           <PaperButton href="#" variant="primary">
             Přihlásit dítě
           </PaperButton>
         </Paper>
         <Instax
+          slot="over"
           src={instaxSample}
           alt="Ukázková fotka: západ slunce nad mořem"
           caption="Borač 2026"
           fastener="tape"
-          onLift={2}
           tiltSign={-1}
+          onLift={0}
           class="lab-collage__photo"
         />
-      </Paper>
+      </Rip>
     </div>
   </section>
 

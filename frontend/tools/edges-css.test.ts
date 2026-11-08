@@ -46,3 +46,21 @@ describe('edges.generated.css (written by tools/generate-edges.ts)', () => {
     expect(handWritten).not.toContain('--edge-torn-depth');
   });
 });
+
+describe('rip bands (spec § 4.3)', () => {
+  it('publishes the three band masks per variant and the band depth', () => {
+    for (const v of [1, 2, 3]) {
+      expect(generated).toContain(
+        `--edge-rip-shade-near-top-${v}: url('/edges/rip-shade-near-top-${v}.svg')`,
+      );
+      expect(generated).toContain(
+        `--edge-rip-shade-far-top-${v}: url('/edges/rip-shade-far-top-${v}.svg')`,
+      );
+      expect(generated).toContain(
+        `--edge-rip-rim-bottom-${v}: url('/edges/rip-rim-bottom-${v}.svg')`,
+      );
+    }
+    expect(generated).toContain('--edge-rip-depth: 24px');
+    expect(handWritten).not.toContain('--edge-rip-depth');
+  });
+});

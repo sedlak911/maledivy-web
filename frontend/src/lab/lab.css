@@ -95,17 +95,29 @@
     gap: var(--space-l);
   }
 
-  /* collage cell: materials on top of each other, the way the site will use them */
+  /* collage cell: a rip in the table with a card tucked under its top edge and a photo across it */
   .lab-collage {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .lab-collage > .rip__hole {
+    grid-row: 1;
     grid-column: 1 / -1;
   }
 
-  .lab-collage > .m__lift > .m__paper {
+  .lab-collage .rip__under > .m__lift > .m__paper {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: var(--space-l);
-    align-items: center;
+    align-items: start;
     padding: var(--space-xl) var(--space-l);
+  }
+
+  /* tucked under the tear: the card starts above the hole's edge and the strip clips it */
+  .lab-collage__card {
+    margin-top: calc(-1 * (var(--space-xl) + var(--space-s)));
   }
 
   .lab-collage__card > .m__lift > .m__paper {
@@ -116,14 +128,17 @@
 
   /* the photo lies ≥ 48 px over the card's corner, never over its button (DESIGN § Fotky) */
   .lab-collage__photo {
-    margin-inline-start: calc(-1 * var(--space-xl) - var(--space-s));
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
     max-width: 320px;
+    margin-inline-start: calc(-1 * var(--space-xl) - var(--space-s));
   }
 
   @media (max-width: 720px) {
-    .lab-collage > .m__lift > .m__paper {
+    .lab-collage,
+    .lab-collage .rip__under > .m__lift > .m__paper {
       grid-template-columns: 1fr;
-      row-gap: 0; /* the photo's negative margin was eaten by the gap (review 6) */
     }
 
     /* the photo still lies over the card's corner, 12 px and more below its button (review 5) */
@@ -131,11 +146,14 @@
       padding-block-end: var(--space-xl);
     }
 
+    /* second row, pulled up over the card and across the hole's bottom edge */
     .lab-collage__photo {
+      grid-row: 2;
+      grid-column: 1;
       justify-self: end;
-      margin-inline-end: calc(-1 * var(--space-s));
-      margin-top: -28px; /* 28 px over the card, ≥ 12 px below its tilted button */
       max-width: 62%;
+      margin-top: calc(-1 * (var(--space-xl) + 28px));
+      margin-inline: 0 var(--space-s);
     }
   }
 

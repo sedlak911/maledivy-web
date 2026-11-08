@@ -6,6 +6,7 @@ import DroneShot from './DroneShot.astro';
 import GoProShot from './GoProShot.astro';
 import Instax from './Instax.astro';
 import Paper from './Paper.astro';
+import Rip from './Rip.astro';
 import { castLift } from './types';
 
 let container: AstroContainer;
@@ -394,5 +395,37 @@ describe('relative lift (spec § 4.3)', () => {
 
   it('castLift never goes below the table', () => {
     expect(castLift(1, 3)).toBe(0);
+  });
+});
+
+describe('Rip (spec § 4.3: the table torn open over a sheet)', () => {
+  it('renders the under-paper without lift, three band layers and both slots', async () => {
+    const html = await container.renderToString(Rip, {
+      props: { seed: 3 },
+      slots: { default: 'pod', over: 'nad' },
+    });
+    expect(html).toMatch(/class="[^"]*\brip\b[^"]*\bon-dark\b/);
+    expect(html).toMatch(
+      /class="[^"]*\brip__under\b[^"]*\bcast-0\b|class="[^"]*\bcast-0\b[^"]*\brip__under\b/,
+    );
+    expect(html).toMatch(/\bedge-torn\b/);
+    expect(html).toContain('rip__shade--near');
+    expect(html).toContain('rip__shade--far');
+    expect(html).toContain('rip__rim');
+    expect(html).toContain('--rip-shade-near: var(--edge-rip-shade-near-top-1)'); // seed 3 → variant 1
+    expect(html).toContain('--rip-rim: var(--edge-rip-rim-bottom-1)');
+    expect(html).toContain('--paper-color: var(--paper-deep)');
+    expect(html.indexOf('pod')).toBeLessThan(html.indexOf('rip__shade'));
+    expect(html.indexOf('nad')).toBeGreaterThan(html.indexOf('rip__rim'));
+  });
+
+  it('is on-dark only for dark papers; the under-paper shares the rip seed and phase', async () => {
+    const light = await container.renderToString(Rip, { props: { seed: 4, color: 'sand' } });
+    expect(light).not.toMatch(/\bon-dark\b/);
+    expect(light).toContain('--paper-color: var(--paper-sand)');
+    const phases = [...light.matchAll(/--strip-x: (\d+)px/g)].map((m) => m[1]);
+    expect(phases.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(phases).size, 'rip bands and the under-paper strips start at one phase').toBe(1);
+    expect(light).toContain('--rip-shade-near: var(--edge-rip-shade-near-top-2)'); // seed 4 → variant 2
   });
 });

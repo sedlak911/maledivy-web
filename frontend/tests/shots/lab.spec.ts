@@ -91,7 +91,7 @@ test('cut sheets are clipped and lift 0 keeps an edge', async ({ page }) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
   const styles = await page.evaluate(() => {
     const sheet = document.querySelector('.m-paper--sheet.edge-cut > .m__lift > .m__paper')!;
-    const lift0 = document.querySelector('.m-paper.lift-0 > .m__lift')!;
+    const lift0 = document.querySelector('.m-paper.lift-0:not(.rip__under) > .m__lift')!;
     const torn = document.querySelector('.m-paper--sheet.edge-torn > .m__lift > .m__rim')!;
     return {
       clip: getComputedStyle(sheet).clipPath,
@@ -180,7 +180,7 @@ test('the table has a light falloff and shadows deepen inside dark paper', async
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
   const s = await page.evaluate(() => {
     const inner = document.querySelector('.lab-collage__card > .m__lift')!;
-    const outer = document.querySelector('.lab-collage > .m__lift')!;
+    const outer = document.querySelector('.lab-collage .rip__under > .m__lift')!;
     return {
       table: getComputedStyle(document.body).backgroundImage,
       innerFilter: getComputedStyle(inner).filter,
@@ -189,7 +189,7 @@ test('the table has a light falloff and shadows deepen inside dark paper', async
   });
   expect(s.table).toContain('radial-gradient');
   expect(s.innerFilter, 'alpha .22 × 1.6').toMatch(/rgba\(60, 38, 20, 0\.35[0-9]?\)/);
-  expect(s.outerFilter, 'the dark sheet itself keeps the normal gain').not.toMatch(/0\.35/);
+  expect(s.outerFilter, 'the hole in the table casts nothing outward').toBe('none');
 });
 
 /** Review 3: cardboard flute, GoPro glass, instax gloss band and the secondary thread. */
@@ -603,18 +603,95 @@ test('the table is relief, not grain: paper-table colour, ≈2.5 levels of modul
 });
 
 /** Spec § 4.3: a shadow is cast by the step down to the piece beneath, not by the height above the table. */
-test('a photo on a card casts a one-step shadow, a piece on the table casts its full lift', async ({
+test('a note on a board casts a one-step shadow, a photo on the table casts its full lift', async ({
   page,
 }) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
   const f = await page.evaluate(() => ({
+    note: getComputedStyle(document.querySelector('.lab-nested-inner > .m__lift')!).filter,
+    noteClasses: document.querySelector('.lab-nested-inner')!.className,
     photo: getComputedStyle(document.querySelector('.lab-collage__photo > .m__lift > .m__frame')!)
       .boxShadow,
     photoClasses: document.querySelector('.lab-collage__photo')!.className,
-    card: getComputedStyle(document.querySelector('.lab-collage__card > .m__lift')!).filter,
   }));
-  expect(f.photoClasses).toMatch(/\blift-3\b/);
-  expect(f.photoClasses).toMatch(/\bcast-1\b/);
-  expect(f.photo, 'Δ1 over the card: 1.5 px throw').toMatch(/0\.825px 1\.275px/); // 1.5 × (.55, .85)
-  expect(f.card).toMatch(/drop-shadow/);
+  expect(f.noteClasses).toMatch(/\blift-5\b/);
+  expect(f.noteClasses).toMatch(/\bcast-1\b/);
+  expect(f.note, 'Δ1 over the board: 1.5 px throw').toMatch(/0\.825px 1\.275px/); // 1.5 × (.55, .85)
+  expect(f.photoClasses).toMatch(/\bcast-3\b/);
+  expect(f.photo, 'lift 3 to the table: 5.5 px throw').toMatch(/3\.025px 4\.675px/);
+});
+
+/** Spec § 4.3: the rip's lit top edge shades the paper under it; its bottom edge shows the table's rim. */
+test('the rip shades its lit edge inward and shows a pale rim on the far edge', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const rip = page.locator('.lab-collage > .rip__hole');
+  await rip.scrollIntoViewIfNeeded();
+  const s = await page.evaluate(() => {
+    const css = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+    const rgb = (v: string) => {
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.fillStyle = v;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    return {
+      nearMask: css('.lab-collage .rip__shade--near').maskImage,
+      nearColor: css('.lab-collage .rip__shade--near').backgroundColor,
+      farMask: css('.lab-collage .rip__shade--far').maskImage,
+      rimMask: css('.lab-collage .rip__rim').maskImage,
+      rimPosition: css('.lab-collage .rip__rim').maskPosition,
+      rimColor: rgb(css('.lab-collage .rip__rim').backgroundColor),
+      paperRim: rgb('#FFFBF2'),
+      table: rgb('#F8EED6'),
+      underMask: css('.lab-collage .rip__under > .m__lift > .m__paper').maskPosition,
+      inset: css('.lab-collage .rip__under > .m__lift > .m__paper').boxShadow,
+    };
+  });
+  expect(s.nearMask).toContain('rip-shade-near-top');
+  expect(s.nearColor).toBe('rgba(60, 38, 20, 0.4)');
+  expect(s.farMask).toContain('rip-shade-far-top');
+  expect(s.rimMask).toContain('rip-rim-bottom');
+  // the bands start at the same phase as the strips that cut the hole
+  expect(s.rimPosition.split(' ')[0]).toBe(s.underMask.split(',')[0].trim().split(' ')[0]);
+  // rim colour sits between paper-rim and paper-table, closer to the rim
+  for (let k = 0; k < 3; k++) {
+    expect(s.rimColor[k]).toBeLessThanOrEqual(Math.max(s.paperRim[k], s.table[k]) + 1);
+    expect(s.rimColor[k]).toBeGreaterThanOrEqual(Math.min(s.paperRim[k], s.table[k]) - 1);
+  }
+  expect(s.inset).toContain('inset');
+
+  // pixels: the bands darken the navy just under the top tear and nothing deeper in the hole.
+  // Measured against the same frame with the bands hidden, so grain, card shadow, the tear's
+  // anti-aliasing and the inner shadow cancel out. Table, card and edge pixels are excluded by
+  // the luminance filter (navy is L ≈ 57 ± grain).
+  const box = (await rip.boundingBox())!;
+  const navyMean = async (y: number) => {
+    const shot = await page.screenshot({
+      clip: { x: box.x + 8, y, width: box.width - 16, height: 16 },
+    });
+    const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < data.length; i += 3) {
+      const l = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      if (l < 90) {
+        sum += l;
+        n++;
+      }
+    }
+    return { mean: sum / n, n };
+  };
+  const withBands = { top: await navyMean(box.y + 1), deeper: await navyMean(box.y + 24) };
+  await page.addStyleTag({ content: '.rip__shade { visibility: hidden !important; }' });
+  const without = { top: await navyMean(box.y + 1), deeper: await navyMean(box.y + 24) };
+  expect(withBands.top.n, 'navy shows between the tear and the card').toBeGreaterThan(200);
+  expect(withBands.top.mean, 'the crescents darken the paper under the lit edge').toBeLessThan(
+    without.top.mean - 1.5,
+  );
+  expect(
+    Math.abs(withBands.deeper.mean - without.deeper.mean),
+    'the far crescent stays within 24 px',
+  ).toBeLessThan(0.5);
 });
