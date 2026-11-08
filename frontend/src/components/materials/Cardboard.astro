@@ -5,7 +5,7 @@
  * until a build-time extrusion exists (lab/hero). Always static (lift 4–5 by default): hero
  * beach and palms, navigation, notice bar, 404. Text never sits on it directly — put a Paper on it.
  */
-import { cutPolygon } from '../../../tools/lib/cut';
+import { cutOutline, cutPolygon } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio } from './shapes';
 import type { MaterialProps } from './types';
 import { assertLift, materialStyle, nextSeed } from './types';
@@ -46,6 +46,7 @@ const style = materialStyle({
   seed,
   edge: 'cut', // board is always scissor-cut; strips are a paper thing
   cut: cutPolygon,
+  faces: cutOutline,
   mask: shape ? `url("${shapeDataUri(shape, edge)}")` : cutout ? `url(${cutout})` : undefined,
   ratio: shape ? shapeRatio(shape) : undefined,
   isSheet,

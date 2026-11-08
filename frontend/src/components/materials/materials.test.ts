@@ -110,6 +110,16 @@ describe('Cardboard', () => {
   });
 });
 
+describe('Cardboard faces', () => {
+  it('a cardboard sheet gets mitred face polygons from its cut; paper does not', async () => {
+    const board = await render(Cardboard, { seed: 4 });
+    expect(board).toMatch(/--face-left:\s*polygon\(/);
+    expect(board).toMatch(/--face-bottom:\s*polygon\(/);
+    const paper = await render(Paper, { seed: 4 });
+    expect(paper).not.toContain('--face-left');
+  });
+});
+
 describe('Instax', () => {
   it('picks its torn tape ends by seed', async () => {
     const a = await render(Instax, { src: '/media/sample.jpg', alt: 'a', seed: 1 });

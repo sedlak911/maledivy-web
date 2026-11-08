@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { materialStyle, tapeStyle } from '../src/components/materials/types';
+import { cutPolygon } from './lib/cut';
+
+const generated = readFileSync(resolve(__dirname, '../src/styles/edges.generated.css'), 'utf8');
+const handWritten = readFileSync(resolve(__dirname, '../src/styles/tokens.css'), 'utf8');
+
+const varsUsed = (style: string) => [...style.matchAll(/var\((--edge-[\w-]+)\)/g)].map((m) => m[1]);
+const defined = (name: string) => new RegExp(`${name}:\\s*[^;]+;`).test(generated);
+
+describe('edges.generated.css (written by tools/generate-edges.ts)', () => {
+  it('defines every strip token a sheet can ask for, for every edge style and variant', () => {
+    for (const edge of ['torn', 'deckle', 'pinking'] as const) {
+      for (const seed of [0, 1, 2]) {
+        const style = materialStyle({
+          color: 'cream',
+          tiltSign: 1,
+          seed,
+          edge,
+          cut: cutPolygon,
+          isSheet: true,
+        });
+        const used = varsUsed(style);
+        expect(used.length).toBeGreaterThanOrEqual(3);
+        for (const name of used) expect(defined(name), `${edge} seed ${seed}: ${name}`).toBe(true);
+      }
+    }
+  });
+
+  it('defines every tape end a photo can ask for', () => {
+    for (const seed of [0, 1, 2, 3, 4, 5]) {
+      for (const name of varsUsed(tapeStyle(seed))) expect(defined(name), name).toBe(true);
+    }
+  });
+
+  it('carries the strip geometry the generator owns; tokens.css keeps no edge URLs', () => {
+    expect(generated).toContain('--edge-strip-width: 1920px');
+    expect(generated).toContain('--edge-torn-depth: 16px');
+    expect(generated).toContain('--edge-tape-end: 8px');
+    expect(handWritten).not.toContain("url('/edges/");
+    expect(handWritten).not.toContain('--edge-torn-depth');
+  });
+});

@@ -92,6 +92,26 @@ test('cut sheets are clipped and lift 0 keeps an edge', async ({ page }) => {
   expect(styles.rimMask).toContain('torn-rim');
 });
 
+/** Strips are 1920 px and never tile or shrink: no seam, no compressed tear on small cards. */
+test('torn strips are laid once at natural size and cardboard faces follow the cut', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => {
+    const torn = document.querySelector('.m-paper--sheet.edge-torn > .m__lift > .m__paper')!;
+    const face = document.querySelector('.m-cardboard--sheet > .m__lift > .m__edge-left')!;
+    return {
+      repeat: getComputedStyle(torn).maskRepeat,
+      size: getComputedStyle(torn).maskSize,
+      face: getComputedStyle(face).clipPath,
+    };
+  });
+  expect(s.repeat).toBe('no-repeat, no-repeat, no-repeat');
+  expect(s.size).toContain('1920px');
+  expect(s.face.startsWith('polygon(')).toBe(true);
+  expect(s.face).not.toBe('polygon(100% 0px, 100% calc(100% - 5px), 0px 100%, 0px 5px)');
+});
+
 /** The button uses the material shadow system; the tape is washi with torn short ends. */
 test('button lift and washi tape follow the material rules', async ({ page }) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });

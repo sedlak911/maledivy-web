@@ -3,6 +3,7 @@
 Pořadí CSS vrstev (`@layer`): `tokens, base, components, utilities, lab`.
 
 - `tokens.generated.css` — generuje `npm run tokens` z `../../DESIGN.md`. Neupravovat ručně.
+- `edges.generated.css` — generuje `npm run edges` (`tools/generate-edges.ts`): URL a rozměry okrajových pásků a konců pásky. Neupravovat ručně.
 - `tokens.css` — ručně psané tokeny, které spec design.md neumí (elevace, světlo, pohyb, okraje, textura, z, fokus).
 - `base.css` — reset, typografické role, fokus. (Komponenta `Sheet` přijde s `lab/sheet`.)
 - Komponenty mají styly u sebe (`<style>` v `.astro` nebo `materials.css`).

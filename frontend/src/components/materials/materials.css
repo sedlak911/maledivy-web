@@ -14,6 +14,12 @@
     /* each material starts from its own grain; inherited values from an outer material are reset */
     --tex: var(--tex-grain);
     --tex-strength: var(--tex-strength-deco);
+    /*
+     * the fibre core behind a torn edge: paper-rim tinted 30 % toward this piece's colour. It is
+     * declared here, not in tokens.css, because var(--paper-color) must resolve on an element
+     * that has it (a custom property with an unresolvable var() is invalid, not inherited later).
+     */
+    --edge-rim-color: color-mix(in oklab, var(--paper-color) 30%, var(--paper-rim));
 
     position: relative;
     display: block;
@@ -153,15 +159,16 @@
   .m-paper--sheet:is(.edge-torn, .edge-deckle, .edge-pinking) > .m__lift > .m__paper {
     padding-block: calc(var(--space-m) + var(--strip-depth));
     mask-image: var(--strip-top), linear-gradient(#000 0 0), var(--strip-bottom);
+    /* one strip at natural size: no seam below 1920 px, a mild stretch above, never a shrink */
     mask-size:
-      640px var(--strip-depth),
+      max(var(--edge-strip-width), 100%) var(--strip-depth),
       100% calc(100% - 2 * var(--strip-depth)),
-      640px var(--strip-depth);
+      max(var(--edge-strip-width), 100%) var(--strip-depth);
     mask-position:
       top left,
       0 var(--strip-depth),
       bottom left;
-    mask-repeat: repeat-x, no-repeat, repeat-x;
+    mask-repeat: no-repeat;
   }
 
   /* the white fibre core that makes a torn edge read as torn: a sibling behind the paper */
@@ -183,14 +190,14 @@
   .m-paper--sheet:is(.edge-torn, .edge-deckle) > .m__lift > .m__rim {
     mask-image: var(--strip-rim-top), linear-gradient(#000 0 0), var(--strip-rim-bottom);
     mask-size:
-      640px var(--strip-depth),
+      max(var(--edge-strip-width), 100%) var(--strip-depth),
       100% calc(100% - 2 * var(--strip-depth)),
-      640px var(--strip-depth);
+      max(var(--edge-strip-width), 100%) var(--strip-depth);
     mask-position:
       top left,
       0 var(--strip-depth),
       bottom left;
-    mask-repeat: repeat-x, no-repeat, repeat-x;
+    mask-repeat: no-repeat;
   }
 
   .m-paper--shape.edge-torn > .m__lift > .m__rim {
@@ -222,9 +229,10 @@
   }
 
   /*
-   * sheets: two mitred faces. The left face points toward the light (lighter, liner lines);
-   * the bottom face is in shadow and shows the flute profile between two liners. Both run
-   * 1.5 px under the paper so the scissor corners never open a gap.
+   * sheets: two mitred faces whose polygons come from the sheet's own cut corners
+   * (--face-left/--face-bottom, tools/lib/cut.ts). The left face points toward the light
+   * (lighter, liner lines); the bottom face is in shadow and shows the flute profile between two
+   * liners at 0.5 and 4.5 px. Both run 1.5 px under the paper so the corners never open a gap.
    */
   .m-cardboard--sheet > .m__lift > .m__edge-left {
     position: absolute;
@@ -232,12 +240,7 @@
     bottom: calc(-1 * var(--edge-cardboard));
     left: calc(-1 * var(--edge-cardboard));
     width: calc(var(--edge-cardboard) + 1.5px);
-    clip-path: polygon(
-      100% 0,
-      100% calc(100% - var(--edge-cardboard)),
-      0 100%,
-      0 var(--edge-cardboard)
-    );
+    clip-path: var(--face-left);
     background-color: var(--paper-color);
     background-image: repeating-linear-gradient(
       90deg,
@@ -254,19 +257,16 @@
     bottom: calc(-1 * var(--edge-cardboard));
     left: calc(-1 * var(--edge-cardboard));
     height: calc(var(--edge-cardboard) + 1.5px);
-    clip-path: polygon(
-      var(--edge-cardboard) 0,
-      100% 0,
-      calc(100% - var(--edge-cardboard)) 100%,
-      0 100%
-    );
+    clip-path: var(--face-bottom);
     background-color: var(--paper-color);
     background-image:
       var(--edge-flute),
       linear-gradient(
-        rgb(var(--shadow-rgb) / 0.4) 0 0.7px,
-        transparent 0.7px calc(100% - 0.7px),
-        rgb(var(--shadow-rgb) / 0.4) calc(100% - 0.7px)
+        transparent 0 1.6px,
+        rgb(var(--shadow-rgb) / 0.4) 1.6px 2.4px,
+        transparent 2.4px calc(100% - 0.9px),
+        rgb(var(--shadow-rgb) / 0.4) calc(100% - 0.9px) calc(100% - 0.1px),
+        transparent calc(100% - 0.1px)
       );
     background-size:
       6px var(--edge-cardboard),

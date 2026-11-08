@@ -87,6 +87,8 @@ export interface MaterialStyleInput {
   seed: number;
   edge: Edge;
   cut: (seed: number) => string;
+  /** Cardboard only: mitred face polygons built from the same corners as `cut` */
+  faces?: (seed: number) => { faceLeft: string; faceBottom: string };
   mask?: string;
   maskRim?: string;
   ratio?: number;
@@ -106,6 +108,8 @@ export function materialStyle(i: MaterialStyleInput): string {
     i.maskRim && `--mask-rim: ${i.maskRim}`,
     i.ratio !== undefined && `--ratio: ${i.ratio.toFixed(4)}`,
     i.isSheet && `--cut: ${i.cut(i.seed)}`,
+    i.isSheet && i.faces && `--face-left: ${i.faces(i.seed).faceLeft}`,
+    i.isSheet && i.faces && `--face-bottom: ${i.faces(i.seed).faceBottom}`,
     i.isSheet && i.edge !== 'cut' && `--strip-top: var(--edge-${i.edge}-top-${variant})`,
     i.isSheet && i.edge !== 'cut' && `--strip-bottom: var(--edge-${i.edge}-bottom-${variant})`,
     i.isSheet && i.edge !== 'cut' && `--strip-depth: var(--edge-${i.edge}-depth)`,

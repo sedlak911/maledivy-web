@@ -2,7 +2,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  cutOutline,
   cutPolygon,
+  DESIGN_WIDTH_PX,
   generateDeckleRimStrip,
   generateRimStrip,
   generateTapeEnd,
@@ -122,30 +124,41 @@ describe('stripProfile', () => {
 });
 
 describe('rimProfile', () => {
-  it('runs 1–5 px outside the torn line, wider on steep flanks', () => {
-    const paper = stripProfile('torn', 1, 640);
+  it('shows the core on about 40–75 % of the edge, up to 6 px, wider on steep flanks', () => {
+    const paper = stripProfile('torn', 1, 1920);
     const rim = rimProfile(paper, 1);
-    expect(rim.length).toBe(641);
-    for (let i = 0; i < 641; i++) {
-      expect(paper[i] - rim[i]).toBeGreaterThanOrEqual(0.3);
-      expect(paper[i] - rim[i]).toBeLessThanOrEqual(6);
+    expect(rim.length).toBe(1921);
+    let hidden = 0;
+    for (let i = 0; i < 1921; i++) {
+      const gap = paper[i] - rim[i];
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(6);
       expect(rim[i]).toBeGreaterThanOrEqual(0);
+      if (gap < 0.3) hidden++;
     }
+    expect(hidden / 1921).toBeGreaterThanOrEqual(0.25);
+    expect(hidden / 1921).toBeLessThanOrEqual(0.6);
+  });
+});
+
+describe('DESIGN_WIDTH_PX', () => {
+  it('coconut renders at 118 px (its width in the hero), not 72', () => {
+    expect(DESIGN_WIDTH_PX.coconut).toBe(118);
   });
 });
 
 describe('generateStrip', () => {
-  it('emits a black SVG with the right viewBox', () => {
+  it('emits a black SVG 1920 px wide: no seam on any sheet narrower than that', () => {
     const svg = generateStrip('torn', 'top', 1);
-    expect(svg).toContain(`viewBox="0 0 640 ${STRIP_DEPTH.torn}"`);
+    expect(svg).toContain(`viewBox="0 0 1920 ${STRIP_DEPTH.torn}"`);
     expect(svg).toContain('fill="#000"');
     expect(svg).toMatch(/<path [^>]*d="M/);
   });
 
   it('top strip keeps the bottom corners, bottom strip keeps the top corners', () => {
     const d = STRIP_DEPTH.torn;
-    expect(generateStrip('torn', 'top', 1)).toMatch(new RegExp(`L640 ${d} L0 ${d} Z`));
-    expect(generateStrip('torn', 'bottom', 1)).toMatch(/M0 0 L640 0/);
+    expect(generateStrip('torn', 'top', 1)).toMatch(new RegExp(`L1920 ${d} L0 ${d} Z`));
+    expect(generateStrip('torn', 'bottom', 1)).toMatch(/M0 0 L1920 0/);
   });
 
   it('deckle is one opaque path; its feather is a separate rim strip 0.8–1.5 px outside', () => {
@@ -191,24 +204,54 @@ describe('generateTapeEnd', () => {
   });
 });
 
-describe('cutPolygon', () => {
-  it('is a CSS polygon with 8 points, every deviation ≤ 1.4 px', () => {
-    const poly = cutPolygon(7);
-    expect(poly.startsWith('polygon(')).toBe(true);
-    expect(poly.split(',').length).toBe(8);
-    const px = [...poly.matchAll(/(-?[\d.]+)px/g)].map((m) => Math.abs(+m[1]));
-    expect(px.length).toBeGreaterThanOrEqual(12);
-    for (const v of px) expect(v).toBeLessThanOrEqual(1.4);
-    for (const v of px) expect(v).toBeGreaterThan(0);
+describe('cutOutline / cutPolygon', () => {
+  it('is a CSS polygon of 12–16 points: corners pulled in 0.6–2 px, two breaks per side', () => {
+    const { polygon } = cutOutline(7);
+    expect(polygon.startsWith('polygon(')).toBe(true);
+    const pts = polygon.slice(8, -1).split(/,\s*(?![^()]*\))/);
+    expect(pts.length).toBeGreaterThanOrEqual(12);
+    expect(pts.length).toBeLessThanOrEqual(16);
+    // corners: the first point is the top-left corner, both coordinates plain px
+    const corner = pts[0].match(/^([\d.]+)px ([\d.]+)px$/);
+    expect(corner, pts[0]).not.toBeNull();
+    for (const v of [corner![1], corner![2]]) {
+      expect(+v).toBeGreaterThanOrEqual(0.6);
+      expect(+v).toBeLessThanOrEqual(2);
+    }
+    expect(cutPolygon(7)).toBe(polygon);
   });
 
-  it('breaks each side once between 30 % and 70 %', () => {
-    const pct = [...cutPolygon(7).matchAll(/(\d+(?:\.\d+)?)%(?! -)/g)].map((m) => +m[1]);
-    const breaks = pct.filter((p) => p !== 100 && p !== 0);
-    expect(breaks.length).toBe(4);
-    for (const p of breaks) {
-      expect(p).toBeGreaterThanOrEqual(30);
-      expect(p).toBeLessThanOrEqual(70);
+  it('breaks scale with the side: a % of the sheet plus a px floor, nicks 0.5–1 px', () => {
+    const { polygon } = cutOutline(7);
+    const breaks = [...polygon.matchAll(/calc\((?:100% - )?([\d.]+)% [+-] ([\d.]+)px\)/g)].filter(
+      (m) => m[1] !== '100',
+    ); // corners are plain calc(100% - Npx)
+    expect(breaks.length).toBeGreaterThanOrEqual(8);
+    for (const m of breaks) {
+      expect(+m[1]).toBeGreaterThanOrEqual(0.15);
+      expect(+m[1]).toBeLessThanOrEqual(0.5);
+      expect(+m[2]).toBeGreaterThanOrEqual(0.3);
+      expect(+m[2]).toBeLessThanOrEqual(1);
+    }
+    // positions along a side (a bare percentage coordinate) sit between 15 % and 85 %
+    const coords = polygon
+      .slice(8, -1)
+      .split(/,\s*(?![^()]*\))/)
+      .flatMap((pt) => pt.split(/ (?![^()]*\))/));
+    const along = coords.filter((c) => /^[\d.]+%$/.test(c)).map((c) => parseFloat(c));
+    expect(along.length).toBeGreaterThanOrEqual(8);
+    for (const p of along) {
+      expect(p).toBeGreaterThanOrEqual(14.9);
+      expect(p).toBeLessThanOrEqual(85.1);
+    }
+  });
+
+  it('gives the cardboard faces mitred from the same corners', () => {
+    const { faceLeft, faceBottom } = cutOutline(7);
+    for (const face of [faceLeft, faceBottom]) {
+      expect(face.startsWith('polygon(')).toBe(true);
+      expect(face).toContain('var(--edge-cardboard)');
+      expect(face.split(/,\s*(?![^()]*\))/).length).toBe(4);
     }
   });
 

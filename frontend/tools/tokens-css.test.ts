@@ -68,3 +68,22 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
     expect(token('--measure')).toBe('28em');
   });
 });
+
+describe('cardboard and rim tokens (review 2: B4, B8)', () => {
+  it('flute profile is a shallow S between liners at 0.5 and 4.5 px', () => {
+    expect(token('--edge-flute')).toContain('M0 2.5 Q1.5 .7 3 2.5 T6 2.5');
+  });
+
+  it('the torn rim is the paper core tinted 30 % toward the paper colour, declared on .m', () => {
+    // on .m, not :root: var(--paper-color) must resolve where the property is declared
+    const materials = readFileSync(
+      resolve(__dirname, '../src/components/materials/materials.css'),
+      'utf8',
+    );
+    const rule = materials.match(/\n {2}\.m \{([^}]*)\}/)![1];
+    expect(rule).toContain(
+      '--edge-rim-color: color-mix(in oklab, var(--paper-color) 30%, var(--paper-rim));',
+    );
+    expect(css).not.toContain('--edge-rim-color:');
+  });
+});
