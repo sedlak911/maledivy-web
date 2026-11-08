@@ -7,7 +7,7 @@
  * No colour change, no glow.
  */
 import { cutPolygon } from '../../tools/lib/cut';
-import { nextSeed } from './materials/types';
+import { defaultTiltSign, pageSeed } from './materials/types';
 
 interface Props {
   href?: string;
@@ -22,8 +22,8 @@ const {
   href,
   variant = 'primary',
   type = 'button',
-  tiltSign = 1,
-  seed = nextSeed(),
+  seed = pageSeed(Astro),
+  tiltSign = defaultTiltSign(seed),
   class: className,
 } = Astro.props;
 const Tag = href ? 'a' : 'button';

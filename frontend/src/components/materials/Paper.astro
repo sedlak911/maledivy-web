@@ -9,7 +9,7 @@
 import { cutPolygon } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio, shapeRimDataUri } from './shapes';
 import type { MaterialProps } from './types';
-import { assertLift, hasRim, materialStyle, nextSeed } from './types';
+import { assertLift, defaultTiltSign, hasRim, materialStyle, pageSeed } from './types';
 import './materials.css';
 
 type Props = MaterialProps;
@@ -20,9 +20,9 @@ const {
   color = 'cream',
   lift = 1,
   tilt = 'none',
-  tiltSign = 1,
   edge = 'cut',
-  seed = nextSeed(),
+  seed = pageSeed(Astro),
+  tiltSign = defaultTiltSign(seed),
   static: isStatic = false,
   as: Tag = 'div',
   class: className,

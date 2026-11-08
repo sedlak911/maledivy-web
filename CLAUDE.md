@@ -43,7 +43,8 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 - Lift 4–5 je vždy statický (`static` prop), nikdy ve vrstvě, která se hýbe.
 - Text jen na `Paper` (na karton se pokládá papírový štítek), grain pod textem ≤ 0,15. Nejvýš tři materiály na obrazovku. Textury jsou centrované na 0x80 a míchají se `hard-light` (`--tex-blend`), nikdy `multiply` (ztmavuje) ani `soft-light` (na světlém papíru neviditelné): průměrná barva musí zůstat barvou tokenu.
 - `frontend/src/styles/tokens.generated.css` **neupravuj ručně**: `make tokens` ho přegeneruje z `DESIGN.md`. Chceš jinou barvu? Změň `DESIGN.md`.
-- Všechny generované assety (textury, okraje, tokeny) jsou deterministické podle seedu a commitují se. Listy dostávají `seed` automaticky (`nextSeed()`); dva kusy, které mají vypadat stejně, dostanou stejný `seed` ručně. Fotografické textury jen pod CC0, původ v `frontend/public/textures/SOURCES.md`.
+- Všechny generované assety (textury, okraje, tokeny) jsou deterministické podle seedu a commitují se. Listy dostávají `seed` automaticky (`pageSeed(Astro)`: hash cesty stránky + pořadí na stránce, takže nezávisí na pořadí buildu); výchozí `tiltSign` se z něj střídá; dva kusy, které mají vypadat stejně, dostanou stejný `seed` ručně. Fotografické textury jen pod CC0, původ v `frontend/public/textures/SOURCES.md`.
+- Česká sazba (nezlomitelné mezery za k/s/v/z/o/u/i/a a mezi číslem a jednotkou) se dělá **po buildu** integrací `frontend/integrations/czech-typography.ts` (`tools/nbsp.ts`), jen v textových uzlech. V kódu `&nbsp;` ručně nepiš; dev server ji nemá.
 - `docker-compose.yaml` a `.env` jsou živé a v `.gitignore`; verzují se jen `*.dist`.
 - Commit messages konvenční (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), s řádkem `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
 

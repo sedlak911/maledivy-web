@@ -8,7 +8,7 @@
 import { cutOutline, cutPolygon } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio } from './shapes';
 import type { MaterialProps } from './types';
-import { assertLift, materialStyle, nextSeed } from './types';
+import { assertLift, defaultTiltSign, materialStyle, pageSeed } from './types';
 import './materials.css';
 
 type Props = MaterialProps;
@@ -19,9 +19,9 @@ const {
   color = 'kraft',
   lift = 4,
   tilt = 'none',
-  tiltSign = 1,
   edge = 'cut',
-  seed = nextSeed(),
+  seed = pageSeed(Astro),
+  tiltSign = defaultTiltSign(seed),
   static: isStatic = true,
   as: Tag = 'div',
   class: className,

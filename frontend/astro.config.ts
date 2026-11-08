@@ -1,10 +1,12 @@
 import { defineConfig, fontProviders } from 'astro/config';
+import czechTypography from './integrations/czech-typography';
 
 const czech = ['latin', 'latin-ext'] as const;
 
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
+  integrations: [czechTypography()],
   site: 'https://dt-maledivy.cz',
   i18n: {
     defaultLocale: 'cs',

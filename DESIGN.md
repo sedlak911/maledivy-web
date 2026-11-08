@@ -357,6 +357,7 @@ Jediný zdroj světla **vlevo nahoře**, stín padá vpravo dolů. Výška papí
 
 - Barva stínu `rgb(60 38 20)` (teplá hnědá). Pure black stín prozradí, že to není papír.
 - Dvě vrstvy: **kontaktní** stín je všesměrový (papír se dotýká stolu i na osvětlené straně, jinak horní a levá hrana krémového listu zmizí v krémovém stole) a měkký **ambientní** stín je vržený podél jednotkového vektoru `--light-dx: .55` / `--light-dy: .85` (doprava dolů, ne svisle — svislý stín je „UI karta“). Jen ambientní vypadá jako plovoucí karta, jen kontaktní jako samolepka. Papír potřebuje oba. Hodnoty D/blur/α rostou s každým liftem, aby byl rozdíl 1 → 2 → 3 čitelný.
+- Tabulka uvádí hodnoty `box-shadow`. Dvojčata `drop-shadow()` nesou **poloviční blur** (v Chromiu je to směrodatná odchylka, ne velikost rozostření), aby obě vypadaly stejně; test `tools/tokens-css.test.ts` to hlídá.
 - **Rozmazání ≤ 10 px na čemkoli, co se hýbe.** Vrstvy lift 4–5 se proto hýbou jen jako celek ve statickém wrapperu (viz Build).
 - Papír a karton (listy i tvary) nesou stín jako `filter: drop-shadow` (`--lift-N`) na **statickém** wrapperu `.m__lift` — list má nůžkový `clip-path`, který by `box-shadow` zrušil. Rámečky fotek (instax, dron, GoPro) zůstávají obdélníky a používají `box-shadow` dvojče `--sheet-lift-N` ze stejných čísel (test `tools/tokens-css.test.ts`). Tlačítko má stín na statickém `span.paper-button__lift` stejně jako materiál.
 - Hover zvedá o jeden lift (2 → 3) a posouvá o `translate: 0 -2px`. Stisk vrací na lift 1. Nic jiného se při hoveru nemění (žádná změna barvy, žádný glow).
@@ -374,20 +375,19 @@ Papír se skládá ze tří vrstev v DOM, každá dělá jednu věc:
     .paper → barva + grain + maska tvaru, statický
 ```
 
-**Grain.** Jedna sdílená bezešvá šedá dlaždice 1024 × 1024 (`grain-1024.avif`, zobrazená na 512 px, ostrá na 2× displejích) centrovaná na střední šedou (spread ≈ 12) a míchaná **`hard-light`** nad barevným tokenem — průměrná barva papíru je přesně barva tokenu (`multiply` všechno ztmavoval o ~6 %, CTA přestávala být svou žlutou; `soft-light` na světlém papíru nezanechal nic). Dlaždice má tři vrstvy: formaci papíru (pomalé mramorování 48 px / 12 px), zrno (jemný gauss) a pár vláken. Síla grainu: dekorace 0,6 (≈ 7 úrovní jasu), pod body textem 0,25 (≈ 3 úrovně, pod rozpočtem 2 % = 5 úrovní), stůl (`body`) 0,12 (≈ 1,4 úrovně) — stůl je nejklidnější plocha, papíry na něm jsou drsnější. `fibre-1024.avif` je totéž s trojnásobkem vláken pro parchment a sand (recyklovaný papír). Karton nemá generovaný grain, ale fotografickou kraft dlaždici `cardboard-1024.avif` (CC0, high-pass, původ v `public/textures/SOURCES.md`); lesklý tisk (instax) nemá texturu žádnou.
+**Grain.** Jedna sdílená bezešvá šedá dlaždice 1024 × 1024 (`grain-1024.webp`, zobrazená na 512 px, ostrá na 2× displejích) centrovaná na střední šedou (spread ≈ 12) a míchaná **`hard-light`** nad barevným tokenem — průměrná barva papíru je přesně barva tokenu (`multiply` všechno ztmavoval o ~6 %, CTA přestávala být svou žlutou; `soft-light` na světlém papíru nezanechal nic). Dlaždice má tři vrstvy: formaci papíru (pomalé mramorování 48 px / 12 px), zrno (jemný gauss) a pár vláken. Síla grainu: dekorace 0,6 (≈ 7 úrovní jasu), pod body textem 0,25 (≈ 3 úrovně, pod rozpočtem 2 % = 5 úrovní), stůl (`body`) 0,12 (≈ 1,4 úrovně) — stůl je nejklidnější plocha, papíry na něm jsou drsnější. `fibre-1024.webp` je totéž s trojnásobkem vláken pro parchment a sand (recyklovaný papír). Karton nemá generovaný grain, ale fotografickou kraft dlaždici `cardboard-1024.avif` (CC0, high-pass, původ v `public/textures/SOURCES.md`); lesklý tisk (instax) nemá texturu žádnou.
 
 **Okraje** jsou pojmenované styly, generované **při buildu** ze zdrojových SVG tvarů (seedovaný šum, deterministicky), nikdy runtime SVG filtrem:
 
 | Styl | Jak vypadá | Kde |
 |---|---|---|
-| `cut` | nůžky, hladká linka s nepatrným chvěním (amplituda 1,5 px) | hero vrstvy, tlačítka, karty, logo |
-| `torn` | utržené rukou, vysokofrekvenční zuby (4 px) + **bílý lem** `paper-rim` 2–3 px za papírem | horní okraj listu `.sheet`, nav spodek, oddělovač příběhové sekce, dopis rodičům |
+| `cut` | nůžky: rohy stažené 0,6–2 px, každá strana tři rovné tahy (zlomy 0,15–0,5 % strany + 0,3–1 px, takže velký list je stejně „z ruky“ jako tlačítko) a jeden zářez 0,8–1 px; listy přes `clip-path` (`cutOutline(seed)`), tvary přes generované SVG (1,4 px) | hero vrstvy, tlačítka, karty, logo |
+| `torn` | utržené rukou: fBm trhlina 8 px p-p (hrubá 5,5 + jemná 2,5 px, 2–4 „kousnutí“ 3–5 px) + **bílé jádro** `paper-rim` tónované 30 % barvou papíru, viditelné asi na polovině hrany v úsecích do 2,7 px, víc na strmých bocích, s vlákny 1–2,5 px | horní okraj listu `.sheet`, nav spodek, oddělovač příběhové sekce, dopis rodičům |
 | `deckle` | měkký vlnitý okraj ručního papíru: vlna 2,5 px + vlásky 1–1,5 px, za hranou světlé „peří“ 0,8–1,5 px tónované papírem (`deckle-rim-*`) | parchment karty, mapa |
 | `pinking` | cik-cak 8 px / 4 px (zuby 90°) | štítky, stužka, kupóny |
 | páska | dlouhé hrany rovné s vlasovou linkou (zesílení lepidla), krátké konce utržené 8 px (`tape-left/right-{1,2,3}`, varianta ze seedu), matná washi `rgb(236 241 236 / .82)` s vlákny `fibre`, **bez vrženého stínu** (přes průsvitnou pásku jen šedl) — jediná žlutá na stránce je CTA | přilepení fotek a útržků, půl na fotce, půl na stole |
-| `tape` | průsvitný proužek `rgb(246 196 69 / .72)` s roztřepenými konci | držení fotek a poznámek |
 
-- Utržený horní okraj listu je bezešvý proužek (`torn-top.svg`, 640 × 24 px, `repeat-x`) jako `mask-image` kombinovaný s plným gradientem pro tělo. Maska ukousne jen okraj, obsah nikdy. Lem `paper-rim` je sourozenec za listem, protože maska ořezává i pseudo-elementy.
+- Utržený okraj listu je proužek `torn-{top,bottom}-{1,2,3}.svg` (1920 × 16 px, fBm, položený **jednou** v přirozené velikosti: `mask-size: max(1920px, 100%)`, `no-repeat` — žádný šev, žádné zmenšení na malé kartě) jako `mask-image` kombinovaný s plným gradientem pro tělo. Maska ukousne jen okraj, obsah nikdy. Lem `paper-rim` je sourozenec za listem, protože maska ořezává i pseudo-elementy. URL a rozměry proužků vydává generátor do `src/styles/edges.generated.css`.
 - Tři varianty každého utrženého proužku se střídají, aby se opakování nepoznalo.
 - „Důležité“ prvky (karta turnusu, formulář) mají okraj `cut` a mohou mít `rounded.soft` 3 px místo roztřepení, aby byly nejčitelnější na stránce (pravidlo ze starého zadání: *important elements have rounded corners instead of tear-down*).
 - Na hover se okraj nemění. Papír se neroztrhne, když na něj ukážete.
@@ -399,7 +399,7 @@ Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním*
 | Materiál | Komponenta | Jak vypadá | Lift | Kde |
 |---|---|---|---|---|
 | **Papír** | `Paper` | matný, grain, tenký, okraje `cut`/`torn`/`deckle` | 0–3 | list s obsahem, karty, štítky, tlačítka, hero vrstvy moře a nebe |
-| **Karton** | `Cardboard` | tlustý (viditelná hrana 4–6 px s vlnitým profilem na řezu), fotografická kraft textura `cardboard-512` (CC0, viz `public/textures/SOURCES.md`), hnědší odstín nebo barevný potisk, ostré `cut` okraje | 4–5 | hero pláž a palmy, navigace, notifikační pruh, cookie lišta, velká upozornění, 404 |
+| **Karton** | `Cardboard` | tlustý (viditelná hrana 5 px, dvě zkosené plochy), fotografická kraft textura `cardboard-1024` (CC0, viz `public/textures/SOURCES.md`), hnědší odstín nebo barevný potisk, ostré `cut` okraje | 4–5 | hero pláž a palmy, navigace, notifikační pruh, cookie lišta, velká upozornění, 404 |
 | **Lesklý tisk (instax)** | `Instax` | fotka s bílým lesklým rámečkem (`paper-gloss`, křídový papír **bez grainu**; 6 % šířky, spodní okraj 2,5×, rohy `rounded.print` 8 px), odlesk podle světla: radiální highlight na straně `--light-x`/`--light-y` (bílá 30 → 0 % přes rámeček), catch-light 0,5 px na osvětlených hranách rámečku, diagonální lesklý pruh přes fotku (bílá 12 %) + malý highlight u horní hrany (16 %), jemné ztmavení odvrácené strany (`--shadow-rgb` 3,5 %); okno fotky má vlasovou linku 0,5 px **nad** obrázkem a pod fotkou je `paper-gloss`, ne inkoust — jediná povolená „záře“, statická; přilepená páskou nebo kolíčkem, `tilt-md` | 3 | galerie, tým, reference, náhledy článků |
 | **Obrazovka dronu** | `DroneShot` | fotka jako náhled v ovladači: grafitový bezel (`plastic-graphite-dark`, brada 9 %), 2 px rámeček obrazovky, matný plast (grain 0,5), tenké světlé HUD značky v rozích + kompasové dílky jako jediný dekor, bez animace, bez odlesku | 3 | letecké fotky tábořiště, hero rekvizita volitelně |
 | **GoPro** | `GoProShot` | fotka v „krabičce“: grafitové pouzdro (`plastic-graphite`), zaoblené rohy `rounded.print` 8 px, hranaté pouzdro objektivu vlevo nahoře (22 % výšky) se sklem z `plastic-graphite-dark` (tmavne ke středu, jeden catch-light od světla; nikdy inkoust), široký záběr | 3 | akční fotky z her a vody |
@@ -407,7 +407,7 @@ Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním*
 Pravidla:
 - Fotky nikdy přímo na kartonu; mezi fotkou a kartonem je vždy papír (list) nebo páska.
 - Odlesk na instaxu se nehýbe, ani na hover. Hover zvedá, nekleští.
-- Karton má hranu: na levém a spodním okraji 4–6 px tmavší pruh s vlnitým vzorem (SVG `pattern`), který prozradí tloušťku. Papír hranu nemá.
+- Karton má hranu: dvě zkosené plochy 5 px (`--edge-cardboard`) vystavěné z rohů téhož nůžkového řezu (`--face-left`/`--face-bottom`). Levá míří ke světlu — světlejší (jas 0,9) s jemnými linkami vrstev; spodní je ve stínu — tmavší (jas 0,62) s profilem vlny `--edge-flute` mezi dvěma linery na 0,5 a 4,5 px. Papír hranu nemá.
 - Rámečky dronu a GoPro jsou tiché: žádný text, žádné blikání. Jsou z plastu, ne z papíru: `plastic-graphite` (pouzdro GoPro, rámeček obrazovky dronu) a `plastic-graphite-dark` (bezel dronu, pouzdro objektivu), 1 px světlý bevel vlevo nahoře. HUD značky světlé (`paper-gloss`, 60 %), 1 px: jen rohy, zaměřovací křížek a kompasové dílky.
 - Výchozí volba pro fotku je instax. Dron a GoPro jen tam, kde fotka skutečně z dronu nebo GoPro je.
 
@@ -562,9 +562,10 @@ frontend/src/
   scripts/hero.ts          ← GSAP timeline v gsap.matchMedia(); čte --hero-scrub a --hero-scroll
   scripts/motion-toggle.ts ← pauza smyček, localStorage
   theme/<rok>/             ← tematická vrstva: SVG prvky, Pribeh.astro, theme.css (jen slotové hodnoty)
-frontend/public/textures/grain-512.avif, fibre-512.avif, cardboard-512.avif
-frontend/public/edges/torn-top-{1,2,3}.svg, torn-bottom-*.svg, deckle-top.svg, pinking.svg
-frontend/tools/generate-edges.mjs  ← build-time generátor okrajů (seedovaný šum podél normály cesty)
+frontend/public/textures/grain-1024.webp, fibre-1024.webp, cardboard-1024.avif (+ .png mezivýstupy, SOURCES.md)
+frontend/public/edges/{torn,deckle,pinking}-{top,bottom}-{1,2,3}.svg, torn-rim-*, deckle-rim-*, tape-{left,right}-{1,2,3}.svg
+frontend/tools/generate-edges.ts   ← build-time generátor okrajů (fBm podél normály cesty) + src/styles/edges.generated.css
+frontend/integrations/czech-typography.ts ← po buildu: nezlomitelné mezery v textových uzlech (tools/nbsp.ts)
 frontend/tools/bake-cutouts.mjs    ← export hero vrstev do AVIF/WebP ze stejných SVG
 frontend/tools/trace-shapes/       ← fáze 2: barevné trasování kreseb na SVG (vtracer)
 media/                             ← fotky mimo git (volume na VPS, lokálně rsync)

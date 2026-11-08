@@ -7,7 +7,7 @@
  */
 import { Picture } from 'astro:assets';
 import type { PhotoProps } from './types';
-import { assertLift, nextSeed, tapeStyle } from './types';
+import { assertLift, defaultTiltSign, pageSeed, tapeStyle } from './types';
 import './materials.css';
 
 type Props = PhotoProps;
@@ -19,9 +19,9 @@ const {
   fastener = 'tape',
   lift = 3,
   tilt = 'md',
-  tiltSign = 1,
   static: isStatic = false,
-  seed = nextSeed(),
+  seed = pageSeed(Astro),
+  tiltSign = defaultTiltSign(seed),
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'Instax');

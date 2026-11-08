@@ -110,6 +110,38 @@ describe('Cardboard', () => {
   });
 });
 
+describe('seeds (review 2: B13)', () => {
+  const url = (path: string) => ({ request: new Request(`http://localhost${path}`) });
+  const cut = (html: string) => html.match(/--cut:\s*polygon\([^)]*\)/)![0];
+
+  it('are a function of the page path and the position on the page, not of build order', async () => {
+    const a1 = await container.renderToString(Paper, { ...url('/a'), locals: {} });
+    const a2 = await container.renderToString(Paper, { ...url('/a'), locals: {} });
+    expect(cut(a1)).toBe(cut(a2));
+    const locals = {};
+    const first = await container.renderToString(Paper, { ...url('/a'), locals });
+    const second = await container.renderToString(Paper, { ...url('/a'), locals });
+    expect(cut(first)).not.toBe(cut(second));
+    const b = await container.renderToString(Paper, { ...url('/b'), locals: {} });
+    expect(cut(b)).not.toBe(cut(a1));
+  });
+
+  it('alternate the default tilt sign between neighbours', async () => {
+    const locals = {};
+    const signs: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const html = await container.renderToString(Paper, {
+        ...url('/a'),
+        locals,
+        props: { tilt: 'sm' },
+      });
+      signs.push(html.match(/--tilt-sign:\s*(-?1)/)![1]);
+    }
+    expect(new Set(signs).size).toBe(2);
+    expect(signs[0]).not.toBe(signs[1]);
+  });
+});
+
 describe('Cardboard faces', () => {
   it('a cardboard sheet gets mitred face polygons from its cut; paper does not', async () => {
     const board = await render(Cardboard, { seed: 4 });

@@ -65,13 +65,29 @@ export interface PhotoProps {
 
 export const MAX_MOVING_LIFT: Lift = 3;
 
+/** FNV-1a of a string, 32-bit */
+const hash32 = (text: string): number => {
+  let h = 0x811c9dc5;
+  for (const ch of text) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
+};
+
 /**
- * Build-time counter behind the default `seed`. It lives in this module (not in a component's
- * frontmatter, which runs per render) so consecutive instances get consecutive seeds and the
- * output is still deterministic for a given render order.
+ * Default `seed` for a piece: a function of the page it is on and its position on that page
+ * (a per-request counter in Astro.locals), never of the order pages happen to build in. Two
+ * pieces that must look identical get the same `seed` by hand.
  */
-let seedCounter = 0;
-export const nextSeed = (): number => (seedCounter += 1);
+export function pageSeed(astro: { url: URL; locals: App.Locals }): number {
+  const index = (astro.locals.seedIndex ?? 0) + 1;
+  astro.locals.seedIndex = index;
+  return (hash32(astro.url.pathname) + index * 7919) >>> 0;
+}
+
+/** neighbours lean opposite ways unless told otherwise */
+export const defaultTiltSign = (seed: number): 1 | -1 => (seed % 2 ? 1 : -1);
 
 export function assertLift(lift: Lift, isStatic: boolean, component: string): void {
   if (lift > MAX_MOVING_LIFT && !isStatic) {

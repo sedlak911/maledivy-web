@@ -210,6 +210,46 @@ test('404 button keeps its own ink over the base link colour', async ({ page }, 
   expect(colours.actual).toBe(colours.expected);
 });
 
+/** 404: a cream sheet hanging over the corner of a kraft board, Czech typography baked in. */
+test('404 is a sheet overhanging a kraft board with non-breaking Czech prepositions', async ({
+  page,
+}) => {
+  await page.goto('/404.html', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => {
+    const probe = (v: string) => {
+      const el = document.createElement('i');
+      el.style.color = v;
+      document.body.append(el);
+      const c = getComputedStyle(el).color;
+      el.remove();
+      return c;
+    };
+    const base = document.querySelector('.not-found__base > .m__lift > .m__paper')!;
+    const sheet = document.querySelector('.not-found__base .m-paper') as HTMLElement;
+    const h1 = document.querySelector('.not-found h1')!;
+    const space = document.createElement('i');
+    space.style.marginBottom = 'var(--space-s)';
+    document.body.append(space);
+    const spaceS = getComputedStyle(space).marginBottom;
+    space.remove();
+    return {
+      baseColor: getComputedStyle(base).backgroundColor,
+      kraft: probe('var(--paper-kraft)'),
+      basePadding: getComputedStyle(base).padding,
+      sheetTranslate: getComputedStyle(sheet).translate,
+      h1Margin: getComputedStyle(h1).marginBottom,
+      spaceS,
+      copy: document.querySelector('.not-found p.body')!.textContent ?? '',
+    };
+  });
+  expect(s.baseColor).toBe(s.kraft);
+  expect(s.basePadding).toBe('0px');
+  expect(s.sheetTranslate).not.toBe('none');
+  expect(s.h1Margin).toBe(s.spaceS);
+  expect(s.copy, 'one-letter prepositions bind to the next word').toMatch(/\u00a0/);
+  expect(s.copy).not.toMatch(/ [vszkoiuaVSZKOIUA] /);
+});
+
 /** Torn, deckle and pinking sheets drop the box-shadow (it would show the rectangle), so the
  *  lift must come back as a drop-shadow on the static wrapper. */
 test('edged sheets still cast a shadow', async ({ page }) => {
