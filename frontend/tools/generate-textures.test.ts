@@ -29,7 +29,6 @@ function roughness(data: Buffer, size: number, axis: 'x' | 'y'): number {
 const expectedMean: Record<TextureKind, [number, number]> = {
   grain: [0xe0, 0xfa],
   fibre: [0xd8, 0xf4],
-  cardboard: [0xc8, 0xe8],
 };
 
 describe('generateTexture', () => {
@@ -45,9 +44,10 @@ describe('generateTexture', () => {
     });
   }
 
-  it('cardboard corrugation runs horizontally (smoother along x than y)', async () => {
-    const { data } = await stats(await generateTexture('cardboard'));
-    expect(roughness(data, 512, 'x')).toBeLessThan(roughness(data, 512, 'y'));
+  it('fibre is rougher than plain grain (the fibres are visible)', async () => {
+    const grain = await stats(await generateTexture('grain'));
+    const fibre = await stats(await generateTexture('fibre'));
+    expect(roughness(fibre.data, 512, 'x')).toBeGreaterThan(roughness(grain.data, 512, 'x'));
   });
 
   it('is deterministic for the same seed and differs for another seed', async () => {

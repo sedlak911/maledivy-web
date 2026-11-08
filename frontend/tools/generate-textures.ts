@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { gaussian, mulberry32 } from './lib/noise';
 
-export type TextureKind = 'grain' | 'fibre' | 'cardboard';
-export const TEXTURE_KINDS: readonly TextureKind[] = ['grain', 'fibre', 'cardboard'];
+/** cardboard is a photographic CC0 tile, see tools/import-texture.ts */
+export type TextureKind = 'grain' | 'fibre';
+export const TEXTURE_KINDS: readonly TextureKind[] = ['grain', 'fibre'];
 
 const clamp8 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
 const wrap = (v: number, size: number) => ((v % size) + size) % size;
@@ -59,15 +60,6 @@ function addFibres(px: Float32Array, size: number, count: number, rand: () => nu
   }
 }
 
-function addCorrugation(px: Float32Array, size: number, period: number, amp: number): void {
-  // integer number of waves per tile keeps the vertical repeat seamless
-  const waves = Math.max(1, Math.round(size / period));
-  for (let y = 0; y < size; y++) {
-    const v = Math.sin((2 * Math.PI * waves * y) / size) * amp;
-    for (let x = 0; x < size; x++) px[y * size + x] += v;
-  }
-}
-
 export async function generateTexture(kind: TextureKind, size = 512, seed = 2027): Promise<Buffer> {
   const rand = mulberry32(seed + TEXTURE_KINDS.indexOf(kind) * 1000);
   let px: Float32Array;
@@ -78,11 +70,6 @@ export async function generateTexture(kind: TextureKind, size = 512, seed = 2027
     case 'fibre':
       px = fillGaussian(size, 0xee, 5, rand);
       addFibres(px, size, 400, rand);
-      px = blurWrap(px, size, 0.6);
-      break;
-    case 'cardboard':
-      px = fillGaussian(size, 0xd8, 4, rand);
-      addCorrugation(px, size, 7, 10);
       px = blurWrap(px, size, 0.6);
       break;
   }

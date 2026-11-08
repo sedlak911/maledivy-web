@@ -14,6 +14,7 @@
     --tex-blend: multiply;
     --tex-strength-deco: 1;
     --tex-strength-text: 0.15;
+    --tex-strength-table: 0.45; /* the body grain, veiled so the table stays calmer than the papers */
 
     /* elevation: lift 0–5 drives shadow, parallax depth and z order; see --light-* for the light */
     --lift-0: none;

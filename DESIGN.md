@@ -21,6 +21,7 @@ colors:
   paper-wine: "#7A1F3D"
   paper-wood: "#8A5A33"
   paper-rim: "#FFFBF2"
+  paper-gloss: "#FDFCF7"
   # inkousty
   ink: "#2B1D14"
   ink-soft: "#5A4636"
@@ -330,7 +331,7 @@ Jediný zdroj světla **vlevo nahoře**, stín padá vpravo dolů. Výška papí
 - Hover zvedá o jeden lift (2 → 3) a posouvá o `translate: 0 -2px`. Stisk vrací na lift 1. Nic jiného se při hoveru nemění (žádná změna barvy, žádný glow).
 - Z-pásma: `hero-back 0`, `sheet 1`, `hero-front 2`, `nav 10`, `dialog 20`. Uvnitř pásma rozhoduje lift.
 
-**Osvětlení jako vrstva (příprava na noc).** Vše, co souvisí se světlem, je oddělená skupina tokenů `--light-*` (`--light-x`, `--light-y`, `--shadow-rgb`, `--paper-brightness`, `--ambient-alpha`) nastavená na `html[data-lighting="day"]`. Slunce v hero je slot `hero-light-source`, který může nést i měsíc. Noční varianta (ztlumené světlo, měsíc místo slunce, lampičky nad textem) se **neimplementuje**, ale komponenty nikdy nečtou barvu stínu ani směr světla napevno, jen z těchto tokenů, aby `data-lighting="night"` šel přidat bez přepisu komponent.
+**Osvětlení jako vrstva (příprava na noc).** Vše, co souvisí se světlem, je oddělená skupina tokenů `--light-*` (`--light-x`, `--light-y`, `--shadow-rgb`, `--paper-brightness`, `--ambient-alpha`) nastavená na `html[data-lighting="day"]`. Slunce v hero je slot `hero-light-source`, který může nést i měsíc. Noční varianta (ztlumené světlo, měsíc místo slunce, lampičky nad textem) se **neimplementuje**, ale komponenty nikdy nečtou barvu stínu ani směr světla napevno, jen z těchto tokenů, aby `data-lighting="night"` šel přidat bez přepisu komponent. Odlesky (instax) čtou polohu světla z `--light-x`/`--light-y`; na telefonu může pozdější fáze tyto dva tokeny posouvat podle `DeviceOrientation` (lesk se hne s nakloněním telefonu, pár řádků JS, žádný 3D engine ani WebGL).
 
 ## Paper & Texture
 
@@ -342,7 +343,7 @@ Papír se skládá ze tří vrstev v DOM, každá dělá jednu věc:
     .paper → barva + grain + maska tvaru, statický
 ```
 
-**Grain.** Jedna sdílená bezešvá šedá textura 512 × 512 (`grain-512.avif`, 20–50 kB) přes `background-blend-mode: multiply` nad barevným tokenem. Nahrazuje devět barevných textur ze starého dema (3,1 MB). Síla grainu: dekorace 1,0, pod body textem ≤ 0,15. Volitelná druhá textura `fibre-512.avif` přes `soft-light` jen pro parchment a sand (recyklovaný papír).
+**Grain.** Jedna sdílená bezešvá šedá textura 512 × 512 (`grain-512.avif`, 20–50 kB) přes `background-blend-mode: multiply` nad barevným tokenem. Nahrazuje devět barevných textur ze starého dema (3,1 MB). Síla grainu: dekorace 1,0, pod body textem ≤ 0,15, stůl (`body`) 0,45 (`--tex-strength-table`, grain pod závojem barvy surface, aby pozadí bylo klidnější než papíry na něm). Karton nemá generovaný grain, ale fotografickou kraft dlaždici `cardboard-512.avif` (CC0, původ v `public/textures/SOURCES.md`); lesklý tisk (instax) nemá texturu žádnou. Volitelná druhá textura `fibre-512.avif` přes `soft-light` jen pro parchment a sand (recyklovaný papír).
 
 **Okraje** jsou pojmenované styly, generované **při buildu** ze zdrojových SVG tvarů (seedovaný šum, deterministicky), nikdy runtime SVG filtrem:
 
@@ -366,8 +367,8 @@ Pět materiálů. Každý je jedna Astro komponenta se **společným rozhraním*
 | Materiál | Komponenta | Jak vypadá | Lift | Kde |
 |---|---|---|---|---|
 | **Papír** | `Paper` | matný, grain, tenký, okraje `cut`/`torn`/`deckle` | 0–3 | list s obsahem, karty, štítky, tlačítka, hero vrstvy moře a nebe |
-| **Karton** | `Cardboard` | tlustý (viditelná hrana 4–6 px s vlnitým profilem na řezu), hrubší grain, hnědší odstín nebo barevný potisk, ostré `cut` okraje | 4–5 | hero pláž a palmy, navigace, notifikační pruh, cookie lišta, velká upozornění, 404 |
-| **Lesklý tisk (instax)** | `Instax` | fotka s bílým rámečkem (6 % šířky, spodní okraj 2,5×), lehký diagonální odlesk (jediná povolená „záře“, `linear-gradient` bílé 0 → 8 % alfa, statický), přilepená páskou nebo kolíčkem, `tilt-md` | 3 | galerie, tým, reference, náhledy článků |
+| **Karton** | `Cardboard` | tlustý (viditelná hrana 4–6 px s vlnitým profilem na řezu), fotografická kraft textura `cardboard-512` (CC0, viz `public/textures/SOURCES.md`), hnědší odstín nebo barevný potisk, ostré `cut` okraje | 4–5 | hero pláž a palmy, navigace, notifikační pruh, cookie lišta, velká upozornění, 404 |
+| **Lesklý tisk (instax)** | `Instax` | fotka s bílým lesklým rámečkem (`paper-gloss`, křídový papír **bez grainu**; 6 % šířky, spodní okraj 2,5×), odlesk podle světla: radiální highlight na straně `--light-x`/`--light-y` (bílá 50 → 0 % alfa přes rámeček), úzký lesklý pruh přes fotku (bílá do 22 %) a jemné ztmavení odvrácené strany (`--shadow-rgb` do 8 %) — jediná povolená „záře“, statická; přilepená páskou nebo kolíčkem, `tilt-md` | 3 | galerie, tým, reference, náhledy článků |
 | **Obrazovka dronu** | `DroneShot` | fotka jako náhled v ovladači: tmavý rám s matným plastem, tenké HUD značky v rozích (výška, kompas) jako jediný dekor, bez animace, bez odlesku | 3 | letecké fotky tábořiště, hero rekvizita volitelně |
 | **GoPro** | `GoProShot` | fotka v „krabičce“: šedé pouzdro, zaoblené rohy 8 px (jediný povolený `border-radius` nad 3 px), malý objektiv v rohu, široký záběr | 3 | akční fotky z her a vody |
 

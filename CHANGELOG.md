@@ -6,10 +6,11 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ### Added
 
+- Instax jako lesklý křídový tisk: bílý rámeček `paper-gloss` bez grainu, odlesk umístěný podle `--light-x`/`--light-y`; grain stolu zeslaben závojem (`--tex-strength-table` 0,45).
 - `DESIGN.md` (formát google-labs design.md, lint čistý), `PRODUCT.md`, podklady v `research/`, ADR 0001–0004 a `docs/ops/*`.
 - Monorepo: `frontend/` (Astro 7, statika), `backend/` (zatím README + kontrakt `docs/api/registration.yaml`), `ops/`, `Makefile`, `CLAUDE.md`, `AGENTS.md`.
 - Tokeny generované z front matter `DESIGN.md` (`npm run tokens`), kontrola kontrastu ≥ 7 : 1 pro textové páry; ručně psané tokeny elevace, světla, pohybu a okrajů v `tokens.css`.
-- Deterministické textury (grain, fibre, cardboard; AVIF/WebP/PNG) a okraje (torn/deckle/pinking proužky, zdrsněné hero tvary z lednového dema).
+- Deterministické textury (grain a fibre generované; karton z fotografie CC0 ambientCG Cardboard002 přes `tools/import-texture.ts`, původ v `public/textures/SOURCES.md`; AVIF/WebP/PNG) a okraje (torn/deckle/pinking proužky, zdrsněné hero tvary z lednového dema).
 - Fonty Caveat Brush, Caveat a Nunito self-hostované přes Astro Fonts API s českým subsetem; `Layout.astro` s `lang="cs"` a `data-lighting="day"`.
 - Materiály `Paper`, `Cardboard`, `Instax`, `DroneShot`, `GoProShot` se společným rozhraním a `PaperButton`; testy přes Astro Container API.
 - Laboratoř `/lab/*` (jen s `LAB_ENABLED=1`) a stránka `lab/paper`; Playwright snímky v šířkách 390 / 1024 / 1440 do `frontend/lab-shots/`.

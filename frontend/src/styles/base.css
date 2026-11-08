@@ -23,11 +23,20 @@
     margin: 0;
     min-height: 100svh;
     color: var(--color-text);
-    /* the table: cream paper with a light grain, multiplied */
+    /* the table: the shared grain multiplied, then veiled by the surface colour (--tex-strength-table) */
     background-color: var(--color-surface);
-    background-image: var(--tex-grain);
-    background-size: var(--tex-size);
-    background-blend-mode: var(--tex-blend);
+    background-image:
+      linear-gradient(
+        color-mix(
+            in srgb,
+            var(--color-surface) calc(100% - var(--tex-strength-table) * 100%),
+            transparent
+          )
+          0 0
+      ),
+      var(--tex-grain);
+    background-size: auto, var(--tex-size);
+    background-blend-mode: normal, var(--tex-blend);
     font-family: var(--font-face-body, var(--font-body)), system-ui, sans-serif;
     font-size: var(--text-body);
     font-weight: var(--font-weight-body);

@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "tokens": "tsx tools/tokens-from-design.ts ../DESIGN.md src/styles/tokens.generated.css",
-    "textures": "tsx tools/generate-textures.ts public/textures",
+    "textures": "tsx tools/generate-textures.ts public/textures && tsx tools/import-texture.ts public/textures",
     "edges": "tsx tools/generate-edges.ts",
     "shots": "playwright test tests/shots"
   },
