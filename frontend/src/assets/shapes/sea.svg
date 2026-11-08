@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet">
+  <path d="
+      M0 20
+      C50 40, 150 0, 250 20
+      C350 40, 450 10, 550 30
+      C650 50, 750 20, 800 40
+      L800 200
+      L0 200
+      Z
+    "></path>
+</svg>

@@ -17,3 +17,31 @@ export function gaussian(rand: () => number): number {
   const v = rand();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
+
+const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * 1-D value noise in [-1, 1]: random lattice values at integers, smoothstep-interpolated.
+ * With `period` the lattice wraps, so n(t) === n(t + period) exactly — handy for closed paths
+ * and repeat-x strips.
+ */
+export function valueNoise1d(seed: number, period?: number): (t: number) => number {
+  const rand = mulberry32(seed);
+  const cache = new Map<number, number>();
+  const lattice = (i: number): number => {
+    const key = period ? ((i % period) + period) % period : i;
+    let v = cache.get(key);
+    if (v === undefined) {
+      // derive lattice values from the seed and index so lookups are order-independent
+      v = mulberry32((seed * 1_000_003 + key * 7919) >>> 0)() * 2 - 1;
+      cache.set(key, v);
+    }
+    return v;
+  };
+  void rand;
+  return (t: number) => {
+    const i = Math.floor(t);
+    const f = t - i;
+    return lattice(i) + (lattice(i + 1) - lattice(i)) * smoothstep(f);
+  };
+}
