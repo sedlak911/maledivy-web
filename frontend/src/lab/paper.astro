@@ -3,7 +3,10 @@
  * lab/paper — every material, edge, lift and tilt side by side, plus colours, type and buttons.
  * This page exists to be looked at: screenshots land in lab-shots/ (npm run shots).
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { contrastRatio } from '../../tools/lib/contrast';
+import { parseDesignMd, resolveRef } from '../../tools/tokens-from-design';
 import PaperButton from '../components/PaperButton.astro';
 import Cardboard from '../components/materials/Cardboard.astro';
 import DroneShot from '../components/materials/DroneShot.astro';
@@ -23,23 +26,33 @@ const edges: Edge[] = ['cut', 'torn', 'deckle', 'pinking'];
 const lifts: Lift[] = [0, 1, 2, 3, 4, 5];
 const tilts: Tilt[] = ['none', 'xs', 'sm', 'md', 'lg'];
 
-/** paper colour → hex, read from the generated tokens so the lab matches DESIGN.md */
-const swatches: Array<{ color: PaperColor; hex: string; ink: 'ink' | 'cream' }> = [
-  { color: 'cream', hex: '#FBF3E0', ink: 'ink' },
-  { color: 'parchment', hex: '#F3E3BF', ink: 'ink' },
-  { color: 'sand', hex: '#E8CFA0', ink: 'ink' },
-  { color: 'sky', hex: '#CBE8EE', ink: 'ink' },
-  { color: 'sea', hex: '#9FD3DC', ink: 'ink' },
-  { color: 'sun', hex: '#F6C445', ink: 'ink' },
-  { color: 'palm', hex: '#5FA05A', ink: 'ink' },
-  { color: 'palm-dark', hex: '#2F6B35', ink: 'cream' },
-  { color: 'coral', hex: '#D8453A', ink: 'cream' },
-  { color: 'wine', hex: '#7A1F3D', ink: 'cream' },
-  { color: 'wood', hex: '#8A5A33', ink: 'cream' },
-  { color: 'deep', hex: '#173F5F', ink: 'cream' },
+/** paper colours straight from DESIGN.md at build time, so the lab never drifts from the spec */
+// astro build runs in frontend/; import.meta.url points at the built chunk, not the source
+const design = parseDesignMd(readFileSync(resolve(process.cwd(), '..', 'DESIGN.md'), 'utf8'));
+const hex = (name: string) => resolveRef(design, design.colors[name]);
+const INK = hex('ink');
+const CREAM = hex('paper-cream');
+const paperColors: PaperColor[] = [
+  'cream',
+  'parchment',
+  'sand',
+  'kraft',
+  'sky',
+  'sea',
+  'sun',
+  'palm',
+  'palm-dark',
+  'coral',
+  'wine',
+  'wood',
+  'deep',
 ];
-const INK = '#2B1D14';
-const CREAM = '#FBF3E0';
+const swatches = paperColors.map((color) => {
+  const paper = hex(`paper-${color}`);
+  const onInk = contrastRatio(INK, paper);
+  const onCream = contrastRatio(CREAM, paper);
+  return { color, paper, ink: onInk >= onCream ? 'ink' : 'cream', ratio: Math.max(onInk, onCream) };
+});
 ---
 
 <div class="lab">
@@ -53,7 +66,7 @@ const CREAM = '#FBF3E0';
 
   <section class="lab__section" id="materials">
     <h2 class="display-md">
-      Materiály <small>5, nejvýš 3 na obrazovku</small>
+      Materiály <small>pět materiálů, nejvýš tři na obrazovku</small>
     </h2>
     <div class="lab__row lab__row--wide">
       <div class="lab__cell">
@@ -63,7 +76,7 @@ const CREAM = '#FBF3E0';
             Matný, tenký, grain pod textem 0,15. Jediný materiál, na kterém se smí psát.
           </p>
         </Paper>
-        <span class="lab__label">Paper · parchment · lift 2 · torn</span>
+        <span class="lab__label">Paper, parchment, lift 2, utržený okraj</span>
       </div>
       <div class="lab__cell">
         <Cardboard lift={4} tilt="sm" tiltSign={-1}>
@@ -84,15 +97,15 @@ const CREAM = '#FBF3E0';
           caption="Borač 2026"
           fastener="tape"
         />
-        <span class="lab__label">Instax · tape · lift 3 · tilt md</span>
+        <span class="lab__label">Instax s washi páskou, lift 3, tilt md</span>
       </div>
       <div class="lab__cell">
         <DroneShot src={droneSample} alt="Ukázková fotka: tábořiště z výšky" tiltSign={-1} />
-        <span class="lab__label">DroneShot · lift 3 · tilt xs</span>
+        <span class="lab__label">DroneShot, lift 3, tilt xs</span>
       </div>
       <div class="lab__cell">
         <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tiltSign={1} />
-        <span class="lab__label">GoProShot · lift 3 · tilt sm</span>
+        <span class="lab__label">GoProShot, lift 3, tilt sm</span>
       </div>
       <div class="lab__cell">
         <Cardboard color="sand" lift={4} tiltSign={-1} class="lab-nested-outer">
@@ -103,11 +116,33 @@ const CREAM = '#FBF3E0';
         <span class="lab__label">Paper v Cardboard: vnoření nedědí lift ani texturu</span>
       </div>
     </div>
+    <div class="lab__row lab__row--wide">
+      <Paper color="deep" lift={1} edge="torn" class="lab-collage on-dark">
+        <Paper color="cream" lift={2} tilt="xs" class="lab-collage__card">
+          <h3 class="display-sm">Koláž: list na hlubině</h3>
+          <p class="body-sm measure">
+            Tak budou materiály ležet na sobě i na webu: tmavý utržený list, na něm krémová karta s
+            textem, přes roh fotka s páskou a jedno žluté tlačítko.
+          </p>
+          <PaperButton href="#" variant="primary">
+            Přihlásit dítě
+          </PaperButton>
+        </Paper>
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          caption="Borač 2026"
+          fastener="tape"
+          tiltSign={-1}
+          class="lab-collage__photo"
+        />
+      </Paper>
+    </div>
   </section>
 
   <section class="lab__section" id="edges">
     <h2 class="display-md">
-      Okraje <small>cut · torn · deckle · pinking</small>
+      Okraje <small>cut, torn, deckle, pinking</small>
     </h2>
     <div class="lab__row">
       {edges.map((edge, i) => (
@@ -115,34 +150,34 @@ const CREAM = '#FBF3E0';
           <Paper color="cream" lift={2} edge={edge} tilt="xs" tiltSign={i % 2 ? -1 : 1}>
             <p class="note">{edge}</p>
           </Paper>
-          <span class="lab__label">sheet · {edge}</span>
+          <span class="lab__label">list, okraj {edge}</span>
         </div>
       ))}
     </div>
     <div class="lab__row">
       <div class="lab__cell">
         <Paper shape="cloud" color="sky" lift={3} edge="cut" />
-        <span class="lab__label">cloud · cut</span>
+        <span class="lab__label">cloud, cut</span>
       </div>
       <div class="lab__cell">
         <Paper shape="cloud" color="sky" lift={3} edge="torn" />
-        <span class="lab__label">cloud · torn</span>
+        <span class="lab__label">cloud, torn (s lemem)</span>
       </div>
       <div class="lab__cell">
         <Paper shape="sun" color="sun" lift={2} edge="cut" />
-        <span class="lab__label">sun · cut</span>
+        <span class="lab__label">sun, cut</span>
       </div>
       <div class="lab__cell">
         <Paper shape="palm-leaf" color="palm" lift={3} edge="cut" tilt="md" />
-        <span class="lab__label">palm-leaf · cut · tilt md</span>
+        <span class="lab__label">palm-leaf, cut, tilt md</span>
       </div>
       <div class="lab__cell">
         <Cardboard shape="beach" color="sand" lift={4} edge="cut" />
-        <span class="lab__label">beach · cardboard</span>
+        <span class="lab__label">beach, karton</span>
       </div>
       <div class="lab__cell">
         <Paper shape="sea" color="sea" lift={2} edge="cut" />
-        <span class="lab__label">sea · cut</span>
+        <span class="lab__label">sea, cut</span>
       </div>
     </div>
   </section>
@@ -159,7 +194,7 @@ const CREAM = '#FBF3E0';
           </Paper>
           <span class="lab__label">
             lift {lift}
-            {lift >= 4 ? ' · static' : ''}
+            {lift >= 4 ? ', statický' : ''}
           </span>
         </div>
       ))}
@@ -168,7 +203,7 @@ const CREAM = '#FBF3E0';
       {lifts.map((lift) => (
         <div class="lab__cell">
           <Paper shape="coconut" color="wood" lift={lift} static={lift >= 4} />
-          <span class="lab__label">coconut · lift {lift}</span>
+          <span class="lab__label">coconut, lift {lift}</span>
         </div>
       ))}
     </div>
@@ -193,34 +228,30 @@ const CREAM = '#FBF3E0';
     <h2 class="display-md">
       Papíry <small>kontrast inkoustu před texturou</small>
     </h2>
-    <Paper color="sun" lift={0} tilt="none" class="lab-probe" aria-hidden="true" />
     <div class="lab__row">
-      {swatches.map(({ color, hex, ink }) => {
-        const ratio = contrastRatio(ink === 'ink' ? INK : CREAM, hex);
-        return (
-          <div class="lab__cell">
-            <Paper color={color} lift={1} class="lab__swatch">
-              <p
-                class="body-sm"
-                data-contrast={ratio.toFixed(1)}
-                style={`color: var(${ink === 'ink' ? '--ink' : '--paper-cream'})`}
-              >
-                {color} · {ratio.toFixed(1)}:1
-              </p>
-            </Paper>
-          </div>
-        );
-      })}
+      {swatches.map(({ color, ink, ratio }) => (
+        <div class="lab__cell">
+          <Paper
+            color={color}
+            lift={1}
+            class:list={['lab__swatch', { 'lab-probe': color === 'sun' }]}
+          />
+          <span class="lab__label lab__label--nowrap" data-contrast={ratio.toFixed(1)}>
+            {color}, {ink} {ratio.toFixed(1)}:1
+          </span>
+        </div>
+      ))}
     </div>
   </section>
 
   <section class="lab__section" id="type">
     <h2 class="display-md">
-      Písmo <small>Caveat Brush · Caveat · Nunito</small>
+      Písmo <small>Caveat Brush, Caveat, Nunito</small>
     </h2>
     <Paper color="cream" lift={2} edge="cut">
       <div class="lab__type-sample">
         <p class="display-hero">{TEST_SENTENCE}</p>
+        <p class="display-lg">{TEST_SENTENCE}</p>
         <p class="display-md">{TEST_SENTENCE}</p>
         <p class="display-sm">{GLYPHS}</p>
         <p class="note">{TEST_SENTENCE} — poznámka tužkou (Caveat 600)</p>
@@ -231,7 +262,7 @@ const CREAM = '#FBF3E0';
         <p class="ui">{TEST_SENTENCE} (ui, Nunito 700)</p>
         <p class="theme-word">Černá perla</p>
         <p class="body-sm">
-          {GLYPHS} — body-sm; „theme-word“ zatím bez Pirata One, padá na display.
+          {GLYPHS} (body-sm). Tematické slovo zatím bez vlastního písma, padá na display.
         </p>
       </div>
     </Paper>
@@ -261,14 +292,12 @@ const CREAM = '#FBF3E0';
         <span class="lab__label">button[type=submit]</span>
       </div>
     </div>
-    <div class="lab__dark on-dark">
+    <Paper color="deep" lift={2} edge="torn" class="lab__dark on-dark">
       <h3 class="display-sm">Na hlubině</h3>
       <p class="body-sm">Cream text na paper-deep, fokus žlutý.</p>
-      <p>
-        <PaperButton href="#" variant="on-dark">
-          Zobrazit všechny fotky z roku 2026
-        </PaperButton>
-      </p>
-    </div>
+      <PaperButton href="#" variant="on-dark">
+        Zobrazit všechny fotky z roku 2026
+      </PaperButton>
+    </Paper>
   </section>
 </div>

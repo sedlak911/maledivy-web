@@ -141,6 +141,25 @@ test('photo objects use the plastic tokens and film corners', async ({ page }) =
   expect(s.instaxRadius).toBe('3px');
 });
 
+/** Hyphenation belongs to body copy only; headings and notes never get a ladder of hyphens. */
+test('hyphenation is limited to body copy and swatch labels sit on the table', async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => ({
+    html: getComputedStyle(document.documentElement).hyphens,
+    body: getComputedStyle(document.querySelector('.body')!).hyphens,
+    note: getComputedStyle(document.querySelector('.note')!).hyphens,
+    swatchText: document.querySelector('.lab__swatch > .m__lift > .m__paper')!.textContent!.trim(),
+    labelsWithDots: [...document.querySelectorAll('.lab__label')].filter((l) =>
+      l.textContent!.includes(' · '),
+    ).length,
+  }));
+  expect(s.html).toBe('manual');
+  expect(s.body).toBe('auto');
+  expect(s.note).toBe('manual');
+  expect(s.swatchText).toBe('');
+  expect(s.labelsWithDots).toBe(0);
+});
+
 /** Cascade layers must be declared before any component CSS, or base `a { color }` wins. */
 test('404 button keeps its own ink over the base link colour', async ({ page }, testInfo) => {
   await page.goto('/404.html', { waitUntil: 'networkidle' });

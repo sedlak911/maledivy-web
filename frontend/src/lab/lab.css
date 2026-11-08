@@ -56,29 +56,70 @@
     color: var(--color-text-muted);
   }
 
+  /* swatches are text-free; the label with the contrast sits under them on the table.
+     The sun swatch doubles as the colour probe for tests/shots/texture.spec.ts */
   .lab__swatch {
     min-height: 96px;
   }
 
-  .lab__swatch .m__paper {
-    display: grid;
-    align-content: end;
-    min-height: 96px;
+  .lab__label--nowrap {
+    white-space: nowrap;
   }
 
   .lab__dark {
-    padding: var(--space-l);
-    background-color: var(--paper-deep);
-    color: var(--color-on-dark);
+    width: 100%;
   }
 
-  .lab__dark h3 {
+  .lab__dark > .m__lift > .m__paper {
+    display: grid;
+    gap: var(--space-s);
+    justify-items: start;
+    padding-inline: var(--space-l);
+  }
+
+  .lab__dark h3,
+  .lab__dark p {
     color: var(--color-on-dark);
   }
 
   .lab__type-sample {
     display: grid;
-    gap: var(--space-2xs);
+    gap: var(--space-l);
+  }
+
+  /* collage cell: materials on top of each other, the way the site will use them */
+  .lab-collage {
+    grid-column: 1 / -1;
+  }
+
+  .lab-collage > .m__lift > .m__paper {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-l);
+    align-items: center;
+    padding: var(--space-xl) var(--space-l);
+  }
+
+  .lab-collage__card > .m__lift > .m__paper {
+    display: grid;
+    gap: var(--space-s);
+    justify-items: start;
+  }
+
+  .lab-collage__photo {
+    margin-inline-start: calc(-1 * var(--space-xl));
+    max-width: 320px;
+  }
+
+  @media (max-width: 720px) {
+    .lab-collage > .m__lift > .m__paper {
+      grid-template-columns: 1fr;
+    }
+
+    .lab-collage__photo {
+      margin-inline-start: var(--space-m);
+      margin-top: calc(-1 * var(--space-l));
+    }
   }
 }
 
@@ -95,13 +136,5 @@
   .lab-nested-inner {
     max-width: 70%;
     margin-top: var(--space-s);
-  }
-}
-
-@layer lab {
-  /* text-free probe for tests/shots/texture.spec.ts: average colour must equal the token */
-  .lab-probe {
-    width: 96px;
-    height: 96px;
   }
 }
