@@ -6,6 +6,7 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ### Added
 
+- Věrnost materiálů po vizuálním review (2026-11-08): listy ořezané nůžkovým polygonem (`cutPolygon`), fBm utržené okraje s vlákny a lemem (`torn-rim-*`), deckle s průsvitným peřím, pinking 8/4 px; textury 1024 px centrované na střední šedou přes `soft-light` (barva tokenu zůstává); stíny z `--light-dx/dy` s čitelnou rampou lift 0–5; karton se dvěma zkosenými hranami a kraft odstínem; tlačítko stavěné jako materiál; washi páska; instax s filmovými rohy; grafitové pouzdro GoPro a bezel dronu; `--measure: 28em`; dělení slov jen v body textu; lab s koláží a vzorníkem čteným z `DESIGN.md`.
 - Instax jako lesklý křídový tisk: bílý rámeček `paper-gloss` bez grainu, odlesk umístěný podle `--light-x`/`--light-y`; grain stolu zeslaben závojem (`--tex-strength-table` 0,45).
 - `DESIGN.md` (formát google-labs design.md, lint čistý), `PRODUCT.md`, podklady v `research/`, ADR 0001–0004 a `docs/ops/*`.
 - Monorepo: `frontend/` (Astro 7, statika), `backend/` (zatím README + kontrakt `docs/api/registration.yaml`), `ops/`, `Makefile`, `CLAUDE.md`, `AGENTS.md`.

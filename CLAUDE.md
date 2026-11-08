@@ -39,11 +39,11 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 - `<html lang="cs" data-lighting="day">` na každé stránce.
 - Fonty: Caveat Brush 400, Caveat 600, Nunito 400 + 700; subsety `latin` + `latin-ext`; self-hosted přes Astro Fonts API; `font-display: swap`; preload jen Caveat Brush.
 - Barvy jen přes `var(--…)`; `border-radius` jen přes `var(--rounded-*)`; nikdy `transition`/`animation` na `filter`, `mask*`, `clip-path`, `box-shadow`; blur nad 10 px jen na `.static`. Stylelint to kontroluje.
-- Stín je `rgb(60 38 20 / α)`, nikdy černý. Světlo zleva shora. Vše o světle jde přes tokeny `--light-*`.
+- Stín je `rgb(60 38 20 / α)`, nikdy černý, vždy dvě vrstvy (kontaktní + ambientní) z tokenů `--lift-N` / `--sheet-lift-N`; ambientní posun jde přes `--light-dx/--light-dy`. Vše o světle jde přes tokeny `--light-*`. Papír a karton nesou stín na `.m__lift` (`drop-shadow`), rámečky fotek `box-shadow`.
 - Lift 4–5 je vždy statický (`static` prop), nikdy ve vrstvě, která se hýbe.
-- Text jen na `Paper`, grain pod textem ≤ 0,15. Nejvýš tři materiály na obrazovku.
+- Text jen na `Paper` (na karton se pokládá papírový štítek), grain pod textem ≤ 0,15. Nejvýš tři materiály na obrazovku. Textury jsou centrované na 0x80 a míchají se `soft-light` (`--tex-blend`), nikdy `multiply`: průměrná barva musí zůstat barvou tokenu.
 - `frontend/src/styles/tokens.generated.css` **neupravuj ručně**: `make tokens` ho přegeneruje z `DESIGN.md`. Chceš jinou barvu? Změň `DESIGN.md`.
-- Všechny generované assety (textury, okraje, tokeny) jsou deterministické podle seedu a commitují se.
+- Všechny generované assety (textury, okraje, tokeny) jsou deterministické podle seedu a commitují se. Listy dostávají `seed` automaticky (`nextSeed()`); dva kusy, které mají vypadat stejně, dostanou stejný `seed` ručně. Fotografické textury jen pod CC0, původ v `frontend/public/textures/SOURCES.md`.
 - `docker-compose.yaml` a `.env` jsou živé a v `.gitignore`; verzují se jen `*.dist`.
 - Commit messages konvenční (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), s řádkem `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
 
