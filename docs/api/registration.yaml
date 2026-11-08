@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info:
+  title: Maledivy registrace
+  version: 0.0.1
+  description: |
+    Kontrakt pro registraci dítěte na tábor (fáze 3, viz PRODUCT.md § Registrace).
+    Zatím prázdný: cesty se doplní při návrhu lab/registration, kde frontend
+    poběží proti mock odpovědím odvozeným z tohoto souboru.
+    Očekávané kroky: dítě → zákonný zástupce → souhlasy → podpis → ověření e-mailu → potvrzení.
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas: {}

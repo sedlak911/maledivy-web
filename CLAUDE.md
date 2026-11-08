@@ -1,0 +1,55 @@
+# CLAUDE.md — maledivy-web
+
+Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Tento soubor říká, kde co je a jaká pravidla platí pro každou změnu.
+
+## Kde co je
+
+| Soubor / složka | K čemu |
+|---|---|
+| `DESIGN.md` | Designový jazyk. YAML front matter = **zdroj tokenů** (barvy, typografie, rounded, spacing, komponenty). Próza = pravidla. Formát google-labs `design.md`, lint: `npx @google/design.md lint DESIGN.md`. |
+| `PRODUCT.md` | Pro koho web je, co má udělat, struktura stránky, fáze, obsah, provoz. |
+| `docs/adr/` | Rozhodnutí (Kontext / Rozhodnutí / Důsledky). Nové rozhodnutí = nový ADR, staré se neupravují. |
+| `docs/ops/` | Nasazení, bezpečnost, telemetrie, zálohy. |
+| `docs/api/registration.yaml` | Kontrakt registrace pro backend (fáze 3). |
+| `docs/superpowers/plans/` | Implementační plány. |
+| `research/` | Podklady z průzkumu; čtou se, neupravují. |
+| `frontend/` | Astro 7, statický výstup. Viz `frontend/src/styles/README.md` pro pořadí vrstev CSS. |
+| `backend/` | FastAPI, až ve fázi 3. Do té doby jen README a kontrakt. |
+| `ops/` | nginx, redirecty, otel collector, rclone. |
+| `media/` | Fotky mimo git (volume na VPS, lokálně rsync). |
+
+## Příkazy
+
+```
+make install   # npm ci ve frontend/
+make dev       # Astro dev na 0.0.0.0:4321 (otevři z iPhonu přes IP Macu)
+make lint      # eslint + stylelint + prettier --check + astro check
+make test      # vitest
+make shots     # Playwright snapshoty lab stránek do frontend/lab-shots/ (390 / 1024 / 1440)
+make assets    # tokens + textures + edges (vše generované, deterministické)
+make up/down   # docker compose (šablona docker-compose.yaml.dist → docker-compose.yaml)
+```
+
+Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
+
+## Pravidla, která platí vždy
+
+- Próza v `.md` česky; identifikátory, komentáře v kódu a commit messages anglicky.
+- Astro `output: 'static'`, bez UI frameworků; klientský JS jen GSAP pro hero (ADR 0002).
+- `<html lang="cs" data-lighting="day">` na každé stránce.
+- Fonty: Caveat Brush 400, Caveat 600, Nunito 400 + 700; subsety `latin` + `latin-ext`; self-hosted přes Astro Fonts API; `font-display: swap`; preload jen Caveat Brush.
+- Barvy jen přes `var(--…)`; `border-radius` jen přes `var(--rounded-*)`; nikdy `transition`/`animation` na `filter`, `mask*`, `clip-path`, `box-shadow`; blur nad 10 px jen na `.static`. Stylelint to kontroluje.
+- Stín je `rgb(60 38 20 / α)`, nikdy černý. Světlo zleva shora. Vše o světle jde přes tokeny `--light-*`.
+- Lift 4–5 je vždy statický (`static` prop), nikdy ve vrstvě, která se hýbe.
+- Text jen na `Paper`, grain pod textem ≤ 0,15. Nejvýš tři materiály na obrazovku.
+- `frontend/src/styles/tokens.generated.css` **neupravuj ručně**: `make tokens` ho přegeneruje z `DESIGN.md`. Chceš jinou barvu? Změň `DESIGN.md`.
+- Všechny generované assety (textury, okraje, tokeny) jsou deterministické podle seedu a commitují se.
+- `docker-compose.yaml` a `.env` jsou živé a v `.gitignore`; verzují se jen `*.dist`.
+- Commit messages konvenční (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), s řádkem `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
+
+## Jak pracovat
+
+1. Nejdřív test (Vitest / Playwright), pak kód. Generátory v `frontend/tools/` mají testy vedle sebe.
+2. Nová komponenta materiálu = nový soubor v `frontend/src/components/materials/` + řádek v tabulce Materials v `DESIGN.md`.
+3. Prototypy patří do `frontend/src/lab/` a zapisují se do `frontend/src/lab/index.ts`; produkční build je neobsahuje (`LAB_ENABLED` není nastaveno).
+4. Před odevzdáním: `make lint && make test && make shots`, screenshoty si prohlédni.

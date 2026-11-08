@@ -1,0 +1,52 @@
+# maledivy-web — task runner. All frontend work delegates to npm scripts in frontend/.
+FRONTEND := npm --prefix frontend run
+COMPOSE  := docker compose
+
+.PHONY: help install dev build preview lint format test shots tokens textures edges assets up down logs
+
+help: ## list targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+
+install: ## install frontend dependencies
+	npm --prefix frontend ci
+
+dev: ## astro dev server reachable from phones on the LAN
+	$(FRONTEND) dev -- --host 0.0.0.0
+
+build: ## production build (no lab pages)
+	$(FRONTEND) build
+
+preview: ## preview the production build
+	$(FRONTEND) preview -- --host 0.0.0.0
+
+lint: ## eslint + stylelint + prettier --check + astro check
+	$(FRONTEND) lint
+
+format: ## prettier --write
+	$(FRONTEND) format
+
+test: ## vitest
+	$(FRONTEND) test
+
+shots: ## playwright snapshots of lab pages → frontend/lab-shots/
+	$(FRONTEND) shots
+
+tokens: ## regenerate tokens.generated.css from DESIGN.md
+	$(FRONTEND) tokens
+
+textures: ## regenerate procedural textures
+	$(FRONTEND) textures
+
+edges: ## regenerate torn/deckle/pinking strips and roughened shapes
+	$(FRONTEND) edges
+
+assets: tokens textures edges ## regenerate every build-time asset
+
+up: ## start the web container (and any COMPOSE_PROFILES set in .env)
+	$(COMPOSE) up -d --build
+
+down: ## stop containers
+	$(COMPOSE) down
+
+logs: ## follow container logs
+	$(COMPOSE) logs -f
