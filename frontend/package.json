@@ -16,6 +16,7 @@
     "tokens": "tsx tools/tokens-from-design.ts ../DESIGN.md src/styles/tokens.generated.css",
     "textures": "tsx tools/generate-textures.ts public/textures && tsx tools/import-texture.ts public/textures && tsx tools/generate-relief.ts public/textures",
     "edges": "tsx tools/generate-edges.ts",
+    "brand": "tsx tools/generate-logo.ts public/brand",
     "shots": "playwright test tests/shots"
   },
   "dependencies": {

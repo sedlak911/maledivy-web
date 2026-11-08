@@ -9,4 +9,5 @@ public/textures/
 src/assets/shapes/generated/
 src/styles/tokens.generated.css
 src/styles/edges.generated.css
+src/assets/brand/logo.generated.json
 package-lock.json

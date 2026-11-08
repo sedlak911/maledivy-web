@@ -1,8 +1,18 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contrastRatio } from './lib/contrast';
 import { close, labelComponents, type Mask } from './lib/raster';
-import { LOGO_SPEC, loadMaster, renderLogo } from './generate-logo';
+import {
+  LOGO_BUDGET,
+  LOGO_SIZES,
+  LOGO_SPEC,
+  type LogoMeta,
+  loadMaster,
+  renderLogo,
+  writeAll,
+} from './generate-logo';
 import { parseDesignMd } from './tokens-from-design';
 
 type Master = Awaited<ReturnType<typeof loadMaster>>;
@@ -194,4 +204,84 @@ describe('generate-logo', () => {
     const other = await renderLogo('nav', 99);
     expect(Buffer.compare(other.rgba, nav.rgba)).not.toBe(0);
   }, 60_000);
+});
+
+describe('logo outputs', () => {
+  let dir: string;
+  let metaPath: string;
+  let meta: { nav: LogoMeta; hero: LogoMeta; seed: number };
+  let first: Map<string, Buffer>;
+  const snapshot = (d: string) =>
+    new Map(readdirSync(d).map((f) => [f, readFileSync(join(d, f))] as const));
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'logo-'));
+    metaPath = join(dir, 'logo.generated.json');
+    await writeAll(dir, metaPath);
+    meta = JSON.parse(readFileSync(metaPath, 'utf8'));
+    first = snapshot(dir);
+  }, 180_000);
+
+  it('writes three widths of both formats for both variants, the flat SVG and the JSON', () => {
+    for (const variant of ['nav', 'hero'] as const) {
+      for (const w of LOGO_SIZES[variant]) {
+        for (const ext of ['avif', 'webp']) {
+          expect(statSync(join(dir, `logo-${variant}-${w}.${ext}`)).size).toBeGreaterThan(500);
+        }
+      }
+    }
+    expect(first.size).toBe(14);
+  });
+
+  it('keeps the largest width within budget', () => {
+    for (const variant of ['nav', 'hero'] as const) {
+      const w = Math.max(...LOGO_SIZES[variant]);
+      const budget = LOGO_BUDGET[variant];
+      expect(statSync(join(dir, `logo-${variant}-${w}.avif`)).size).toBeLessThanOrEqual(
+        budget.avif,
+      );
+      expect(statSync(join(dir, `logo-${variant}-${w}.webp`)).size).toBeLessThanOrEqual(
+        budget.webp,
+      );
+    }
+  });
+
+  it('describes each variant: sizes, aspect, polygon in % of the label', () => {
+    expect(meta.seed).toBe(2027);
+    for (const variant of ['nav', 'hero'] as const) {
+      const m = meta[variant];
+      expect(m.variant).toBe(variant);
+      expect(m.sizes).toEqual([...LOGO_SIZES[variant]]);
+      expect(m.polygon.length).toBeGreaterThanOrEqual(6);
+      expect(m.polygon.length).toBeLessThanOrEqual(60);
+      for (const [x, y] of m.polygon) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(100);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThanOrEqual(100);
+      }
+      expect(m.capHeightShare).toBeGreaterThan(0.4);
+      expect(m.capHeightShare).toBeLessThan(0.8);
+    }
+    expect(meta.nav.aspect).toBeGreaterThan(3.5);
+    expect(meta.hero.aspect).toBeGreaterThan(2.5);
+  });
+
+  it('the flat SVG is one path in the units of the source', () => {
+    const svg = first.get('logo-flat.svg')!.toString('utf8');
+    expect(svg.match(/<path/g)).toHaveLength(1);
+    expect(svg).toContain('viewBox="0 0 4000 800"');
+    expect(svg).toContain('fill="#2B1D14"');
+    expect(svg.length).toBeLessThan(60_000);
+  });
+
+  it('a second run writes the same bytes', async () => {
+    const again = mkdtempSync(join(tmpdir(), 'logo-'));
+    await writeAll(again, join(again, 'logo.generated.json'));
+    const second = snapshot(again);
+    for (const [name, bytes] of first)
+      expect(Buffer.compare(second.get(name)!, bytes), name).toBe(0);
+    rmSync(again, { recursive: true });
+    rmSync(dir, { recursive: true });
+  }, 180_000);
 });

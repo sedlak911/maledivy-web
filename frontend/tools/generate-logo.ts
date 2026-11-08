@@ -9,10 +9,11 @@
  *
  * Usage: tsx tools/generate-logo.ts public/brand
  */
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { douglasPeucker, largestOutline, type Pt, toPathD } from './lib/contour';
+import { douglasPeucker, largestOutline, marchingSquares, type Pt, toPathD } from './lib/contour';
 import { mulberry32, smoothstep01, valueNoise2d } from './lib/noise';
 import {
   close,
@@ -39,15 +40,16 @@ export const LOGO_SPEC = {
   holeShare: 0.015,
   mistAlpha: 0.1,
   mistFalloff: 0.4,
-  speckleAlpha: 0.35,
+  /** spec's 0.35 costs 40 % over the file budget and reads as pepper on the hero; 0.25 fits both */
+  speckleAlpha: 0.25,
   lambda: 0.025,
   /** the mist and the speckle end here, 4λ from the glyph; the rest of the margin stays clean */
   reach: 0.1,
   dotRadius: [0.003, 0.009],
   /** dot radius = lo + (hi − lo)·u^dotSkew: a spray is mostly fine droplets and a few big ones */
-  dotSkew: 4,
-  holeRadius: [0.001, 0.0028],
-  holeDepth: 0.7,
+  dotSkew: 3,
+  holeRadius: [0.002, 0.0045],
+  holeDepth: 0.3,
   dotAlpha: [0.55, 1],
   margin: { hero: 0.14, nav: 0.2 },
   closeRadius: 0.22,
@@ -217,7 +219,7 @@ export function sprayField(
     });
   });
 
-  // speckle: 0.35·exp(−d/λ) of the area just outside the stencil is hit by a dot; trials cover
+  // speckle: speckleAlpha·exp(−d/λ) of the area just outside the stencil is hit by a dot; trials cover
   // the whole canvas at the density of d = 0 and thin out by distance
   const [rMin, rMax] = S.dotRadius.map((v) => v * H);
   const dotRadius = (u: number) => rMin + (rMax - rMin) * u ** S.dotSkew;
@@ -406,4 +408,102 @@ export async function renderLogo(variant: LogoVariant, seed = LOGO_SEED): Promis
     sdf,
     glyphs: { data: glyphData, width, height },
   };
+}
+
+export const LOGO_SIZES: Record<LogoVariant, readonly number[]> = {
+  nav: [240, 480, 720],
+  hero: [600, 1200, 1760],
+};
+/** bytes, for the largest width of each variant (spec § 4.7) */
+export const LOGO_BUDGET = {
+  nav: { avif: 10_000, webp: 16_000 },
+  hero: { avif: 40_000, webp: 65_000 },
+} as const;
+
+export interface LogoMeta {
+  variant: LogoVariant;
+  sizes: number[];
+  /** width / height of the label image */
+  aspect: number;
+  /** the label's straight scissor runs, % of its width and height */
+  polygon: Array<[number, number]>;
+  /** H / height of the label */
+  capHeightShare: number;
+}
+
+/**
+ * AVIF q28 / WebP q45 with alpha q60, measured 2026-11-08: thousands of droplets are incompressible,
+ * so the spec's q55 / q70 land at 96 / 116 kB on the hero; these fit the budget and keep the stencil edge.
+ */
+export async function encodeLogo(
+  rgba: Buffer,
+  width: number,
+  height: number,
+  targetWidth: number,
+): Promise<{ avif: Buffer; webp: Buffer }> {
+  const resized = () =>
+    sharp(rgba, { raw: { width, height, channels: 4 } }).resize({
+      width: targetWidth,
+      kernel: 'lanczos3',
+    });
+  const [avif, webp] = await Promise.all([
+    resized().avif({ quality: 28, chromaSubsampling: '4:4:4', effort: 6 }).toBuffer(),
+    resized().webp({ quality: 45, alphaQuality: 60, effort: 6 }).toBuffer(),
+  ]);
+  return { avif, webp };
+}
+
+/** The cleaned master as one vector path in the source's units, for OG, print and the favicon. */
+export function flatSvg(clean: Mask, fill: string): string {
+  const viewWidth = 4000;
+  const viewHeight = Math.round((viewWidth * clean.height) / clean.width);
+  const scale = viewWidth / clean.width;
+  const d = marchingSquares(clean)
+    .map((contour) => toPathD(douglasPeucker(contour, 0.5), scale, 1))
+    .join(' ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewWidth} ${viewHeight}"><path fill="${fill}" fill-rule="evenodd" d="${d}"/></svg>\n`;
+}
+
+export async function writeAll(outDir: string, metaPath: string): Promise<void> {
+  mkdirSync(outDir, { recursive: true });
+  mkdirSync(dirname(metaPath), { recursive: true });
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const percent = (v: number, of: number) => round(Math.max(0, Math.min(100, (v / of) * 100)));
+  const meta: Partial<Record<LogoVariant, LogoMeta>> = {};
+  for (const variant of ['nav', 'hero'] as const) {
+    const r = await renderLogo(variant);
+    for (const w of LOGO_SIZES[variant]) {
+      const { avif, webp } = await encodeLogo(r.rgba, r.width, r.height, w);
+      writeFileSync(join(outDir, `logo-${variant}-${w}.avif`), avif);
+      writeFileSync(join(outDir, `logo-${variant}-${w}.webp`), webp);
+    }
+    meta[variant] = {
+      variant,
+      sizes: [...LOGO_SIZES[variant]],
+      aspect: round(r.width / r.height),
+      // the scissor strokes run a hair inside the polygon, which can overshoot the crop by < 1 %
+      polygon: r.polygon.map(([x, y]) => [percent(x, r.width), percent(y, r.height)]),
+      capHeightShare: round(r.capHeight / r.height),
+    };
+  }
+  writeFileSync(metaPath, `${JSON.stringify({ ...meta, seed: LOGO_SEED })}\n`);
+  const tokens = parseDesignMd(readFileSync(DESIGN_MD, 'utf8'));
+  const { clean } = await loadMaster(readFileSync(SOURCE_SVG));
+  writeFileSync(join(outDir, 'logo-flat.svg'), flatSvg(clean, tokens.colors.ink));
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const outDir = process.argv[2];
+  if (!outDir) {
+    console.error('usage: generate-logo <outDir>');
+    process.exit(2);
+  }
+  const metaPath = fileURLToPath(
+    new URL('../src/assets/brand/logo.generated.json', import.meta.url),
+  );
+  writeAll(outDir, metaPath).catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
 }

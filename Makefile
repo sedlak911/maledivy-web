@@ -2,7 +2,7 @@
 FRONTEND := npm --prefix frontend run
 COMPOSE  := docker compose
 
-.PHONY: help install dev build preview lint format test shots tokens textures edges assets up down logs
+.PHONY: help install dev build preview lint format test shots tokens textures edges brand assets up down logs
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -40,7 +40,10 @@ textures: ## regenerate procedural textures
 edges: ## regenerate torn/deckle/pinking strips and roughened shapes
 	$(FRONTEND) edges
 
-assets: tokens textures edges ## regenerate every build-time asset
+brand: ## regenerate the logo (nav, hero, flat SVG, metadata)
+	$(FRONTEND) brand
+
+assets: tokens textures edges brand ## regenerate every build-time asset
 
 up: ## start the web container (and any COMPOSE_PROFILES set in .env)
 	$(COMPOSE) up -d --build
