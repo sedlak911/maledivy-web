@@ -1,4 +1,38 @@
 import { expect, type Page, test } from '@playwright/test';
+import { labPages } from '../../src/lab/index';
+
+/**
+ * What one section holds: figures with a real fastener plus hardware lying on its own. Plain tape
+ * and washi are one kind ("tape"), spec § 4.4.
+ */
+function hardwareBudget(section: Element) {
+  const perKind: Record<string, number> = {};
+  const count = (kind: string) => {
+    perKind[kind] = (perKind[kind] ?? 0) + 1;
+  };
+  for (const el of section.querySelectorAll('.m[class*="fastener-"]')) {
+    const name = [...el.classList]
+      .find((c) => c.startsWith('fastener-'))!
+      .slice('fastener-'.length);
+    if (name !== 'none') count(name === 'washi' ? 'tape' : name);
+  }
+  for (const el of section.querySelectorAll('.hw')) {
+    if (el.closest('.m[class*="fastener-"]')) continue;
+    count([...el.classList].find((c) => c.startsWith('hw-'))!.slice('hw-'.length));
+  }
+  return {
+    kinds: Object.keys(perKind).sort(),
+    pieces: Object.values(perKind).reduce((a, b) => a + b, 0),
+    perKind,
+  };
+}
+
+type Budget = ReturnType<typeof hardwareBudget>;
+
+const budgetOf = (page: Page, selector: string) =>
+  page.evaluate(
+    `(${hardwareBudget.toString()})(document.querySelector(${JSON.stringify(selector)}))`,
+  ) as Promise<Budget>;
 
 /** Spec § 4.4: the non-paper things on the table. */
 async function open(page: Page) {
@@ -199,4 +233,74 @@ test('the clip is steel or PVC and its inner loop stops at the paper edge', asyn
   expect(s.inner).toContain('url(');
   expect(s.rectBottom, 'the paper edge lies at y 12').toBe('12');
   expect(s.filter, 'lift 1').toContain('drop-shadow');
+});
+
+test('the counter itself rejects too much hardware', async ({ page }) => {
+  const figure = (kind: string) => `<figure class="m fastener-${kind}"></figure>`;
+  await page.setContent(
+    `<section id="a">${figure('tape')}${figure('washi')}${figure('pin')}<span class="hw hw-clip"></span>${figure('none')}</section>
+     <section id="b">${figure('peg').repeat(7)}</section>
+     <section id="c"><figure class="m fastener-pin"><span class="hw hw-pin"></span></figure></section>`,
+  );
+  const a = await budgetOf(page, '#a');
+  expect(a.kinds, 'tape and washi are one kind, none is no kind').toEqual(['clip', 'pin', 'tape']);
+  expect(a.pieces).toBe(4);
+  expect((await budgetOf(page, '#b')).pieces).toBe(7);
+  expect((await budgetOf(page, '#c')).pieces, 'a pin on a print is one piece').toBe(1);
+});
+
+for (const lab of Object.keys(labPages)) {
+  test(`lab/${lab}: every section keeps to 2 kinds and 6 pieces, 4 pins, 3 clips, 12 px from controls`, async ({
+    page,
+  }) => {
+    await page.goto(`/lab/${lab}`, { waitUntil: 'networkidle' });
+    const ids = await page
+      .locator('.lab__section')
+      .evaluateAll((sections) => sections.map((s) => s.id));
+    for (const id of ids) {
+      const budget = await budgetOf(page, `#${id}`);
+      expect(budget.kinds.length, `#${id}: ${budget.kinds}`).toBeLessThanOrEqual(2);
+      expect(budget.pieces, `#${id}`).toBeLessThanOrEqual(6);
+      expect(budget.perKind.pin ?? 0, `#${id}`).toBeLessThanOrEqual(4);
+      expect(budget.perKind.clip ?? 0, `#${id}`).toBeLessThanOrEqual(3);
+    }
+    const nearest = await page.evaluate(() => {
+      let min = Infinity;
+      for (const section of document.querySelectorAll('.lab__section')) {
+        const controls = [...section.querySelectorAll('a, button, input, select, textarea')];
+        for (const piece of section.querySelectorAll('.hw, .m__fastener')) {
+          const p = piece.getBoundingClientRect();
+          for (const control of controls) {
+            const c = control.getBoundingClientRect();
+            const dx = Math.max(c.left - p.right, p.left - c.right, 0);
+            const dy = Math.max(c.top - p.bottom, p.top - c.bottom, 0);
+            min = Math.min(min, Math.hypot(dx, dy));
+          }
+        }
+      }
+      return min;
+    });
+    expect(nearest, 'hardware keeps 12 px from every control').toBeGreaterThanOrEqual(12);
+  });
+}
+
+test('the desk composition reads as a desk, not a stationery shop', async ({ page }) => {
+  await open(page);
+  const budget = await budgetOf(page, '#composition');
+  expect(budget.kinds, 'exactly two kinds').toEqual(['clip', 'tape']);
+  const s = await page.evaluate(() => {
+    const section = document.querySelector('#composition')!;
+    return {
+      prints: section.querySelectorAll('.m-instax').length,
+      letters: section.querySelectorAll('.m-paper').length,
+      controls: section.querySelectorAll('a, button').length,
+      sun: [...section.querySelectorAll('.hw, .m__fastener, .m__tape')].filter((el) =>
+        (el.closest('[style]')?.getAttribute('style') ?? '').includes('--paper-sun'),
+      ).length,
+    };
+  });
+  expect(s.prints).toBeGreaterThanOrEqual(2);
+  expect(s.letters).toBeGreaterThanOrEqual(1);
+  expect(s.controls, 'a control to keep clear of').toBeGreaterThanOrEqual(1);
+  expect(s.sun, 'never sun').toBe(0);
 });

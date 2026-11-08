@@ -4,6 +4,7 @@
  * section keeping to the budget of two kinds and six pieces (DESIGN.md § Hardware). Screenshots
  * land in lab-shots/ (npm run shots).
  */
+import PaperButton from '../components/PaperButton.astro';
 import Pin from '../components/hardware/Pin.astro';
 import DroneShot from '../components/materials/DroneShot.astro';
 import GoProShot from '../components/materials/GoProShot.astro';
@@ -154,6 +155,40 @@ import './lab.css';
         tilt="sm"
         seed={62}
       />
+    </div>
+  </section>
+
+  <section class="lab__section" id="composition">
+    <h2 class="display-md">
+      Na stole <small>dva druhy upevnění vedle sebe a tlačítko</small>
+    </h2>
+    <div class="lab-hardware__letters">
+      <div class="lab-hardware__letter">
+        <Paper color="cream" lift={1} class="lab-hardware__sheet" seed={71}>
+          <p class="body">Milí rodiče, posíláme fotku z loňského turnusu.</p>
+        </Paper>
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          fastener="clip"
+          tilt="xs"
+          onLift={1}
+          class="lab-hardware__clipped"
+          seed={72}
+        />
+      </div>
+      <div class="lab-hardware__offer">
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          fastener="washi"
+          caption="Borač 2026"
+          seed={34}
+        />
+        <PaperButton href="#composition" variant="primary">
+          Vybrat turnus
+        </PaperButton>
+      </div>
     </div>
   </section>
 

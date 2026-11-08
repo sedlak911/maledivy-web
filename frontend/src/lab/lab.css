@@ -159,7 +159,7 @@
       grid-column: 1;
       justify-self: end;
       max-width: 62%;
-      margin-top: calc(-1 * (var(--space-xl) + 28px));
+      margin-top: calc(-1 * (var(--space-xl) + 22px));
       margin-inline: 0 calc(var(--sheet-pad-inline) + var(--space-s));
     }
   }
@@ -236,6 +236,13 @@
     top: 0;
     left: var(--space-l);
     inline-size: 11rem;
+  }
+
+  .lab-hardware__offer {
+    display: grid;
+    gap: var(--space-l);
+    justify-items: start;
+    max-inline-size: 18rem;
   }
 
   .lab-hardware__device {

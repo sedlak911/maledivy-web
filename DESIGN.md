@@ -453,6 +453,24 @@ Pravidla:
 - **Ručně kreslené anotace** (podtržení, kroužek kolem ceny, šipka): SVG cesty s mírným chvěním, barva ink-navy nebo coral-text, tloušťka 2–3 px. Používáme nejvýš jednu na obrazovku.
 - **Ikony** (délka, místo, kapacita, cena na kartě turnusu): papírové výřezy ve dvou tónech, ne lineární ikonová sada.
 
+## Hardware
+
+Na skutečném stole neleží jen papír. Hardware **není materiál**, je to třída drobných doplňků s vlastním stropem: **nejvýš 2 druhy a 6 kusů na obrazovku**. Do druhů se počítají všechna upevnění: `tape` a `washi` jsou jeden druh (páska), kolíček je druh. Test labu (`tests/shots/hardware.spec.ts`) počítá kusy v každé sekci. Galerie na šňůře má jeden druh (kolíčky), takže vedle ní zbývá místo pro jednu přilepenou fotku nebo špendlík.
+
+- Každý kus drží **≥ 12 px** od ovládacích prvků.
+- Hardware je **netečné**: na hover se hýbe papír, ne špendlík. `pointer-events: none`, žádná animace. Upevnění je osa otáčení, kolem které se fotka pohne (§ Motion).
+- Barvy jen `coral`, `sea`, `palm`, `deep`, `wine`, u sponky i ocel (`metal-steel`). **Nikdy sun**: žlutá patří CTA. Výchozí barva ze seedu nikdy není `deep`, který by na tmavém papíru zmizel; ten jen na výslovné přání.
+- Všechno světlo čte tokeny `--light-*`, takže se místní lampa projeví i na něm.
+
+| Kus | Komponenta | Stavba | Lift | Kde | Max |
+|---|---|---|---|---|---|
+| **Špendlík** | `Pin`, `fastener="pin"` | hlavička 12 px z barevného plastu (kopule z `--spec-x/y`: tvrdý bod 1 px + spád), stín jehly od lemu hlavičky ve směru světla, měkká elipsa posunutá o L × 10 px. Malovaný, bez `filter`. Na tisku leží v horním okraji a nikdy nepřekryje fotku o víc než 2 px | 4 (délka stínu) | fotka na stole, oznámení | 4 |
+| **Sponka** | `Clip`, `fastener="clip"` | drát 1,6 px v oceli nebo PVC, odlesk 0,5 px `--light-rgb` posunutý o −L × 0,6 px, hrana papíru na y 12: vnitřní smyčka přes `clipPath` jen nad ní, zbytek je za papírem. `filter: var(--lift-1)` | 1 | fotka přicvaknutá k dopisu, dokumenty | 3 |
+| **Washi** | `fastener="washi"` | viz § Materials | 0 | fotky | na stránku 2–3 tóny |
+| **Kolíček** | `fastener="peg"` | dřevo, dvě linky letokruhů, odlesk hrany přivrácené ke světlu, pružina | 1 | prádelní šňůra | — |
+
+Později přibude sešívačka, cvoček s mosazí a izolepa jen na karton (spec § 4.4).
+
 ## Components
 
 **Notifikační pruh.** Kartonový pruh pod navigací (`Cardboard`, lift 4, výška 48–56 px), jedna zpráva ze `site.notice` (text, typ `info` | `prihlasky` | `plno`, platnost od–do), odkaz Nunito 700, zavírací křížek jako papírový štítek. Zavření se pamatuje v `localStorage` podle id zprávy. Typ `prihlasky` má barvu `paper-sun`, `plno` `paper-coral-text` s cream textem, `info` karton přirozený. Nahrazuje jakoukoli vstupní bránu nebo překryvné okno.
