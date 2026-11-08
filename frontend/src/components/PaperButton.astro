@@ -1,10 +1,10 @@
 ---
 /**
  * PaperButton (DESIGN.md § Components → Tlačítko). Same construction as a material: the
- * focusable element moves (translate, tilt → 0 on hover); inside it a static lift span carries
- * the scissor-cut paper and its drop-shadow from the shared --lift-* tokens (hover → lift 3,
- * press → lift 1, switched, never transitioned). The stitch is an SVG rect 6 px inside the cut.
- * No colour change, no glow.
+ * focusable element moves (toward the light and flat on hover and keyboard focus, away from the
+ * light on a press); inside it a static lift span carries the scissor-cut paper and its
+ * drop-shadow from the shared --lift-* tokens (lift 3 and lift 1, switched, never transitioned).
+ * The stitch is an SVG rect 6 px inside the cut. No colour change, no glow.
  */
 import { cutPolygon } from '../../tools/lib/cut';
 import { defaultTiltSign, pageSeed, texOffset } from './materials/types';
@@ -13,6 +13,8 @@ interface Props {
   href?: string;
   variant?: 'primary' | 'secondary' | 'on-dark';
   type?: 'button' | 'submit' | 'reset';
+  /** id of the popover this button opens; only a <button> can carry it */
+  popovertarget?: string;
   tiltSign?: 1 | -1;
   seed?: number;
   class?: string;
@@ -22,12 +24,13 @@ const {
   href,
   variant = 'primary',
   type = 'button',
+  popovertarget,
   seed = pageSeed(Astro),
   tiltSign = defaultTiltSign(seed),
   class: className,
 } = Astro.props;
 const Tag = href ? 'a' : 'button';
-const attrs = href ? { href } : { type };
+const attrs = href ? { href } : { type, popovertarget };
 ---
 
 <Tag
@@ -145,9 +148,10 @@ const attrs = href ? { href } : { type };
       text-wrap: balance;
     }
 
-    @media (hover: hover) {
+    /* a finger has no hover: on touch a tap must leave nothing lifted */
+    @media (hover: hover) and (pointer: fine) {
       .paper-button:hover {
-        translate: 0 -2px;
+        translate: var(--lift-shift);
         rotate: 0deg;
       }
 
@@ -156,21 +160,24 @@ const attrs = href ? { href } : { type };
       }
     }
 
+    .paper-button:focus-visible {
+      translate: calc(var(--light-dx) * var(--focus-lift)) calc(var(--light-dy) * var(--focus-lift));
+      rotate: 0deg;
+      outline: var(--focus-width) solid var(--color-focus-ring);
+      outline-offset: var(--focus-offset);
+    }
+
     .paper-button:focus-visible > .paper-button__lift {
       filter: var(--lift-3);
     }
 
     .paper-button:active {
-      translate: 0 1px;
+      translate: var(--press-shift);
+      transition-duration: var(--dur-instant);
     }
 
     .paper-button:active > .paper-button__lift {
       filter: var(--lift-1);
-    }
-
-    .paper-button:focus-visible {
-      outline: var(--focus-width) solid var(--color-focus-ring);
-      outline-offset: var(--focus-offset);
     }
 
     .paper-button--on-dark:focus-visible,
