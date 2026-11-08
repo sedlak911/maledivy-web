@@ -89,6 +89,15 @@ const CREAM = '#FBF3E0';
         <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tiltSign={-1} />
         <span class="lab__label">GoProShot · lift 3 · tilt sm</span>
       </div>
+      <div class="lab__cell">
+        <Cardboard color="sand" lift={4} class="lab-nested-outer">
+          <p class="body-sm">Karton jako podložka, lísteček leží na něm.</p>
+          <Paper color="cream" lift={1} tilt="sm" tiltSign={-1} class="lab-nested-inner">
+            <p class="note">vlastní stín, vlastní grain</p>
+          </Paper>
+        </Cardboard>
+        <span class="lab__label">Paper v Cardboard · vnoření nedědí lift ani texturu</span>
+      </div>
     </div>
   </section>
 

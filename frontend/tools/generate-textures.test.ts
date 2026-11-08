@@ -70,3 +70,17 @@ describe('generateTexture', () => {
     expect(edgeDiff / 512).toBeLessThan((innerDiff / 512) * 2 + 1);
   });
 });
+
+describe('encodeTexture', () => {
+  it('keeps the grain in the AVIF the page actually loads', async () => {
+    const { encodeTexture } = await import('./generate-textures');
+    const png = await generateTexture('grain');
+    const avif = await encodeTexture(png, 'avif');
+    const a = await stats(png);
+    const b = await stats(avif);
+    const sd = (s: { data: Buffer; mean: number }) =>
+      Math.sqrt(s.data.reduce((acc, v) => acc + (v - s.mean) ** 2, 0) / s.data.length);
+    expect(sd(b)).toBeGreaterThanOrEqual(sd(a) * 0.8);
+    expect(avif.length).toBeLessThan(80_000);
+  });
+});

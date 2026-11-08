@@ -1,6 +1,8 @@
 /**
  * Generates src/styles/tokens.generated.css from the YAML front matter of ../DESIGN.md
  * (google-labs design.md format) plus the fluid font-size table in its Typography section.
+ * Fails loudly instead of falling back: a dangling reference, a role without a fluid row or a
+ * text/paper pair under 7:1 all abort the build.
  *
  * Usage: tsx tools/tokens-from-design.ts ../DESIGN.md src/styles/tokens.generated.css
  */
@@ -34,7 +36,10 @@ export class ContrastError extends Error {}
 export const REQUIRED_CONTRAST_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['text', 'surface'],
   ['text', 'surface-alt'],
+  ['text-muted', 'surface'],
   ['heading', 'surface'],
+  ['heading', 'surface-alt'],
+  ['link', 'surface'],
   ['on-cta', 'cta'],
   ['on-dark', 'paper-deep'],
 ];
@@ -48,11 +53,12 @@ export function parseDesignMd(md: string): DesignTokens {
   const data = parseYaml(fm[1]) as Partial<DesignTokens>;
 
   const fluid: Record<string, string> = {};
-  const typographySection = md.split(/^## Typography\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+  const typographySection = md.split(/^## Typography\s*$/m)[1]?.split(/^## /m)[0];
+  if (!typographySection) throw new Error('DESIGN.md has no "## Typography" section');
   for (const row of typographySection.matchAll(
-    /^\|\s*([^|`]+?)\s*\|\s*`(clamp\([^`]+\))`\s*\|/gm,
+    /^\|\s*([^|]+?)\s*\|\s*`?(clamp\([^`|]+\))`?\s*\|/gm,
   )) {
-    for (const role of row[1].split('/')) fluid[role.trim()] = row[2];
+    for (const role of row[1].split('/')) fluid[role.replace(/`/g, '').trim()] = row[2].trim();
   }
 
   return {
@@ -92,6 +98,16 @@ function fontGroup(role: string): string {
   return role;
 }
 
+function checkColours(tokens: DesignTokens): void {
+  for (const [name, value] of Object.entries(tokens.colors)) {
+    const m = value.match(REF);
+    if (m && m[1] !== 'colors') {
+      throw new Error(`Colour token "${name}" may only reference colors.*, got ${value}`);
+    }
+    resolveRef(tokens, value); // throws on a dangling reference
+  }
+}
+
 function checkContrast(tokens: DesignTokens): void {
   for (const [fg, bg] of REQUIRED_CONTRAST_PAIRS) {
     const a = tokens.colors[fg];
@@ -107,6 +123,7 @@ function checkContrast(tokens: DesignTokens): void {
 }
 
 export function renderCss(tokens: DesignTokens): string {
+  checkColours(tokens);
   checkContrast(tokens);
   const lines: string[] = [];
   const push = (s: string) => lines.push(`  ${s}`);
@@ -114,7 +131,7 @@ export function renderCss(tokens: DesignTokens): string {
   push('/* colours */');
   for (const [name, value] of Object.entries(tokens.colors)) {
     const m = value.match(REF);
-    const css = m ? `var(${colorVar(m[2], tokens.colors[m[2]] ?? '')})` : value;
+    const css = m ? `var(${colorVar(m[2], tokens.colors[m[2]])})` : value;
     push(`${colorVar(name, value)}: ${css};`);
   }
 
@@ -132,10 +149,16 @@ export function renderCss(tokens: DesignTokens): string {
   for (const [group, family] of families) push(`--font-${group}: "${family}";`);
 
   push('');
-  push('/* type: sizes (fluid where DESIGN.md defines a clamp), weights, leading, tracking */');
+  push('/* type: fluid sizes from the Typography table, weights, leading, tracking */');
   for (const [role, t] of Object.entries(tokens.typography)) {
+    const fluid = tokens.fluid[role];
+    if (!fluid) {
+      throw new Error(
+        `Typography role "${role}" has no fluid clamp() row in DESIGN.md § Typography (desktop value ${t.fontSize})`,
+      );
+    }
     const sizeVar = role.startsWith('display-') ? `--${role}` : `--text-${role}`;
-    push(`${sizeVar}: ${tokens.fluid[role] ?? t.fontSize};`);
+    push(`${sizeVar}: ${fluid};`);
     if (t.fontWeight !== undefined) push(`--font-weight-${role}: ${t.fontWeight};`);
     if (t.lineHeight !== undefined) push(`--leading-${role}: ${t.lineHeight};`);
     if (t.letterSpacing !== undefined) push(`--tracking-${role}: ${t.letterSpacing};`);

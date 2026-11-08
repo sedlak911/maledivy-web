@@ -42,7 +42,7 @@
     --font-ui: "Nunito";
     --font-theme: "Pirata One";
 
-    /* type: sizes (fluid where DESIGN.md defines a clamp), weights, leading, tracking */
+    /* type: fluid sizes from the Typography table, weights, leading, tracking */
     --display-hero: clamp(3.5rem, 2.4rem + 5.2vw, 7.5rem);
     --font-weight-display-hero: 400;
     --leading-display-hero: 1;

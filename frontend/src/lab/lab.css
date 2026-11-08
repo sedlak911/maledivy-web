@@ -89,3 +89,11 @@
     outline-offset: var(--focus-offset);
   }
 }
+
+@layer lab {
+  /* nested-material sample (materials section) */
+  .lab-nested-inner {
+    max-width: 70%;
+    margin-top: var(--space-s);
+  }
+}

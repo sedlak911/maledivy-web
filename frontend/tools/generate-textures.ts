@@ -94,14 +94,26 @@ export async function generateTexture(kind: TextureKind, size = 512, seed = 2027
     .toBuffer();
 }
 
+/**
+ * Lossy encodings tuned to keep the grain: at the default quality 50 AVIF halved the standard
+ * deviation and smoothed the fine detail into blotches (review 2026-11-08). The test checks the
+ * encoded file, not the PNG.
+ */
+export async function encodeTexture(png: Buffer, format: 'avif' | 'webp'): Promise<Buffer> {
+  const img = sharp(png).toColourspace('b-w');
+  return format === 'avif'
+    ? img.avif({ quality: 85, effort: 6, chromaSubsampling: '4:4:4' }).toBuffer()
+    : img.webp({ quality: 92, effort: 6 }).toBuffer();
+}
+
 async function writeAll(outDir: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
   for (const kind of TEXTURE_KINDS) {
     const png = await generateTexture(kind);
     const base = join(outDir, `${kind}-512`);
     writeFileSync(`${base}.png`, png);
-    writeFileSync(`${base}.avif`, await sharp(png).avif({ quality: 50 }).toBuffer());
-    writeFileSync(`${base}.webp`, await sharp(png).webp({ quality: 70 }).toBuffer());
+    writeFileSync(`${base}.avif`, await encodeTexture(png, 'avif'));
+    writeFileSync(`${base}.webp`, await encodeTexture(png, 'webp'));
     console.log(`wrote ${base}.{png,avif,webp}`);
   }
 }

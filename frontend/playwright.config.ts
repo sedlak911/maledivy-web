@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4321;
+// Not 4321: `make dev` runs there and Playwright must never screenshot the dev server (toolbar, HMR).
+const PORT = 4399;
 
 /** Lab snapshots at the three widths DESIGN.md is judged at: phone, tablet, desktop. */
 export default defineConfig({
@@ -20,7 +21,7 @@ export default defineConfig({
     // as "exited early"; build the lab and serve dist/ with our own foreground static server.
     command: `npx astro build && node tools/serve-dist.mjs ${PORT} dist`,
     url: `http://localhost:${PORT}/lab/paper`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     env: { ...process.env, LAB_ENABLED: '1' },
     timeout: 60_000,
   },

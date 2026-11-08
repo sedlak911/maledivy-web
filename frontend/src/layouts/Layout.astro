@@ -18,6 +18,10 @@ const { title, description = 'Letní dětský tábor DT Maledivy', lab = false }
 <html lang="cs" data-lighting="day">
   <head>
     <meta charset="utf-8" />
+    {/* cascade layer order must be declared before any layered stylesheet arrives */}
+    <style is:inline>
+      @layer tokens, base, components, utilities, lab;
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />

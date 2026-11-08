@@ -15,7 +15,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `research/` | Podklady z průzkumu; čtou se, neupravují. |
 | `frontend/` | Astro 7, statický výstup. Viz `frontend/src/styles/README.md` pro pořadí vrstev CSS. |
 | `backend/` | FastAPI, až ve fázi 3. Do té doby jen README a kontrakt. |
-| `ops/` | nginx, redirecty, otel collector, rclone. |
+| `ops/` | nginx, redirecty, otel collector (rclone zálohy přijdou ve fázi 2, viz `docs/ops/backup.md`). |
 | `media/` | Fotky mimo git (volume na VPS, lokálně rsync). |
 
 ## Příkazy

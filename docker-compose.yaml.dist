@@ -10,7 +10,7 @@ services:
     image: maledivy-web:local
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-8090}:80"
+      - "127.0.0.1:${WEB_PORT:-8090}:80" # behind the VPS reverse proxy; never public
     volumes:
       - media:/var/www/media:ro
 
@@ -44,22 +44,22 @@ services:
     environment:
       SITE_ORIGIN: ${SITE_ORIGIN}
       CLICKSTACK_OTLP_ENDPOINT: ${CLICKSTACK_OTLP_ENDPOINT}
-      CLICKSTACK_API_KEY: ${CLICKSTACK_API_KEY}
+      CLICKSTACK_API_KEY: ${CLICKSTACK_API_KEY:?set in .env}
     volumes:
       - ./ops/otel/collector.yaml:/etc/otelcol/collector.yaml:ro
     ports:
-      - "${OTEL_HTTP_PORT:-4318}:4318"
+      - "127.0.0.1:${OTEL_HTTP_PORT:-4318}:4318"
 
   umami:
     profiles: [observability]
     image: ghcr.io/umami-software/umami:postgresql-latest
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@umami-db:5432/umami
-      APP_SECRET: ${UMAMI_APP_SECRET}
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:?set in .env}@umami-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:?set in .env}
       DISABLE_TELEMETRY: "1"
     ports:
-      - "${UMAMI_PORT:-3000}:3000"
+      - "127.0.0.1:${UMAMI_PORT:-3000}:3000"
     depends_on:
       umami-db:
         condition: service_healthy
@@ -71,7 +71,7 @@ services:
     environment:
       POSTGRES_DB: umami
       POSTGRES_USER: umami
-      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?set in .env}
     volumes:
       - umami_db:/var/lib/postgresql/data
     healthcheck:

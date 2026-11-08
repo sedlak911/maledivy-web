@@ -66,3 +66,23 @@ describe('renderCss', () => {
     expect(() => renderCss(tokens)).toThrow(ContrastError);
   });
 });
+
+describe('renderCss guards against silent fallbacks', () => {
+  it('throws when a typography role has no fluid clamp row', () => {
+    const tokens = parseDesignMd(designMd);
+    delete tokens.fluid['display-hero'];
+    expect(() => renderCss(tokens)).toThrow(/fluid/);
+  });
+
+  it('throws on a dangling colour reference', () => {
+    const tokens = parseDesignMd(designMd);
+    tokens.colors['danger'] = '{colors.paper-coral-txt}';
+    expect(() => renderCss(tokens)).toThrow(/Unresolvable/);
+  });
+
+  it('throws on a colour reference into another token group', () => {
+    const tokens = parseDesignMd(designMd);
+    tokens.colors['oops'] = '{typography.body}';
+    expect(() => renderCss(tokens)).toThrow(/colors/);
+  });
+});

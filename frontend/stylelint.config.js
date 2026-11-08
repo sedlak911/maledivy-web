@@ -18,8 +18,9 @@ export default {
   ],
   rules: {
     'scale-unlimited/declaration-strict-value': [
-      ['/color$/', 'fill', 'stroke', 'background-color', 'border-radius', 'outline-color'],
+      ['/color$/', 'fill', 'stroke', '/radius$/'],
       {
+        expandShorthand: true,
         ignoreValues: [
           'currentColor',
           'transparent',
@@ -37,8 +38,8 @@ export default {
       },
     ],
     'declaration-property-value-disallowed-list': {
-      transition: ['/filter|mask|clip-path|box-shadow/'],
-      'transition-property': ['/filter|mask|clip-path|box-shadow/'],
+      transition: ['/filter|mask|clip-path|box-shadow/', '/\\ball\\b/'],
+      'transition-property': ['/filter|mask|clip-path|box-shadow/', '/\\ball\\b/'],
       'will-change': ['/filter|mask|clip-path|box-shadow/'],
     },
     'selector-class-pattern': [

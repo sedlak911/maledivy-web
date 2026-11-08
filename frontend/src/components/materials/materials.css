@@ -2,10 +2,18 @@
  * Materials (DESIGN.md § Materials, § Paper & Texture, § Elevation & Depth).
  * Structure: .m (layer, moves) > .m__lift (static, shadow) > .m__paper / .m__frame (static).
  * Only transform/opacity may ever animate on .m; nothing inside .m__lift animates (rule R1).
+ *
+ * Materials nest (a note on a cardboard base), so every selector below reaches its parts with
+ * child combinators only — a descendant selector would hand the outer lift and grain to the inner
+ * material.
  */
 @layer components {
   /* ---------- layer ---------- */
   .m {
+    /* each material starts from its own grain; inherited values from an outer material are reset */
+    --tex: var(--tex-grain);
+    --tex-strength: var(--tex-strength-deco);
+
     position: relative;
     display: block;
     rotate: calc(var(--tilt, 0deg) * var(--tilt-sign, 1));
@@ -37,69 +45,97 @@
     height: 100%;
   }
 
-  /* shaped pieces and cutouts carry their shadow on the static wrapper (follows the mask) */
-  .m-paper--shape.lift-1 .m__lift,
-  .m-paper--cutout.lift-1 .m__lift,
-  .m-cardboard--shape.lift-1 .m__lift,
-  .m-cardboard--cutout.lift-1 .m__lift {
+  /*
+   * Shaped pieces, cutouts and sheets with a torn/deckle/pinking edge carry their shadow as a
+   * drop-shadow on the static wrapper (it follows the mask). Plain sheets and photo frames use the
+   * box-shadow twins below.
+   */
+  .lift-1:is(
+      .m-paper--shape,
+      .m-paper--cutout,
+      .m-cardboard--shape,
+      .m-cardboard--cutout,
+      .m-paper--sheet.edge-torn,
+      .m-paper--sheet.edge-deckle,
+      .m-paper--sheet.edge-pinking
+    )
+    > .m__lift {
     filter: var(--lift-1);
   }
 
-  .m-paper--shape.lift-2 .m__lift,
-  .m-paper--cutout.lift-2 .m__lift,
-  .m-cardboard--shape.lift-2 .m__lift,
-  .m-cardboard--cutout.lift-2 .m__lift {
+  .lift-2:is(
+      .m-paper--shape,
+      .m-paper--cutout,
+      .m-cardboard--shape,
+      .m-cardboard--cutout,
+      .m-paper--sheet.edge-torn,
+      .m-paper--sheet.edge-deckle,
+      .m-paper--sheet.edge-pinking
+    )
+    > .m__lift {
     filter: var(--lift-2);
   }
 
-  .m-paper--shape.lift-3 .m__lift,
-  .m-paper--cutout.lift-3 .m__lift,
-  .m-cardboard--shape.lift-3 .m__lift,
-  .m-cardboard--cutout.lift-3 .m__lift {
+  .lift-3:is(
+      .m-paper--shape,
+      .m-paper--cutout,
+      .m-cardboard--shape,
+      .m-cardboard--cutout,
+      .m-paper--sheet.edge-torn,
+      .m-paper--sheet.edge-deckle,
+      .m-paper--sheet.edge-pinking
+    )
+    > .m__lift {
     filter: var(--lift-3);
   }
 
-  .m-paper--shape.lift-4 .m__lift,
-  .m-paper--cutout.lift-4 .m__lift,
-  .m-cardboard--shape.lift-4 .m__lift,
-  .m-cardboard--cutout.lift-4 .m__lift {
+  .lift-4:is(
+      .m-paper--shape,
+      .m-paper--cutout,
+      .m-cardboard--shape,
+      .m-cardboard--cutout,
+      .m-paper--sheet.edge-torn,
+      .m-paper--sheet.edge-deckle,
+      .m-paper--sheet.edge-pinking
+    )
+    > .m__lift {
     filter: var(--lift-4);
   }
 
-  .m-paper--shape.lift-5 .m__lift,
-  .m-paper--cutout.lift-5 .m__lift,
-  .m-cardboard--shape.lift-5 .m__lift,
-  .m-cardboard--cutout.lift-5 .m__lift {
+  .lift-5:is(
+      .m-paper--shape,
+      .m-paper--cutout,
+      .m-cardboard--shape,
+      .m-cardboard--cutout,
+      .m-paper--sheet.edge-torn,
+      .m-paper--sheet.edge-deckle,
+      .m-paper--sheet.edge-pinking
+    )
+    > .m__lift {
     filter: var(--lift-5);
   }
 
-  /* rectangles (sheets, photo frames) use the box-shadow twins */
-  .m-paper--sheet.lift-1 .m__paper,
-  .m-cardboard--sheet.lift-1 .m__paper,
+  .lift-1:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-1 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-1);
   }
 
-  .m-paper--sheet.lift-2 .m__paper,
-  .m-cardboard--sheet.lift-2 .m__paper,
+  .lift-2:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-2 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-2);
   }
 
-  .m-paper--sheet.lift-3 .m__paper,
-  .m-cardboard--sheet.lift-3 .m__paper,
+  .lift-3:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-3 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-3);
   }
 
-  .m-paper--sheet.lift-4 .m__paper,
-  .m-cardboard--sheet.lift-4 .m__paper,
+  .lift-4:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-4 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-4);
   }
 
-  .m-paper--sheet.lift-5 .m__paper,
-  .m-cardboard--sheet.lift-5 .m__paper,
+  .lift-5:is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper,
   .lift-5 > .m__lift > .m__frame {
     box-shadow: var(--sheet-lift-5);
   }
@@ -118,10 +154,10 @@
     content: '';
     position: absolute;
     inset: 0;
-    background-image: var(--tex, var(--tex-grain));
+    background-image: var(--tex);
     background-size: var(--tex-size);
     mix-blend-mode: multiply;
-    opacity: var(--tex-strength, var(--tex-strength-deco));
+    opacity: var(--tex-strength);
     pointer-events: none;
   }
 
@@ -129,12 +165,9 @@
     position: relative;
   }
 
-  .m-paper--shape .m__paper,
-  .m-paper--cutout .m__paper,
-  .m-cardboard--shape .m__paper,
-  .m-cardboard--cutout .m__paper,
-  .m-cardboard--shape .m__edge,
-  .m-cardboard--cutout .m__edge {
+  :is(.m-paper--shape, .m-paper--cutout, .m-cardboard--shape, .m-cardboard--cutout)
+    > .m__lift
+    > :is(.m__paper, .m__edge) {
     mask-image: var(--mask);
     mask-size: contain;
     mask-repeat: no-repeat;
@@ -152,33 +185,28 @@
     --tex-strength: var(--tex-strength-text);
   }
 
-  .m-paper--sheet .m__paper,
-  .m-cardboard--sheet .m__paper {
+  :is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper {
     padding: var(--space-m);
   }
 
-  .m-paper--sheet.edge-torn .m__paper,
-  .m-paper--sheet.edge-torn .m__rim {
+  .m-paper--sheet.edge-torn > .m__lift > :is(.m__paper, .m__rim) {
     --strip-top: var(--edge-torn-top-1);
     --strip-bottom: var(--edge-torn-bottom-1);
   }
 
-  .m-paper--sheet.edge-deckle .m__paper,
-  .m-paper--sheet.edge-deckle .m__rim {
+  .m-paper--sheet.edge-deckle > .m__lift > :is(.m__paper, .m__rim) {
     --strip-top: var(--edge-deckle-top-1);
     --strip-bottom: var(--edge-deckle-bottom-1);
   }
 
-  .m-paper--sheet.edge-pinking .m__paper {
+  .m-paper--sheet.edge-pinking > .m__lift > .m__paper {
     --strip-top: var(--edge-pinking-top-1);
     --strip-bottom: var(--edge-pinking-bottom-1);
   }
 
-  .m-paper--sheet.edge-torn .m__paper,
-  .m-paper--sheet.edge-deckle .m__paper,
-  .m-paper--sheet.edge-pinking .m__paper,
-  .m-paper--sheet.edge-torn .m__rim,
-  .m-paper--sheet.edge-deckle .m__rim {
+  /* the box-shadow would draw the rectangle behind the strips; the lift moves to .m__lift above */
+  .m-paper--sheet:is(.edge-torn, .edge-deckle, .edge-pinking) > .m__lift > .m__paper,
+  .m-paper--sheet:is(.edge-torn, .edge-deckle) > .m__lift > .m__rim {
     padding-block: calc(var(--space-m) + var(--edge-torn-depth));
     mask-image: var(--strip-top), linear-gradient(#000 0 0), var(--strip-bottom);
     mask-size:
@@ -206,11 +234,7 @@
     --tex: var(--tex-cardboard);
   }
 
-  .m-cardboard .m__paper {
-    background-color: var(--paper-color);
-  }
-
-  .m-cardboard .m__edge {
+  .m-cardboard > .m__lift > .m__edge {
     position: absolute;
     inset: 0;
     translate: calc(-1 * var(--edge-cardboard)) var(--edge-cardboard);
@@ -234,16 +258,14 @@
     overflow: hidden;
   }
 
-  .m__photo img {
+  .m__photo > img {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
   /* instax: cream frame, wider foot, static gloss, tape or peg */
-  .m-instax .m__frame {
-    --tex-strength: 0.1;
-
+  .m-instax > .m__lift > .m__frame {
     padding: 6% 6% 15%;
     background-color: var(--paper-cream);
     background-image: var(--tex-grain);
@@ -251,12 +273,12 @@
     background-blend-mode: multiply;
   }
 
-  .m-instax .m__photo {
+  .m-instax > .m__lift > .m__frame > .m__photo {
     aspect-ratio: 1;
     background-color: var(--ink);
   }
 
-  .m-instax .m__photo::after {
+  .m-instax > .m__lift > .m__frame > .m__photo::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -269,7 +291,7 @@
     pointer-events: none;
   }
 
-  .m-instax .m__caption {
+  .m-instax > .m__lift > .m__frame > .m__caption {
     position: absolute;
     inset: auto 6% 3%;
     text-align: center;
@@ -314,13 +336,13 @@
   }
 
   /* drone controller: matte dark frame, HUD corners */
-  .m-drone .m__frame {
+  .m-drone > .m__lift > .m__frame {
     padding: 4%;
     background-color: var(--ink);
     border-radius: var(--rounded-soft);
   }
 
-  .m-drone .m__photo {
+  .m-drone > .m__lift > .m__frame > .m__photo {
     aspect-ratio: 16 / 9;
     background-color: var(--ink-soft);
   }
@@ -338,14 +360,14 @@
   }
 
   /* gopro housing: grey case, the one allowed radius, lens */
-  .m-gopro .m__frame {
+  .m-gopro > .m__lift > .m__frame {
     padding: 6% 6% 6% 14%;
     background-color: var(--ink-soft);
     border-radius: var(--rounded-gopro);
     box-shadow: var(--sheet-lift-3);
   }
 
-  .m-gopro .m__photo {
+  .m-gopro > .m__lift > .m__frame > .m__photo {
     aspect-ratio: 4 / 3;
     border-radius: var(--rounded-soft);
     background-color: var(--ink);
