@@ -27,3 +27,6 @@ __pycache__/
 .vscode/
 *.log
 .superpowers/
+
+# third-party reference photos (not ours to publish); descriptions live in docs/superpowers/specs
+research/refs/
