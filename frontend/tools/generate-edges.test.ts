@@ -486,10 +486,11 @@ describe('ripBandProfile / generateRipBand (spec § 4.3: inner shadow and far ri
     expect(Math.max(...t), 'spec § 4.3: crescent ≤ 4 px').toBeLessThanOrEqual(4 + 1e-6);
   });
 
-  it('far shade is thicker (≈ 6–8 px) and the rim hugs the bottom tear at ≈ 2 px', () => {
+  it('far shade is a soft overhang (≈ 12–15 px) and the rim hugs the bottom tear at ≈ 2 px', () => {
+    // at 6–8 px it ended right at the near crescent and a card the colour of the table merged with it
     const far = thickness('shade-far', 7);
-    expect(mean(far)).toBeGreaterThanOrEqual(6);
-    expect(mean(far)).toBeLessThanOrEqual(8);
+    expect(mean(far)).toBeGreaterThanOrEqual(12);
+    expect(mean(far)).toBeLessThanOrEqual(15);
     const { top, bottom } = ripBandProfile('rim', 507);
     const paper = stripProfile('torn', 507);
     for (let i = 0; i < top.length; i += 97) expect(top[i]).toBeCloseTo(RIP_DEPTH - paper[i], 6);
@@ -518,7 +519,8 @@ describe('ripBandProfile / generateRipBand (spec § 4.3: inner shadow and far ri
     const rim = generateRipBand('rim', 507);
     const layers = (svg: string) => [...svg.matchAll(/fill-opacity="([\d.]+)"/g)].map((m) => +m[1]);
     expect(layers(near)).toEqual([1, 0.5, 0.33, 0.25]);
-    expect(layers(far)).toEqual([1, 0.5, 0.33, 0.25, 0.2, 0.17]);
+    expect(layers(far)).toHaveLength(8);
+    expect(layers(far).slice(0, 6)).toEqual([1, 0.5, 0.33, 0.25, 0.2, 0.17]);
     expect((rim.match(/<path/g) ?? []).length, 'the rim is fibre with a hard edge').toBe(1);
     // the innermost layer (opacity 1) is the thinnest: it ends at a quarter of the band
     const { top, bottom } = ripBandProfile('shade-near', 7);

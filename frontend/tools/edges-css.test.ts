@@ -60,7 +60,7 @@ describe('rip bands (spec § 4.3)', () => {
         `--edge-rip-rim-bottom-${v}: url('/edges/rip-rim-bottom-${v}.svg')`,
       );
     }
-    expect(generated).toContain('--edge-rip-depth: 24px');
+    expect(generated).toContain('--edge-rip-depth: 30px');
     expect(handWritten).not.toContain('--edge-rip-depth');
   });
 });

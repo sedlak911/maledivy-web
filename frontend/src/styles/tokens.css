@@ -110,9 +110,12 @@
     --light-y: 1; /* 1 = top */
     --light-dx: 0.55; /* unit vector of the shadow throw: right and down, not straight down */
     --light-dy: 0.85;
-    --shadow-rgb: 60 38 20; /* warm brown, never black */
-    /* the one exception, and only on a device's own graphite plastic: the warm shadow is lighter
-       than plastic-graphite-dark, so there it would lighten and turn things brown */
+    --shadow-table-rgb: 60 38 20; /* warm brown, never black */
+    --shadow-rgb: var(--shadow-table-rgb);
+    /* the warm shadow only works on what is much lighter than itself. Two exceptions, each for its
+       own surface: on dark paper it sits barely below the paper (L 41 on navy L 58, 4 levels taken
+       off against 44 on the table), and on a device's graphite plastic it would even lighten */
+    --shadow-on-dark-rgb: 18 14 12;
     --plastic-shade-rgb: 12 13 14;
     --paper-brightness: 1;
     --ambient-alpha: 1;

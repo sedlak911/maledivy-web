@@ -287,7 +287,7 @@ Paleta vychází ze skutečných barevných papírů ze starého dema (`default-
 - Textura ubírá 10–25 % efektivního kontrastu. Body text proto jen na cream/parchment/sand se silou grainu ≤ 0,15 a kontrastem ≥ 7 : 1 před texturou.
 - Na deep a wine vždy cream text. Na coral a wood vždy cream text a jen krátké nápisy ≥ 20 px.
 - Tenké ručně psané fonty (Caveat ve váze 400, Amatic SC) potřebují ≥ 9 : 1 a velikost ≥ 28 px.
-- Stín je vždy teplý hnědý `rgb(60 38 20 / α)`, nikdy černý.
+- Stín je teplý hnědý `rgb(60 38 20 / α)`, nikdy černý. Výjimky jsou dvě, obě kvůli povrchu, který je sám skoro tak tmavý jako ten stín: viz § Elevation & Depth.
 
 ## Typography
 
@@ -374,7 +374,7 @@ Jediný zdroj světla **vlevo nahoře**, stín padá vpravo dolů. Výška papí
 | 4 | palmy, mraky vpředu, otevřený dialog | `0 1px 2px α.24` + D 10 px, blur 12 px, α.24 | 0,75 | **jen statické** |
 | 5 | prvek „vytržený ze stránky“ (maskot, lightbox) | `0 1px 3px α.20` + D 18 px, blur 22 px, α.26 | 1,00 | **jen statické** |
 
-- Barva stínu `rgb(60 38 20)` (teplá hnědá). Pure black stín prozradí, že to není papír.
+- Barva stínu `rgb(60 38 20)` (teplá hnědá). Pure black stín prozradí, že to není papír. Na tmavém papíru by ale teplý stín skoro nic neubral (navy o 4 úrovně, stůl o 44), kus by tam neměl výšku a tmavý papír by četl jako horní vrstva. Co leží na tmavém papíru (`.on-dark`, a všechno ve slotu `over` přes tmavý průtrh), proto stíní `--shadow-on-dark-rgb` `rgb(18 14 12)`: přes průtrh s α × 0,88, takže stůl vypadá stejně a navy ztmavne dvakrát víc. Co leží na světlém kusu v tmavé díře, stíní zase teplou hnědou. Druhá výjimka je `--plastic-shade-rgb` na grafitu přístroje.
 - Dvě vrstvy: **kontaktní** stín je všesměrový (papír se dotýká stolu i na osvětlené straně, jinak horní a levá hrana krémového listu zmizí v krémovém stole) a měkký **ambientní** stín je vržený podél jednotkového vektoru `--light-dx: .55` / `--light-dy: .85` (doprava dolů, ne svisle — svislý stín je „UI karta“). Jen ambientní vypadá jako plovoucí karta, jen kontaktní jako samolepka. Papír potřebuje oba. Hodnoty D/blur/α rostou s každým liftem, aby byl rozdíl 1 → 2 → 3 čitelný.
 - Ambientní rozostření je od liftu 3 nejvýš 0,6 × D jako σ `drop-shadow` (box-shadow dvojče ≈ 1–1,2 × D: 7 / 12 / 22 px): měkčí stín přetékal i na osvětlenou stranu a vypadal jako UI karta. Každá alfa je násobená `--shadow-gain` (1 na stole, 1,6 uvnitř tmavého papíru `.on-dark`, kde hnědý stín .22 na námořnické modři skoro nebyl vidět).
 - **Stůl je osvětlený, ne papír:** `body` má radiální spád od `--light-x`/`--light-y` (`--shadow-rgb` 0 → 6 %), aby se krémový list oddělil od krémového stolu ztmavnutím stolu a směr světla byl čitelný i bez stínů.

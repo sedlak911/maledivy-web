@@ -27,10 +27,11 @@ interface Props {
 const DARK: PaperColor[] = ['deep', 'wine', 'wood', 'palm-dark', 'coral'];
 
 const { color = 'deep', seed = pageSeed(Astro), as: Tag = 'div', class: className } = Astro.props;
+const isDark = DARK.includes(color);
 ---
 
-<Tag class:list={['rip', className]} style={ripStyle(seed)}>
-  <div class:list={['rip__hole', { 'on-dark': DARK.includes(color) }]}>
+<Tag class:list={['rip', { 'rip--dark': isDark }, className]} style={ripStyle(seed)}>
+  <div class:list={['rip__hole', { 'on-dark': isDark }]}>
     <Paper color={color} edge="torn" lift={0} seed={seed} class="rip__under">
       <slot />
     </Paper>

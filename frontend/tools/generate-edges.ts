@@ -478,9 +478,9 @@ function shapeSvg(vb: { x: number; y: number; w: number; h: number }, pad: numbe
  */
 export const LIGHT_THROW = { dx: 0.55, dy: 0.85 } as const;
 /** rip band tiles are the torn strip plus room for the far shade to reach below the deepest tear */
-export const RIP_DEPTH = STRIP_DEPTH.torn + 8;
+export const RIP_DEPTH = STRIP_DEPTH.torn + 14;
 /** reach of each band in px of height: near crescent, far crescent (fakes the blur), lit rim */
-export const RIP_BAND = { 'shade-near': 3.5, 'shade-far': 8, rim: 2.5 } as const;
+export const RIP_BAND = { 'shade-near': 3.5, 'shade-far': 16, rim: 2.5 } as const;
 /** spec § 4.3: the crescent is at most 4 px wide, even on a flank squarely facing the light */
 export const RIP_NEAR_MAX_PX = 4;
 export type RipBand = keyof typeof RIP_BAND;
@@ -525,7 +525,7 @@ export function ripBandProfile(
 }
 
 /** falloff steps per band: a cast shadow is darkest at the edge and fades out; the rim is fibre */
-export const RIP_STEPS: Record<RipBand, number> = { 'shade-near': 4, 'shade-far': 6, rim: 1 };
+export const RIP_STEPS: Record<RipBand, number> = { 'shade-near': 4, 'shade-far': 8, rim: 1 };
 
 /**
  * Mask tile of RIP_DEPTH px: the band between the two profiles as N nested black layers, layer j

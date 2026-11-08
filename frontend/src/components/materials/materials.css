@@ -149,6 +149,10 @@
     mask-position: var(--strip-x, 0) 0;
   }
 
+  .rip__hole.on-dark > .rip__shade {
+    --shadow-rgb: var(--shadow-on-dark-rgb);
+  }
+
   /* on light paper the same crescent at .40 reads as a painted stripe (spec: ≤ .25) */
   .rip__hole:not(.on-dark) > .rip__shade--near {
     background-color: rgb(var(--shadow-rgb) / 0.25);
@@ -173,6 +177,13 @@
   /* anything laid across the edge (the over slot) paints above the bands */
   .rip > :not(.rip__hole) {
     position: relative;
+  }
+
+  /* one shadow falls on both the table and the dark paper: the dark shade at a lower α takes the
+     same off the table as the warm one did, and twice as much off the paper */
+  .rip--dark > :not(.rip__hole) {
+    --shadow-gain: 0.88;
+    --shadow-rgb: var(--shadow-on-dark-rgb);
   }
 
   /* ---------- dog-ear (spec § 4.3): the far corner folds over and shows the paper's back ---------- */

@@ -262,9 +262,17 @@
     outline-color: var(--color-focus-ring-on-dark);
   }
 
-  /* pieces lying on dark paper cast a deeper shadow (a brown .22 on navy barely read) */
+  /* pieces lying on dark paper cast a deeper, darker shadow: without it they have no height there
+     and the dark paper reads as the top layer. What lies on a light piece casts on that piece. */
   .on-dark :is(.m, .paper-button) {
     --shadow-gain: 1.6;
+    --shadow-rgb: var(--shadow-on-dark-rgb);
+  }
+
+  .on-dark .m:not(.on-dark, .rip__under) > .m__lift > *,
+  .on-dark .m:not(.on-dark, .rip__under) :is(.m, .paper-button) {
+    --shadow-gain: 1;
+    --shadow-rgb: var(--shadow-table-rgb);
   }
 
   .visually-hidden {

@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { expect, test, type ConsoleMessage, type Response } from '@playwright/test';
+import { expect, test, type ConsoleMessage, type Page, type Response } from '@playwright/test';
 import { labPages } from '../../src/lab/index';
 
 /**
@@ -192,7 +192,7 @@ test('the table has a light falloff and shadows deepen inside dark paper', async
     };
   });
   expect(s.table).toContain('radial-gradient');
-  expect(s.innerFilter, 'alpha .26 × 1.6').toMatch(/rgba\(60, 38, 20, 0\.41[0-9]?\)/);
+  expect(s.innerFilter, 'alpha .26 × 1.6').toMatch(/rgba\(18, 14, 12, 0\.41[0-9]?\)/);
   expect(s.outerFilter, 'the hole in the table casts nothing outward').toBe('none');
 });
 
@@ -328,6 +328,73 @@ test('the collage photo keeps clear of the CTA and tape only lightens what it co
   // the collage tape lies over the navy sheet (L ≈ 25) and the gloss frame; over navy it must be
   // clearly lighter — rice-paper pigment at .55 lands near L 58 (review 6)
   expect(tapeL).toBeGreaterThan(45);
+});
+
+/**
+ * A row or column of luminance leaving a piece: how far the first few pixels past its edge sit below
+ * the same surface further out. Scans from inside the piece, so a tilted edge is found wherever it is.
+ */
+async function shadowDepth(
+  page: Page,
+  from: { x: number; y: number },
+  axis: 'x' | 'y',
+  surfaceBelow: number,
+) {
+  const length = 70;
+  const shot = await page.screenshot({
+    clip:
+      axis === 'x'
+        ? { x: from.x, y: from.y, width: length, height: 6 }
+        : { x: from.x, y: from.y, width: 6, height: length },
+  });
+  const { data, info } = await sharp(shot)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  // the projects render at 2× DPR: walk device pixels, read the offsets in CSS px
+  const [along, across] = axis === 'x' ? [info.width, info.height] : [info.height, info.width];
+  const scale = along / length;
+  const levels: number[] = [];
+  for (let a = 0; a < along; a++) {
+    let sum = 0;
+    for (let b = 0; b < across; b++) {
+      const i = (axis === 'x' ? b * info.width + a : a * info.width + b) * 3;
+      sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    }
+    levels.push(sum / across);
+  }
+  const edge = levels.findIndex((l) => l < surfaceBelow);
+  const mean = (xs: number[]) => xs.reduce((sum, l) => sum + l, 0) / xs.length;
+  const band = (from: number, to: number) =>
+    mean(levels.slice(edge + from * scale, edge + to * scale));
+  // 1 px past the anti-aliased edge, against the plain surface 25 px further out
+  return band(1, 6) - band(25, 35);
+}
+
+test('what lies on dark paper throws a shadow that reads on it, and the table keeps its own', async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 720, 'on a phone the card fills the hole');
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const g = await page.evaluate(() => {
+    // whole on screen: a clip past the viewport comes back shorter than asked
+    document
+      .querySelector('.lab-collage')!
+      .scrollIntoView({ block: 'center', behavior: 'instant' });
+    const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().toJSON();
+    return {
+      card: box('.lab-collage__card > .m__lift > .m__paper'),
+      photo: box('.lab-collage__photo > .m__lift > .m__frame'),
+      hole: box('.lab-collage .rip__hole'),
+    };
+  });
+  const card = await shadowDepth(page, { x: g.card.left + 120, y: g.card.bottom - 30 }, 'y', 100);
+  const photo = await shadowDepth(page, { x: g.photo.right - 16, y: g.hole.top + 120 }, 'x', 100);
+  const table = await shadowDepth(page, { x: g.photo.left + 90, y: g.hole.bottom + 6 }, 'y', 225);
+  expect(card, 'the card throws a shadow on navy (−4.4 with the warm shade)').toBeLessThan(-6);
+  expect(photo, 'the print throws a shadow on navy too').toBeLessThan(-6);
+  expect(table, 'the same print on the table looks as it did').toBeLessThan(-14);
+  expect(table).toBeGreaterThan(-55);
 });
 
 /** Review 3: the same tile at the same offset on every piece looked stamped; plastics match. */
@@ -671,7 +738,7 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
       vw: document.documentElement.clientWidth,
     };
   });
-  expect(s.overShadow).toMatch(/rgba\(60, 38, 20, 0\.28\)/);
+  expect(s.overShadow, 'one shade for table and navy').toMatch(/rgba\(18, 14, 12, 0\.24[67]/);
   expect(s.lightNear, 'spec: ≤ .25 on light paper').toBe('rgba(60, 38, 20, 0.25)');
   // the hole is full-bleed: a tear across the whole table, its ends never on screen
   expect(s.hole.left).toBeLessThanOrEqual(0);
@@ -680,7 +747,7 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
   expect(s.photo.top).toBeGreaterThanOrEqual(s.hole.top + 24);
   expect(s.photo.bottom).toBeGreaterThan(s.hole.bottom);
   expect(s.nearMask).toContain('rip-shade-near-top');
-  expect(s.nearColor).toBe('rgba(60, 38, 20, 0.4)');
+  expect(s.nearColor).toBe('rgba(18, 14, 12, 0.4)');
   expect(s.farMask).toContain('rip-shade-far-top');
   expect(s.rimMask).toContain('rip-rim-bottom');
   // the bands start at the same phase as the strips that cut the hole
@@ -713,18 +780,18 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
     }
     return { mean: sum / n, n };
   };
-  const withBands = { top: await navyMean(box.y + 1), deeper: await navyMean(box.y + 24) };
+  const withBands = { top: await navyMean(box.y + 1), deeper: await navyMean(box.y + 32) };
   await page.addStyleTag({ content: '.rip__shade { visibility: hidden !important; }' });
-  const without = { top: await navyMean(box.y + 1), deeper: await navyMean(box.y + 24) };
+  const without = { top: await navyMean(box.y + 1), deeper: await navyMean(box.y + 32) };
   expect(withBands.top.n, 'navy shows between the tear and the card').toBeGreaterThan(200);
-  // the bands fall off linearly from the edge (.40 → 0 over ≈ 3 px, .14 → 0 over ≈ 7 px), so the
+  // the bands fall off linearly from the edge (.40 → 0 over ≈ 3 px, .14 → 0 over ≈ 14 px), so the
   // mean over the 16 px band moves about one level; the edge itself stays at .40
   expect(withBands.top.mean, 'the crescents darken the paper under the lit edge').toBeLessThan(
     without.top.mean - 1,
   );
   expect(
     Math.abs(withBands.deeper.mean - without.deeper.mean),
-    'the far crescent stays within 24 px',
+    'the far crescent stays within 30 px',
   ).toBeLessThan(0.5);
 
   // the rim: the table's pale fibre along the lit bottom edge lightens the bottom band

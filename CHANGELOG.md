@@ -4,6 +4,10 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Vrstvení v průtrhu (2026-11-08, připomínka majitele): teplý stín byl na navy skoro neviditelný, karta a fotka tam neměly výšku a karta v barvě stolu se s ním slévala, takže navy četlo jako horní vrstva. Na tmavém papíru teď stíní `--shadow-on-dark-rgb`, stejně i kus přes tmavý průtrh (vzhled na stole se nemění), a měkký stín pod hranou stolu je široký 14 px místo 7.
+
 ### Added
 
 - Fáze B „rekvizity a hardware“ (2026-11-08, spec § 4.4, § 4.6): **ovladač dronu** jako telefon ve svorce před grafitovým tělem s úchopy, dvěma páčkami, knoflíky se štěrbinou a čtyřmi LED, **GoPro zezadu** bez objektivu s nahrávacím HUD; oba bez slov a značek, vše v `cqi`, jeden recept plastu a skla. **Hardware** jako třída netečných doplňků: `Pin`, `Clip`, seedované `washi` (tóny podle stránky, tři potisky), detail kolíčku; strop 2 druhy / 6 kusů a odstup 12 px hlídá test na všech lab stránkách, nová stránka `lab/hardware`. Odchylky od spec: tělo ovladače 98 × 26 cqi s překryvem telefonu 3 a tloušťkou 2 (nižší než na referenční fotce, aby fotka zůstala na 46 % plochy), stín uvnitř přístroje `--plastic-shade-rgb` místo teplého stínu stolu, který by byl světlejší než plast; stín GoPro `drop-shadow` místo `box-shadow`, který zakrývaly fazety; oba přístroje výchozí lift 4 a `static`; sponka bez `clipPath` (dvě se stejným seedem si přepisovaly `id`); potisk washi vázaný na tón role místo na seed; špendlík na fotce je součást figury jako páska, osu otáčení řeší fáze D; mosaz a cvoček přijdou spolu později.
