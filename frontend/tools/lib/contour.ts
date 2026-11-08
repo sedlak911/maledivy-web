@@ -164,6 +164,35 @@ export function douglasPeucker(p: Pt[], epsilon: number): Pt[] {
   return p.filter((_, i) => keep[i]);
 }
 
+/**
+ * Replace the vertices above mid-height between two x positions by their upper convex hull: the
+ * valleys of a top edge are bridged, a shape only ever grows, the rest of the outline stays.
+ */
+export function flattenTopRun(p: Pt[], fromX: number, toX: number): Pt[] {
+  const ys = p.map(([, y]) => y);
+  const mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const onTop = ([x, y]: Pt) => x >= fromX && x <= toX && y < mid;
+  const start = p.findIndex((pt, i) => onTop(pt) && !onTop(p[(i - 1 + p.length) % p.length]));
+  if (start < 0) return p;
+  const ring = [...p.slice(start), ...p.slice(0, start)];
+  const end = ring.findIndex((pt) => !onTop(pt));
+  if (end < 0) return p;
+  const run = ring.slice(0, end);
+  // monotone chain over x; y grows downward, so a point below the line of its neighbours goes
+  const hull: Pt[] = [];
+  for (const pt of [...run].sort((a, b) => a[0] - b[0])) {
+    while (hull.length >= 2) {
+      const [ox, oy] = hull[hull.length - 2];
+      const [mx, my] = hull[hull.length - 1];
+      if ((mx - ox) * (pt[1] - oy) - (my - oy) * (pt[0] - ox) > 0) break;
+      hull.pop();
+    }
+    hull.push(pt);
+  }
+  if (run[0][0] > run[run.length - 1][0]) hull.reverse();
+  return [...hull, ...ring.slice(end)];
+}
+
 /** `M x y L x y … Z`, with coordinates multiplied by `scale` and rounded to `decimals`. */
 export function toPathD(p: Pt[], scale = 1, decimals = 2): string {
   const f = 10 ** decimals;

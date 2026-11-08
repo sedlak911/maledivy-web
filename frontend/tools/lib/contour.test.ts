@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   douglasPeucker,
+  flattenTopRun,
   largestOutline,
   marchingSquares,
   type Pt,
@@ -64,6 +65,45 @@ describe('contour', () => {
     const m = blank(8, 8);
     m.data.fill(1);
     expect(Math.abs(polygonArea(largestOutline(m)))).toBeCloseTo(63.5, 6);
+  });
+
+  it('flattenTopRun bridges the valleys of the top edge between two x positions, nothing else', () => {
+    // counter-clockwise on screen, like marchingSquares: the top edge runs right to left
+    const crown: Pt[] = [
+      [0, 100],
+      [100, 100],
+      [100, 40],
+      [80, 10],
+      [60, 30],
+      [40, 5],
+      [20, 25],
+      [0, 40],
+    ];
+    const flat = flattenTopRun(crown, 10, 90);
+    expect(flat).toContainEqual([80, 10]);
+    expect(flat).toContainEqual([40, 5]);
+    expect(flat).not.toContainEqual([60, 30]);
+    // the rest of the outline is untouched, and the label only ever grows
+    for (const pt of [
+      [0, 100],
+      [100, 100],
+      [100, 40],
+      [0, 40],
+    ] as Pt[]) {
+      expect(flat).toContainEqual(pt);
+    }
+    expect(Math.abs(polygonArea(flat))).toBeGreaterThan(Math.abs(polygonArea(crown)));
+    expect(Math.sign(polygonArea(flat))).toBe(Math.sign(polygonArea(crown)));
+  });
+
+  it('flattenTopRun leaves a polygon without vertices in the span alone', () => {
+    const square: Pt[] = [
+      [0, 10],
+      [10, 10],
+      [10, 0],
+      [0, 0],
+    ];
+    expect(flattenTopRun(square, 4, 6)).toEqual(square);
   });
 
   it('toPathD writes M … Z and scales', () => {

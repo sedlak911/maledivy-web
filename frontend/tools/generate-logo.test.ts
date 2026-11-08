@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { contrastRatio } from './lib/contrast';
 import { close, labelComponents, type Mask } from './lib/raster';
 import {
+  encodeLogo,
   LOGO_BUDGET,
   LOGO_SIZES,
   LOGO_SPEC,
@@ -189,7 +190,7 @@ describe('generate-logo', () => {
     expect(band(0, split)).toBeLessThan(band(split, r.height) * 0.6);
   });
 
-  it('the spray varies along the word: some stretches are at least 1.4× denser than others', () => {
+  it('the spray varies along the word: some stretches are at least 2× denser than others', () => {
     const r = hero;
     const H = r.capHeight;
     const block = Math.round(0.75 * H);
@@ -209,7 +210,7 @@ describe('generate-logo', () => {
       if (n > 1000) means.push(sum / n);
     }
     expect(means.length).toBeGreaterThanOrEqual(3);
-    expect(Math.max(...means) / Math.min(...means)).toBeGreaterThanOrEqual(1.4);
+    expect(Math.max(...means) / Math.min(...means)).toBeGreaterThanOrEqual(2);
   });
 
   it('the nav label is cut in long straight runs, not a wobble', () => {
@@ -224,34 +225,84 @@ describe('generate-logo', () => {
     expect(lengths[Math.floor(lengths.length / 2)]).toBeGreaterThanOrEqual(14);
   });
 
-  it('the hero label has at most one peak above the word, no skyline', () => {
+  it('the hero label has one roof line above the word, no skyline', () => {
     const r = hero;
     const H = r.capHeight;
-    // the top edge of the label per column, as a height above its lowest point
+    // the top edge of the label per column; smaller y is higher
     const top: number[] = [];
     for (let x = 0; x < r.width; x += 8) {
       let y = 0;
       while (y < r.height && r.rgba[(y * r.width + x) * 4 + 3] < 128) y++;
       top.push(y);
     }
-    // a peak: a local top that rises ≥ 0.1 H over the valley on both sides
-    let peaks = 0;
-    let i = 0;
-    while (i < top.length) {
-      let j = i;
-      while (j + 1 < top.length && top[j + 1] <= top[j]) j++;
-      const summit = top[j];
-      let left = j;
-      while (left > 0 && top[left - 1] >= top[left]) left--;
-      let right = j;
-      while (right + 1 < top.length && top[right + 1] >= top[right]) right++;
-      if (left > 0 && right < top.length - 1) {
-        if (top[left] - summit >= 0.1 * H && top[right] - summit >= 0.1 * H) peaks++;
-      }
-      i = Math.max(right, j + 1);
+    // topographic prominence: how far down until higher ground, on the lower of the two sides
+    const prominence = (i: number) => {
+      const side = (step: number) => {
+        let deepest = top[i];
+        for (let j = i + step; j >= 0 && j < top.length; j += step) {
+          // a tie goes to the left one's neighbour, so two equal columns are one summit
+          if (top[j] < top[i] || (step > 0 && top[j] === top[i])) return deepest - top[i];
+          deepest = Math.max(deepest, top[j]);
+        }
+        return Infinity;
+      };
+      return Math.min(side(-1), side(1));
+    };
+    let summits = 0;
+    for (let i = 1; i < top.length - 1; i++) {
+      const isSummit = top[i] <= top[i - 1] && top[i] < top[i + 1];
+      if (isSummit && prominence(i) >= 0.03 * H) summits++;
     }
-    expect(peaks).toBeLessThanOrEqual(1);
+    expect(summits).toBeLessThanOrEqual(1);
   });
+
+  it('the mist is patchy overspray, not an even glow around the word', () => {
+    const r = hero;
+    const H = r.capHeight;
+    const ring: number[] = [];
+    let rough = 0;
+    let mean = 0;
+    for (let i = 0; i < r.spray.length - 3; i++) {
+      if (r.sdf[i] > 0.015 * H && r.sdf[i] < 0.03 * H && r.spray[i] < 0.3) {
+        ring.push(r.spray[i]);
+        rough += Math.abs(r.spray[i + 3] - r.spray[i]);
+        mean += r.spray[i];
+      }
+    }
+    // whole stretches of the contour carry no mist at all
+    expect(ring.filter((a) => a < 0.004).length / ring.length).toBeGreaterThanOrEqual(0.25);
+    // where there is mist it is grainy: a smooth ring changes by far less over 3 px
+    expect(rough / mean).toBeGreaterThanOrEqual(0.25);
+  });
+
+  it('the phone hero has its own spray on the same cut: less mist, larger droplets', async () => {
+    const phone = await renderLogo('hero', undefined, LOGO_SPEC.spray.heroPhone);
+    expect(phone.polygon).toEqual(hero.polygon);
+    expect(Buffer.compare(phone.rgba, hero.rgba)).not.toBe(0);
+    const H = hero.capHeight;
+    const near = (r: Render) => {
+      let sum = 0;
+      let n = 0;
+      for (let i = 0; i < r.spray.length; i++) {
+        if (r.sdf[i] > 0.0065 * H && r.sdf[i] < LOGO_SPEC.dotClearance * H - 1.5) {
+          sum += r.spray[i];
+          n++;
+        }
+      }
+      return sum / n;
+    };
+    expect(near(phone)).toBeLessThan(near(hero));
+    const median = (r: Render) => {
+      const droplets: Mask = {
+        data: Uint8Array.from(r.spray, (a, i) => (a > 0.3 && r.sdf[i] > 0.0065 * H ? 1 : 0)),
+        width: r.width,
+        height: r.height,
+      };
+      const areas = labelComponents(droplets).areas.sort((a, b) => a - b);
+      return areas[Math.floor(areas.length / 2)];
+    };
+    expect(median(phone)).toBeGreaterThan(median(hero) * 1.5);
+  }, 60_000);
 
   it('never paints drips: no ink below the glyph box + 0.12 H', () => {
     for (const r of [nav, hero]) {
@@ -365,6 +416,12 @@ describe('logo outputs', () => {
       }
     }
   });
+
+  it('the 600 width comes from the phone spray, not from a resize of the desktop one', async () => {
+    const desktop = await renderLogo('hero');
+    const resized = await encodeLogo(desktop.rgba, desktop.width, desktop.height, 600);
+    expect(Buffer.compare(first.get('logo-hero-600.avif')!, resized.avif)).not.toBe(0);
+  }, 60_000);
 
   it('keeps the largest width within budget', () => {
     for (const variant of ['nav', 'hero'] as const) {

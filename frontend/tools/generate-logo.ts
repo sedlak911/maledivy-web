@@ -13,7 +13,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { douglasPeucker, largestOutline, marchingSquares, type Pt, toPathD } from './lib/contour';
+import {
+  douglasPeucker,
+  flattenTopRun,
+  largestOutline,
+  marchingSquares,
+  type Pt,
+  toPathD,
+} from './lib/contour';
 import { mulberry32, smoothstep01, valueNoise2d } from './lib/noise';
 import {
   close,
@@ -35,15 +42,21 @@ export const LOGO_SPEC = {
   islandShare: 0.0005,
   openRadius: 0.004,
   edge: 0.006,
-  fillMin: 0.89,
+  fillMin: 0.93,
   blotch: 0.4,
   /** thin spots in the coat: barely any, a noise overlay inside the letters read as mould */
   holeShare: 0.002,
   holeRadius: [0.001, 0.002],
   holeDepth: 0.35,
-  mistAlpha: 0.1,
   /** the mist's e-fold in λ: at 0.4λ it was under 3 CSS px wide and only the dots showed */
   mistFalloff: 1.3,
+  /**
+   * A smooth even ring reads as a layer's outer glow. Whole stretches of the contour get none
+   * (gate: noise of this period, none below the threshold, full `fade` above it) and what is left
+   * is grainy (±amount over cells of this size).
+   */
+  mistGate: { period: 0.7, threshold: -0.1, fade: 0.45 },
+  mistGrain: { cell: 0.006, amount: 0.6 },
   /** the spray ends here, in λ; the rest of the margin stays clean paper */
   reachLambdas: 4,
   /** droplet radius = lo + (hi − lo)·u^dotSkew: a spray is mostly fine droplets */
@@ -54,16 +67,36 @@ export const LOGO_SPEC = {
   /** no droplet within this distance of the stencil edge: warts made the sharp edge read as burred */
   dotClearance: 0.012,
   /** a hand with a can: the density and λ drift along the word instead of an even halo */
-  drift: { period: 1.5, density: 0.7, lambda: 0.3 },
+  drift: { period: 2.6, density: 0.9, lambda: 0.3 },
   /** gaps narrower than this between shapes collect fewer droplets, they would fill up */
   gapWidth: 0.03,
   gapKeep: 0.3,
   /** DĚTSKÝ TÁBOR is half the size of MALEDIVY and gets a spray in proportion */
   topRowScale: 0.5,
   spray: {
-    hero: { speckle: 0.13, lambda: 0.025, dotRadius: [0.002, 0.0055], outlier: 0.007 },
+    hero: {
+      speckle: 0.13,
+      lambda: 0.025,
+      dotRadius: [0.002, 0.0055],
+      outlier: 0.007,
+      mistAlpha: 0.1,
+    },
+    /** the 600 width, phones at 2×: fine droplets would melt into the mist and defocus the word */
+    heroPhone: {
+      speckle: 0.08,
+      lambda: 0.025,
+      dotRadius: [0.0045, 0.008],
+      outlier: 0.01,
+      mistAlpha: 0.06,
+    },
     /** on 181 CSS px fine droplets turn to fuzz: fewer, larger, discrete specks */
-    nav: { speckle: 0.05, lambda: 0.02, dotRadius: [0.01, 0.013], outlier: 0.013 },
+    nav: {
+      speckle: 0.05,
+      lambda: 0.02,
+      dotRadius: [0.01, 0.013],
+      outlier: 0.013,
+      mistAlpha: 0.1,
+    },
   },
   outlierShare: 0.02,
   margin: { hero: 0.16, nav: 0.22 },
@@ -71,6 +104,8 @@ export const LOGO_SPEC = {
   closeRadius: { hero: 0.42, nav: 0.42 },
   /** nav: 14–20 long strokes, at 0.03 H its 42 vertices read as a wobbly sticker */
   simplify: { hero: 0.05, nav: 0.09 },
+  /** hero: scissors go straight over the diacritics between these shares of the label's width */
+  roofSpan: [0.17, 0.82],
   labelGrain: 0.35,
 } as const;
 
@@ -178,11 +213,15 @@ function stamp(
   }
 }
 
-export interface SprayOptions {
+export interface SpraySettings {
   speckle: number;
   lambda: number;
   dotRadius: readonly [number, number];
   outlier: number;
+  mistAlpha: number;
+}
+
+export interface SprayOptions extends SpraySettings {
   /** this row's size against MALEDIVY */
   scale: number;
   /** distance to every glyph of the lockup: droplets keep clear of the other row as well */
@@ -219,6 +258,13 @@ export function sprayField(
   const driftLambda = noiseOf(S.drift.period * H);
   const densityAt = (x: number, y: number) => 1 + S.drift.density * driftDensity(x, y);
   const lambdaAt = (x: number, y: number) => lambda * (1 + S.drift.lambda * driftLambda(x, y));
+  const gateNoise = noiseOf(S.mistGate.period * H);
+  const grainNoise = noiseOf(S.mistGrain.cell * H);
+  const mistAt = (x: number, y: number) =>
+    options.mistAlpha *
+    densityAt(x, y) *
+    smoothstep01((gateNoise(x, y) - S.mistGate.threshold) / S.mistGate.fade) *
+    (1 + S.mistGrain.amount * grainNoise(x, y));
 
   const out = new Float32Array(width * height);
   for (let y = 0; y < height; y++) {
@@ -232,8 +278,7 @@ export function sprayField(
         a = smoothstep01((edge - d) / (2 * edge)) * coat;
       }
       if (d > 0) {
-        const mist =
-          S.mistAlpha * densityAt(x, y) * Math.exp(-d / (S.mistFalloff * lambdaAt(x, y)));
+        const mist = mistAt(x, y) * Math.exp(-d / (S.mistFalloff * lambdaAt(x, y)));
         a = over(a, mist * smoothstep01((reach - d) / (0.5 * reach)));
       }
       out[i] = a;
@@ -304,9 +349,14 @@ export async function labelOutline(
   const closed = fillHoles(
     close(dilate(glyphs, S.margin[variant] * H), S.closeRadius[variant] * H),
   );
-  const polygon = douglasPeucker(largestOutline(closed), S.simplify[variant] * H);
-  const xs = polygon.map(([x]) => x);
-  const labelWidth = Math.max(...xs) - Math.min(...xs);
+  const simple = douglasPeucker(largestOutline(closed), S.simplify[variant] * H);
+  const xs = simple.map(([x]) => x);
+  const left = Math.min(...xs);
+  const labelWidth = Math.max(...xs) - left;
+  const polygon =
+    variant === 'hero'
+      ? flattenTopRun(simple, left + S.roofSpan[0] * labelWidth, left + S.roofSpan[1] * labelWidth)
+      : simple;
   const d = roughenPath(toPathD(polygon), 'cut', seed, DESIGN_WIDTH[variant], labelWidth);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${glyphs.width}" height="${glyphs.height}"><path fill="#fff" d="${d}"/></svg>`;
   const { data } = await sharp(Buffer.from(svg))
@@ -404,7 +454,11 @@ export interface RenderedLogo {
   glyphs: Mask;
 }
 
-export async function renderLogo(variant: LogoVariant, seed = LOGO_SEED): Promise<RenderedLogo> {
+export async function renderLogo(
+  variant: LogoVariant,
+  seed = LOGO_SEED,
+  settings: SpraySettings = LOGO_SPEC.spray[variant],
+): Promise<RenderedLogo> {
   const tokens = parseDesignMd(readFileSync(DESIGN_MD, 'utf8'));
   const ink = hexRgb(tokens.colors.ink);
   const rim = hexRgb(tokens.colors['paper-rim']);
@@ -419,7 +473,7 @@ export async function renderLogo(variant: LogoVariant, seed = LOGO_SEED): Promis
   rows.forEach((row, k) => {
     const scale = k < rows.length - 1 ? LOGO_SPEC.topRowScale : 1;
     const part = sprayField(row, signedDistance(row), H, rand, {
-      ...LOGO_SPEC.spray[variant],
+      ...settings,
       scale,
       sdfAll: sdfFull,
     });
@@ -488,6 +542,7 @@ export const LOGO_SIZES: Record<LogoVariant, readonly number[]> = {
   nav: [240, 480, 720],
   hero: [600, 1200, 1760],
 };
+const HERO_PHONE_WIDTH = 600;
 /** bytes, for the largest width of each variant (spec § 4.7) */
 export const LOGO_BUDGET = {
   nav: { avif: 10_000, webp: 16_000 },
@@ -557,8 +612,11 @@ export async function writeAll(outDir: string, metaPath: string): Promise<void> 
   const meta: Partial<Record<LogoVariant, LogoMeta>> = {};
   for (const variant of ['nav', 'hero'] as const) {
     const r = await renderLogo(variant);
+    const phone =
+      variant === 'hero' && (await renderLogo(variant, LOGO_SEED, LOGO_SPEC.spray.heroPhone));
     for (const w of LOGO_SIZES[variant]) {
-      const { avif, webp } = await encodeLogo(r.rgba, r.width, r.height, w);
+      const source = phone && w === HERO_PHONE_WIDTH ? phone : r;
+      const { avif, webp } = await encodeLogo(source.rgba, source.width, source.height, w);
       writeFileSync(join(outDir, `logo-${variant}-${w}.avif`), avif);
       writeFileSync(join(outDir, `logo-${variant}-${w}.webp`), webp);
     }
