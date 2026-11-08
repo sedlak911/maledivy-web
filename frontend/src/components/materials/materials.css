@@ -106,6 +106,97 @@
     box-shadow: var(--sheet-lift-5);
   }
 
+  /* ---------- a print as a link: grows around its fastener (DESIGN.md § Motion) ---------- */
+  .m.is-link {
+    isolation: isolate;
+    transform-origin: 50% 0;
+    transition: scale var(--dur-fast) var(--ease-out);
+  }
+
+  .m.is-link.fastener-tape,
+  .m.is-link.fastener-washi {
+    transform-origin: var(--tape-left, 50%) 0;
+  }
+
+  .m.is-link.fastener-pin,
+  .m.is-link.fastener-clip {
+    transform-origin: var(--hw-left, 50%) 0;
+  }
+
+  /* a shadow never animates: the frame has none, and two static layers swap their opacity */
+  .m.is-link > .m__lift > .m__frame {
+    box-shadow: none;
+  }
+
+  .m.is-link::before,
+  .m.is-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--rounded-print);
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .m.is-link::after {
+    opacity: 0;
+  }
+
+  .m.is-link.cast-0::before {
+    box-shadow: var(--sheet-lift-0);
+  }
+
+  .m.is-link.cast-0::after,
+  .m.is-link.cast-1::before {
+    box-shadow: var(--sheet-lift-1);
+  }
+
+  .m.is-link.cast-1::after,
+  .m.is-link.cast-2::before {
+    box-shadow: var(--sheet-lift-2);
+  }
+
+  .m.is-link.cast-2::after {
+    box-shadow: var(--sheet-lift-3);
+  }
+
+  .m__link {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--rounded-print);
+  }
+
+  .m__link:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .m.is-link:hover {
+      scale: 1.015;
+    }
+
+    .m.is-link:hover::before {
+      opacity: 0;
+    }
+
+    .m.is-link:hover::after {
+      opacity: 1;
+    }
+  }
+
+  .m.is-link:has(> .m__link:focus-visible) {
+    scale: 1.015;
+  }
+
+  .m.is-link:has(> .m__link:focus-visible)::before {
+    opacity: 0;
+  }
+
+  .m.is-link:has(> .m__link:focus-visible)::after {
+    opacity: 1;
+  }
+
   /* ---------- rip: the table torn open over a sheet (spec § 4.3) ---------- */
   .rip {
     position: relative;

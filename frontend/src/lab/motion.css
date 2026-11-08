@@ -11,6 +11,13 @@
     align-items: center;
   }
 
+  .lab-motion__prints {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 18rem));
+    gap: calc(var(--space-l) + 12px);
+    padding-block-start: var(--space-m);
+  }
+
   .lab-motion__sheet {
     max-inline-size: 36rem;
     margin-block-end: var(--space-m);

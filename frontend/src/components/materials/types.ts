@@ -67,6 +67,8 @@ export interface PhotoProps {
   src: ImageMetadata | string;
   alt: string;
   caption?: string;
+  /** the print becomes a link over its whole area and lies on lift 2 (DESIGN.md § Motion) */
+  href?: string;
   fastener?: Fastener;
   /** colour of a pin or clip; left out, a pin takes one from the seed and a clip is steel */
   fastenerColor?: 'coral' | 'sea' | 'palm' | 'deep' | 'wine' | 'steel';
@@ -83,7 +85,7 @@ export interface PhotoProps {
 }
 
 /** a photo on a device screen: no caption, no fastener, the crop is the caller's to aim */
-export interface DeviceProps extends Omit<PhotoProps, 'caption' | 'fastener'> {
+export interface DeviceProps extends Omit<PhotoProps, 'caption' | 'fastener' | 'href'> {
   /** CSS object-position of the photo inside the fixed screen */
   objectPosition?: string;
 }

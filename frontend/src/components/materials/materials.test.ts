@@ -538,3 +538,29 @@ describe('Paper dog-ear (spec § 4.3)', () => {
     await expect(render(Paper, { dogEar: true, shape: 'cloud' })).rejects.toThrow(/dogEar/);
   });
 });
+
+describe('Instax as a link', () => {
+  it('a linked print lies on lift 2 and refuses more', async () => {
+    const html = await render(Instax, { src: '/m.jpg', alt: 'Západ', href: '/galerie/1' });
+    expect(html).toMatch(/class="[^"]*\blift-2\b[^"]*\bis-link\b/);
+    expect(html).toContain('class="m__link" href="/galerie/1" aria-label="Západ"');
+    await expect(render(Instax, { src: '/m.jpg', alt: 'x', href: '/a', lift: 3 })).rejects.toThrow(
+      /lift ≤ 2/,
+    );
+  });
+
+  it('a print without href stays inert: lift 3, no link', async () => {
+    const html = await render(Instax, { src: '/m.jpg', alt: 'Západ' });
+    expect(html).toMatch(/class="[^"]*\blift-3\b/);
+    expect(html).not.toContain('is-link');
+    expect(html).not.toContain('m__link');
+  });
+
+  it('a pinned or clipped print knows where its fastener sits, for the axis', async () => {
+    for (const fastener of ['pin', 'clip']) {
+      const html = await render(Instax, { src: '/m.jpg', alt: 'x', href: '/a', fastener, seed: 3 });
+      const figure = /<figure[^>]*style="([^"]*)"/.exec(html)![1];
+      expect(figure, fastener).toMatch(/--hw-left: [\d.]+%/);
+    }
+  });
+});

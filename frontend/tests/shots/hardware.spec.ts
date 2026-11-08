@@ -341,6 +341,8 @@ for (const lab of Object.keys(labPages)) {
         for (const piece of section.querySelectorAll('.hw, .m__fastener')) {
           const p = piece.getBoundingClientRect();
           for (const control of controls) {
+            // the print's own link lies under its own fastener: not a foreign control
+            if (control.matches('.m__link') && control.parentElement!.contains(piece)) continue;
             const c = control.getBoundingClientRect();
             const dx = Math.max(c.left - p.right, p.left - c.right, 0);
             const dy = Math.max(c.top - p.bottom, p.top - c.bottom, 0);

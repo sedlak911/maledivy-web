@@ -458,7 +458,7 @@ Pravidla:
 Na skutečném stole neleží jen papír. Hardware **není materiál**, je to třída drobných doplňků s vlastním stropem: **nejvýš 2 druhy a 6 kusů na obrazovku**. Do druhů se počítají všechna upevnění: `tape` a `washi` jsou jeden druh (páska), kolíček je druh. Test labu (`tests/shots/hardware.spec.ts`) počítá kusy v každé sekci. Galerie na šňůře má jeden druh (kolíčky), takže vedle ní zbývá místo pro jednu přilepenou fotku nebo špendlík.
 
 - Každý kus drží **≥ 12 px** od ovládacích prvků.
-- Hardware je **netečné**: na hover se hýbe papír, ne špendlík. `pointer-events: none`, žádná animace. Upevnění je osa otáčení, kolem které se fotka pohne (§ Motion).
+- Hardware je **netečné**: na hover se hýbe papír, ne špendlík. `pointer-events: none`, žádná animace, přes odkazovanou fotku patří jeho plocha odkazu. Upevnění je osa otáčení, kolem které se fotka pohne (§ Motion): `transform-origin` je páska (`--tape-left`), špendlík nebo sponka (`--hw-left`), kolíček na střed horní hrany.
 - Barvy jen `coral`, `sea`, `palm`, `deep`, `wine`, u sponky i ocel (`metal-steel`). **Nikdy sun**: žlutá patří CTA. Výchozí barva ze seedu nikdy není `deep`, který by na tmavém papíru zmizel; ten jen na výslovné přání.
 - Všechno světlo čte tokeny `--light-*`, takže se místní lampa projeví i na něm.
 
@@ -495,7 +495,7 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 **Citace**: Caveat note na parchment útržku (`torn` ze dvou stran), jméno a rok Nunito body-sm, páska v rohu. Nikdy uvozovky jako dekorativní glyf 200 px.
 
-**Fotka**: `Instax` (viz Materials) s popiskem v Caveat na spodním okraji, nebo `DroneShot` / `GoProShot` podle původu fotky. Náklon `tilt-md` (±2,5°), lift 3. V galerii **prádelní šňůra**: SVG prohnutá linka, kolíčky, fotky s různým náklonem, na hover zhoupnutí ±2° (bez reduced-motion). Lightbox jako `<dialog>`, otevření přes View Transition (fotka se „zvedne“), lift 5. Pod galerií odkaz „Zobrazit všechny fotky z roku 2026“ na `/galerie/2026`.
+**Fotka**: `Instax` (viz Materials) s popiskem v Caveat na spodním okraji, nebo `DroneShot` / `GoProShot` podle původu fotky. **Lift 3 je dekorativní, lift 2 interaktivní:** s `href` je celá fotka odkaz (`.m__link` přes celou plochu), leží na lift 2 (víc je chyba buildu) a na hover nebo klávesnicový fokus se zvětší o 1,5 % kolem upevnění; náklon zůstává, stín se neanimuje, ale prolínají se dvě statické vrstvy na `.m` (`::before` lift N, `::after` lift N+1). Náklon `tilt-md` (±2,5°), lift 3. V galerii **prádelní šňůra**: SVG prohnutá linka, kolíčky, fotky s různým náklonem, na hover zhoupnutí ±2° (bez reduced-motion). Lightbox jako `<dialog>`, otevření přes View Transition (fotka se „zvedne“), lift 5. Pod galerií odkaz „Zobrazit všechny fotky z roku 2026“ na `/galerie/2026`.
 
 **Dokumenty**: v sekci Pro rodiče blok „Dokumenty“ jako obálka (parchment, `cut`) s vykukujícími listy; každý dokument je papírový proužek s názvem, ročníkem a velikostí. Dokument bez platného ročníku se nezobrazí.
 

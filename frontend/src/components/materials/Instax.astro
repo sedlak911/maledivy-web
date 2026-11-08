@@ -3,12 +3,13 @@
  * Instax — a glossy instant print: coated white frame with 8 px film corners (bottom border 2.5×),
  * one static specular highlight placed from the light tokens, held by tape, washi, a peg, a pin or a clip. The
  * default photo treatment on the site. The caption is the figure's own <figcaption>, laid over
- * the frame's foot.
+ * the frame's foot. With `href` the whole print is a link: it lies on lift 2 and on hover it
+ * grows around its fastener while two static shadow layers swap their opacity.
  */
 import { Picture } from 'astro:assets';
 import Clip from '../hardware/Clip.astro';
 import Pin from '../hardware/Pin.astro';
-import { washiPrint, washiStyle } from '../hardware/hardware';
+import { clipStyle, pinStyle, washiPrint, washiStyle } from '../hardware/hardware';
 import type { PhotoProps } from './types';
 import {
   TILT_DEG,
@@ -27,9 +28,10 @@ const {
   src,
   alt,
   caption,
+  href,
   fastener = 'tape',
   fastenerColor,
-  lift = 3,
+  lift = href ? 2 : 3,
   onLift = 0,
   tilt = 'md',
   static: isStatic = false,
@@ -38,12 +40,17 @@ const {
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'Instax');
+if (href && lift > 2) {
+  throw new Error('Instax: a linked print lies at lift ≤ 2 (DESIGN.md § Motion)');
+}
 
 const tiltDeg = TILT_DEG[tilt] * tiltSign;
 const isWashi = fastener === 'washi';
 const fastenerStyle = isWashi
   ? washiStyle(seed, Astro.url.pathname, tiltDeg)
   : tapeStyle(seed, tiltDeg);
+// the axis of a linked print is its fastener, so the figure has to know where that sits
+const axisStyle = fastener === 'pin' ? pinStyle(seed) : fastener === 'clip' ? clipStyle(seed) : '';
 ---
 
 <figure
@@ -54,10 +61,10 @@ const fastenerStyle = isWashi
     `cast-${castLift(lift, onLift)}`,
     `tilt-${tilt}`,
     `fastener-${fastener}`,
-    { static: isStatic },
+    { static: isStatic, 'is-link': href },
     className,
   ]}
-  style={`--tilt-sign: ${tiltSign}; ${glossStyle(seed)}; ${fastenerStyle}`}
+  style={`--tilt-sign: ${tiltSign}; ${glossStyle(seed)}; ${fastenerStyle}; ${axisStyle}`}
 >
   <div class="m__lift">
     <div class="m__frame">
@@ -77,6 +84,7 @@ const fastenerStyle = isWashi
     </div>
   </div>
   {caption && <figcaption class="note m__caption">{caption}</figcaption>}
+  {href && <a class="m__link" href={href} aria-label={alt} />}
   {(fastener === 'tape' || isWashi) && (
     <span
       class:list={['m__fastener', 'm__fastener--tape', { 'm__fastener--washi': isWashi }]}

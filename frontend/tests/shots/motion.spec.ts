@@ -313,3 +313,106 @@ test.describe('links', () => {
     ]);
   });
 });
+
+test.describe('a print as a link', () => {
+  const print = (fastener: string) => `.m-instax.is-link.fastener-${fastener}`;
+
+  test.describe('with a mouse', () => {
+    test.skip(({ isMobile }) => isMobile, 'a phone has no hover');
+
+    /** where the fastener and the far corner of the frame are now */
+    const marks = (page: Page, fastener: string) =>
+      page.evaluate((sel) => {
+        const fig = document.querySelector(sel)!;
+        const f = fig.querySelector('.m__fastener')!.getBoundingClientRect();
+        const frame = fig.querySelector('.m__frame')!.getBoundingClientRect();
+        return {
+          x: f.left + f.width / 2,
+          y: f.top + f.height / 2,
+          bottom: frame.bottom,
+          rotate: getComputedStyle(fig).rotate,
+          scale: getComputedStyle(fig).scale,
+        };
+      }, print(fastener));
+
+    for (const fastener of ['tape', 'washi', 'pin', 'clip']) {
+      test(`hover keeps the ${fastener} where it is and leaves the tilt alone`, async ({
+        page,
+      }) => {
+        await open(page);
+        await page.locator(print(fastener)).scrollIntoViewIfNeeded();
+        const before = await marks(page, fastener);
+        await page.hover(`${print(fastener)} > .m__link`);
+        await settled(page, print(fastener));
+        const after = await marks(page, fastener);
+        expect(after.scale).toBe('1.015');
+        expect(after.rotate).toBe(before.rotate);
+        expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThanOrEqual(0.5);
+        expect(after.bottom - before.bottom).toBeGreaterThanOrEqual(1);
+      });
+    }
+
+    test('the shadow swaps two static layers, opacity only', async ({ page }) => {
+      await open(page);
+      const sel = print('tape');
+      const layers = () =>
+        page.evaluate((s) => {
+          const fig = document.querySelector(s)!;
+          const pseudo = (p: string) => getComputedStyle(fig, p);
+          const lay = document.createElement('i');
+          lay.style.boxShadow = 'var(--sheet-lift-3)';
+          fig.append(lay);
+          const lift3 = getComputedStyle(lay).boxShadow;
+          lay.remove();
+          return {
+            frame: getComputedStyle(fig.querySelector('.m__frame')!).boxShadow,
+            before: pseudo('::before').opacity,
+            after: pseudo('::after').opacity,
+            cast: pseudo('::after').boxShadow,
+            lift3,
+          };
+        }, sel);
+      const rest = await layers();
+      expect(rest.frame).toBe('none');
+      expect(rest.before).toBe('1');
+      expect(rest.after).toBe('0');
+      expect(rest.cast).toBe(rest.lift3);
+      await slowMotion(page);
+      await page.hover(`${sel} > .m__link`);
+      const props = await animatedProps(page, sel);
+      expect(props).toEqual(['opacity', 'scale']);
+    });
+
+    test('keyboard focus does what hover does, with a whole ring', async ({ page }) => {
+      await open(page);
+      const sel = print('pin');
+      await page.locator(`${sel} > .m__link`).focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await settled(page, sel);
+      const s = await page.evaluate((f) => {
+        const fig = document.querySelector(f)!;
+        return {
+          outline: getComputedStyle(fig.querySelector('.m__link')!).outlineStyle,
+          scale: getComputedStyle(fig).scale,
+          after: getComputedStyle(fig, '::after').opacity,
+        };
+      }, sel);
+      expect(s).toEqual({ outline: 'solid', scale: '1.015', after: '1' });
+    });
+  });
+
+  test('hardware over the link is inert: its centre belongs to the link', async ({ page }) => {
+    await open(page);
+    for (const fastener of ['tape', 'washi', 'pin', 'clip']) {
+      await page.locator(print(fastener)).scrollIntoViewIfNeeded();
+      const owner = await page.evaluate((sel) => {
+        const f = document.querySelector(`${sel} .m__fastener`)!.getBoundingClientRect();
+        // tape sits half over the print's top edge: its lower half is what lies over the print
+        const hit = document.elementFromPoint(f.left + f.width / 2, f.top + f.height * 0.75)!;
+        return hit.matches('.m__link');
+      }, print(fastener));
+      expect(owner, fastener).toBe(true);
+    }
+  });
+});

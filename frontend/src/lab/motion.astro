@@ -4,7 +4,9 @@
  * of the catalogue, real or temporary. The motion tests in tests/shots/motion.spec.ts read this.
  */
 import PaperButton from '../components/PaperButton.astro';
+import Instax from '../components/materials/Instax.astro';
 import Paper from '../components/materials/Paper.astro';
+import photo from '../assets/lab/sample-instax.jpg';
 import './lab.css';
 import './motion.css';
 ---
@@ -73,5 +75,35 @@ import './motion.css';
         </a>
       </nav>
     </Paper>
+  </section>
+
+  <section class="lab__section" id="link-tape">
+    <h2 class="display-md">Fotka jako odkaz</h2>
+    <div class="lab-motion__prints">
+      <Instax src={photo} alt="Západ slunce" caption="páska" href="#link-tape" seed={21} />
+      <Instax src={photo} alt="Moře" caption="washi" fastener="washi" href="#link-tape" seed={22} />
+      <Instax
+        src={photo}
+        alt="Pláž"
+        caption="špendlík"
+        fastener="pin"
+        href="#link-tape"
+        seed={23}
+      />
+    </div>
+  </section>
+
+  <section class="lab__section" id="link-clip">
+    <h2 class="display-md">Fotka se sponkou</h2>
+    <div class="lab-motion__prints">
+      <Instax
+        src={photo}
+        alt="Palmy"
+        caption="sponka"
+        fastener="clip"
+        href="#link-clip"
+        seed={24}
+      />
+    </div>
   </section>
 </div>
