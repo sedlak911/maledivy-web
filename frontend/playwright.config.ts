@@ -1,0 +1,46 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 4321;
+
+/** Lab snapshots at the three widths DESIGN.md is judged at: phone, tablet, desktop. */
+export default defineConfig({
+  testDir: './tests',
+  outputDir: './test-results',
+  fullyParallel: true,
+  retries: 0,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    deviceScaleFactor: 2,
+    locale: 'cs-CZ',
+    colorScheme: 'light',
+  },
+  webServer: {
+    // Astro 7 auto-backgrounds dev/preview when it detects an AI agent, which Playwright reports
+    // as "exited early"; build the lab and serve dist/ with our own foreground static server.
+    command: `npx astro build && node tools/serve-dist.mjs ${PORT} dist`,
+    url: `http://localhost:${PORT}/lab/paper`,
+    reuseExistingServer: !process.env.CI,
+    env: { ...process.env, LAB_ENABLED: '1' },
+    timeout: 60_000,
+  },
+  projects: [
+    {
+      name: 'mobile-390',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: 'tablet-1024',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1024, height: 1366 } },
+    },
+    {
+      name: 'desktop-1440',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+  ],
+});

@@ -81,3 +81,11 @@
     gap: var(--space-2xs);
   }
 }
+
+/* forced focus state for screenshots; real focus comes from :focus-visible */
+@layer lab {
+  .paper-button.is-focus {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+}

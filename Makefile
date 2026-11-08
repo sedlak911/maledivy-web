@@ -11,7 +11,7 @@ install: ## install frontend dependencies
 	npm --prefix frontend ci
 
 dev: ## astro dev server with lab pages, reachable from phones on the LAN
-	LAB_ENABLED=1 $(FRONTEND) dev -- --host 0.0.0.0
+	CLAUDECODE= LAB_ENABLED=1 $(FRONTEND) dev -- --host 0.0.0.0
 
 build: ## production build (no lab pages)
 	$(FRONTEND) build
