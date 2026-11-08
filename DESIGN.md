@@ -187,9 +187,9 @@ components:
     textColor: "{colors.danger}"
     typography: "{typography.body-sm}"
   hero-flag:
-    # decorative flag on the mast, never carries text
+    # decorative flag on the mast, never carries text; ink listed only because the schema wants one
     backgroundColor: "{colors.paper-coral}"
-    textColor: "{colors.on-dark}"
+    textColor: "{colors.ink}"
   shadow-layer:
     # the only shadow colour; alpha per lift level, see Elevation & Depth
     backgroundColor: "{colors.shadow}"
