@@ -15,6 +15,7 @@ export type PaperColor =
   | 'palm'
   | 'palm-dark'
   | 'coral'
+  | 'coral-text'
   | 'wine'
   | 'wood'
   | 'kraft';

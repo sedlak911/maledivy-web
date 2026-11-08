@@ -10,6 +10,6 @@
     "openMenu": "Otevřít menu",
     "ariaMain": "Hlavní menu"
   },
-  "notice": { "close": "Zavřít oznámení" },
+  "notice": { "label": "Oznámení", "close": "Zavřít oznámení" },
   "draft": "Návrh, čeká na potvrzení"
 }

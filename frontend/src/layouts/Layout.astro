@@ -1,7 +1,10 @@
 ---
 import { Font } from 'astro:assets';
+import NoticeBar from '../components/NoticeBar.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteNav from '../components/SiteNav.astro';
+import { noticeNow } from '../lib/content';
+import { loadSite } from '../lib/load';
 import headScript from '../scripts/head.inline.js?raw';
 import '../styles/tokens.generated.css';
 import '../styles/edges.generated.css';
@@ -24,6 +27,11 @@ const {
   lab = false,
   chrome = !lab,
 } = Astro.props;
+
+// a static site: the notice is what was valid on the day of the build
+const notice = chrome
+  ? noticeNow(await loadSite(), new Date().toISOString().slice(0, 10))
+  : undefined;
 ---
 
 <!doctype html>
@@ -47,6 +55,7 @@ const {
   </head>
   <body>
     {chrome && <SiteNav />}
+    {notice && <NoticeBar notice={notice} />}
     <main>
       <slot />
     </main>

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { animatedProps, settled } from './helpers';
 import { contrastRatio } from '../../tools/lib/contrast';
 
 /** Spec § 4.8 and § 6 row D: what moves, how long, around what, and nothing else. */
@@ -23,33 +24,6 @@ async function slowMotion(page: Page) {
   await page.addStyleTag({
     content: ':root { --dur-instant: 2s; --dur-fast: 2s; --dur-base: 2s; }',
   });
-}
-
-/** every property in transition under a root; a @keyframes animation there is an error */
-async function animatedProps(page: Page, selector = 'body'): Promise<string[]> {
-  const { props, keyframes } = await page.evaluate((sel) => {
-    const all = document.querySelector(sel)!.getAnimations({ subtree: true });
-    return {
-      props: all.flatMap((a) => (a instanceof CSSTransition ? [a.transitionProperty] : [])),
-      keyframes: all.filter((a) => !(a instanceof CSSTransition)).length,
-    };
-  }, selector);
-  expect(keyframes, 'no @keyframes animation on a control').toBe(0);
-  return [...new Set(props)].sort();
-}
-
-/**
- * runs after every animation under a root has finished. A transition caught in a subtree that has
- * just gone content-visibility: hidden stops ticking and never finishes, hence the bound
- */
-async function settled(page: Page, selector = 'body') {
-  await page.evaluate((sel) => {
-    const finished = document
-      .querySelector(sel)!
-      .getAnimations({ subtree: true })
-      .map((a) => a.finished.catch(() => undefined)); // a cancelled transition has settled too
-    return Promise.race([Promise.all(finished), new Promise((done) => setTimeout(done, 3000))]);
-  }, selector);
 }
 
 /** what a --lift-N token resolves to, to compare with a computed filter */

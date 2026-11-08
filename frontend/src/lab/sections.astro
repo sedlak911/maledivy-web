@@ -1,0 +1,51 @@
+---
+/**
+ * lab/sections — the states of the page's sections that the real content does not show right now.
+ * Everything here is a fixture, marked as a sample, and never reaches production.
+ */
+import NoticeBar from '../components/NoticeBar.astro';
+import './lab.css';
+---
+
+<div class="lab lab-sections">
+  <header class="lab__header">
+    <p class="display-lg">lab / sections</p>
+    <p>Stavy sekcí, které skutečný obsah právě neukazuje. Všechno jsou ukázky.</p>
+  </header>
+
+  <section class="lab__section" id="notice">
+    <h2 class="display-md">Notifikační pruh</h2>
+    <NoticeBar
+      notice={{
+        id: 'ukazka-info',
+        text: 'Ukázka: přihlášky připravujeme.',
+        typ: 'info',
+        odkaz: { text: 'Zeptat se na termín', href: '#notice' },
+      }}
+    />
+    <NoticeBar
+      notice={{
+        id: 'ukazka-prihlasky',
+        text: 'Ukázka: přihlášky jsou otevřené.',
+        typ: 'prihlasky',
+        odkaz: { text: 'Přihlásit dítě', href: '#notice' },
+      }}
+    />
+    <NoticeBar
+      notice={{
+        id: 'ukazka-plno',
+        text: 'Ukázka: tábor je plný.',
+        typ: 'plno',
+        odkaz: { text: 'Zapsat do pořadníku', href: '#notice' },
+      }}
+    />
+    <NoticeBar
+      notice={{
+        id: 'ukazka-dlouha',
+        text: 'Ukázka delší zprávy, kterou správce napsal bez ohledu na šířku telefonu: pruh se pak natáhne a nic neusekne, i když má jen dva řádky navíc.',
+        typ: 'info',
+        odkaz: { text: 'Přečíst si víc', href: '#notice' },
+      }}
+    />
+  </section>
+</div>

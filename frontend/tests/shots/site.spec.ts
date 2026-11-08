@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { contrastRatio } from '../../tools/lib/contrast';
+import { animatedProps, settled } from './helpers';
 
 /** The real pages: what a parent gets, on the paths production serves. */
 async function open(page: Page, path = '/') {
@@ -195,4 +196,195 @@ test('the 404 stays bare: no navigation, no footer', async ({ page }) => {
   await open(page, '/404.html');
   await expect(page.locator('.site-nav')).toHaveCount(0);
   await expect(page.locator('.site-footer')).toHaveCount(0);
+});
+
+test.describe('the notice bar', () => {
+  const bar = (name: string) => `[data-notice="ukazka-${name}"]`;
+  const info = bar('info');
+  const close = `${info} [data-notice-close]`;
+  const display = (page: Page, selector: string) =>
+    page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).display, selector);
+  const rgb = (hex: string) =>
+    `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+
+  test('a closed notice stays closed after a reload, and a new one shows', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    await page.locator(close).click();
+    await settled(page, info);
+    expect(await display(page, info)).toBe('none');
+    // the others on the page have ids of their own
+    expect(await display(page, bar('plno'))).not.toBe('none');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const atLoad = await page.evaluate((sel) => {
+      const bar = document.querySelector(sel)!;
+      return { display: getComputedStyle(bar).display, moving: bar.getAnimations().length };
+    }, info);
+    expect(atLoad).toEqual({ display: 'none', moving: 0 });
+
+    await page.evaluate(() => localStorage.setItem('notice-closed', 'another-message'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    expect(await display(page, info)).not.toBe('none');
+  });
+
+  test('without storage the bar still closes for this page', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new Error('storage is off');
+        },
+      });
+    });
+    await open(page, '/lab/sections/');
+    await page.locator(close).click();
+    await settled(page, info);
+    expect(await display(page, info)).toBe('none');
+  });
+
+  test('bar types take their colour, and cream on coral reads', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const label = (typ: string) =>
+      page.evaluate(
+        (sel) => {
+          const paper = document.querySelector(sel)!;
+          const css = getComputedStyle(paper);
+          return { background: css.backgroundColor, color: css.color };
+        },
+        `${bar(typ)} .notice-bar__label > .m__lift > .m__paper`,
+      );
+    const tokens = await page.evaluate(() => {
+      const css = getComputedStyle(document.documentElement);
+      const read = (name: string) => css.getPropertyValue(name).trim();
+      return {
+        sun: read('--paper-sun'),
+        coral: read('--paper-coral-text'),
+        cream: read('--paper-cream'),
+      };
+    });
+
+    expect((await label('prihlasky')).background).toBe(rgb(tokens.sun));
+    const plno = await label('plno');
+    expect(plno.background).toBe(rgb(tokens.coral));
+    expect(plno.color).toBe(rgb(tokens.cream));
+    expect(contrastRatio(tokens.cream, tokens.coral)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('the bar is cardboard with its text on paper', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    for (const typ of ['info', 'prihlasky', 'plno']) {
+      const text = page.locator(`${bar(typ)} .m-cardboard .m-paper p`);
+      await expect(text).toHaveCount(1);
+      await expect(text).not.toBeEmpty();
+    }
+  });
+
+  test('the close button is 44 px and its label is Czech', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const button = page.locator(close);
+    const box = (await button.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await expect(button).toHaveAttribute('aria-label', 'Zavřít oznámení');
+  });
+
+  test('the focus ring of the close button is not cut off by the board', async ({ page }) => {
+    await open(page);
+    await page.locator('.notice-bar [data-notice-close]').focus();
+    const m = await page.evaluate(() => {
+      const button = document.querySelector('.notice-bar [data-notice-close]')!;
+      const css = getComputedStyle(button);
+      const reach = parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset);
+      const r = button.getBoundingClientRect();
+      const board = document.querySelector('.notice-bar .m-cardboard')!.getBoundingClientRect();
+      return {
+        style: css.outlineStyle,
+        top: r.top - reach - board.top,
+        end: board.bottom - r.bottom - reach,
+      };
+    });
+    expect(m.style).toBe('solid');
+    expect(m.top).toBeGreaterThanOrEqual(0);
+    expect(m.end).toBeGreaterThanOrEqual(0);
+  });
+
+  test('it moves only by translate and opacity', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    await page.addStyleTag({ content: ':root { --dur-base: 2s; }' });
+    await page.locator(close).click();
+    const props = await animatedProps(page, info);
+    expect(props).toContain('translate');
+    expect(props).toContain('opacity');
+    expect(props.filter((p) => !['translate', 'opacity', 'display'].includes(p))).toEqual([]);
+  });
+
+  for (const width of [360, 390, 768, 1440]) {
+    test(`the bar is 48 to 56 px tall at ${width} px, and all of it fits`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page);
+      const m = await page.evaluate(() => {
+        const bar = document.querySelector('.notice-bar .m-cardboard')!;
+        const close = document.querySelector('.notice-bar [data-notice-close]')!;
+        const link = document.querySelector('.notice-bar a')!;
+        return {
+          height: bar.getBoundingClientRect().height,
+          right: close.getBoundingClientRect().right,
+          linkRight: link.getBoundingClientRect().right,
+          page: document.documentElement.scrollWidth,
+        };
+      });
+      expect(m.height).toBeGreaterThanOrEqual(48);
+      expect(m.height).toBeLessThanOrEqual(56);
+      expect(m.right).toBeLessThanOrEqual(width);
+      expect(m.linkRight).toBeLessThanOrEqual(width);
+      expect(m.page).toBe(width);
+    });
+  }
+
+  test('a long notice grows and nothing is cut off', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await open(page, '/lab/sections/');
+    const m = await page.evaluate((sel) => {
+      const root = document.querySelector(sel)!;
+      const board = root.querySelector('.m-cardboard')!.getBoundingClientRect();
+      const text = root.querySelector('p')!;
+      const paper = root.querySelector('.notice-bar__label .m__paper')!;
+      return {
+        board: board.height,
+        paperBottom: paper.getBoundingClientRect().bottom,
+        boardBottom: board.bottom,
+        textFits: text.scrollHeight <= text.clientHeight + 1,
+      };
+    }, bar('dlouha'));
+    expect(m.board).toBeGreaterThan(56);
+    expect(m.paperBottom).toBeLessThanOrEqual(m.boardBottom);
+    expect(m.textFits).toBe(true);
+  });
+
+  test('a real page has the notice under the navigation, a bare page has none', async ({
+    page,
+  }) => {
+    await open(page);
+    const order = await page.evaluate(() =>
+      [...document.body.children].map((el) => el.tagName.toLowerCase()),
+    );
+    expect(order.indexOf('aside')).toBeGreaterThan(order.indexOf('header'));
+    expect(order.indexOf('aside')).toBeLessThan(order.indexOf('main'));
+    expect(plain(await page.locator('.notice-bar').textContent())).toContain(
+      'Přihlášky na tábor 2027 připravujeme.',
+    );
+
+    await page.goto('/neexistuje/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.notice-bar')).toHaveCount(0);
+  });
+
+  test('the navigation stays over the bar when it leaves', async ({ page }) => {
+    await open(page);
+    const z = await page.evaluate(() =>
+      ['.site-nav', '.notice-bar', '.sheet'].map((sel) =>
+        Number(getComputedStyle(document.querySelector(sel)!).zIndex),
+      ),
+    );
+    expect(z[0]).toBeGreaterThan(z[1]!);
+    expect(z[1]).toBeGreaterThan(z[2]!);
+  });
 });

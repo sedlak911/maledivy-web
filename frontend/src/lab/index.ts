@@ -10,6 +10,7 @@ export const labPages = {
   brand: () => import('./brand.astro'),
   hardware: () => import('./hardware.astro'),
   motion: () => import('./motion.astro'),
+  sections: () => import('./sections.astro'),
 } as const;
 
 export type LabPage = keyof typeof labPages;
