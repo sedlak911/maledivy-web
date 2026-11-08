@@ -111,10 +111,13 @@
     --edge-deckle-bottom-3: url('/edges/deckle-bottom-3.svg');
     --edge-pinking-top-1: url('/edges/pinking-top-1.svg');
     --edge-pinking-bottom-1: url('/edges/pinking-bottom-1.svg');
+    --edge-tape-left-1: url('/edges/tape-left-1.svg');
+    --edge-tape-right-1: url('/edges/tape-right-1.svg');
     --edge-cardboard: 5px; /* visible thickness of cardboard on the left and bottom */
     /* flute profile for the cut face of cardboard: one 6×5 px wave, repeated along the edge */
     --edge-flute: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 5'%3E%3Cpath d='M0 4.5Q1.5.5 3 4.5T6 4.5' fill='none' stroke='%233C2614' stroke-opacity='.55' stroke-width='.8'/%3E%3C/svg%3E");
-    --tape-color: rgb(246 196 69 / 0.72);
+    /* matte washi tape: translucent off-white, never yellow (the CTA is the only yellow) */
+    --tape-color: rgb(244 238 222 / 0.62);
 
     /* shape exceptions documented in DESIGN.md § Materials */
     --rounded-gopro: 8px; /* the only radius above 3px: GoPro housing */

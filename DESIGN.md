@@ -233,7 +233,7 @@ components:
 
 ## Overview
 
-**Koncept: stůl plný vystřiženého papíru.** Celý web je koláž na dřevěném stole s jedním světlem zleva shora. Každý prvek je kus barevného, texturovaného papíru nebo kartonu vystřižený nůžkami nebo utržený rukou a položený na jiný papír. Mezi papíry leží skutečné věci: lesklé instax fotky, náhled z ovladače dronu, záběr z GoPro. Hloubku dělají stíny, ne gradienty. Písmo je psané fixem na papír. Nic není skleněné, nic nesvítí (kromě odlesku na fotce), nic nemá zaoblené rohy „z designového kitu“. Materiály jsou vyjmenované v sekci Materials a je jich málo.
+**Koncept: stůl plný vystřiženého papíru.** Celý web je koláž na stole pokrytém velkým krémovým papírem (stůl = `body`, cream s nejjemnějším grainem) s jedním světlem zleva shora. Každý prvek je kus barevného, texturovaného papíru nebo kartonu vystřižený nůžkami nebo utržený rukou a položený na jiný papír. Mezi papíry leží skutečné věci: lesklé instax fotky, náhled z ovladače dronu, záběr z GoPro. Hloubku dělají stíny, ne gradienty. Písmo je psané fixem na papír. Nic není skleněné, nic nesvítí (kromě odlesku na fotce), nic nemá zaoblené rohy „z designového kitu“. Materiály jsou vyjmenované v sekci Materials a je jich málo.
 
 Web je pro rodiče, kteří rozhodují, a děti, které se těší. Papír je dětský materiál, který rodiče znají ze školky a z tvoření doma: působí poctivě, ručně, bez marketingu. To je důvod, proč je to správný jazyk pro malý neziskový tábor, a proč se nesmí zvrhnout v kýč (viz Do's and Don'ts).
 
@@ -382,7 +382,8 @@ Papír se skládá ze tří vrstev v DOM, každá dělá jednu věc:
 | `cut` | nůžky, hladká linka s nepatrným chvěním (amplituda 1,5 px) | hero vrstvy, tlačítka, karty, logo |
 | `torn` | utržené rukou, vysokofrekvenční zuby (4 px) + **bílý lem** `paper-rim` 2–3 px za papírem | horní okraj listu `.sheet`, nav spodek, oddělovač příběhové sekce, dopis rodičům |
 | `deckle` | měkký vlnitý okraj ručního papíru (2,5 px) | parchment karty, mapa |
-| `pinking` | cik-cak | páska, štítky, stužka |
+| `pinking` | cik-cak 8 px / 4 px (zuby 90°) | štítky, stužka, kupóny |
+| páska | dlouhé hrany rovné, krátké konce utržené (`tape-left/right`), matná washi `rgb(244 238 222 / .62)` — jediná žlutá na stránce je CTA | přilepení fotek a útržků, půl na fotce, půl na stole |
 | `tape` | průsvitný proužek `rgb(246 196 69 / .72)` s roztřepenými konci | držení fotek a poznámek |
 
 - Utržený horní okraj listu je bezešvý proužek (`torn-top.svg`, 640 × 24 px, `repeat-x`) jako `mask-image` kombinovaný s plným gradientem pro tělo. Maska ukousne jen okraj, obsah nikdy. Lem `paper-rim` je sourozenec za listem, protože maska ořezává i pseudo-elementy.
@@ -427,7 +428,7 @@ Pravidla:
 
 **Navigace.** Cream proužek lift 2 s utrženým spodkem (`torn`), výška 72 px. Logo vlevo jako černý papír (na tmavém pozadí hero bílý). Položky Nunito 700 ink-navy. CTA „Přihlásit dítě“ je `button-primary`, na mobilu zůstává viditelné vedle hamburgeru. Mobilní menu: list se rozloží dolů jako složený papír; položky visí na provázku s kolíčkem a po otevření se jednou zhoupnou (tlumený 2 s pohyb, jen bez reduced-motion).
 
-**Tlačítko** (`button-primary`): papír `paper-sun`, text ink Nunito 700, okraj `cut`, lift 2, náklon `tilt-sm` (−1,25°), uvnitř `2px dashed` „stehování“ s `outline-offset: -6px`. Hover: lift 3, `translate: 0 -2px`, náklon na 0. Stisk: lift 1. **Fokusovatelný element není maskovaný** (maska ořezává outline): papír kreslí `::after`, stín `::before` jako předrozmazaná stínová maska; fokus je `outline: 3px solid ink-navy; outline-offset: 4px`. Sekundární tlačítko: cream papír s ink-navy textem a stejnou konstrukcí. Na deep: `button-on-dark` (sun, kontrast 6,7 : 1 pro fokus). Text tlačítka říká, co se stane; bez šipek „→“.
+**Tlačítko** (`button-primary`): papír `paper-sun`, text ink Nunito 700, okraj `cut` (nůžkový polygon `--btn-cut` ze stejného generátoru jako listy), lift 2, náklon `tilt-sm` (−1,25°), uvnitř „stehování“: SVG obdélník 6 px od řezu, čárka 5/3,5, tloušťka 1,5, kulaté konce, nit = papír ztmavený o 40 % k ink (`--btn-thread`, nikdy šedá ani olivová). Hover: lift 3, `translate: 0 -2px`, náklon na 0. Stisk: lift 1. Fokus: lift 3 + ring. **Stavba jako u materiálu:** fokusovatelný element se hýbe (translate, rotate), uvnitř statický `span.paper-button__lift` nese ořezaný papír a `drop-shadow` z `--lift-*` (přepíná se, nikdy neanimuje), label leží nad ním; žádný `::before` s živým blurem, žádný třetí systém stínů. Fokusovatelný element není maskovaný, takže `outline` zůstává obdélník kolem celého tlačítka. Grain pod labelem je zeslabený závojem barvy papíru na 25 %.
 
 **List** (`.sheet`): cream, grain ≤ 0,15, horní okraj `torn` s lemem, `box-shadow sheet-lift-2` směrem nahoru (list je nad pláží). Veškerý obsah pod hero je v něm.
 

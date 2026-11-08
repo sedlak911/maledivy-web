@@ -44,7 +44,11 @@ assertLift(lift, true, 'Instax');
       {caption && <figcaption class="note m__caption">{caption}</figcaption>}
     </div>
   </div>
-  {fastener === 'tape' && <span class="m__fastener m__fastener--tape" aria-hidden="true"></span>}
+  {fastener === 'tape' && (
+    <span class="m__fastener m__fastener--tape" aria-hidden="true">
+      <span class="m__tape" />
+    </span>
+  )}
   {fastener === 'peg' && (
     <svg class="m__fastener m__fastener--peg" viewBox="0 0 24 60" aria-hidden="true">
       <path d="M6 2h12v34l-2 22h-8L6 36z" />

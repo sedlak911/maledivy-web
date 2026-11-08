@@ -92,6 +92,27 @@ test('cut sheets are clipped and lift 0 keeps an edge', async ({ page }) => {
   expect(styles.rimMask).toContain('torn-rim');
 });
 
+/** The button uses the material shadow system; the tape is washi with torn short ends. */
+test('button lift and washi tape follow the material rules', async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => {
+    const lift = document.querySelector('.paper-button--primary > .paper-button__lift')!;
+    const tape = document.querySelector('.m__fastener--tape > .m__tape')!;
+    const wrap = document.querySelector('.m__fastener--tape')!;
+    return {
+      liftFilter: getComputedStyle(lift).filter,
+      before: getComputedStyle(document.querySelector('.paper-button--primary')!, '::before')
+        .content,
+      tapeMask: getComputedStyle(tape).maskImage,
+      tapeShadow: getComputedStyle(wrap).filter,
+    };
+  });
+  expect(s.liftFilter).toContain('drop-shadow');
+  expect(s.before, 'no blurred ::before shadow any more').toBe('none');
+  expect(s.tapeMask).toContain('tape-left');
+  expect(s.tapeShadow).toContain('drop-shadow');
+});
+
 /** Cascade layers must be declared before any component CSS, or base `a { color }` wins. */
 test('404 button keeps its own ink over the base link colour', async ({ page }, testInfo) => {
   await page.goto('/404.html', { waitUntil: 'networkidle' });

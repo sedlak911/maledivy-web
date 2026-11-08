@@ -344,26 +344,36 @@
     color: var(--color-text-muted);
   }
 
+  /*
+   * washi tape: a static lifted wrapper (drop-shadow follows the torn ends) around the
+   * translucent strip. Long edges straight, short ends torn; half on the print, half on the table.
+   */
   .m__fastener--tape {
     position: absolute;
-    top: -3%;
+    top: 0;
     left: 50%;
     width: 34%;
     height: 7%;
-    translate: -50% -40%;
+    translate: -50% -50%;
     rotate: -3deg;
+    filter: var(--lift-1);
+    pointer-events: none;
+  }
+
+  .m__fastener--tape > .m__tape {
+    position: absolute;
+    inset: 0;
     background-color: var(--tape-color);
-    box-shadow: 0 1px 1px rgb(var(--shadow-rgb) / 0.15);
-    mask-image: var(--edge-pinking-top-1), linear-gradient(#000 0 0), var(--edge-pinking-bottom-1);
+    mask-image: var(--edge-tape-left-1), linear-gradient(#000 0 0), var(--edge-tape-right-1);
     mask-size:
-      80px 20%,
-      100% 60%,
-      80px 20%;
+      4px 100%,
+      calc(100% - 8px) 100%,
+      4px 100%;
     mask-position:
-      top left,
-      0 20%,
-      bottom left;
-    mask-repeat: repeat-x, no-repeat, repeat-x;
+      left,
+      4px 0,
+      right;
+    mask-repeat: no-repeat;
   }
 
   .m__fastener--peg {

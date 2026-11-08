@@ -135,6 +135,24 @@ describe('DroneShot and GoProShot', () => {
   });
 });
 
+describe('PaperButton (review 2026-11-08: one shadow system, cut defined once, stitched inset)', () => {
+  it('carries its paper and shadow on a static lift span with the cut polygon defined once', async () => {
+    const html = await render(PaperButton, { href: '/x', seed: 3 });
+    expect(html).toContain('paper-button__lift');
+    expect(html).toMatch(/--btn-cut:\s*polygon\(/);
+    expect(html).toContain('paper-button__stitch');
+    expect(html).toMatch(/<rect [^>]*stroke-dasharray/);
+    expect(html).toContain('vector-effect="non-scaling-stroke"');
+  });
+});
+
+describe('Instax tape', () => {
+  it('is a static lifted wrapper around the masked washi strip', async () => {
+    const html = await render(Instax, { src: '/media/s.jpg', alt: 'x', fastener: 'tape' });
+    expect(html).toMatch(/class="m__fastener m__fastener--tape"[^>]*>\s*<span class="m__tape"/);
+  });
+});
+
 describe('PaperButton', () => {
   it('is a link when given href and stays unmasked so the focus ring survives', async () => {
     const html = await render(PaperButton, { href: '/prihlaska', variant: 'primary' });

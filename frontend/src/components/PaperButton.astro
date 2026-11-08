@@ -1,27 +1,46 @@
 ---
 /**
- * PaperButton (DESIGN.md § Components → Tlačítko). The focusable element is never masked:
- * ::before is the pre-blurred shadow, ::after the cut paper, the label carries the stitch.
- * Hover lifts (translate only); press flattens. No colour change, no glow.
+ * PaperButton (DESIGN.md § Components → Tlačítko). Same construction as a material: the
+ * focusable element moves (translate, tilt → 0 on hover); inside it a static lift span carries
+ * the scissor-cut paper and its drop-shadow from the shared --lift-* tokens (hover → lift 3,
+ * press → lift 1, switched, never transitioned). The stitch is an SVG rect 6 px inside the cut.
+ * No colour change, no glow.
  */
+import { cutPolygon } from '../../tools/lib/cut';
+import { nextSeed } from './materials/types';
+
 interface Props {
   href?: string;
   variant?: 'primary' | 'secondary' | 'on-dark';
   type?: 'button' | 'submit' | 'reset';
   tiltSign?: 1 | -1;
+  seed?: number;
   class?: string;
 }
 
-const { href, variant = 'primary', type = 'button', tiltSign = 1, class: className } = Astro.props;
+const {
+  href,
+  variant = 'primary',
+  type = 'button',
+  tiltSign = 1,
+  seed = nextSeed(),
+  class: className,
+} = Astro.props;
 const Tag = href ? 'a' : 'button';
 const attrs = href ? { href } : { type };
 ---
 
 <Tag
   class:list={['paper-button', `paper-button--${variant}`, 'ui', className]}
-  style={`--tilt-sign: ${tiltSign}`}
+  style={`--tilt-sign: ${tiltSign}; --btn-cut: ${cutPolygon(seed)}`}
   {...attrs}
 >
+  <span class="paper-button__lift" aria-hidden="true">
+    <span class="paper-button__paper"></span>
+    <svg class="paper-button__stitch">
+      <rect stroke-dasharray="5 3.5" vector-effect="non-scaling-stroke"></rect>
+    </svg>
+  </span>
   <span class="paper-button__label">
     <slot />
   </span>
@@ -32,6 +51,8 @@ const attrs = href ? { href } : { type };
     .paper-button {
       --btn-paper: var(--color-cta);
       --btn-ink: var(--color-on-cta);
+      /* opaque thread colour: the paper darkened toward ink, so it never goes olive or grey */
+      --btn-thread: color-mix(in oklab, var(--btn-paper), var(--ink) 40%);
 
       position: relative;
       display: inline-block;
@@ -41,8 +62,12 @@ const attrs = href ? { href } : { type };
       color: var(--btn-ink);
       text-decoration: none;
       cursor: pointer;
-      rotate: calc(var(--tilt-sm) * var(--tilt-sign, 1));
       isolation: isolate;
+      rotate: calc(var(--tilt-sm) * var(--tilt-sign, 1));
+      translate: 0 0;
+      transition:
+        translate var(--dur-fast) var(--ease-out),
+        rotate var(--dur-fast) var(--ease-out);
     }
 
     .paper-button--secondary {
@@ -55,69 +80,72 @@ const attrs = href ? { href } : { type };
       --btn-ink: var(--ink);
     }
 
-    /* scissors-cut paper: slightly irregular polygon, grain, no radius */
-    .paper-button::after {
-      content: '';
+    /* static: holds the cut paper and casts the material shadow; its filter is switched, not animated */
+    .paper-button__lift {
       position: absolute;
       inset: 0;
       z-index: -1;
-      background-color: var(--btn-paper);
-      background-image: var(--tex-grain);
-      background-size: var(--tex-size);
-      background-blend-mode: var(--tex-blend);
-      clip-path: polygon(
-        0.6% 3%,
-        32% 0.5%,
-        66% 2%,
-        99.4% 0%,
-        100% 48%,
-        99% 97%,
-        64% 100%,
-        30% 98.5%,
-        0% 100%,
-        0.8% 55%
-      );
-      translate: 0 0;
-      transition: translate var(--dur-fast) var(--ease-out);
+      filter: var(--lift-2);
+      pointer-events: none;
     }
 
-    /* pre-blurred shadow, static blur well under 10px */
-    .paper-button::before {
-      content: '';
+    /* scissors-cut paper with the text-safe veil over the shared grain, no radius */
+    .paper-button__paper {
       position: absolute;
       inset: 0;
-      z-index: -2;
-      background-color: rgb(var(--shadow-rgb) / 0.28);
-      clip-path: inherit;
-      filter: blur(3px);
-      translate: 1px 3px;
-      transition: translate var(--dur-fast) var(--ease-out);
+      background-color: var(--btn-paper);
+      background-image:
+        linear-gradient(color-mix(in srgb, var(--btn-paper) 75%, transparent) 0 0), var(--tex-grain);
+      background-size: auto, var(--tex-size);
+      background-blend-mode: normal, var(--tex-blend);
+      clip-path: var(--btn-cut);
+    }
+
+    .paper-button__stitch {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      fill: none;
+      stroke: var(--btn-thread);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+    }
+
+    .paper-button__stitch > rect {
+      x: 6px;
+      y: 6px;
+      width: calc(100% - 12px);
+      height: calc(100% - 12px);
     }
 
     .paper-button__label {
       position: relative;
       display: inline-block;
-      padding: 2px 6px;
-      outline: 2px dashed rgb(var(--shadow-rgb) / 0.35);
-      outline-offset: 4px;
     }
 
     @media (hover: hover) {
-      .paper-button:hover::after {
+      .paper-button:hover {
         translate: 0 -2px;
+        rotate: 0deg;
       }
 
-      .paper-button:hover::before {
-        translate: 3px 7px;
+      .paper-button:hover > .paper-button__lift {
+        filter: var(--lift-3);
       }
     }
 
-    .paper-button:active::after {
+    .paper-button:focus-visible > .paper-button__lift {
+      filter: var(--lift-3);
+    }
+
+    .paper-button:active {
       translate: 0 1px;
     }
 
-    .paper-button:active::before {
-      translate: 0.5px 1.5px;
+    .paper-button:active > .paper-button__lift {
+      filter: var(--lift-1);
     }
 
     .paper-button:focus-visible {
@@ -125,7 +153,8 @@ const attrs = href ? { href } : { type };
       outline-offset: var(--focus-offset);
     }
 
-    .paper-button--on-dark:focus-visible {
+    .paper-button--on-dark:focus-visible,
+    .on-dark .paper-button:focus-visible {
       outline-color: var(--color-focus-ring-on-dark);
     }
   }

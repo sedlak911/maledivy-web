@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cutPolygon,
   generateRimStrip,
+  generateTapeEnd,
   generateStrip,
   rimProfile,
   roughenPath,
@@ -144,6 +145,19 @@ describe('generateStrip', () => {
     const paper = points(generateStrip('torn', 'top', 1));
     const rim = points(generateRimStrip('top', 1));
     expect(rim.length).toBeGreaterThan(paper.length + 60);
+  });
+});
+
+describe('generateTapeEnd', () => {
+  it('is a 4 px wide vertical torn end that keeps the inner side of the strip', () => {
+    const left = generateTapeEnd('left', 1);
+    expect(left).toContain('viewBox="0 0 4 64"');
+    expect(left).toMatch(/L4 64 L4 0 Z/); // tape continues to the right of the torn line
+    const right = generateTapeEnd('right', 1);
+    expect(right).toMatch(/M0 0 L0 64/); // tape continues to the left of the torn line
+    const xs = [...left.matchAll(/L(-?[\d.]+) /g)].map((m) => +m[1]);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(4);
   });
 });
 

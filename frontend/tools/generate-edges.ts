@@ -123,6 +123,31 @@ export function stripProfile(style: StripStyle, seed: number, width = STRIP_WIDT
 }
 
 /**
+ * Torn short end of a strip of tape: a 4 × 64 px vertical mask. `left` keeps the tape to the
+ * right of the torn line, `right` keeps it to the left. The long edges of tape stay straight.
+ */
+export function generateTapeEnd(side: 'left' | 'right', seed: number): string {
+  const w = 4;
+  const h = 64;
+  const ys = stripProfile('torn', seed + (side === 'left' ? 0 : 900), h);
+  const min = Math.min(...ys);
+  const max = Math.max(...ys);
+  const xs = ys.map((y) => 0.5 + ((y - min) / (max - min || 1)) * 3);
+  const line = xs.map((x, i) => `${fmt(side === 'left' ? x : w - x)} ${i}`);
+  const d =
+    side === 'left'
+      ? `M${line[0]} ${line
+          .slice(1)
+          .map((p) => `L${p}`)
+          .join(' ')} L${w} ${h} L${w} 0 Z`
+      : `M0 0 L0 ${h} ${[...line]
+          .reverse()
+          .map((p) => `L${p}`)
+          .join(' ')} Z`;
+  return svgWrap(w, h, `<path fill="#000" d="${d}"/>`);
+}
+
+/**
  * The fibre rim behind a torn edge, as a y profile 0.3–6 px outside the paper line: a slow
  * wander (1–4 px) plus extra width on steep flanks, where real paper shows more of its core.
  */
@@ -338,7 +363,9 @@ function writeAll(root: string): void {
       strips++;
     }
   }
-  console.log(`wrote ${strips} strips to ${edgesDir}`);
+  writeFileSync(join(edgesDir, 'tape-left-1.svg'), generateTapeEnd('left', 2027));
+  writeFileSync(join(edgesDir, 'tape-right-1.svg'), generateTapeEnd('right', 2027));
+  console.log(`wrote ${strips + 2} strips to ${edgesDir}`);
 
   const shapes = readdirSync(shapesDir).filter((f) => f.endsWith('.svg'));
   for (const file of shapes) {
