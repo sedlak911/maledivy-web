@@ -38,7 +38,8 @@ export interface ReliefSpec {
   /** vertical exaggeration of the height map (grey levels → texels) */
   heightScale: number;
   /** opacity of the multiply (shade) and screen (light) layers on the table; the sheet uses half.
-   *  Calibrated by compositeStats in the tests: SD 2–3 levels, peaks within ±6 on paper-table */
+   *  Calibrated by compositeStats in the tests: SD ≈ 1.6 levels, peaks within ±4.5 on paper-table
+   *  (the owner asked for a finer, quieter table than the spec's 2–3 levels) */
   shadeAlpha: number;
   lightAlpha: number;
   shadeRgb: readonly [number, number, number];
@@ -53,8 +54,8 @@ export const RELIEF: ReliefSpec = {
   smooth: 2,
   size: 1024,
   heightScale: 1.2,
-  shadeAlpha: 0.03,
-  lightAlpha: 0.35,
+  shadeAlpha: 0.02,
+  lightAlpha: 0.22,
   shadeRgb: [60, 38, 20],
   lightRgb: [253, 252, 247],
   license: 'CC0 1.0',

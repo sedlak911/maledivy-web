@@ -22,11 +22,11 @@
        Opacities are calibrated in tools/generate-relief.test.ts (SD ≈ 2.5 levels, peaks ±5.5) */
     --tex-formation: url('/textures/formation-1024.avif');
     --tex-formation-size: 701px; /* coprime with the 512 px relief: the repeat disappears */
-    --tex-strength-table: 0.2; /* with the relief at SD 2.5 the table lands at ≈ 2.8 overall */
+    --tex-strength-table: 0.15; /* with the relief at SD 2.5 the table lands at ≈ 2.8 overall */
     --tex-relief-shade: url('/textures/relief-shade-1024.webp');
     --tex-relief-light: url('/textures/relief-light-1024.webp');
-    --relief-shade-alpha: 0.03;
-    --relief-light-alpha: 0.35;
+    --relief-shade-alpha: 0.02;
+    --relief-light-alpha: 0.22;
     /* parallax depth factor per lift (hero) */
     --depth-0: 0.05;
     --depth-1: 0.15;

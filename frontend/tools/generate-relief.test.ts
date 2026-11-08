@@ -60,13 +60,13 @@ describe('generateRelief (height map → two full-amplitude blend tiles, spec §
     expect(edge / size).toBeLessThanOrEqual((inner / size) * 1.5 + 0.5);
   });
 
-  it('on the table colour it reads as paper: luminance SD 2–3 levels, peaks within ±6', async () => {
+  it('on the table colour it reads as quiet paper: luminance SD 1.3–2 levels, peaks within ±4.5', async () => {
     const { shade, light } = await tiles;
     const s = await compositeStats(shade, light, TABLE);
-    expect(s.sd).toBeGreaterThanOrEqual(2);
-    expect(s.sd).toBeLessThanOrEqual(3);
-    expect(s.max).toBeLessThanOrEqual(6);
-    expect(s.min).toBeGreaterThanOrEqual(-6);
+    expect(s.sd).toBeGreaterThanOrEqual(1.3);
+    expect(s.sd).toBeLessThanOrEqual(2);
+    expect(s.max).toBeLessThanOrEqual(4.5);
+    expect(s.min).toBeGreaterThanOrEqual(-4.5);
   });
 
   it('bumps span several texels, not single-texel sparkle', async () => {

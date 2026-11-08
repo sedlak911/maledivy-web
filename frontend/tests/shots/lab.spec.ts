@@ -560,7 +560,7 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
 });
 
 /** Spec § 4.1: the table is relief (lit and shaded flanks on paper-table), not grain. */
-test('the table is relief, not grain: paper-table colour, ≈2.5 levels of modulation, no speckle', async ({
+test('the table is relief, not grain: paper-table colour, ≈1.8 levels of modulation, no speckle', async ({
   page,
 }) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
@@ -587,10 +587,10 @@ test('the table is relief, not grain: paper-table colour, ≈2.5 levels of modul
   });
   expect(before.shade).toContain('relief-shade-1024.webp');
   expect(before.shadeBlend).toBe('multiply');
-  expect(+before.shadeOpacity).toBeCloseTo(0.03, 3);
+  expect(+before.shadeOpacity).toBeCloseTo(0.02, 3);
   expect(before.light).toContain('relief-light-1024.webp');
   expect(before.lightBlend).toBe('screen');
-  expect(+before.lightOpacity).toBeCloseTo(0.35, 3);
+  expect(+before.lightOpacity).toBeCloseTo(0.22, 3);
 
   // a bare 64×64 patch of table in the top-right corner (the header is left-aligned)
   const vw = page.viewportSize()!.width;
@@ -604,8 +604,8 @@ test('the table is relief, not grain: paper-table colour, ≈2.5 levels of modul
     L.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
   const mean = L.reduce((a, b) => a + b) / L.length;
   const sd = Math.sqrt(L.reduce((a, v) => a + (v - mean) ** 2, 0) / L.length);
-  expect(sd, 'relief modulation').toBeGreaterThanOrEqual(1.5);
-  expect(sd).toBeLessThanOrEqual(3.5);
+  expect(sd, 'relief modulation').toBeGreaterThanOrEqual(1);
+  expect(sd).toBeLessThanOrEqual(2.8);
   // relief is smooth: a device pixel differs from its neighbour by less than the patch SD
   let nd = 0;
   for (let y = 0; y < info.height; y++)
