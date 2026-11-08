@@ -162,6 +162,50 @@ test('the table has a light falloff and shadows deepen inside dark paper', async
   expect(s.outerFilter, 'the dark sheet itself keeps the normal gain').not.toMatch(/0\.35/);
 });
 
+/** Review 3: cardboard flute, GoPro glass, instax gloss band and the secondary thread. */
+test('object details: arches on the flute, flat glass, one gloss band, warm thread', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => {
+    const css = (sel: string, pseudo?: string) =>
+      getComputedStyle(document.querySelector(sel)!, pseudo);
+    // strokes serialise in oklab; a canvas converts any colour to sRGB bytes
+    const rgb = (v: string) => {
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.fillStyle = v;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const primary = rgb(css('.paper-button--primary .paper-button__stitch > rect').stroke);
+    const secondary = rgb(css('.paper-button--secondary .paper-button__stitch > rect').stroke);
+    return {
+      left: css('.m-cardboard--sheet > .m__lift > .m__edge-left').backgroundImage,
+      bottom: css('.m-cardboard--sheet > .m__lift > .m__edge-bottom').backgroundImage,
+      glass: css('.m-gopro .m__lens-glass').backgroundImage,
+      glassShadow: css('.m-gopro .m__lens-glass').boxShadow,
+      frameCoat: css('.m-instax > .m__lift > .m__frame', '::after').backgroundImage,
+      printCoat: css('.m-instax > .m__lift > .m__frame > .m__photo', '::after').backgroundImage,
+      printHairline: css('.m-instax > .m__lift > .m__frame > .m__photo', '::after').boxShadow,
+      primary,
+      secondary,
+    };
+  });
+  expect(s.left.match(/repeating-linear-gradient/g)?.length, 'irregular layer lines').toBe(2);
+  expect(s.bottom).toContain('flute.svg');
+  expect(s.glass.match(/radial-gradient/g)?.length, 'rings + dot').toBeGreaterThanOrEqual(2);
+  expect(s.glass).not.toContain('conic');
+  expect(s.glassShadow, 'hard crescent catch-light').toMatch(
+    /inset 0\.8px 0\.8px|rgba\(255, 255, 255, 0\.45\) 0\.8px 0\.8px 0px -0\.1px inset/,
+  );
+  expect(s.frameCoat, 'the gloss band crosses the frame').toContain('linear-gradient(125deg');
+  expect(s.printCoat, 'the print carries no second band').toBe('none');
+  expect(s.printHairline).toContain('0.5px');
+  // the secondary thread is warm (toward wood), not grey: red − blue ≥ 40
+  expect(s.secondary[0] - s.secondary[2]).toBeGreaterThanOrEqual(40);
+  expect(s.primary.join()).not.toBe(s.secondary.join());
+});
+
 /** Review 3: the same tile at the same offset on every piece looked stamped; plastics match. */
 test('grain is registered per piece and both plastics share one fine-speckle recipe', async ({
   page,

@@ -6,6 +6,7 @@ import {
   cutPolygon,
   DESIGN_WIDTH_PX,
   generateDeckleRimStrip,
+  generateFlute,
   generateRimStrip,
   generateTape,
   generateStrip,
@@ -204,6 +205,41 @@ describe('generateStrip', () => {
     expect(Math.max(...leans.map(Math.abs))).toBeLessThanOrEqual(
       2.6 * Math.tan((40 * Math.PI) / 180) + 0.4,
     );
+  });
+});
+
+describe('generateFlute (the cut face of cardboard)', () => {
+  it('is a tile of 15 shaded arches 5 px tall, periods varying ±8 %, one crushed, no strokes', () => {
+    const svg = generateFlute(1);
+    expect(svg).toMatch(/viewBox="0 0 [\d.]+ 5"/);
+    expect(svg).not.toContain('stroke=');
+    const arches = [
+      ...svg.matchAll(/<path class="f" fill="#3C2614" fill-opacity="\.3" d="([^"]+)"/g),
+    ];
+    expect(arches.length).toBe(15);
+    const crests = svg.match(/<path class="c" fill="#fff"/g) ?? [];
+    expect(crests.length).toBe(15);
+    // the arches cover the tile edge to edge: widths from each arch's start x
+    const starts = arches.map((m) => +m[1].match(/^M([\d.]+)/)![1]);
+    const width = +svg.match(/viewBox="0 0 ([\d.]+) 5"/)![1];
+    const widths = starts.map((x, i) => (i + 1 < starts.length ? starts[i + 1] : width) - x);
+    const mean = widths.reduce((a, b) => a + b, 0) / widths.length;
+    expect(mean).toBeGreaterThanOrEqual(5.5);
+    expect(mean).toBeLessThanOrEqual(6.5);
+    for (const w of widths) {
+      expect(w).toBeGreaterThanOrEqual(mean * 0.9);
+      expect(w).toBeLessThanOrEqual(mean * 1.1);
+    }
+    expect(new Set(widths.map((w) => w.toFixed(1))).size).toBeGreaterThan(3);
+    // arch heights: 14 full (≥ 3.2 px tall), 1 crushed (≤ 60 % of that)
+    // a quadratic from (x, 5) through control (cx, cy) back to y = 5 peaks at (5 + cy) / 2
+    const heights = arches.map((m) => {
+      const cy = +m[1].match(/Q-?[\d.]+ (-?[\d.]+)/)![1];
+      return 5 - (5 + cy) / 2;
+    });
+    const sorted = [...heights].sort((a, b) => a - b);
+    expect(sorted[0]).toBeLessThanOrEqual(sorted[1] * 0.6);
+    expect(sorted[1]).toBeGreaterThanOrEqual(3.2);
   });
 });
 

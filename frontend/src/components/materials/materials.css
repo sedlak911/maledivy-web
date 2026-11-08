@@ -244,11 +244,18 @@
     width: calc(var(--edge-cardboard) + 1.5px);
     clip-path: var(--face-left);
     background-color: var(--paper-color);
-    background-image: repeating-linear-gradient(
-      90deg,
-      rgb(var(--shadow-rgb) / 0.22) 0 0.7px,
-      transparent 0.7px 2.4px
-    );
+    /* layer lines at two periods so they never read as three equal stripes */
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        rgb(var(--shadow-rgb) / 0.18) 0 0.6px,
+        transparent 0.6px 2.4px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgb(var(--shadow-rgb) / 0.12) 0 0.5px,
+        transparent 0.5px 3.1px
+      );
     filter: brightness(0.9);
     pointer-events: none;
   }
@@ -261,17 +268,17 @@
     height: calc(var(--edge-cardboard) + 1.5px);
     clip-path: var(--face-bottom);
     background-color: var(--paper-color);
+    /* shaded flute arches between two light 0.5 px liners (the paper skins of the board) */
     background-image:
       var(--edge-flute),
       linear-gradient(
-        transparent 0 1.6px,
-        rgb(var(--shadow-rgb) / 0.4) 1.6px 2.4px,
-        transparent 2.4px calc(100% - 0.9px),
-        rgb(var(--shadow-rgb) / 0.4) calc(100% - 0.9px) calc(100% - 0.1px),
-        transparent calc(100% - 0.1px)
+        transparent 0 1.5px,
+        rgb(255 255 255 / 0.35) 1.5px 2px,
+        transparent 2px calc(100% - 0.5px),
+        rgb(255 255 255 / 0.35) calc(100% - 0.5px)
       );
     background-size:
-      6px var(--edge-cardboard),
+      auto var(--edge-cardboard),
       100% 100%;
     background-position:
       0 1.5px,
@@ -309,7 +316,8 @@
     background-color: var(--paper-gloss);
   }
 
-  /* coating: a soft highlight toward the light, a catch-light on the lit edges, shade far side */
+  /* coating: a soft highlight toward the light, one gloss band at 35° with a hard edge running
+     across frame and print alike, a catch-light on the lit edges, shade on the far side */
   .m-instax > .m__lift > .m__frame::after {
     content: '';
     position: absolute;
@@ -320,6 +328,13 @@
         ellipse 70% 45% at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
         rgb(255 255 255 / 0.3),
         rgb(255 255 255 / 0) 70%
+      ),
+      linear-gradient(
+        125deg,
+        rgb(255 255 255 / 0) 40%,
+        rgb(255 255 255 / 0.12) 40%,
+        rgb(255 255 255 / 0.12) 46%,
+        rgb(255 255 255 / 0) 58%
       ),
       linear-gradient(
         to bottom right,
@@ -337,25 +352,12 @@
     background-color: var(--paper-gloss);
   }
 
-  /* above the image: the hairline of the window and one diagonal gloss band across the print */
+  /* above the image: only the crisp hairline of the window (the gloss band is the frame's) */
   .m-instax > .m__lift > .m__frame > .m__photo::after {
     content: '';
     position: absolute;
     inset: 0;
-    background-image:
-      linear-gradient(
-        115deg,
-        rgb(255 255 255 / 0) 30%,
-        rgb(255 255 255 / 0.12) 42%,
-        rgb(255 255 255 / 0.12) 50%,
-        rgb(255 255 255 / 0) 58%
-      ),
-      radial-gradient(
-        ellipse 55% 30% at calc(var(--light-x) * 100%) 8%,
-        rgb(255 255 255 / 0.16),
-        rgb(255 255 255 / 0) 70%
-      );
-    box-shadow: inset 0 0 0 0.5px rgb(var(--shadow-rgb) / 0.22);
+    box-shadow: inset 0 0 0 0.5px rgb(var(--shadow-rgb) / 0.3);
     pointer-events: none;
   }
 
@@ -502,19 +504,30 @@
   }
 
   /* the glass: graphite plastic darkening to the centre, one catch-light toward the light */
+  /* flat glass: darker toward the centre, two hairline element rings, a hard crescent + dot */
   .m__lens-glass {
     width: 62%;
     aspect-ratio: 1;
     border-radius: var(--rounded-pill);
     background-color: var(--color-plastic-graphite-dark);
-    background-image: radial-gradient(
-      circle at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100% + 20%),
-      rgb(255 255 255 / 0.28),
-      rgb(255 255 255 / 0) 35%,
-      rgb(0 0 0 / 0.55) 75%
-    );
+    background-image:
+      radial-gradient(
+        circle 1px at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100% + 30%),
+        rgb(255 255 255 / 0.7) 0 0.6px,
+        rgb(255 255 255 / 0) 1.2px
+      ),
+      radial-gradient(
+        circle,
+        rgb(0 0 0 / 0.55) 0 30%,
+        rgb(0 0 0 / 0.3) 54%,
+        rgb(253 252 247 / 0.08) 54.5% 56%,
+        rgb(0 0 0 / 0.22) 56.5% 77%,
+        rgb(253 252 247 / 0.08) 77.5% 79.5%,
+        rgb(0 0 0 / 0.15) 80%
+      );
     box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      inset 0.8px 0.8px 0 -0.1px rgb(255 255 255 / 0.45),
+      inset 0 0 0 1px rgb(255 255 255 / 0.08),
       0 0 0 2px var(--color-plastic-graphite);
   }
 }

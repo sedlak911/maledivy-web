@@ -42,5 +42,6 @@
     --edge-tape-1: url('/edges/tape-1.svg');
     --edge-tape-2: url('/edges/tape-2.svg');
     --edge-tape-3: url('/edges/tape-3.svg');
+    --edge-flute: url('/edges/flute.svg');
   }
 }

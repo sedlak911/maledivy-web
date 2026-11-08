@@ -39,6 +39,8 @@ describe('edges.generated.css (written by tools/generate-edges.ts)', () => {
     expect(generated).toContain('--edge-strip-width: 1920px');
     expect(generated).toContain('--edge-torn-depth: 16px');
     expect(generated).toContain("--edge-tape-1: url('/edges/tape-1.svg')");
+    expect(generated).toContain("--edge-flute: url('/edges/flute.svg')");
+    expect(handWritten).not.toContain('--edge-flute');
     expect(generated).not.toContain('--edge-tape-left');
     expect(handWritten).not.toContain("url('/edges/");
     expect(handWritten).not.toContain('--edge-torn-depth');

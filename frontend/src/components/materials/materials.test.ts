@@ -251,6 +251,12 @@ describe('Instax tape', () => {
 });
 
 describe('PaperButton', () => {
+  it('stitches with a thread and a 0.4 px highlight on its lit side (two rects)', async () => {
+    const html = await render(PaperButton, {});
+    expect(html.match(/<rect/g)?.length).toBe(2);
+    expect(html).toContain('paper-button__stitch-light');
+  });
+
   it('is a link when given href and stays unmasked so the focus ring survives', async () => {
     const html = await render(PaperButton, { href: '/prihlaska', variant: 'primary' });
     expect(html).toMatch(/^\s*<a /);

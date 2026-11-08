@@ -100,10 +100,6 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
 });
 
 describe('cardboard and rim tokens (review 2: B4, B8)', () => {
-  it('flute profile is a shallow S between liners at 0.5 and 4.5 px', () => {
-    expect(token('--edge-flute')).toContain('M0 2.5 Q1.5 .7 3 2.5 T6 2.5');
-  });
-
   it('the torn rim is the paper core tinted 30 % toward the paper colour, declared on .m', () => {
     // on .m, not :root: var(--paper-color) must resolve where the property is declared
     const materials = readFileSync(
