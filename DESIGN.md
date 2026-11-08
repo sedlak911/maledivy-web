@@ -447,7 +447,7 @@ Pravidla:
 
 - **Žádný `border-radius` jako výchozí.** Tvary vznikají maskou z SVG cesty. `rounded.none` je norma, `rounded.soft` (3 px) výjimka pro karty s fakty, inputy a okraje obrazovek zařízení (svorka dronu, okno fotky GoPro), `rounded.print` (8 px) jen pro rámeček instaxu (skutečný instantní tisk má zaoblené rohy), `rounded.pill` jen pro samolepkové štítky („zbývá 7 míst“) s bílým obrysem. Rohy přístrojů škálují s předmětem: `--rounded-device` 7 cqi, `--rounded-device-screen` 5,4 cqi a `--rounded-device-body` 4 cqi (roh skutečného telefonu nebo kamery je 14–17 % kratší strany, YAML je v px, proto žijí v `tokens.css`).
 - **Hero tvary** (zdroje v `../dt-maledivy-demo-frontend/images/landing-page/`): `cloud`, `sun`, `palm-tree-trunk`, `palm-leaf`, `beach`, `sea`, `coconut`, `torn-paper-menu`. Všechny se při buildu přegenerují s okrajem `cut` a exportují i jako AVIF/WebP výřezy pro případ, že maska na iPhonu trhá.
-- **Trvalá knihovna prvků** (ostrov): mrak (2–3 tóny), slunce s paprsky (plisovaný sunburst, pomalu rotuje), palma (kmen + 5–7 listů), vlny (3 vrstvené pruhy), pláž s oblázky, kokos, racek, mušle a hvězdice, loďka z papíru.
+- **Trvalá knihovna prvků** (ostrov): mrak (2–3 tóny), slunce s paprsky (plisovaný sunburst, pomalu se kývá), palma (kmen + 5–7 listů), vlny (3 vrstvené pruhy), pláž s oblázky, kokos, racek, mušle a hvězdice, loďka z papíru.
 - **UI prvky z papíru:** páska, kolíček, špendlík, polaroid rámeček, razítko (kulaté, coral, lehce otočené, s nedotiskem), samolepka (bílý 2 px obrys), záložka (index tab), ohnutý roh, pečeť (wine), provázek.
 - **Samolepkový obrys:** bílý 2 px lem kolem tvaru (`drop-shadow(0 0 0 #fff)` 4× s offsetem ±2 px, nebo `paint-order: stroke` u textu). Jen u štítků a maskota, ne u hero vrstev.
 - **Ručně kreslené anotace** (podtržení, kroužek kolem ceny, šipka): SVG cesty s mírným chvěním, barva ink-navy nebo coral-text, tloušťka 2–3 px. Používáme nejvýš jednu na obrazovku.
@@ -475,7 +475,7 @@ Později přibude sešívačka, cvoček s mosazí a izolepa jen na karton (spec 
 
 Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje § Hardware.
 
-**Notifikační pruh.** Kartonový pruh pod navigací (`Cardboard`, lift 4, výška 48–56 px), jedna zpráva ze `site.notice` (text, typ `info` | `prihlasky` | `plno`, platnost od–do), odkaz Nunito 700, zavírací křížek jako papírový štítek. Zavření se pamatuje v `localStorage` podle id zprávy. Typ `prihlasky` má barvu `paper-sun`, `plno` `paper-coral-text` s cream textem, `info` karton přirozený. Nahrazuje jakoukoli vstupní bránu nebo překryvné okno.
+**Notifikační pruh.** Kartonový pruh pod navigací (`Cardboard`, lift 4, výška 48–56 px), jedna zpráva ze `site.notice` (text, typ `info` | `prihlasky` | `plno`, platnost od–do), odkaz Nunito 700, zavírací křížek jako papírový štítek. Zavření se pamatuje v `localStorage` podle id zprávy přes jediný posvěcený inline skript do 0,4 kB v `<head>`, který před vykreslením nastaví `html[data-notice-closed]` (fáze 2, dodatek ADR 0002; bez něj se zavření nepamatuje). Pruh odjede kartonem přes `translate` a `opacity`, pak se sbalí řádek mřížky. Typ `prihlasky` má barvu `paper-sun`, `plno` `paper-coral-text` s cream textem, `info` karton přirozený. Nahrazuje jakoukoli vstupní bránu nebo překryvné okno.
 
 **Průtrh.** `Rip` (viz Materials): sekce Příběh leží v díře ve stole — tmavý papír (`deep`) pod utrženým stolem, karta s obsahem zastrčená pod horní hranu, fotka nebo mapa přes okraj. Komponenta nemá vlastní „víko“: stůl zůstává skutečným `body`, díra je list `torn` s liftem 0 a tři pásy sledují stejnou trhlinu (masky `rip-*` z `generate-edges`, zapečené pro denní světlo jako reliéf stolu). Jeden na stránku; v hero ani ve formuláři nikdy.
 
@@ -495,7 +495,7 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 **Citace**: Caveat note na parchment útržku (`torn` ze dvou stran), jméno a rok Nunito body-sm, páska v rohu. Nikdy uvozovky jako dekorativní glyf 200 px.
 
-**Fotka**: `Instax` (viz Materials) s popiskem v Caveat na spodním okraji, nebo `DroneShot` / `GoProShot` podle původu fotky. **Lift 3 je dekorativní, lift 2 interaktivní:** s `href` je celá fotka odkaz (`.m__link` přes celou plochu), leží na lift 2 (víc je chyba buildu) a na hover nebo klávesnicový fokus se zvětší o 1,5 % kolem upevnění; náklon zůstává, stín se neanimuje, ale prolínají se dvě statické vrstvy na `.m` (`::before` lift N, `::after` lift N+1). Náklon `tilt-md` (±2,5°), lift 3. V galerii **prádelní šňůra**: SVG prohnutá linka, kolíčky, fotky s různým náklonem. Fotka na kolíčku se místo zvětšení zhoupne kolem kolíčku: `rotate` o `--swing-delta` (0,6°) s `--dur-swing` a `--ease-swing` dá vrchol 2° a dosedne; zpátky jde klidně (`--dur-base`, `--ease-out`), protože křivka přestřeluje 3,33× a z půlky zhoupnutí by se vrátila přes 4°. Stín se prolíná jako u každé odkazované fotky; na dotyku se nic nehoupe a při reduced motion jen dosedne. Lightbox jako `<dialog>`, otevření přes View Transition (fotka se „zvedne“), lift 5. Pod galerií odkaz „Zobrazit všechny fotky z roku 2026“ na `/galerie/2026`.
+**Fotka**: `Instax` (viz Materials) s popiskem v Caveat na spodním okraji, nebo `DroneShot` / `GoProShot` podle původu fotky. **Lift 3 je dekorativní, lift 2 interaktivní:** s `href` je celá fotka odkaz (`.m__link` přes celou plochu), leží na lift 2 (víc je chyba buildu) a na hover nebo klávesnicový fokus se zvětší o 1,5 % kolem upevnění; náklon zůstává, stín se neanimuje, ale prolínají se dvě statické vrstvy na `.m` (`::before` lift N, `::after` lift N+1). Náklon `tilt-md` (±2,5°), lift 3. V galerii **prádelní šňůra**: SVG prohnutá linka, kolíčky, fotky s různým náklonem. Fotka na kolíčku se místo zvětšení zhoupne kolem kolíčku: `rotate` o `--swing-delta` (0,6°) s `--dur-swing` a `--ease-swing` dá vrchol 2° a dosedne; zpátky jde klidně (`--dur-base`, `--ease-out`), protože křivka přestřeluje 3,33× a z půlky zhoupnutí by se vrátila přes 4°. Stín se prolíná jako u každé odkazované fotky; na dotyku se nic nehoupe a při reduced motion jen dosedne. Lightbox je **stránka na fotku** (`/galerie/2026/12`) s cross-document View Transition (`@view-transition { navigation: auto }` pod `prefers-reduced-motion: no-preference`, sdílené `view-transition-name`, fotka se „zvedne“), lift 5 statický až na cílové stránce: morfuje se bitmapa, blur 22 px se nepřekresluje, URL jde sdílet a zpět funguje. Kód přijde ve fázi 2. Pod galerií odkaz „Zobrazit všechny fotky z roku 2026“ na `/galerie/2026`.
 
 **Dokumenty**: v sekci Pro rodiče blok „Dokumenty“ jako obálka (parchment, `cut`) s vykukujícími listy; každý dokument je papírový proužek s názvem, ročníkem a velikostí. Dokument bez platného ročníku se nezobrazí.
 
@@ -540,10 +540,10 @@ Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Pouz
 **2. Idle smyčky (CSS `@keyframes`, jen transform).**
 - Mraky: `translate` zleva doprava přes celou šířku a zpět zleva (wrap), blízké 70 s, vzdálené 120 s, lineárně. Pozice a fáze seedované při buildu (žádný `Math.random()` v runtime).
 - Listy palem: `rotate ±4°` kolem báze listu, 3,5 s, sinus in-out, každý list jiná fáze.
-- Slunce: `scale 1 → 1.04`, 6 s, alternate; paprsky rotují 0,5°/s.
+- Slunce: `scale 1 → 1.04`, 6 s, alternate; paprsky se kývají ±3° / 12 s (nepřetržitá rotace by odnesla stínování plisé od světla).
 - Všechny smyčky se pozastaví, když hero odjede z obrazovky (IntersectionObserver) a při `data-motion="paused"`.
 
-**3. Reakce na akci.** Hover tlačítka (ke světlu o `--lift-shift`, lift 2 → 3, 180 ms ease-out), rozložení FAQ (320 ms), zhoupnutí fotky (tlumené 2 s, transition s `--ease-swing`, nikdy keyframes: při odjetí kurzoru se plynule vrací a při načtení se nepřehraje), otevření lightboxu (View Transition), položky menu na provázku. Pohyb odpovídá na dotyk a ukazuje, co se změnilo.
+**3. Reakce na akci.** Hover tlačítka (ke světlu o `--lift-shift`, lift 2 → 3, 180 ms ease-out), rozložení FAQ (320 ms), zhoupnutí fotky (tlumené 2 s, transition s `--ease-swing`, nikdy keyframes: při odjetí kurzoru se plynule vrací a při načtení se nepřehraje), otevření fotky (cross-document View Transition), položky menu na provázku. Pohyb odpovídá na dotyk a ukazuje, co se změnilo.
 
 - **Co se smí hýbat:** jen `translate`, `rotate`, `scale`, `opacity` a na FAQ `block-size`; diskrétní `display`, `overlay` a `content-visibility` s `allow-discrete` nic nekreslí a jsou povolené (test `tools/motion-audit.test.ts`). Přechodný pohyb nejvýš 2° a 3 px od klidu.
 - **Stín se neanimuje.** Na malých a rychlých kusech (tlačítko) se přepíná. Na velkých (≥ 120 px a nárůst D ≥ 2,5 px) se prolíná: dvě statické stínové vrstvy, kterým se prohodí opacity.
@@ -577,7 +577,7 @@ Výměna tématu = nový font do slotu `theme-word` (nebo žádný), nová sada 
 - Fokus: `outline 3px ink-navy, offset 4px` + zvednutí o jeden lift. Fokusovatelný element nikdy není maskovaný. Na deep použijeme sun.
 - Hero dekorace má `aria-hidden="true"`; obsah hero (H1, slogan, CTA) je skutečný text v toku.
 - Viditelný přepínač pauzy pro smyčky delší než 5 s (WCAG 2.2.2 A), `prefers-reduced-motion` respektováno (2.3.3).
-- `<html lang="cs">`, jeden H1, sémantické `<section>` s nadpisy, `<details>` pro FAQ, `<dialog>` pro lightbox, formulář funguje bez JS.
+- `<html lang="cs">`, jeden H1, sémantické `<section>` s nadpisy, `<details>` pro FAQ, lightbox jako vlastní stránka, formulář funguje bez JS.
 - Cíle dotyku ≥ 44 × 44 px, kontrast ikon ≥ 3 : 1.
 
 **Rozpočet (mobil, p75)**

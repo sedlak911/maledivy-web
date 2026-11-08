@@ -18,29 +18,39 @@
     padding-block-start: var(--space-m);
   }
 
-  /* the line the gallery will hang its photos on: a sag, and each peg at the height of the sag */
+  /* the line the gallery will hang its photos on: one row at every width, or the lower photos would
+     hang from nothing. The line's sag and the top padding are in % of the width, as a peg is, so
+     the line goes through all three pegs on a phone as on a desktop */
   .clothesline {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-    gap: var(--space-xl) var(--space-l);
-    padding-block-start: var(--space-xl);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-m);
+    max-inline-size: 56rem;
+    padding-block-start: 3.5%;
   }
 
   .clothesline--single {
     grid-template-columns: minmax(min(100%, 12rem), 16rem);
     justify-content: center;
+    justify-self: stretch;
+    padding-block-start: 35px;
   }
 
   .clothesline__line {
     position: absolute;
     inset: 0 0 auto;
     inline-size: 100%;
-    block-size: var(--space-xl);
+    aspect-ratio: 100 / 6;
     fill: none;
     stroke: var(--paper-wood);
     stroke-width: 2;
     stroke-linecap: round;
+  }
+
+  .clothesline--single > .clothesline__line {
+    block-size: 60px;
+    aspect-ratio: auto;
   }
 
   /*
@@ -299,8 +309,19 @@
     }
   }
 
+  .lab-motion__flip {
+    display: grid;
+    gap: var(--space-l);
+    justify-items: start;
+  }
+
   .lab-motion__sheet {
     max-inline-size: 36rem;
     margin-block-end: var(--space-m);
+  }
+
+  .lab-motion__sheet > .m__lift > .m__paper {
+    display: grid;
+    gap: var(--space-s);
   }
 }

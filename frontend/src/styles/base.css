@@ -190,6 +190,8 @@
     --wave-1: var(--edge-underline-on-dark-1);
     --wave-2: var(--edge-underline-on-dark-2);
     --wave-3: var(--edge-underline-on-dark-3);
+
+    color: var(--color-on-dark);
   }
 
   .on-dark .m:not(.on-dark, .rip__under) {
@@ -198,6 +200,8 @@
     --wave-1: var(--edge-underline-1);
     --wave-2: var(--edge-underline-2);
     --wave-3: var(--edge-underline-3);
+
+    color: var(--color-text);
   }
 
   /* typographic roles (DESIGN.md § Typography) */

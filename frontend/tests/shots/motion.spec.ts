@@ -133,9 +133,9 @@ test.describe('button', () => {
 
     test('the flipped light moves it the other way', async ({ page }) => {
       await open(page);
-      await page.hover('#flip-button .paper-button');
-      await settled(page, '#flip-button .paper-button');
-      expect((await pose(page, '#flip-button .paper-button')).translate).toBe('1.1px -1.7px');
+      await page.hover('#flip .paper-button');
+      await settled(page, '#flip .paper-button');
+      expect((await pose(page, '#flip .paper-button')).translate).toBe('1.1px -1.7px');
     });
 
     test('keyboard focus moves the paper as hover does and keeps the ring', async ({ page }) => {
@@ -279,6 +279,33 @@ test.describe('links', () => {
     await page.hover(light);
     expect((await look(page, light)).image).toMatch(/underline-1/);
     expect((await look(page, light)).color).toBe(await probe('var(--ink-navy)'));
+  });
+
+  test('the text around a link on dark paper reads too, and a light piece goes back to the ink', async ({
+    page,
+  }) => {
+    await open(page);
+    const ink = (sel: string) =>
+      page.evaluate((s) => getComputedStyle(document.querySelector(s)!).color, sel);
+    const probe = (value: string) =>
+      page.evaluate((v) => {
+        const el = document.createElement('i');
+        el.style.color = v;
+        document.body.append(el);
+        const color = getComputedStyle(el).color;
+        el.remove();
+        return color;
+      }, value);
+    expect(await ink('#links .lab-motion__dark > .m__lift > .m__paper > p')).toBe(
+      await probe('var(--color-on-dark)'),
+    );
+    expect(await ink('#links .lab-motion__on-dark-light p')).toBe(await probe('var(--color-text)'));
+  });
+
+  test('a link keeps the space before it across a line break in the source', async ({ page }) => {
+    await open(page);
+    const text = await page.locator('#links .lab-motion__text').innerText();
+    expect(text.replace(/\s+/g, ' ')).toContain('s sebou v seznamu');
   });
 
   test('a link over two lines keeps the wave on both', async ({ page }) => {
@@ -878,5 +905,244 @@ test.describe('field', () => {
       control,
     );
     expect(size).toBeGreaterThanOrEqual(16);
+  });
+});
+
+test.describe('the whole catalogue', () => {
+  const CONTROLS = 'a, button, summary, input';
+  const toCentre = (page: Page, sel: string, i: number) =>
+    page.evaluate(
+      ([s, n]) => {
+        const el = document.querySelectorAll(s as string)[n as number];
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = el.getBoundingClientRect();
+        return { visible: el.checkVisibility(), x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      },
+      [sel, i],
+    );
+  const frames = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(0)))),
+    );
+
+  test.describe('with a mouse', () => {
+    test.skip(({ isMobile }) => isMobile, 'a phone has no hover');
+
+    test('every control on lab/motion animates only what the spec allows', async ({ page }) => {
+      await open(page);
+      await slowMotion(page);
+      // the press is what is being read here, not where the click would go
+      await page.evaluate(() =>
+        document.addEventListener('click', (event) => event.preventDefault(), true),
+      );
+      const check = async (label: string) => {
+        for (const prop of await animatedProps(page)) expect(ALLOWED.has(prop), label).toBe(true);
+      };
+      const count = await page.locator(CONTROLS).count();
+      expect(count).toBeGreaterThan(15);
+      for (let i = 0; i < count; i++) {
+        const at = await toCentre(page, CONTROLS, i);
+        if (!at.visible) continue;
+        await page.mouse.move(at.x, at.y);
+        await check(`hover ${i}`);
+        await page.locator(CONTROLS).nth(i).focus();
+        await check(`focus ${i}`);
+        await page.mouse.down();
+        await check(`press ${i}`);
+        await page.mouse.up();
+        await check(`release ${i}`);
+      }
+    });
+
+    test('apart from the FAQ, no control moves its neighbours', async ({ page }) => {
+      await open(page);
+      const count = await page.locator(CONTROLS).count();
+      const neighbour = (i: number) =>
+        page.evaluate(
+          ([s, n]) => {
+            const el = document.querySelectorAll(s as string)[n as number];
+            if (el.closest('.faq')) return null;
+            const next = (el.closest('.m') ?? el).nextElementSibling;
+            if (!next) return null;
+            const r = next.getBoundingClientRect();
+            return [r.x, r.y, r.width, r.height];
+          },
+          [CONTROLS, i],
+        );
+      let compared = 0;
+      for (let i = 0; i < count; i++) {
+        const at = await toCentre(page, CONTROLS, i);
+        if (!at.visible) continue;
+        await page.mouse.move(0, 0);
+        await settled(page);
+        const before = await neighbour(i);
+        if (!before) continue;
+        await page.mouse.move(at.x, at.y);
+        await frames(page);
+        expect(await neighbour(i), `control ${i}`).toEqual(before);
+        compared++;
+      }
+      expect(compared).toBeGreaterThan(5);
+    });
+
+    test('reduced motion: everything lands at once', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page);
+      // a .01 ms transition still shows as running until the next frames tick (an opened FAQ starts
+      // one a frame later), so what is measured is that nothing has any length left to run
+      const landed = async (label: string) => {
+        const longest = await page.evaluate(() =>
+          Math.max(
+            0,
+            ...document.getAnimations().map((a) => {
+              const { duration, delay } = a.effect!.getTiming();
+              return Number(duration) + (delay ?? 0);
+            }),
+          ),
+        );
+        expect(longest, label).toBeLessThanOrEqual(0.01);
+        await expect
+          .poll(
+            () =>
+              page.evaluate(
+                () => document.getAnimations().filter((a) => a.playState === 'running').length,
+              ),
+            { message: label, timeout: 1000 },
+          )
+          .toBe(0);
+      };
+      const css = (sel: string, pseudo?: string) =>
+        page.evaluate(
+          ([s, p]) => {
+            const c = getComputedStyle(document.querySelector(s as string)!, p as string);
+            return {
+              translate: c.translate,
+              scale: c.scale,
+              rotate: c.rotate,
+              opacity: c.opacity,
+              image: c.backgroundImage,
+              block: c.blockSize,
+            };
+          },
+          [sel, pseudo ?? ''],
+        );
+
+      await page.hover('#button .paper-button');
+      await landed('button');
+      expect((await css('#button .paper-button')).translate).toBe('-1.1px -1.7px');
+
+      await page.hover('#links .lab-motion__text a');
+      await landed('link');
+      expect((await css('#links .lab-motion__text a')).image).toContain('underline-1');
+
+      const print = '.m-instax.is-link.fastener-tape';
+      await page.hover(`${print} > .m__link`);
+      await landed('print');
+      expect((await css(print)).scale).toBe('1.015');
+      expect((await css(print, '::after')).opacity).toBe('1');
+
+      const line = '#clothesline .m-instax.is-link:nth-of-type(2)';
+      const rest = parseFloat((await css(line)).rotate);
+      const dir = await page.evaluate(
+        (s) => Number(getComputedStyle(document.querySelector(s)!).getPropertyValue('--tilt-sign')),
+        line,
+      );
+      await page.hover(`${line} > .m__link`);
+      await landed('line');
+      expect(parseFloat((await css(line)).rotate)).toBeCloseTo(rest + 0.6 * dir, 2);
+
+      await page.click('#faq .faq:nth-of-type(1) > .faq__tab');
+      await landed('FAQ');
+      const faq = await page.evaluate(() => ({
+        pseudo: parseFloat(
+          getComputedStyle(document.querySelector('#faq .faq')!, '::details-content').blockSize,
+        ),
+        answer: document.querySelector('#faq .faq__answer')!.getBoundingClientRect().height,
+      }));
+      expect(faq.pseudo).toBeCloseTo(faq.answer, 0);
+
+      await page.focus('#fields .field__control');
+      await landed('field');
+      expect((await css('#fields .field__pen')).scale).toBe('1');
+
+      await page.click('#menu .paper-button');
+      await landed('menu');
+      expect((await css('#lab-menu')).opacity).toBe('1');
+      expect((await css('#lab-menu .paper-menu__item')).rotate).toBe('0deg');
+    });
+
+    test('in the flipped light everything goes the other way', async ({ page }) => {
+      await open(page);
+      const tab = '#flip .faq__tab';
+      await page.hover(tab);
+      await settled(page, tab);
+      expect(
+        await page.evaluate((s) => getComputedStyle(document.querySelector(s)!).translate, tab),
+      ).toBe('0.55px -0.85px');
+    });
+  });
+
+  test('lab/motion runs without a script of its own', async ({ page }) => {
+    await open(page);
+    expect(await page.evaluate(() => document.scripts.length)).toBe(0);
+  });
+});
+
+/** Frames for the eye: a review cannot judge a movement from one picture. */
+test.describe('frame strips', () => {
+  test.beforeEach(() => {
+    test.skip(test.info().project.name !== 'desktop-1440', 'one size is enough');
+  });
+
+  const seekAll = (page: Page, root: string, ms: number) =>
+    page.evaluate(
+      ([s, at]) => {
+        for (const a of document.querySelector(s as string)!.getAnimations({ subtree: true })) {
+          a.pause();
+          a.currentTime = at as number;
+        }
+      },
+      [root, ms],
+    );
+  const shot = (name: string, ms: number) =>
+    `lab-shots/motion/${name}-${String(ms).padStart(4, '0')}.png`;
+
+  test('the line', async ({ page }) => {
+    await open(page);
+    const section = page.locator('#clothesline');
+    await section.scrollIntoViewIfNeeded();
+    await page.hover('#clothesline .m-instax.is-link:nth-of-type(2) > .m__link');
+    for (const ms of [0, 130, 261, 600, 1200]) {
+      await seekAll(page, '#clothesline', ms);
+      await section.screenshot({ path: shot('line', ms) });
+    }
+  });
+
+  test('the FAQ', async ({ page }) => {
+    await open(page);
+    // getAnimations() does not list ::details-content, so it cannot be sought: time runs 10× slower
+    await page.addStyleTag({ content: ':root { --dur-base: 3.2s; }' });
+    const section = page.locator('#faq');
+    await section.scrollIntoViewIfNeeded();
+    await page.click('#faq .faq:nth-of-type(1) > .faq__tab');
+    const start = Date.now();
+    for (const ms of [0, 80, 160, 320]) {
+      await page.waitForTimeout(Math.max(0, start + ms * 10 - Date.now()));
+      await section.screenshot({ path: shot('faq', ms) });
+    }
+  });
+
+  test('the menu', async ({ page }) => {
+    await open(page);
+    await page.click('#menu .paper-button');
+    await expect.poll(() => animatedProps(page, '#menu')).toContain('rotate');
+    for (const ms of [0, 100, 300, 900]) {
+      await seekAll(page, '#menu', ms);
+      await page.screenshot({
+        path: shot('menu', ms),
+        clip: { x: 0, y: 0, width: 520, height: 320 },
+      });
+    }
   });
 });

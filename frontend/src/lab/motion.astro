@@ -25,22 +25,11 @@ import './motion.css';
     </div>
   </section>
 
-  <section
-    class="lab__section lab-light-flip"
-    id="flip-button"
-    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
-  >
-    <h2 class="display-md">Tlačítko ve světle odjinud</h2>
-    <PaperButton href="#flip-button" variant="secondary">
-      Přihlásit dítě
-    </PaperButton>
-  </section>
-
   <section class="lab__section" id="links">
     <h2 class="display-md">Odkazy v textu</h2>
     <Paper static lift={2} class="lab-motion__sheet">
       <p class="lab-motion__text">
-        Přihlášky <a href="#links">najdete tady</a>, cenu <a href="#links">v ceníku</a> a co s sebou
+        Přihlášky <a href="#links">najdete tady</a>, cenu <a href="#links">v ceníku</a> a co s sebou{' '}
         <a href="#links">v seznamu</a>.
       </p>
       <p class="lab-motion__long">
@@ -148,32 +137,6 @@ import './motion.css';
     </div>
   </section>
 
-  <section
-    class="lab__section lab-light-flip"
-    id="flip"
-    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
-  >
-    <h2 class="display-md">Šňůra ve světle odjinud</h2>
-    <div class="clothesline clothesline--single">
-      <svg
-        class="clothesline__line"
-        viewBox="0 0 1000 60"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
-      </svg>
-      <Instax
-        src={photo}
-        alt="Fotka ve světle zprava"
-        fastener="peg"
-        href="#flip"
-        tilt="sm"
-        seed={34}
-      />
-    </div>
-  </section>
-
   <section class="lab__section" id="faq">
     <h2 class="display-md">Časté otázky</h2>
     <div class="lab-motion__faqs">
@@ -247,5 +210,42 @@ import './motion.css';
         </label>
       </div>
     </Paper>
+  </section>
+
+  <section
+    class="lab__section lab-light-flip"
+    id="flip"
+    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
+  >
+    <h2 class="display-md">Světlo odjinud</h2>
+    <div class="lab-motion__flip">
+      <PaperButton href="#flip" variant="secondary">
+        Přihlásit dítě
+      </PaperButton>
+      <details class="faq" name="lab-faq-flip">
+        <summary class="faq__tab">Záložka se pohne ke světlu zprava</summary>
+        <div class="faq__answer">
+          <p>A stín karty padne doleva.</p>
+        </div>
+      </details>
+      <div class="clothesline clothesline--single">
+        <svg
+          class="clothesline__line"
+          viewBox="0 0 1000 60"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0 6 Q500 56 1000 6" vector-effect="non-scaling-stroke"></path>
+        </svg>
+        <Instax
+          src={photo}
+          alt="Fotka ve světle zprava"
+          fastener="peg"
+          href="#flip"
+          tilt="sm"
+          seed={34}
+        />
+      </div>
+    </div>
   </section>
 </div>
