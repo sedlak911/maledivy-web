@@ -57,6 +57,17 @@ describe('Paper', () => {
     const html = await render(Paper, { tilt: 'md', tiltSign: -1 });
     expect(html).toContain('--tilt-sign: -1');
   });
+
+  it('a relief sheet gets the relief modifier (spec § 4.1: the big content sheet)', async () => {
+    const html = await render(Paper, { color: 'cream', lift: 1, relief: true });
+    expect(html).toContain('m-paper--relief');
+    expect(await render(Paper, { color: 'cream', lift: 1 })).not.toContain('m-paper--relief');
+  });
+
+  it('relief is refused on shapes and cutouts (only the table and the sheet carry it)', async () => {
+    await expect(render(Paper, { shape: 'cloud', relief: true })).rejects.toThrow(/relief/);
+    await expect(render(Paper, { cutout: '/media/x.png', relief: true })).rejects.toThrow(/relief/);
+  });
 });
 
 describe('Paper sheets are never ruler-straight (review 2026-11-08)', () => {

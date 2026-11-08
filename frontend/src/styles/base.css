@@ -10,6 +10,9 @@
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* without a root background the body's background propagates to the canvas and leaves the
+       body's stacking context, so the relief pseudos' mix-blend-mode would blend with nothing */
+    background-color: var(--paper-table);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -22,10 +25,11 @@
     margin: 0;
     min-height: 100svh;
     color: var(--color-text);
-    /* the table: the shared grain multiplied, then veiled by the surface colour (--tex-strength-table) */
-    background-color: var(--color-surface);
+    /* the table (DESIGN.md § Paper & Texture, Reliéf stolu): paper-table under the light falloff
+       and the slow formation of a real paper; the relief sits on the two pseudos below */
+    background-color: var(--paper-table);
     /* the light falls off from --light-x/--light-y across the table: cream sheets separate
-       from the cream table by the table darkening, not by the paper getting a tint */
+       from the table by the table darkening, not by the paper getting a tint */
     background-image:
       radial-gradient(
         ellipse 140% 120% at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
@@ -35,19 +39,46 @@
       linear-gradient(
         color-mix(
             in srgb,
-            var(--color-surface) calc(100% - var(--tex-strength-table) * 100%),
+            var(--paper-table) calc(100% - var(--tex-strength-table) * 100%),
             transparent
           )
           0 0
       ),
-      var(--tex-grain);
-    background-size: auto, auto, var(--tex-size);
+      var(--tex-formation);
+    background-size: auto, auto, var(--tex-formation-size);
     background-blend-mode: normal, normal, var(--tex-blend);
     font-family: var(--font-face-body, var(--font-body)), system-ui, sans-serif;
     font-size: var(--text-body);
     font-weight: var(--font-weight-body);
     line-height: var(--leading-body);
     text-rendering: optimizelegibility;
+    /* the relief pseudos blend with the body's own background only */
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* relief of the table: shaded flanks (multiply) and lit flanks (screen) of real paper bumps,
+     baked for the day light (the one exception to the light contract, see DESIGN.md) */
+  body::before,
+  body::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-size: var(--tex-size);
+    pointer-events: none;
+  }
+
+  body::before {
+    background-image: var(--tex-relief-shade);
+    mix-blend-mode: multiply;
+    opacity: var(--relief-shade-alpha);
+  }
+
+  body::after {
+    background-image: var(--tex-relief-light);
+    mix-blend-mode: screen;
+    opacity: var(--relief-light-alpha);
   }
 
   h1,

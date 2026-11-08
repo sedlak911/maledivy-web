@@ -151,6 +151,26 @@
     --tex-strength: var(--tex-strength-text);
   }
 
+  /* the big content sheet (spec § 4.1): the table's relief at half strength over a calmer grain.
+     Only the shaded flank: a sheet has one free pseudo (::before is the grain) and a single
+     blended layer cannot both multiply and screen; the lit flank (≤ +2.6 levels at half
+     strength) would vanish under the grain anyway */
+  .m-paper--relief {
+    --tex-strength: var(--tex-strength-relief-sheet);
+  }
+
+  .m-paper--relief > .m__lift > .m__paper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: var(--tex-relief-shade);
+    background-size: var(--tex-size);
+    background-position: var(--tex-offset, 0 0);
+    mix-blend-mode: multiply;
+    opacity: calc(var(--relief-shade-alpha) * 0.5);
+    pointer-events: none;
+  }
+
   :is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > :is(.m__paper, .m__rim) {
     clip-path: var(--cut);
   }

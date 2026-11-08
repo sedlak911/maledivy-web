@@ -24,10 +24,14 @@ const {
   seed = pageSeed(Astro),
   tiltSign = defaultTiltSign(seed),
   static: isStatic = false,
+  relief = false,
   as: Tag = 'div',
   class: className,
 } = Astro.props;
 
+if (relief && (shape !== undefined || cutout !== undefined)) {
+  throw new Error('Paper: relief is for rectangular sheets only (spec § 4.1)');
+}
 if (shape !== undefined && !isShapeName(shape)) {
   throw new Error(
     `Paper: unknown shape "${shape}" — add it to src/assets/shapes and run npm run edges`,
@@ -58,7 +62,7 @@ const rim = hasRim(edge) && !cutout;
     `lift-${lift}`,
     `tilt-${tilt}`,
     `edge-${edge}`,
-    { static: isStatic },
+    { static: isStatic, 'm-paper--relief': relief },
     className,
   ]}
   style={style}

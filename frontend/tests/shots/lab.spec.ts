@@ -544,3 +544,60 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
   expect(r.glare, 'glare angle is a resolved number, not 135deg').toMatch(/-?\d+(\.\d+)?deg/);
   expect(r.glare).not.toContain('135deg');
 });
+
+/** Spec § 4.1: the table is relief (lit and shaded flanks on paper-table), not grain. */
+test('the table is relief, not grain: paper-table colour, ≈2.5 levels of modulation, no speckle', async ({
+  page,
+}) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const s = await page.evaluate(() => ({
+    color: getComputedStyle(document.body).backgroundColor,
+    body: getComputedStyle(document.body).backgroundImage,
+    before: getComputedStyle(document.body, '::before'),
+    after: getComputedStyle(document.body, '::after'),
+  }));
+  expect(s.color).toBe('rgb(248, 238, 214)');
+  expect(s.body).toContain('formation-1024.avif');
+  expect(s.body).not.toContain('grain-1024');
+  const before = await page.evaluate(() => {
+    const b = getComputedStyle(document.body, '::before');
+    const a = getComputedStyle(document.body, '::after');
+    return {
+      shade: b.backgroundImage,
+      shadeBlend: b.mixBlendMode,
+      shadeOpacity: b.opacity,
+      light: a.backgroundImage,
+      lightBlend: a.mixBlendMode,
+      lightOpacity: a.opacity,
+    };
+  });
+  expect(before.shade).toContain('relief-shade-512.webp');
+  expect(before.shadeBlend).toBe('multiply');
+  expect(+before.shadeOpacity).toBeCloseTo(0.03, 3);
+  expect(before.light).toContain('relief-light-512.webp');
+  expect(before.lightBlend).toBe('screen');
+  expect(+before.lightOpacity).toBeCloseTo(0.35, 3);
+
+  // a bare 64×64 patch of table in the top-right corner (the header is left-aligned)
+  const vw = page.viewportSize()!.width;
+  const shot = await page.screenshot({ clip: { x: vw - 72, y: 8, width: 64, height: 64 } });
+  const { data, info } = await sharp(shot)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const L: number[] = [];
+  for (let i = 0; i < data.length; i += 3)
+    L.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+  const mean = L.reduce((a, b) => a + b) / L.length;
+  const sd = Math.sqrt(L.reduce((a, v) => a + (v - mean) ** 2, 0) / L.length);
+  expect(sd, 'relief modulation').toBeGreaterThanOrEqual(1.5);
+  expect(sd).toBeLessThanOrEqual(3.5);
+  // relief is smooth: a device pixel differs from its neighbour by less than the patch SD
+  let nd = 0;
+  for (let y = 0; y < info.height; y++)
+    for (let x = 1; x < info.width; x++) {
+      const i = y * info.width + x;
+      nd += Math.abs(L[i] - L[i - 1]);
+    }
+  expect(nd / (info.height * (info.width - 1)), 'no speckle').toBeLessThan(sd);
+});

@@ -41,6 +41,11 @@ export interface MaterialProps {
   /** lift 4–5 must be static: the piece never sits in an animated layer */
   static?: boolean;
   /**
+   * Rectangular sheets only: the paper relief at half the table's strength and a calmer grain
+   * (spec § 4.1). Meant for the big content sheet; cards and labels keep grain alone.
+   */
+  relief?: boolean;
+  /**
    * Seed for the per-instance irregularities (scissor polygon, torn-strip variant). Defaults to
    * a build-time counter, so pass one when two instances must look identical.
    */

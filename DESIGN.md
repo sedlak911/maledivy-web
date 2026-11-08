@@ -23,6 +23,8 @@ colors:
   paper-rim: "#FFFBF2"
   paper-gloss: "#FDFCF7"
   paper-kraft: "#C49A6C"
+  # stůl: 85 % cream + 15 % sand, o 3 % tmavší než list, aby se krémový list oddělil od stolu
+  paper-table: "#F8EED6"
   # plasty (objekty, ne papír): pouzdro GoPro, rám ovladače dronu
   plastic-graphite: "#3B3D40"
   plastic-graphite-dark: "#26282A"
@@ -129,6 +131,9 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.ui}"
     padding: 14px 28px
+  table:
+    backgroundColor: "{colors.paper-table}"
+    textColor: "{colors.text}"
   sheet:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
@@ -254,7 +259,8 @@ Web je pro rodiče, kteří rozhodují, a děti, které se těší. Papír je d�
 
 Paleta vychází ze skutečných barevných papírů ze starého dema (`default-*.jpg`) a z barev tropického ostrova. Barvy jsou mírně ztlumené, jako papír z papírnictví, ne neon. Na jedné stránce používáme nejvýš 6–8 papírů; jádro je **cream + sand + sky + deep + coral + sun**.
 
-- **paper-cream `#FBF3E0`** je stůl i hlavní list s obsahem. Teplá krémová, ne čistě bílá; bílou nikde nepoužíváme jako plochu.
+- **paper-cream `#FBF3E0`** je hlavní list s obsahem. Teplá krémová, ne čistě bílá; bílou nikde nepoužíváme jako plochu.
+- **paper-table `#F8EED6`** je stůl (`body`): 85 % cream + 15 % sand, o ~3 % tmavší a teplejší než list. Dva krémové papíry se oddělují tónem a hrubostí — stůl je hrubý kreslicí papír s reliéfem, list hladký psací papír — ne obrysem.
 - **paper-parchment `#F3E3BF`** je zažloutlý papír pro dopis rodičům, mapu a karty, které mají působit „starší“.
 - **paper-sand `#E8CFA0`** je pláž, patka pláže v hero, záložky.
 - **paper-sky `#CBE8EE`** a **paper-sea `#9FD3DC`** jsou nebe, mraky a vlny. Moře má vždy minimálně dva tónové kroky (světlejší vpředu, tmavší vzadu), jako vrstvený papír.
@@ -377,7 +383,9 @@ Papír se skládá ze tří vrstev v DOM, každá dělá jednu věc:
     .paper → barva + grain + maska tvaru, statický
 ```
 
-**Grain.** Jedna sdílená bezešvá šedá dlaždice 1024 × 1024 (`grain-1024.webp`, zobrazená na 512 px, ostrá na 2× displejích) centrovaná na střední šedou (spread ≈ 12) a míchaná **`hard-light`** nad barevným tokenem — průměrná barva papíru je přesně barva tokenu (`multiply` všechno ztmavoval o ~6 %, CTA přestávala být svou žlutou; `soft-light` na světlém papíru nezanechal nic). Dlaždice má tři vrstvy: slabou formaci papíru (pomalé mramorování 48 px / 12 px, ≤ 1,5 SD — víc už vypadalo jako houbička), zrno (jemný gauss, nese většinu spreadu) a pár krátkých rovných vláken 2–5 px. Každý kus posouvá dlaždici o vlastní `--tex-offset` ze seedu (0–511 px), aby dva sousedé neměli stejný grain na stejném místě. Síla grainu: dekorace 0,6 (≈ 7 úrovní jasu), pod body textem 0,25 (≈ 3 úrovně, pod rozpočtem 2 % = 5 úrovní), stůl (`body`) 0,12 (≈ 1,4 úrovně) — stůl je nejklidnější plocha, papíry na něm jsou drsnější. `fibre-1024.webp` je totéž s trojnásobkem vláken pro parchment a sand (recyklovaný papír). Karton nemá generovaný grain, ale fotografickou kraft dlaždici `cardboard-1024.avif` (CC0, high-pass, původ v `public/textures/SOURCES.md`); lesklý tisk (instax) nemá texturu žádnou. Plasty (dron, GoPro) mají společný recept: dlaždice `plastic-1024.webp` (jen zrno, bez formace a vláken) na 25 % + spád světla 135° (bílá → stín), 1 px světlý bevel vlevo nahoře; `hard-light` na tmavé barvě zesiluje, proto nízká opacita.
+**Grain.** Jedna sdílená bezešvá šedá dlaždice 1024 × 1024 (`grain-1024.webp`, zobrazená na 512 px, ostrá na 2× displejích) centrovaná na střední šedou (spread ≈ 12) a míchaná **`hard-light`** nad barevným tokenem — průměrná barva papíru je přesně barva tokenu (`multiply` všechno ztmavoval o ~6 %, CTA přestávala být svou žlutou; `soft-light` na světlém papíru nezanechal nic). Dlaždice má tři vrstvy: slabou formaci papíru (pomalé mramorování 48 px / 12 px, ≤ 1,5 SD — víc už vypadalo jako houbička), zrno (jemný gauss, nese většinu spreadu) a pár krátkých rovných vláken 2–5 px. Každý kus posouvá dlaždici o vlastní `--tex-offset` ze seedu (0–511 px), aby dva sousedé neměli stejný grain na stejném místě. Síla grainu: dekorace 0,6 (≈ 7 úrovní jasu), pod body textem 0,25 (≈ 3 úrovně, pod rozpočtem 2 % = 5 úrovní); list s reliéfem (`relief`, velký list s obsahem) 0,20.
+
+**Reliéf stolu.** Stůl (`body`, `paper-table`) nemá zrno, ale **reliéf papíru vykreslený jako světlo a stín**: výšková mapa skutečného kreslicího papíru (CC0 Paper001, Displacement) se při buildu stínuje Lambertem pro denní světlo, vyhladí (σ 2 texely — jednopixelové jiskření je zrno, ne reliéf), zbaví pomalých složek (high-pass 12) a rozdělí podle znaménka do dvou RGB dlaždic v plné amplitudě: `relief-shade-512` (bílá → `--shadow-rgb`) na `body::before` přes `mix-blend-mode: multiply` s opacitou 0,03 a `relief-light-512` (černá → `--light-rgb`) na `body::after` přes `screen` s opacitou 0,35. `hard-light` by na krémové uměl jen ztmavovat; takhle mají hrbolky světlou i stinnou stranu. 512 texelů na `--tex-size` 512 px = 1 texel na css px, hrbolky 4–6 px. Výsledek: jas stolu kolísá SD ≈ 2,5 úrovně, vrcholy ±5,5 (`tools/generate-relief.test.ts`). Pod reliéfem leží **formace** `formation-1024.avif` (Color mapa téhož papíru, high-pass 48, SD 6) přes `hard-light` na síle 0,2 (celková modulace stolu ≈ 2,8), zobrazená na **701 px**, aby perioda nebyla násobkem 512 px a opakování zmizelo. Reliéfní dlaždice jsou **výjimka ze světelného kontraktu**: jsou zapečené pro denní světlo (mikroreliéf v této amplitudě směr nečte; jiné světlo = zrcadlená sada). Velký list s obsahem (`relief` prop na `Paper`) nese jen stinnou stranu téhož reliéfu na poloviční síle (`.m__paper::after`, multiply, opacita 0,015; list má jediný volný pseudoelement a světlá strana by na +2,6 úrovně pod grainem stejně zanikla) a grain 0,20 — jsou to dva různé papíry; „jedna textura“ v Do's and Don'ts znamená jednu texturu na kus. Karty, štítky a ostatní listy zůstávají u samotného grainu. `fibre-1024.webp` je totéž s trojnásobkem vláken pro parchment a sand (recyklovaný papír). Karton nemá generovaný grain, ale fotografickou kraft dlaždici `cardboard-1024.avif` (CC0, high-pass, původ v `public/textures/SOURCES.md`); lesklý tisk (instax) nemá texturu žádnou. Plasty (dron, GoPro) mají společný recept: dlaždice `plastic-1024.webp` (jen zrno, bez formace a vláken) na 25 % + spád světla 135° (bílá → stín), 1 px světlý bevel vlevo nahoře; `hard-light` na tmavé barvě zesiluje, proto nízká opacita.
 
 **Okraje** jsou pojmenované styly, generované **při buildu** ze zdrojových SVG tvarů (seedovaný šum, deterministicky), nikdy runtime SVG filtrem:
 
