@@ -115,11 +115,13 @@
     text-underline-offset: 3px;
   }
 
-  a:nth-of-type(3n + 2) {
+  a:nth-of-type(3n + 2),
+  li:nth-of-type(3n + 2) > a {
     --wave: var(--wave-2);
   }
 
-  a:nth-of-type(3n) {
+  a:nth-of-type(3n),
+  li:nth-of-type(3n) > a {
     --wave: var(--wave-3);
   }
 

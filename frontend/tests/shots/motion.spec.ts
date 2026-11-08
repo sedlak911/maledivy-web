@@ -692,3 +692,100 @@ test.describe('FAQ', () => {
     expect(await opened()).toBe(false);
   });
 });
+
+test.describe('mobile menu', () => {
+  const toggle = '#menu .paper-button';
+  const nav = '#lab-menu';
+
+  test('the sheet drops in and each item swings once, 60 ms after the last', async ({ page }) => {
+    await open(page);
+    await slowMotion(page);
+    await page.click(toggle);
+    await expect.poll(() => animatedProps(page, '#menu')).toContain('rotate');
+    const props = await animatedProps(page, '#menu');
+    for (const prop of ['translate', 'opacity', 'rotate']) expect(props).toContain(prop);
+    for (const prop of props) {
+      expect(['translate', 'opacity', 'display', 'overlay', 'rotate']).toContain(prop);
+    }
+    const s = await page.evaluate((sel) => {
+      const menu = document.querySelector(sel)!;
+      return {
+        delays: [...menu.querySelectorAll('.paper-menu__item')].map(
+          (item) => getComputedStyle(item).transitionDelay,
+        ),
+        still: [
+          ...menu.querySelector('.paper-menu__lift')!.getAnimations(),
+          ...menu.querySelector('.paper-menu__sheet')!.getAnimations(),
+        ].length,
+        waves: [...menu.querySelectorAll('.ui-link')].map(
+          (link) => getComputedStyle(link, '::after').backgroundImage,
+        ),
+      };
+    }, nav);
+    expect(s.delays).toEqual(['0s', '0.06s', '0.12s']);
+    expect(s.still, 'the mask and the filter sit still').toBe(0);
+    expect(s.waves[1], 'the waves take turns in a list too').toContain('underline-2');
+  });
+
+  test('it opens with JavaScript off', async ({ browser }, testInfo) => {
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      javaScriptEnabled: false,
+    });
+    const page = await context.newPage();
+    await page.goto('/lab/motion');
+    await expect(page.locator(nav)).toBeHidden();
+    await page.click(toggle);
+    await expect(page.locator(nav)).toBeVisible();
+    await context.close();
+  });
+
+  test('Escape closes it, returns the focus and leaves nothing to click', async ({ page }) => {
+    await open(page);
+    await page.click(toggle);
+    await expect(page.locator(nav)).toBeVisible();
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(
+        (sel) => document.querySelector(sel)!.contains(document.activeElement),
+        nav,
+      ),
+      'the menu comes next in the tab order',
+    ).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(
+      await page.evaluate((sel) => document.activeElement === document.querySelector(sel), toggle),
+    ).toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).display, nav),
+      )
+      .toBe('none');
+  });
+
+  test('a click outside closes it', async ({ page }) => {
+    await open(page);
+    await page.click(toggle);
+    await expect(page.locator(nav)).toBeVisible();
+    const size = page.viewportSize()!;
+    await page.mouse.click(size.width / 2, size.height - 8);
+    await expect(page.locator(nav)).toBeHidden();
+  });
+
+  test('swinging items make no scrollbars at 390 px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await page.click(toggle);
+    await page.waitForTimeout(260);
+    const s = await page.evaluate((sel) => {
+      const menu = document.querySelector(sel)!;
+      const root = document.documentElement;
+      return {
+        menu: menu.scrollWidth - menu.clientWidth,
+        page: root.scrollWidth - root.clientWidth,
+      };
+    }, nav);
+    expect(s.menu).toBeLessThanOrEqual(0);
+    expect(s.page).toBeLessThanOrEqual(0);
+  });
+});

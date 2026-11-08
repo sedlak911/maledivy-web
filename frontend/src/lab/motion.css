@@ -130,6 +130,107 @@
     }
   }
 
+  /*
+   * Mobile menu, no script: <button popovertarget> + <nav popover>. The nav only moves and fades;
+   * the shadow and the torn mask sit on static children. Each item hangs by its peg, swings once
+   * as it appears, the next one a stagger later. The pegs are ::before in wood, not hardware.
+   */
+  .paper-menu {
+    position: fixed;
+    inset: var(--space-m) var(--space-m) auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    inline-size: auto;
+    max-inline-size: 24rem;
+    overflow: visible;
+    translate: 0 -8px;
+    opacity: 0;
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out),
+      display var(--dur-base) allow-discrete,
+      overlay var(--dur-base) allow-discrete;
+  }
+
+  .paper-menu:popover-open {
+    translate: 0 0;
+    opacity: 1;
+
+    @starting-style {
+      translate: 0 -8px;
+      opacity: 0;
+    }
+  }
+
+  .paper-menu__lift {
+    filter: var(--lift-3);
+  }
+
+  .paper-menu__sheet {
+    background-color: var(--paper-cream);
+    mask-image: linear-gradient(#000 0 0), var(--edge-torn-bottom-1);
+    mask-size:
+      100% calc(100% - var(--edge-torn-depth)),
+      var(--edge-strip-width) var(--edge-torn-depth);
+    mask-position:
+      0 0,
+      0 100%;
+    mask-repeat: no-repeat, repeat-x;
+  }
+
+  /* a string along the top of every row, in the sheet: the items hang from it and it stays */
+  .paper-menu__list {
+    display: grid;
+    grid-auto-rows: 3.5rem;
+    justify-items: start;
+    margin: 0;
+    padding: var(--space-m) var(--space-m) calc(var(--space-s) + var(--edge-torn-depth));
+    list-style: none;
+    background-image: linear-gradient(var(--paper-wood) 1.5px, transparent 1.5px);
+    background-size: 100% 3.5rem;
+    background-origin: content-box;
+    background-clip: content-box;
+  }
+
+  .paper-menu__item {
+    position: relative;
+    align-self: start;
+    margin-block-start: 0.7rem;
+    padding: 0.1rem var(--space-s);
+    border-radius: var(--rounded-soft);
+    background-color: var(--paper-sand);
+    box-shadow: var(--sheet-lift-1);
+    transform-origin: 50% 0;
+    rotate: 0deg;
+    transition: rotate var(--dur-swing) var(--ease-swing)
+      calc(var(--stagger-index) * var(--stagger));
+
+    @starting-style {
+      rotate: calc(var(--swing-delta) * var(--swing-sign));
+    }
+  }
+
+  .paper-menu__item::before {
+    content: '';
+    position: absolute;
+    inset: -0.95rem auto auto 50%;
+    inline-size: 6px;
+    block-size: 1.3rem;
+    border-radius: var(--rounded-soft);
+    background-color: var(--paper-wood);
+    translate: -50% 0;
+  }
+
+  /* a finger needs 44 px: the link is the size of its text, its reach is not */
+  .paper-menu__item > .ui-link::before {
+    content: '';
+    position: absolute;
+    inset: -0.6rem calc(-1 * var(--space-s));
+  }
+
   .lab-motion__sheet {
     max-inline-size: 36rem;
     margin-block-end: var(--space-m);

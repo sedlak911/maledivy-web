@@ -200,4 +200,32 @@ import './motion.css';
       </details>
     </div>
   </section>
+
+  <section class="lab__section" id="menu">
+    <h2 class="display-md">Mobilní menu</h2>
+    <PaperButton popovertarget="lab-menu">Otevřít menu</PaperButton>
+    <nav id="lab-menu" popover class="paper-menu" aria-label="Ukázkové menu">
+      <div class="paper-menu__lift">
+        <div class="paper-menu__sheet">
+          <ul class="paper-menu__list">
+            <li class="paper-menu__item" style="--stagger-index: 0; --swing-sign: 1">
+              <a class="ui-link" href="#menu">
+                Program
+              </a>
+            </li>
+            <li class="paper-menu__item" style="--stagger-index: 1; --swing-sign: -1">
+              <a class="ui-link" href="#menu">
+                Turnusy
+              </a>
+            </li>
+            <li class="paper-menu__item" style="--stagger-index: 2; --swing-sign: 1">
+              <a class="ui-link" href="#menu">
+                Přihláška
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </section>
 </div>
