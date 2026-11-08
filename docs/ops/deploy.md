@@ -17,7 +17,16 @@ Cíl: VPS ON od Wedosu, Docker. Nastavení serveru samotného (uživatelé, fire
 
 1. `cp docker-compose.yaml.dist docker-compose.yaml && cp .env.dist .env`, vyplnit `.env`.
 2. `make up` (sestaví image `web` z `frontend/Dockerfile`, multi-stage: node:24-alpine build → nginx:1.27-alpine).
-3. Ověření: `curl -sI http://localhost:${WEB_PORT}/` → `200` a hlavičky z `ops/nginx/security-headers.conf`.
+3. Ověření (ověřeno 2026-11-08 s `WEB_PORT=8090`):
+   - `curl -sI http://localhost:8090/` → `200`, `Strict-Transport-Security`, `Content-Security-Policy`, `Cache-Control: no-cache`
+   - `curl -sI http://localhost:8090/lab/paper` → `404` (laboratoř není v produkčním buildu)
+   - `curl -sI http://localhost:8090/prihlaska/` → `301 Location: /#prihlaska` (relativní, `absolute_redirect off`)
+   - `curl -s http://localhost:8090/nonexistent` → papírová 404 „Tady ostrov není“
+   - `/_astro/*` → `Cache-Control: public, max-age=31536000, immutable`; `/textures/*` → 7 dní
+
+Porty: výchozí `WEB_PORT=8090`, Mailpit `8026/1026` (8080, 8025 a 1025 bývají obsazené jinými lokálními projekty).
+
+Build image: `docker compose build web` používá kontext repa (`context: .`, `dockerfile: frontend/Dockerfile`), aby se do nginx image dostaly `ops/nginx/*` a `ops/redirects.map`.
 
 TLS a doména: před `web` stojí reverzní proxy VPS (TODO: Caddy nebo Traefik podle serverového projektu), která terminuje TLS a předává na `WEB_PORT`.
 

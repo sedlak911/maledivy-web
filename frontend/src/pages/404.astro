@@ -1,0 +1,47 @@
+---
+import PaperButton from '../components/PaperButton.astro';
+import Cardboard from '../components/materials/Cardboard.astro';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Tady ostrov není — DT Maledivy" description="Stránka nenalezena">
+  <div class="not-found">
+    <Cardboard color="sand" lift={4} tilt="xs" tiltSign={-1}>
+      <h1 class="display-lg">Tady ostrov není</h1>
+      <p class="body measure">
+        Mapa vedla jinam. Stránka, kterou hledáte, na tomhle ostrově není, možná se přestěhovala se
+        starým webem.
+      </p>
+      <p class="not-found__actions">
+        <PaperButton href="/" variant="primary">
+          Zpět na úvod
+        </PaperButton>
+        <PaperButton href="/galerie" variant="secondary" tiltSign={-1}>
+          Podívat se na fotky
+        </PaperButton>
+      </p>
+    </Cardboard>
+  </div>
+</Layout>
+
+<style>
+  @layer components {
+    .not-found {
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+      padding: var(--space-l) var(--sheet-pad-inline);
+    }
+
+    .not-found > :global(.m) {
+      max-width: 40rem;
+    }
+
+    .not-found__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-m);
+      margin-top: var(--space-l);
+    }
+  }
+</style>

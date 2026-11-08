@@ -1,0 +1,36 @@
+# OpenTelemetry Collector: browser SDK (OTLP/HTTP) → ClickStack. Placeholder until the browser
+# SDK is wired into Layout.astro (docs/ops/observability.md, phase 2).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          allowed_origins:
+            - ${env:SITE_ORIGIN}
+
+processors:
+  batch: {}
+  attributes/scrub:
+    actions:
+      - key: user.email
+        action: delete
+      - key: enduser.id
+        action: delete
+
+exporters:
+  otlphttp/clickstack:
+    endpoint: ${env:CLICKSTACK_OTLP_ENDPOINT}
+    headers:
+      authorization: ${env:CLICKSTACK_API_KEY}
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [attributes/scrub, batch]
+      exporters: [otlphttp/clickstack]
+    logs:
+      receivers: [otlp]
+      processors: [attributes/scrub, batch]
+      exporters: [otlphttp/clickstack]
