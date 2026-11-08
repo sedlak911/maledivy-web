@@ -491,6 +491,15 @@
     padding: 7% 7% 22%;
     border-radius: var(--rounded-print);
     background-color: var(--paper-gloss);
+    /* the gloss band below is the frame's own colour, so on the white it would not show: the frame
+       is a touch dimmer outside the band, on the same line. Under the photo, so the image stays clean */
+    background-image: linear-gradient(
+      calc(var(--light-angle-local) - 22deg * var(--light-side)),
+      rgb(var(--shadow-rgb) / calc(var(--gloss-alpha, 0.12) * 0.4)) var(--gloss-at, 40%),
+      rgb(var(--shadow-rgb) / 0) var(--gloss-at, 40%),
+      rgb(var(--shadow-rgb) / 0) calc(var(--gloss-at, 40%) + 6%),
+      rgb(var(--shadow-rgb) / calc(var(--gloss-alpha, 0.12) * 0.4)) calc(var(--gloss-at, 40%) + 18%)
+    );
   }
 
   /* coating: a soft highlight toward the light, one gloss band at 35° *on screen* (the print's

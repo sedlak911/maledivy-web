@@ -330,6 +330,63 @@ test('the collage photo keeps clear of the CTA and tape only lightens what it co
   expect(tapeL).toBeGreaterThan(45);
 });
 
+/** Owner: a whole Instax shines, not just its window. The band's colour is the frame's colour. */
+test('the gloss band shows on the white frame too, as one hard edge', async ({ page }) => {
+  await page.goto('/lab/hardware', { waitUntil: 'networkidle' });
+  const figure = page.locator('#pegs .fastener-peg.tilt-none').first();
+  await figure.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const frame = (await figure.locator('.m__lift > .m__frame').boundingBox())!;
+  const steepest = async (clip: { x: number; y: number; width: number; height: number }) => {
+    const shot = await page.screenshot({ clip });
+    const { data, info } = await sharp(shot)
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const along = info.width > info.height;
+    const n = along ? info.width : info.height;
+    const m = along ? info.height : info.width;
+    const levels: number[] = [];
+    for (let a = 0; a < n; a++) {
+      let sum = 0;
+      for (let b = 0; b < m; b++) {
+        const i = (along ? b * info.width + a : a * info.width + b) * 3;
+        sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      }
+      levels.push(sum / m);
+    }
+    let step = 0;
+    for (let a = 4; a < n; a++) step = Math.max(step, Math.abs(levels[a] - levels[a - 4]));
+    return step;
+  };
+  const inset = frame.width * 0.02;
+  const border = frame.width * 0.03;
+  const steps = [
+    // the chin, the two sides
+    await steepest({
+      x: frame.x + inset,
+      y: frame.y + frame.height * 0.9,
+      width: frame.width - 2 * inset,
+      height: border,
+    }),
+    await steepest({
+      x: frame.x + inset,
+      y: frame.y + inset,
+      width: border,
+      height: frame.height - 2 * inset,
+    }),
+    await steepest({
+      x: frame.x + frame.width - inset - border,
+      y: frame.y + inset,
+      width: border,
+      height: frame.height - 2 * inset,
+    }),
+  ];
+  expect(
+    Math.max(...steps),
+    'the band has a visible edge on the white (.5 without it)',
+  ).toBeGreaterThan(2);
+});
+
 /**
  * A row or column of luminance leaving a piece: how far the first few pixels past its edge sit below
  * the same surface further out. Scans from inside the piece, so a tilted edge is found wherever it is.
