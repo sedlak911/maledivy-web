@@ -1,0 +1,25 @@
+{
+  "typ": "tabor",
+  "nazev": "Letní tábor 2027",
+  "rok": 2027,
+  "stav": "pripravujeme",
+  "delkaDni": 14,
+  "misto": "Borač u Doubravníku",
+  "vek": {
+    "od": 6,
+    "do": 16
+  },
+  "cena": {
+    "castka": 5000,
+    "rok": 2026
+  },
+  "zahrnuje": [
+    "Stany s podsadou, dvě lůžka ve stanu",
+    "Strava 5× denně, alergie řeší kuchyně",
+    "Zavazadla doveze dodávka"
+  ],
+  "nastup": {
+    "misto": "nádraží Brno-Královo Pole",
+    "rok": 2026
+  }
+}

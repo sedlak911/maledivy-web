@@ -1,1 +1,125 @@
-{}
+{
+  "main": {
+    "oTabore": {
+      "uvod": [
+        "Jsme čtrnáctidenní dětský tematický tábor pro děti od 6 do 16 let. Naším cílem je zábavnou formou předat dětem znalosti spojené s tábořením: zálesáctví, zdravovědu, chování v přírodě a samostatnost."
+      ],
+      "body": [
+        {
+          "nadpis": "Dobrodružství",
+          "text": [
+            "Naše celotáborová hra má unikátní příběh, který si sami vytváříme. Děti zažijí chvíle překvapení, napínavé momenty, smutek, ale i radost a nečekané zápletky."
+          ]
+        },
+        {
+          "nadpis": "Malý rodinný kolektiv",
+          "text": ["Na táboře je 40 až 60 dětí, takže si tu každé rychle najde nové kamarády."]
+        },
+        {
+          "nadpis": "Bez telefonů",
+          "text": [
+            "Děti se odpoutají od mobilních telefonů a veškerého „luxusu“, který doma mají, a naučí se spoustu užitečných dovedností v přírodě."
+          ]
+        },
+        {
+          "nadpis": "Zkušený tým",
+          "text": [
+            "O děti se stará tým ostřílených vedoucích, kteří na táborech vyrostli a nyní jimi žijí, zkušená zdravotnice a dvojice kuchařů."
+          ]
+        }
+      ]
+    },
+    "den": {
+      "polozky": [
+        {
+          "cas": "Ráno",
+          "text": "Budíček, snídaně a dopolední svačina."
+        },
+        {
+          "cas": "Dopoledne",
+          "text": "Hry a tábornické dovednosti."
+        },
+        {
+          "cas": "V poledne",
+          "text": "Oběd a chvíle klidu."
+        },
+        {
+          "cas": "Odpoledne",
+          "text": "Svačina a celotáborová hra v lesích okolo tábořiště."
+        },
+        {
+          "cas": "Večer",
+          "text": "Večeře, nástup a spánek ve stanech."
+        }
+      ],
+      "dest": ["Když prší, program se přesune, ale nekončí. Hrajeme dál, jen jinak."],
+      "draft": true
+    },
+    "proRodice": [
+      {
+        "id": "cena",
+        "nadpis": "Cena a platba",
+        "text": [
+          "V roce 2026 stál tábor 5 000 Kč. Cenu na rok 2027 zveřejníme spolu s termínem.",
+          "V roce 2026 se platilo na účet 2402166539/2010 do konce května. Jako variabilní symbol se uvádělo rodné číslo dítěte a do poznámky jeho jméno."
+        ]
+      },
+      {
+        "id": "storno",
+        "nadpis": "Storno",
+        "text": [
+          "Když se odhlásíte do konce dubna, vrátíme 100 % ceny, do konce května 50 %, do konce června 25 %, od července už nic. Takhle to platilo v roce 2026."
+        ],
+        "razitko": true
+      },
+      {
+        "id": "doprava",
+        "nadpis": "Doprava",
+        "text": [
+          "Na tábořiště jedeme vlakem. V roce 2026 byl sraz na nádraží v Králově Poli, kde si děti i se zavazadly převezmeme. Zavazadla doveze dodávka, takže děti mají ve vlaku jen malý batůžek s pitím a svačinou."
+        ]
+      },
+      {
+        "id": "ubytovani",
+        "nadpis": "Ubytování",
+        "text": [
+          "Děti spí ve stanech s podsadou. Ve stanu jsou dvě lůžka a malý stoleček na osobní a hygienické potřeby. Zavazadla bývají pod lůžkem, tak podle toho vybírejte i typ zavazadla. Mladší a menší děti ho mohou mít na lůžku."
+        ]
+      },
+      {
+        "id": "strava",
+        "nadpis": "Strava",
+        "text": [
+          "Pět jídel denně: snídaně, dopolední svačina, oběd, další svačina a večeře. Vaří zkušení kuchaři. Alergie nebo intoleranci uveďte v přihlášce, domluvíme se na úpravě nebo jiném řešení stravy."
+        ]
+      },
+      {
+        "id": "zdravotnik",
+        "nadpis": "Zdravotnice",
+        "text": [
+          "O zdraví dětí se stará zdravotnice Vendula Poláčková. Co dítě užívá, uveďte v přihlášce."
+        ],
+        "draft": true
+      },
+      {
+        "id": "telefony",
+        "nadpis": "Telefony a kontakt s dítětem",
+        "text": [
+          "Děti se na táboře odpoutají od mobilních telefonů. V naléhavém případě volejte hlavnímu vedoucímu Marku Holčákovi na 736 210 687."
+        ],
+        "draft": true
+      }
+    ],
+    "doTymu": {
+      "nadpis": "Chceš k nám do týmu?",
+      "text": [
+        "Jsme parta, která tábory dělá pro radost. Jestli tě baví les, hry a práce s dětmi, napiš nám."
+      ],
+      "odkaz": {
+        "text": "Napsat nám",
+        "href": "mailto:dtmaledivy@gmail.com"
+      },
+      "draft": true
+    }
+  }
+}

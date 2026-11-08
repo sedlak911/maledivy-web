@@ -1,0 +1,118 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  articleSchema,
+  documentSchema,
+  eventSchema,
+  faqSchema,
+  gallerySchema,
+  landingSchema,
+  referenceSchema,
+  siteSchema,
+  teamSchema,
+} from './schemas';
+
+const root = new URL('../content/', import.meta.url);
+const json = (name: string) => JSON.parse(readFileSync(new URL(`${name}.json`, root), 'utf8'));
+const values = (name: string) => Object.values(json(name)) as Record<string, unknown>[];
+
+describe('the real content', () => {
+  it('every file fits its schema', () => {
+    const check = (name: string, schema: { parse(v: unknown): unknown }) => {
+      for (const item of values(name)) schema.parse(item);
+    };
+    check('team', teamSchema);
+    check('references', referenceSchema);
+    check('faq', faqSchema);
+    check('documents', documentSchema);
+    check('gallery', gallerySchema);
+    check('site', siteSchema);
+    check('landing', landingSchema);
+    for (const file of readdirSync(new URL('events/', root))) {
+      eventSchema.parse(JSON.parse(readFileSync(new URL(`events/${file}`, root), 'utf8')));
+    }
+  });
+
+  it('the camp is in preparation, with no date and no form, and last price says its year', () => {
+    const camp = eventSchema.parse(json('events/tabor-2027'));
+    expect(camp.stav).toBe('pripravujeme');
+    expect(camp.od).toBeUndefined();
+    expect(camp.prihlaskaUrl).toBeUndefined();
+    expect(camp.misto).toBe('Borač u Doubravníku');
+    expect(camp.vek).toEqual({ od: 6, do: 16 });
+    expect(camp.cena).toEqual({ castka: 5000, rok: 2026 });
+  });
+
+  it('the organiser and the people a parent looks for', () => {
+    const site = siteSchema.parse(json('site').main);
+    expect(site.poradatel.ico).toBe('14185946');
+    expect(site.kontakt.telefon).toBe('736 210 687');
+    const team = values('team').map((person) => teamSchema.parse(person));
+    const lead = team.filter((person) => person.funkce === 'hlavni-vedouci');
+    expect(lead.map((person) => person.jmeno)).toEqual(['Marek Holčák']);
+    expect(team.filter((person) => person.funkce === 'zdravotnice').length).toBe(1);
+  });
+
+  it('nobody has been made to say anything', () => {
+    expect(values('references')).toEqual([]);
+    const lead = values('team').find((person) => person.funkce === 'hlavni-vedouci')!;
+    expect(lead.dopis, 'the letter is theirs to write').toBeUndefined();
+  });
+
+  it('FAQ holds 8 to 12 questions, storno has its numbers', () => {
+    expect(values('faq').length).toBeGreaterThanOrEqual(8);
+    expect(values('faq').length).toBeLessThanOrEqual(12);
+    const landing = landingSchema.parse(json('landing').main);
+    const storno = landing.proRodice.find((block) => block.id === 'storno')!;
+    const text = storno.text.join(' ');
+    for (const part of ['100 %', '50 %', '25 %']) expect(text).toContain(part);
+    expect(storno.draft).toBeUndefined();
+  });
+
+  it('a photo that is only a sample is a draft', () => {
+    for (const year of values('gallery').map((g) => gallerySchema.parse(g))) {
+      for (const photo of year.fotky) expect(photo.draft, photo.soubor).toBe(true);
+    }
+  });
+
+  it('a document points to the old site for now', () => {
+    const docs = values('documents').map((doc) => documentSchema.parse(doc));
+    const old = docs.filter((doc) => doc.rocnik === 2026);
+    expect(old.length).toBeGreaterThan(0);
+    for (const doc of old) expect(doc.soubor).toContain('dt-maledivy.cz');
+  });
+
+  it('the articles came over, as text only', () => {
+    const dir = new URL('articles/', root);
+    const files = readdirSync(dir).filter((file) => file.endsWith('.md'));
+    expect(files.length, 'all but the gallery post with no text').toBe(11);
+    expect(files).not.toContain('fotogalerie-2023.md');
+    for (const file of files) {
+      const source = readFileSync(new URL(file, dir), 'utf8');
+      const [, front, body] = source.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)!;
+      const data = Object.fromEntries(
+        [...front.matchAll(/^(\w+): ['"](.*)['"]$/gm)].map((m) => [m[1], m[2]]),
+      );
+      articleSchema.parse(data);
+      expect(body.trim().length, file).toBeGreaterThan(0);
+      expect(body, file).not.toMatch(/<|wp-content|!\[/);
+    }
+  });
+
+  it('what is missing is written down for the owner', () => {
+    const list = new URL('../../../docs/obsah-chybi.md', import.meta.url);
+    expect(existsSync(list)).toBe(true);
+    const text = readFileSync(list, 'utf8');
+    for (const word of [
+      'Termín',
+      'Cena',
+      'Kapacita',
+      'Dopis',
+      'Reference',
+      'Telefony',
+      'Fotogalerie 2023',
+    ]) {
+      expect(text).toContain(word);
+    }
+  });
+});

@@ -1,1 +1,90 @@
-{}
+{
+  "vek": {
+    "otazka": "Pro jak staré děti je tábor?",
+    "odpoved": [
+      "Pro děti od 6 do 16 let. Výhodou je, když dítě umí číst a psát, snáz se pak zapojí do činností se svým týmem."
+    ],
+    "skupina": "zakladni",
+    "poradi": 1
+  },
+  "kde": {
+    "otazka": "Kde tábor je?",
+    "odpoved": [
+      "V Borači, menší vesnici nedaleko Tišnova, kousek před Doubravníkem, asi 30 km od Brna. Tábořištěm protéká řeka Svratka a okolo jsou husté lesy."
+    ],
+    "skupina": "zakladni",
+    "poradi": 2
+  },
+  "spani": {
+    "otazka": "Kde děti spí?",
+    "odpoved": [
+      "Ve stanech s podsadou. Ve stanu jsou dvě lůžka a malý stoleček. Zavazadla bývají pod lůžkem, tak podle toho vybírejte i typ zavazadla. Mladší a menší děti ho mohou mít na lůžku."
+    ],
+    "skupina": "zakladni",
+    "poradi": 3
+  },
+  "doprava": {
+    "otazka": "Jak se děti na tábor dostanou?",
+    "odpoved": [
+      "Vlakem. Sraz je na nádraží v Králově Poli, kde si děti i se zavazadly převezmeme. Zavazadla doveze dodávka, takže děti mají ve vlaku jen malý batůžek s pitím a svačinou."
+    ],
+    "skupina": "zakladni",
+    "poradi": 4
+  },
+  "strava": {
+    "otazka": "Co děti jedí?",
+    "odpoved": [
+      "Pět jídel denně: snídani, dopolední svačinu, oběd, další svačinu a večeři. Vaří zkušení kuchaři. Alergie nebo intoleranci uveďte v přihlášce, domluvíme se na úpravě nebo jiném řešení stravy."
+    ],
+    "skupina": "zakladni",
+    "poradi": 5
+  },
+  "kdo": {
+    "otazka": "Kdo se o děti stará?",
+    "odpoved": [
+      "Tým vedoucích, kteří na táborech vyrostli, zdravotnice Vendula Poláčková a dvojice kuchařů. Hlavním vedoucím je Marek Holčák, zastihnete ho na čísle 736 210 687."
+    ],
+    "skupina": "zakladni",
+    "poradi": 6
+  },
+  "storno": {
+    "otazka": "Co když dítě nakonec nepojede?",
+    "odpoved": [
+      "Když se odhlásíte do konce dubna, vrátíme 100 % ceny, do konce května 50 %, do konce června 25 %, od července už nic. Takhle to platilo v roce 2026."
+    ],
+    "skupina": "platba",
+    "poradi": 7
+  },
+  "telefon": {
+    "otazka": "Jak se s dítětem spojím?",
+    "odpoved": [
+      "Děti se na táboře odpoutají od mobilních telefonů. V naléhavém případě volejte hlavnímu vedoucímu na 736 210 687."
+    ],
+    "skupina": "zivot",
+    "poradi": 8,
+    "draft": true
+  },
+  "stesk": {
+    "otazka": "Co když se dítěti bude stýskat?",
+    "odpoved": [
+      "Vedoucí jsou s dětmi od rána do večera a stesk znají. Když je potřeba, ozveme se vám."
+    ],
+    "skupina": "zivot",
+    "poradi": 9,
+    "draft": true
+  },
+  "dest": {
+    "otazka": "Co když bude pršet?",
+    "odpoved": ["Program počítá i s deštěm. Hrajeme dál, jen jinak."],
+    "skupina": "zivot",
+    "poradi": 10,
+    "draft": true
+  },
+  "s-sebou": {
+    "otazka": "Co s sebou?",
+    "odpoved": ["Seznam věcí a pokyny k odjezdu vám včas pošleme."],
+    "skupina": "zivot",
+    "poradi": 11,
+    "draft": true
+  }
+}

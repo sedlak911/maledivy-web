@@ -1,1 +1,75 @@
-{}
+{
+  "marek": {
+    "jmeno": "Marek Holčák",
+    "funkce": "hlavni-vedouci",
+    "role": "Hlavní vedoucí",
+    "poradi": 1,
+    "telefon": "736 210 687"
+  },
+  "vendula": {
+    "jmeno": "Vendula Poláčková",
+    "funkce": "zdravotnice",
+    "role": "Zdravotnice",
+    "poradi": 2
+  },
+  "michal": {
+    "jmeno": "Michal Sedlák",
+    "funkce": "hospodar",
+    "role": "Hospodář",
+    "poradi": 3
+  },
+  "dominik": {
+    "jmeno": "Dominik Sedlák",
+    "funkce": "zastupce",
+    "role": "Zástupce hlavního vedoucího",
+    "poradi": 4
+  },
+  "katerina": {
+    "jmeno": "Kateřina Čerteková",
+    "funkce": "zastupce",
+    "role": "Zástupkyně hlavního vedoucího",
+    "poradi": 5
+  },
+  "mazel": {
+    "jmeno": "Mazel",
+    "funkce": "vedouci",
+    "role": "Vedoucí",
+    "poradi": 6
+  },
+  "viki": {
+    "jmeno": "Viki",
+    "funkce": "vedouci",
+    "role": "Vedoucí",
+    "poradi": 7
+  },
+  "laduska": {
+    "jmeno": "Laduška",
+    "funkce": "vedouci",
+    "role": "Vedoucí",
+    "poradi": 8
+  },
+  "lucinka": {
+    "jmeno": "Lucinka",
+    "funkce": "vedouci",
+    "role": "Vedoucí",
+    "poradi": 9
+  },
+  "johan": {
+    "jmeno": "Johan",
+    "funkce": "vedouci",
+    "role": "Vedoucí",
+    "poradi": 10
+  },
+  "cici": {
+    "jmeno": "Čiči",
+    "funkce": "vedouci",
+    "role": "Vedoucí",
+    "poradi": 11
+  },
+  "niky": {
+    "jmeno": "Niky",
+    "funkce": "vedouci",
+    "role": "Vedoucí",
+    "poradi": 12
+  }
+}

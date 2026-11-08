@@ -1,1 +1,39 @@
-{}
+{
+  "2026": {
+    "rok": 2026,
+    "externi": "https://www.rajce.idnes.cz/dtmaledivy/album/tabor-2026",
+    "fotky": [
+      {
+        "soubor": "sample-instax.jpg",
+        "ramecek": "instax",
+        "alt": "Ukázka: západ slunce nad mořem",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "sample-drone.jpg",
+        "ramecek": "instax",
+        "alt": "Ukázka: tábořiště z výšky",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "sample-gopro.jpg",
+        "ramecek": "instax",
+        "alt": "Ukázka: akce ve vodě",
+        "popisek": "Ukázka",
+        "draft": true
+      }
+    ]
+  },
+  "2025": {
+    "rok": 2025,
+    "externi": "https://www.rajce.idnes.cz/dtmaledivy/album/tabor-2025",
+    "fotky": []
+  },
+  "2024": {
+    "rok": 2024,
+    "externi": "https://www.rajce.idnes.cz/dtmaledivy/album/tabor-2024",
+    "fotky": []
+  }
+}

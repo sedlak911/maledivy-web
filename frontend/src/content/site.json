@@ -1,1 +1,35 @@
-{}
+{
+  "main": {
+    "slogan": "Pro zážitky na celý život nemusíte na konec světa.",
+    "notice": {
+      "id": "prihlasky-2027",
+      "text": "Přihlášky na tábor 2027 připravujeme.",
+      "typ": "info",
+      "odkaz": {
+        "text": "Zeptat se na termín",
+        "href": "/kontakt/"
+      }
+    },
+    "poradatel": {
+      "nazev": "Dětský tábor MaléDivy z.s.",
+      "ico": "14185946",
+      "adresa": "Borač, 592 61, pošta Doubravník"
+    },
+    "kontakt": {
+      "jmeno": "Marek Holčák",
+      "telefon": "736 210 687",
+      "email": "dtmaledivy@gmail.com"
+    },
+    "socialni": [
+      {
+        "nazev": "Facebook",
+        "url": "https://www.facebook.com/D%C4%9Btsk%C3%BD-t%C3%A1bor-Mal%C3%A9Divy-106968331863544"
+      },
+      {
+        "nazev": "Instagram",
+        "url": "https://www.instagram.com/dtmaledivy/"
+      }
+    ],
+    "aktualizovano": "2026-11-08"
+  }
+}

@@ -18,6 +18,7 @@ export const eventSchema = z
     stav: z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probehlo']),
     od: isoDate.optional(),
     do: isoDate.optional(),
+    delkaDni: z.number().int().positive().optional(),
     misto: z.string().min(1),
     vek: z.object({ od: z.number().int(), do: z.number().int() }).strict(),
     kapacita: z.number().int().positive().optional(),
@@ -139,6 +140,7 @@ export const siteSchema = z
       .object({
         nazev: z.string().min(1),
         ico: z.string().min(1),
+        adresa: z.string().optional(),
         odRoku: z.number().int().optional(),
       })
       .strict(),

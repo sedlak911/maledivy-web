@@ -1,0 +1,57 @@
+# Co na webu chybí
+
+Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se nezobrazí, a co je označené `draft: true`, vidíš jen ve vývoji se štítkem „Návrh, čeká na potvrzení“. Produkční build to vynechá.
+
+## Tábor 2027 (`frontend/src/content/events/tabor-2027.json`)
+
+| Co | Pole | Dnes |
+|---|---|---|
+| **Termín** | `od`, `do` | „Termín upřesníme“ |
+| **Cena** | `cena` | 5 000 Kč s rokem 2026 |
+| **Kapacita** a volná místa | `kapacita`, `volnaMista` | nezobrazuje se; štítek „zbývá X míst“ jen s pravdivým číslem |
+| Nástupní místo | `nastup` | nádraží Brno-Královo Pole s rokem 2026 |
+| Odkaz na přihlášku a stav | `prihlaskaUrl`, `stav` | `pripravujeme`, tlačítko říká „Zeptat se na termín“. Po změně na `prihlasky-otevreny` řekne „Přihlásit dítě“. |
+| Co je opravdu v ceně | `zahrnuje` | popisek karty je zatím neutrální „Na táboře“, starý web to neříká |
+| Zpráva v pruhu | `site.json`, `notice` | „Přihlášky na tábor 2027 připravujeme.“ |
+
+## Lidé (`frontend/src/content/team.json`)
+
+- **Dopis** rodičům od hlavního vedoucího (`dopis` u `marek`): bez něj se nezobrazí.
+- Fotky hlavního vedoucího, zdravotnice a instruktorů (`foto`): dnes papírový štítek se jménem. Vybíráš je ty (GDPR).
+- Instruktoři jsou uvedení přezdívkou (`Mazel`, `Viki`…), protože dvě Kateřiny by se slily. Stačí změnit `jmeno`.
+- Doba, kdy volat (`site.json`, `kontakt.doba`).
+- Od kterého roku spolek funguje (`site.json`, `poradatel.odRoku`).
+
+## Reference (`frontend/src/content/references.json`)
+
+- **Reference** rodičů se jménem a rokem: dnes žádné a sekce se nezobrazují. Nevymýšlím je ani jako návrh.
+
+## Návrhy textu ke kontrole (`draft: true`)
+
+| Soubor | Co potvrdit |
+|---|---|
+| `landing.json`, `den` | **Jeden den a déšť:** starý web má jen pořadí jídel, zbytek je obecný návrh bez časů. |
+| `landing.json`, `proRodice`, `telefony` | **Telefony** a jak se rodič dovolá. |
+| `landing.json`, `proRodice`, `zdravotnik` | Léky a nemoc. |
+| `landing.json`, `doTymu` | Jestli hledáte vedoucí a jak se ozvat. |
+| `faq.json`, `telefon`, `stesk`, `dest`, `s-sebou` | Odpovědi, které starý web neobsahuje. |
+| `gallery.json`, 2026 | Tři ukázkové obrázky místo fotek. |
+
+Po potvrzení stačí `draft: true` smazat.
+
+## Fakta z roku 2026 ke kontrole na rok 2027
+
+- Storno, účet a platba v `landing.json`, `proRodice`. Texty uvádějí rok 2026.
+- Variabilní symbol je rodné číslo dítěte. Přebral jsem to ze starého webu; zvaž, jestli to tak má zůstat, rodné číslo je citlivý údaj.
+- Záloha a její splatnost, pojištění, pošta pro děti, pokyny k odjezdu a seznam věcí starý web neuvádí (PRODUCT.md je chce v sekci Pro rodiče).
+
+## Dokumenty (`frontend/src/content/documents.json`)
+
+- Dokumenty na rok 2027: posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, přihláška. Zobrazí se jen dokument s ročníkem 2027, dnes tedy žádný.
+
+## Články a galerie
+
+- **Fotogalerie 2023** se nepřevedla: je to 241 obrázků v úložišti WordPressu, bez textu a bez alba na Rajčeti. Než se WordPress vypne, je potřeba je odtamhle zachránit.
+- Fotogalerie 2022 je samostatná stránka starého webu a taky se nepřevedla. V `gallery.json` jsou jen roky s ověřeným albem na Rajčeti: 2024, 2025, 2026.
+- `zmena-ceny` (2022) mluví o ceně 4 800 Kč. Je datovaný, ale zvaž, jestli ho na novém webu chceš.
+- Autoři článků nejsou uvedení: WEDOS.protection seznam autorů nevydal.
