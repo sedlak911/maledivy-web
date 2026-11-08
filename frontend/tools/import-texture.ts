@@ -27,7 +27,7 @@ export interface TextureSource {
   url: string;
 }
 
-export const TEXTURE_SOURCES: Record<'cardboard', TextureSource> = {
+export const TEXTURE_SOURCES: Record<'cardboard' | 'formation', TextureSource> = {
   cardboard: {
     file: 'sources/cardboard002-ambientcg-1k.jpg',
     sd: 7,
@@ -36,6 +36,18 @@ export const TEXTURE_SOURCES: Record<'cardboard', TextureSource> = {
     output: { format: 'avif', quality: 60 },
     license: 'CC0 1.0',
     url: 'https://ambientcg.com/view?id=Cardboard002',
+  },
+  /* the table's slow paper formation (spec § 4.1): the Color map of the same paper whose
+     Displacement drives the relief tiles; shown at 701 px so its period is coprime with the
+     512 px relief and the repeat disappears */
+  formation: {
+    file: 'sources/paper001-ambientcg-1k.jpg',
+    sd: 6,
+    highPass: 48,
+    size: 1024,
+    output: { format: 'avif', quality: 50 }, // photographic like cardboard: AVIF keeps SD 1.00 at 58 kB, WebP q50 lost 22 %
+    license: 'CC0 1.0',
+    url: 'https://ambientcg.com/view?id=Paper001',
   },
 };
 
