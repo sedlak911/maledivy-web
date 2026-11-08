@@ -1,0 +1,138 @@
+/*
+ * Hand-written tokens that the design.md spec cannot express.
+ * Values follow DESIGN.md (§ Elevation & Depth, § Paper & Texture, § Motion, § Accessibility)
+ * and research/build-approach.md § Token list draft. Colours/type/rounded/spacing live in
+ * tokens.generated.css — regenerate with `npm run tokens`, never edit that file by hand.
+ */
+@layer tokens {
+  :root {
+    /* texture */
+    --tex-grain: url("/textures/grain-512.avif");
+    --tex-fibre: url("/textures/fibre-512.avif");
+    --tex-cardboard: url("/textures/cardboard-512.avif");
+    --tex-size: 512px;
+    --tex-blend: multiply;
+    --tex-strength-deco: 1;
+    --tex-strength-text: 0.15;
+
+    /* elevation: lift 0–5 drives shadow, parallax depth and z order; see --light-* for the light */
+    --lift-0: none;
+    --lift-1: drop-shadow(0 0.5px 0.5px rgb(var(--shadow-rgb) / 0.35))
+      drop-shadow(0.5px 1px 2px rgb(var(--shadow-rgb) / 0.16));
+    --lift-2: drop-shadow(0 1px 1px rgb(var(--shadow-rgb) / 0.3))
+      drop-shadow(1px 3px 5px rgb(var(--shadow-rgb) / 0.18));
+    --lift-3: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.28))
+      drop-shadow(2px 6px 10px rgb(var(--shadow-rgb) / 0.2));
+    --lift-4: drop-shadow(0 2px 2px rgb(var(--shadow-rgb) / 0.25))
+      drop-shadow(4px 12px 20px rgb(var(--shadow-rgb) / 0.22)); /* static pieces only */
+    --lift-5: drop-shadow(0 3px 3px rgb(var(--shadow-rgb) / 0.2))
+      drop-shadow(8px 24px 36px rgb(var(--shadow-rgb) / 0.25)); /* static pieces only */
+
+    /* box-shadow twins for rectangular sheets and cards */
+    --sheet-lift-1: 0 0.5px 0.5px rgb(var(--shadow-rgb) / 0.3), 0.5px 1px 2px rgb(var(--shadow-rgb) / 0.14);
+    --sheet-lift-2: 0 1px 1px rgb(var(--shadow-rgb) / 0.28), 1px 3px 6px rgb(var(--shadow-rgb) / 0.16);
+    --sheet-lift-3: 0 1px 2px rgb(var(--shadow-rgb) / 0.26), 2px 6px 12px rgb(var(--shadow-rgb) / 0.18);
+    --sheet-lift-4: 0 2px 2px rgb(var(--shadow-rgb) / 0.24), 4px 12px 20px rgb(var(--shadow-rgb) / 0.2);
+    --sheet-lift-5: 0 3px 3px rgb(var(--shadow-rgb) / 0.2), 8px 24px 36px rgb(var(--shadow-rgb) / 0.24);
+
+    /* parallax depth factor per lift (hero) */
+    --depth-0: 0.05;
+    --depth-1: 0.15;
+    --depth-2: 0.3;
+    --depth-3: 0.5;
+    --depth-4: 0.75;
+    --depth-5: 1;
+
+    /* rotation jitter scale; each element gets --tilt-sign (±1) from a build-time seed */
+    --tilt-none: 0deg;
+    --tilt-xs: 0.5deg; /* text blocks max */
+    --tilt-sm: 1.25deg; /* cards, buttons */
+    --tilt-md: 2.5deg; /* photos, stickers */
+    --tilt-lg: 5deg; /* decorative scraps */
+
+    /* edges */
+    --edge-cut-amp: 1.5px;
+    --edge-torn-amp: 4px;
+    --edge-deckle-amp: 2.5px;
+    --edge-torn-depth: 24px;
+    --edge-rim-width: 3px;
+    --edge-rim-color: var(--paper-rim);
+    --edge-torn-top-1: url("/edges/torn-top-1.svg");
+    --edge-torn-top-2: url("/edges/torn-top-2.svg");
+    --edge-torn-top-3: url("/edges/torn-top-3.svg");
+    --edge-torn-bottom-1: url("/edges/torn-bottom-1.svg");
+    --edge-torn-bottom-2: url("/edges/torn-bottom-2.svg");
+    --edge-torn-bottom-3: url("/edges/torn-bottom-3.svg");
+    --edge-deckle-top-1: url("/edges/deckle-top-1.svg");
+    --edge-deckle-bottom-1: url("/edges/deckle-bottom-1.svg");
+    --edge-pinking-top-1: url("/edges/pinking-top-1.svg");
+    --edge-pinking-bottom-1: url("/edges/pinking-bottom-1.svg");
+    --edge-cardboard: 5px; /* visible thickness of cardboard on the left and bottom */
+    --tape-color: rgb(246 196 69 / 0.72);
+
+    /* shape exceptions documented in DESIGN.md § Materials */
+    --rounded-gopro: 8px; /* the only radius above 3px: GoPro housing */
+
+    /* text measure and rhythm */
+    --measure: 65ch;
+    --section-gap: var(--space-3xl);
+    --sheet-pad-inline: max(var(--space-m), 4vw);
+
+    /* motion */
+    --dur-instant: 90ms;
+    --dur-fast: 180ms;
+    --dur-base: 320ms;
+    --dur-slow: 600ms;
+    --dur-land: 900ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* paper settling */
+    --ease-in: cubic-bezier(0.64, 0, 0.78, 0); /* paper leaving */
+    --ease-sway: cubic-bezier(0.45, 0, 0.55, 1); /* sine in-out for loops */
+    --ease-flutter: linear(0, 0.5 15%, 0.9 30%, 1.04 45%, 0.99 60%, 1);
+    --loop-drift-near: 70s;
+    --loop-drift-far: 120s;
+    --loop-sway: 3.5s;
+    --sway-amp: 4deg;
+    --loop-breathe: 6s;
+    --breathe-amp: 1.04;
+    --hero-scroll: 120svh;
+    --hero-scrub: 0.6;
+    --reveal-shift: 12px;
+    --reveal-tilt: 1deg;
+
+    /* layers */
+    --z-hero-back: 0;
+    --z-sheet: 1;
+    --z-hero-front: 2;
+    --z-nav: 10;
+    --z-dialog: 20;
+
+    /* focus */
+    --focus-width: 3px;
+    --focus-offset: 4px;
+    --focus-lift: -2px;
+  }
+
+  /* everything about light lives here so a `night` lighting can be added without touching components */
+  html[data-lighting="day"] {
+    --light-x: 0.35; /* light from top-left: shadows fall right and down */
+    --light-y: 1;
+    --shadow-rgb: 60 38 20; /* warm brown, never black */
+    --paper-brightness: 1;
+    --ambient-alpha: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-instant: 0.01ms;
+      --dur-fast: 0.01ms;
+      --dur-base: 0.01ms;
+      --dur-slow: 0.01ms;
+      --dur-land: 0.01ms;
+      --sway-amp: 0deg;
+      --breathe-amp: 1;
+      --reveal-shift: 0px;
+      --reveal-tilt: 0deg;
+      --hero-scroll: 0svh;
+    }
+  }
+}
