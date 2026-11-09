@@ -90,6 +90,18 @@ describe('what comes from the server', () => {
     expect(parseWeather(json, NOW)).toBeUndefined();
   });
 
+  it.each([
+    ['empty', null, null],
+    ['words', '05:10', '21:00'],
+    ['half there', 1, null],
+  ])('drops sun times that are %s and keeps the rest', (_, vychod, zapad) => {
+    // a null sunrise would make the whole day night, a string sunset the whole night day
+    const parsed = parseWeather({ ...good, vychod, zapad }, NOW);
+    expect(parsed).toEqual(good);
+    expect(Object.keys(parsed ?? {})).not.toContain('vychod');
+    expect(Object.keys(parsed ?? {})).not.toContain('zapad');
+  });
+
   it('takes data up to three hours old and five minutes ahead', () => {
     expect(parseWeather({ ...good, cas: cas - 3 * 3600 }, NOW)).toBeDefined();
     expect(parseWeather({ ...good, cas: cas + 300 }, NOW)).toBeDefined();

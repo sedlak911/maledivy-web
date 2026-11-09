@@ -86,7 +86,13 @@ export function parseWeather(json: unknown, now: Date): Weather | undefined {
   if (typeof w.den !== 'boolean') return undefined;
   const age = now.getTime() / 1000 - (w.cas as number);
   if (age > MAX_AGE_S || age < -MAX_AHEAD_S) return undefined;
-  return json as Weather;
+  // phaseOf needs both sun times or neither: a null sunrise would make the whole day night
+  const finite = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
+  if (finite(w.vychod) && finite(w.zapad)) return json as Weather;
+  const rest = { ...w };
+  delete rest.vychod;
+  delete rest.zapad;
+  return rest as unknown as Weather;
 }
 
 /** morning from half an hour before sunrise for two hours and a half, evening the same round sunset */
