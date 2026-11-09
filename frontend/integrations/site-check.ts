@@ -1,7 +1,7 @@
 /**
  * Astro integration: a production build with a draft, a sample picture, a way into the lab or a
  * dead link in it fails (tools/site-check.ts). A build with the lab on has all of these on purpose,
- * but no build at all may hand out a photo's EXIF or an original from media/.
+ * but no build at all may hand out a photo's EXIF, an original from media/ or the dev panel.
  * The flag is read from the process, not from a `.env` file, so a `.env` that turns drafts on in a
  * production build fails here rather than publishing them.
  */
@@ -18,18 +18,22 @@ import {
   checkBuiltImages,
   checkBuiltSite,
   checkPageHeads,
+  devTraces,
   redirectsPage,
 } from '../tools/site-check';
 import { sitemapPaths } from '../tools/sitemap';
 
 const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
+const CODE = /\.(js|html)$/;
 
-const imagesIn = (dir: string) =>
+const filesIn = (dir: string, kind: RegExp) =>
   existsSync(dir)
     ? readdirSync(dir, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && IMAGE.test(entry.name))
+        .filter((entry) => entry.isFile() && kind.test(entry.name))
         .map((entry) => join(entry.parentPath, entry.name))
     : [];
+
+const imagesIn = (dir: string) => filesIn(dir, IMAGE);
 
 const hashOf = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
@@ -61,6 +65,14 @@ export default function siteCheck(): AstroIntegration {
           })),
         );
         fail(checkBuiltImages(images, new Set(imagesIn(media).map(hashOf))));
+        fail(
+          devTraces(
+            filesIn(root, CODE).map((file) => ({
+              path: file.slice(root.length),
+              text: readFileSync(file, 'utf8'),
+            })),
+          ),
+        );
 
         if (isLabEnabled(process.env.LAB_ENABLED)) return;
         const isFile = (path: string) => existsSync(path) && statSync(path).isFile();

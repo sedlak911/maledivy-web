@@ -41,7 +41,8 @@ function show(paused: boolean): void {
   }
 }
 
-function pauseByItself(): void {
+/** a weak browser pauses by itself; the dev panel calls it to play one (src/dev/) */
+export function pauseAsWeak(): void {
   show(true);
   root.toggleAttribute('data-motion-auto', true);
   document.dispatchEvent(new Event(WEAK_EVENT));
@@ -53,8 +54,8 @@ if (wrapper && button) {
   let decided = choice !== null;
   show(choice ?? false);
   if (!decided && motionAllowed.matches) {
-    if (weakByNature(browserSigns())) pauseByItself();
-    else watchFrames(() => decided || pauseByItself());
+    if (weakByNature(browserSigns())) pauseAsWeak();
+    else watchFrames(() => decided || pauseAsWeak());
   }
 
   button.addEventListener('click', () => {

@@ -18,7 +18,8 @@
     "edges": "tsx tools/generate-edges.ts",
     "motion": "tsx tools/generate-motion.ts",
     "brand": "tsx tools/generate-logo.ts public/brand",
-    "shots": "playwright test tests/shots"
+    "shots": "playwright test tests/shots",
+    "shots:dev": "playwright test -c playwright.dev.config.ts"
   },
   "dependencies": {
     "astro": "^7.4.7",

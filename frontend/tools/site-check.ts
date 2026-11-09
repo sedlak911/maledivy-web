@@ -15,6 +15,15 @@ export interface BuiltImage {
   hasExif: boolean;
 }
 
+/** The scene panel of the dev toolbar (integrations/dev-panel.ts) lives only on the dev server. */
+const DEV_TRACE = /dev-scene|maledivy-scene/;
+
+export function devTraces(files: { path: string; text: string }[]): string[] {
+  return files
+    .filter(({ text }) => DEV_TRACE.test(text))
+    .map(({ path }) => `${path}: carries the dev panel`);
+}
+
 /**
  * Photos of children: EXIF says where and when they were taken, and an original is far more than a
  * page needs. Holds for a lab build as well, drafts are shown on purpose there but this never is.

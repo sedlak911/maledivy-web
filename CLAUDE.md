@@ -18,6 +18,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/lib/` | Načtení obsahu a pravidla zobrazení (`load.ts`, `content.ts`), formátování (`format.ts`), fotky, RSS. |
 | `frontend/src/components/sections/` | Sekce stránek; jejich pořadí je v `frontend/src/pages/index.astro`. |
 | `frontend/src/components/hero/` | Kusy koláže v hero: slunce a měsíc, mraky, moře, palmy, tábor, loďka, počasí. Choreografie je `frontend/src/scripts/hero.ts`, slabý prohlížeč `frontend/src/scripts/perf.ts`. |
+| `frontend/src/dev/` | Panel Scéna ve vývojové liště Astra (`integrations/dev-panel.ts`): světlo, fáze dne, roční doba, počasí, slabý prohlížeč. Jen na `astro dev`, do sestavení se nedostane. |
 | `frontend/src/theme/` | Tematická vrstva ročníku. Výměna tématu je `theme/current.ts`; dokud `draft`, web téma neukazuje. |
 | `docs/obsah-chybi.md` | Co musí dodat nebo potvrdit majitel. |
 | `backend/` | FastAPI, až ve verzi 0.2 (ADR 0010). Do té doby jen README a kontrakt. |
@@ -31,7 +32,7 @@ make install   # npm ci ve frontend/
 make dev       # Astro dev na 0.0.0.0:4321 (otevři z iPhonu přes IP Macu)
 make lint      # eslint + stylelint + prettier --check + astro check
 make test      # vitest
-make shots     # Playwright snapshoty lab a skutečných stránek do frontend/lab-shots/ (390 / 1024 / 1440)
+make shots     # Playwright snapshoty lab a skutečných stránek do frontend/lab-shots/ (390 / 1024 / 1440), pak panel Scéna proti astro dev
 make brand     # logo: nav, hero, logo-flat.svg, metadata (tools/generate-logo.ts)
 make motion    # křivka zhoupnutí --ease-swing (tools/generate-motion.ts)
 make assets    # tokens + textures + edges + motion + brand (vše generované, deterministické)

@@ -6,6 +6,8 @@ const PORT = 4399;
 /** Lab snapshots at the three widths DESIGN.md is judged at: phone, tablet, desktop. */
 export default defineConfig({
   testDir: './tests',
+  // the dev panel runs against `astro dev`: playwright.dev.config.ts
+  testIgnore: 'dev/**',
   outputDir: './test-results',
   fullyParallel: true,
   retries: 0,

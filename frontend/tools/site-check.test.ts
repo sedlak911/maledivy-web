@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { checkBuiltImages, checkBuiltSite, checkPageHeads, redirectsPage } from './site-check';
+import {
+  checkBuiltImages,
+  checkBuiltSite,
+  checkPageHeads,
+  devTraces,
+  redirectsPage,
+} from './site-check';
 
 const page = (path: string, html: string) => ({ path, html });
 const nothingElse = () => false;
@@ -171,5 +177,14 @@ describe('redirectsPage', () => {
   it('passes a redirect to what is there', () => {
     const pages = [page('/', '<i id="o-tabore"></i>'), page('/nikde/', '')];
     expect(checkBuiltSite([...pages, redirectsPage(map)], nothingElse)).toEqual([]);
+  });
+});
+
+describe('devTraces: the dev panel stays on the dev server', () => {
+  it('a build that carries the dev panel fails', () => {
+    expect(devTraces([{ path: '_astro/a.js', text: 'x="dev-scene";' }])).toEqual([
+      '_astro/a.js: carries the dev panel',
+    ]);
+    expect(devTraces([{ path: 'index.html', text: '<p>maledivy</p>' }])).toEqual([]);
   });
 });

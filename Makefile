@@ -31,8 +31,9 @@ format: ## prettier --write
 test: ## vitest
 	$(FRONTEND) test
 
-shots: ## playwright snapshots of lab pages → frontend/lab-shots/
+shots: ## playwright snapshots of lab pages → frontend/lab-shots/, then the dev panel against astro dev
 	LAB_ENABLED=1 $(FRONTEND) shots
+	$(FRONTEND) shots:dev
 
 tokens: ## regenerate tokens.generated.css from DESIGN.md
 	$(FRONTEND) tokens
