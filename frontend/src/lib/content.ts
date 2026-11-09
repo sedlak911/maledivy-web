@@ -9,6 +9,7 @@ import type {
   SiteData,
   Stitek,
 } from './schemas';
+import { routes } from './routes';
 
 /**
  * The rules of what a visitor gets to see. Pure, so they can be tested; lib/load.ts applies them
@@ -87,12 +88,12 @@ export function linesOf<T>(items: T[], perLine: number): T[][] {
  */
 export function ctaFor(event: EventData | undefined): { text: string; href: string } {
   if (event?.stav === 'prihlasky-otevreny' && event.prihlaskaUrl) {
-    return { text: 'Přihlásit dítě', href: '/prihlaska/' };
+    return { text: 'Přihlásit dítě', href: routes.registration };
   }
   if (event?.stav === 'plno') {
-    return { text: 'Zapsat do pořadníku', href: event.prihlaskaUrl ?? '/kontakty/' };
+    return { text: 'Zapsat do pořadníku', href: event.prihlaskaUrl ?? routes.contacts };
   }
-  return { text: 'Zeptat se na termín', href: '/kontakty/' };
+  return { text: 'Zeptat se na termín', href: routes.contacts };
 }
 
 /** A document without a valid year does not show (DESIGN.md § Dokumenty). */
@@ -133,23 +134,23 @@ export function isNavGroup(entry: NavEntry): entry is NavGroup {
 /** The menu of PRODUCT.md § Menu. The year is that of the coming camp (campYear). */
 export function navEntries(year: number): NavEntry[] {
   return [
-    { text: `${cs.nav.tabor} ${year}`, href: `/tabor/${year}/` },
-    { text: cs.nav.aktuality, href: '/aktuality/' },
-    { text: cs.nav.fotogalerie, href: '/galerie/' },
-    { text: cs.nav.oNas, href: '/o-nas/' },
+    { text: `${cs.nav.tabor} ${year}`, href: routes.year(year) },
+    { text: cs.nav.aktuality, href: routes.news },
+    { text: cs.nav.fotogalerie, href: routes.gallery },
+    { text: cs.nav.oNas, href: routes.about },
     {
       text: cs.nav.info,
       items: [
-        { text: cs.nav.kontakty, href: '/kontakty/' },
-        { text: cs.nav.dokumenty, href: '/dokumenty/' },
-        { text: cs.nav.proRodice, href: '/pro-rodice/' },
+        { text: cs.nav.kontakty, href: routes.contacts },
+        { text: cs.nav.dokumenty, href: routes.documents },
+        { text: cs.nav.proRodice, href: routes.parents },
       ],
     },
   ];
 }
 
 /** the yellow button: always the application page, whatever the state of the camp */
-export const NAV_CTA: NavLink = { text: cs.nav.prihlaseni, href: '/prihlaska/' };
+export const NAV_CTA: NavLink = { text: cs.nav.prihlaseni, href: routes.registration };
 
 /** The pages of past years start here; nothing older has a theme page (PRODUCT.md). */
 export const FIRST_YEAR_PAGE = 2027;

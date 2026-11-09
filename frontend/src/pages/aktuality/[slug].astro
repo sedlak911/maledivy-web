@@ -4,6 +4,7 @@ import Layout from '../../layouts/Layout.astro';
 import { formatDate } from '../../lib/format';
 import { loadArticles, renderArticle } from '../../lib/load';
 import { excerpt } from '../../lib/rss';
+import { routes } from '../../lib/routes';
 
 export async function getStaticPaths() {
   const articles = await loadArticles();
@@ -26,7 +27,7 @@ const { titulek, datum, autor, body, Content } = await renderArticle(Astro.param
       <Content />
     </div>
     <p>
-      <a class="tap-link" href="/aktuality/">
+      <a class="tap-link" href={routes.news}>
         Všechny aktuality
       </a>
     </p>

@@ -5,6 +5,7 @@ import cs from '../../../i18n/cs.json';
 import Layout from '../../../layouts/Layout.astro';
 import { yearsWithContent } from '../../../lib/content';
 import { loadGallery } from '../../../lib/load';
+import { routes } from '../../../lib/routes';
 
 export async function getStaticPaths() {
   const years = yearsWithContent(await loadGallery());
@@ -21,7 +22,7 @@ const { year } = Astro.props;
     </h1>
     <YearGallery year={year} />
     <p>
-      <a class="tap-link" href="/galerie/">
+      <a class="tap-link" href={routes.gallery}>
         {cs.gallery.vsechnyRoky}
       </a>
     </p>

@@ -1,0 +1,70 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { routes } from '../src/lib/routes';
+
+/**
+ * Code review A1: every address of the site is written once, in lib/routes.ts, so moving a page is
+ * one line and not a hunt through components. Content files and the lab are left out: content
+ * links are the owner's text, and the production build's link check catches a dead one.
+ */
+const SRC = new URL('../src/', import.meta.url).pathname;
+const PAGES = join(SRC, 'pages');
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)],
+  );
+
+const sections = readdirSync(PAGES, { withFileTypes: true })
+  .map((entry) => entry.name.replace(/\.(astro|ts)$/, ''))
+  .filter((name) => !['index', '404', 'lab'].includes(name));
+const handWritten = new RegExp(`['"\`]/(${sections.join('|').replace('.', '\\.')})(?=[/#'"\`$])`);
+
+/** the page file that answers an address, with [param] for a dynamic segment */
+function pageFor(path: string): boolean {
+  const segments = path.replace(/#.*$/, '').split('/').filter(Boolean);
+  const walk = (dir: string, rest: string[]): boolean => {
+    if (rest.length === 0) return existsSync(join(dir, 'index.astro'));
+    const [head, ...tail] = rest as [string, ...string[]];
+    if (tail.length === 0 && existsSync(join(dir, `${head}.ts`))) return true;
+    if (existsSync(join(dir, head))) return walk(join(dir, head), tail);
+    const dynamic = readdirSync(dir).find((name) => /^\[[a-z]+\](\.astro)?$/.test(name));
+    if (!dynamic) return false;
+    return dynamic.endsWith('.astro') ? tail.length === 0 : walk(join(dir, dynamic), tail);
+  };
+  return walk(PAGES, segments);
+}
+
+describe('the addresses of the site', () => {
+  it('nothing but lib/routes.ts writes an address by hand', () => {
+    const writers = files(SRC)
+      .filter((file) => /\.(ts|astro)$/.test(file) && !file.endsWith('.test.ts'))
+      .map((file) => relative(SRC, file))
+      .filter(
+        (file) =>
+          file !== 'lib/routes.ts' && !file.startsWith('lab/') && !file.startsWith('pages/lab/'),
+      )
+      .filter((file) => handWritten.test(readFileSync(join(SRC, file), 'utf8')))
+      .sort();
+    expect(writers).toEqual([]);
+  });
+
+  it('every address in it has its page', () => {
+    const addresses = Object.values(routes).map((route) =>
+      typeof route === 'function'
+        ? (route as (...a: (string | number)[]) => string)('x', 1)
+        : route,
+    );
+    expect(addresses.length).toBeGreaterThan(10);
+    for (const address of addresses) expect(pageFor(address), address).toBe(true);
+  });
+
+  it('a page address ends in a slash, like trailingSlash: always', () => {
+    for (const route of Object.values(routes)) {
+      const address =
+        typeof route === 'function' ? (route as (...a: unknown[]) => string)('x', 1) : route;
+      if (address.endsWith('.xml')) continue;
+      expect(address.replace(/#.*$/, ''), address).toMatch(/\/$/);
+    }
+  });
+});

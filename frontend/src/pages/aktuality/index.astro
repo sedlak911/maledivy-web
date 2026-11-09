@@ -5,6 +5,7 @@ import Layout from '../../layouts/Layout.astro';
 import { isComing, newsOrder } from '../../lib/content';
 import { formatDate } from '../../lib/format';
 import { loadArticles } from '../../lib/load';
+import { routes } from '../../lib/routes';
 
 /**
  * The news (PRODUCT.md § Stránky): one list, each with its label. An event still to come stands on
@@ -41,7 +42,7 @@ const groups = [
                   </time>
                   <span class="body-sm article-list__label">{cs.news[stitek]}</span>
                 </span>
-                <a class="body tap-link article-list__title" href={`/aktuality/${id}/`}>
+                <a class="body tap-link article-list__title" href={routes.article(id)}>
                   {titulek}
                 </a>
               </li>

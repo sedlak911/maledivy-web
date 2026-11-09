@@ -19,6 +19,7 @@ import {
   loadTeam,
 } from '../lib/load';
 import { HeroProp, Pribeh, theme, themeShown } from '../theme/current';
+import { routes } from '../lib/routes';
 
 /** a digest of the other pages, each part with its way there (PRODUCT.md § Hlavní stránka) */
 const [site, events, team, references, landing, gallery] = await Promise.all([
@@ -63,7 +64,7 @@ const structured = jsonLd(structuredData(site, Astro.site!.href, event));
       <div class="landing__about">
         <AboutCamp oTabore={landing.oTabore} />
         <p class="body">
-          <a class="tap-link" href="/o-nas/">
+          <a class="tap-link" href={routes.about}>
             {cs.landing.viceONas}
           </a>
         </p>

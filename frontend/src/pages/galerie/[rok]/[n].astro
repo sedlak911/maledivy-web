@@ -10,6 +10,7 @@ import Sheet from '../../../components/Sheet.astro';
 import Layout from '../../../layouts/Layout.astro';
 import { loadGallery } from '../../../lib/load';
 import '../../../styles/view-transitions.css';
+import { routes } from '../../../lib/routes';
 
 export async function getStaticPaths() {
   const years = await loadGallery();
@@ -22,7 +23,7 @@ export async function getStaticPaths() {
 }
 
 const { rok, foto, n, total } = Astro.props;
-const page = (at: number) => `/galerie/${rok}/${at}/`;
+const page = (at: number) => routes.photo(rok, at);
 ---
 
 <Layout title={`Fotka ${n} z ${total}, ${rok} — DT Maledivy`} description={foto.alt} noindex>
@@ -39,7 +40,7 @@ const page = (at: number) => `/galerie/${rok}/${at}/`;
           Předchozí
         </PaperButton>
       )}
-      <PaperButton href={`/galerie/${rok}/`} variant="secondary" tiltSign={1}>
+      <PaperButton href={routes.galleryYear(rok)} variant="secondary" tiltSign={1}>
         Zpět na rok {rok}
       </PaperButton>
       {n < total && (

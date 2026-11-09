@@ -3,6 +3,7 @@ import PaperButton from '../components/PaperButton.astro';
 import Cardboard from '../components/materials/Cardboard.astro';
 import Paper from '../components/materials/Paper.astro';
 import Layout from '../layouts/Layout.astro';
+import { routes } from '../lib/routes';
 ---
 
 {/* text lives only on Paper (DESIGN.md § Materials): a torn sheet on a cardboard base */}
@@ -19,7 +20,7 @@ import Layout from '../layouts/Layout.astro';
           <PaperButton href="/" variant="primary" tiltSign={-1}>
             Zpět na úvod
           </PaperButton>
-          <PaperButton href="/galerie/" variant="secondary" tiltSign={1}>
+          <PaperButton href={routes.gallery} variant="secondary" tiltSign={1}>
             Podívat se na fotky
           </PaperButton>
         </p>

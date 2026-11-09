@@ -8,6 +8,7 @@
 import type { TeamData } from '../../lib/schemas';
 import Paper from '../materials/Paper.astro';
 import TeamCard from './TeamCard.astro';
+import { routes } from '../../lib/routes';
 
 interface Props {
   team: TeamData[];
@@ -47,7 +48,7 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
     )}
     {leaderOnly && team.length > 1 && (
       <p class="body">
-        <a class="tap-link" href="/o-nas/#tym">
+        <a class="tap-link" href={routes.team}>
           Celý tým
         </a>
       </p>

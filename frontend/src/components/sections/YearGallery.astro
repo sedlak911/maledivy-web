@@ -13,6 +13,7 @@ import Clothesline from '../Clothesline.astro';
 import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
 import PhotoFrame from '../PhotoFrame.astro';
+import { routes } from '../../lib/routes';
 
 const ON_A_LINE = 2;
 const PEGS = 6;
@@ -24,7 +25,7 @@ interface Props {
 const { rok, externi, fotky } = Astro.props.year;
 const photos = fotky.map((foto, i) => ({
   foto,
-  href: `/galerie/${rok}/${i + 1}/`,
+  href: routes.photo(rok, i + 1),
   name: `foto-${rok}-${i + 1}`,
 }));
 const hung = photos.filter(({ foto }) => foto.ramecek === 'instax').slice(0, PEGS);

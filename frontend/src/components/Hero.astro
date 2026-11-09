@@ -19,6 +19,7 @@ import Cardboard from './materials/Cardboard.astro';
 import Paper from './materials/Paper.astro';
 import { stretchedShapeDataUri, svgDataUri } from './materials/shapes';
 import PaperButton from './PaperButton.astro';
+import { routes } from '../lib/routes';
 
 interface Props {
   slogan: string;
@@ -100,7 +101,7 @@ const scene = heroScene(seed);
       <PaperButton href={cta.href} tiltSign={1}>
         {cta.text}
       </PaperButton>
-      <PaperButton href="/pro-rodice/" variant="secondary" tiltSign={-1}>
+      <PaperButton href={routes.parents} variant="secondary" tiltSign={-1}>
         {cs.hero.proRodice}
       </PaperButton>
     </div>

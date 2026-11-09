@@ -6,6 +6,7 @@ import Layout from '../../layouts/Layout.astro';
 import { yearsWithContent } from '../../lib/content';
 import { formatFotky } from '../../lib/format';
 import { loadGallery } from '../../lib/load';
+import { routes } from '../../lib/routes';
 
 const years = yearsWithContent(await loadGallery());
 ---
@@ -17,7 +18,7 @@ const years = yearsWithContent(await loadGallery());
       {years.map(({ rok, fotky }, i) => (
         <li>
           <Paper color="cream" lift={1} tilt="xs" tiltSign={i % 2 ? 1 : -1}>
-            <a class="display-md flat-ink" href={`/galerie/${rok}/`}>
+            <a class="display-md flat-ink" href={routes.galleryYear(rok)}>
               {rok}
             </a>
             <p class="body-sm">
