@@ -1,0 +1,188 @@
+---
+/**
+ * What falls from the sky (DESIGN.md § Motion, ADR 0007): paper rain, snow and autumn leaves, one
+ * mask tile on a long strip that moves by exactly one tile; fog on the sea's own waterline; and one
+ * paper bolt, which never flashes. All of it is display: none until the data asks for it.
+ */
+import bolt from '../../assets/hero/bolt.svg?raw';
+import { TILE, weatherTile } from '../../lib/hero-scene';
+import Paper from '../materials/Paper.astro';
+import { seaTileDataUri, svgDataUri } from '../materials/shapes';
+
+interface Props {
+  seed: number;
+}
+
+const { seed } = Astro.props;
+const near = `--hero-tile: ${TILE}px`;
+const far = `--hero-tile: ${TILE * 0.7}px`;
+---
+
+<div class="hero-weather">
+  <div class="hero-fog hero-fog--far">
+    <Paper cutout={seaTileDataUri('back')} color="moon" lift={0} seed={seed + 50} />
+  </div>
+  <div class="hero-fog hero-fog--near">
+    <Paper cutout={seaTileDataUri('front')} color="moon" lift={0} seed={seed + 51} />
+  </div>
+  <div class="hero-bolt">
+    <Paper cutout={svgDataUri(bolt)} color="moon" lift={2} seed={seed + 52} />
+  </div>
+  <div class="hero-fall" style={near}>
+    <Paper cutout={svgDataUri(weatherTile('fall', seed))} color="palm" lift={1} seed={seed + 53} />
+  </div>
+  <div class="hero-rain hero-rain--far hero-layer--far" style={far}>
+    <Paper
+      cutout={svgDataUri(weatherTile('rain', seed + 1))}
+      color="sea"
+      lift={0}
+      seed={seed + 54}
+    />
+  </div>
+  <div class="hero-rain hero-rain--near" style={near}>
+    <Paper cutout={svgDataUri(weatherTile('rain', seed))} color="sea" lift={1} seed={seed + 55} />
+  </div>
+  <div class="hero-snow hero-snow--far hero-layer--far" style={far}>
+    <Paper
+      cutout={svgDataUri(weatherTile('snow', seed + 1))}
+      color="moon"
+      lift={0}
+      seed={seed + 56}
+    />
+  </div>
+  <div class="hero-snow hero-snow--near" style={near}>
+    <Paper cutout={svgDataUri(weatherTile('snow', seed))} color="moon" lift={1} seed={seed + 57} />
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .hero-weather {
+      position: absolute;
+      inset: 0;
+    }
+
+    .hero-weather > div {
+      display: none;
+    }
+
+    :global(.hero[data-weather='dest']) .hero-rain,
+    :global(.hero[data-weather='bourka']) .hero-rain,
+    :global(.hero[data-weather='snih']) .hero-snow,
+    :global(.hero[data-weather='mlha']) .hero-fog,
+    :global(.hero[data-weather='bourka']) .hero-bolt,
+    :global(html[data-season='autumn']) .hero-fall {
+      display: block;
+    }
+
+    /* a phone's budget of layers has room for one of each */
+    @media (max-width: 48rem) {
+      .hero-weather > .hero-layer--far {
+        display: none !important;
+      }
+    }
+
+    .hero-rain,
+    .hero-snow,
+    .hero-fall {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: calc(-1 * var(--hero-tile));
+      block-size: calc(100lvh + var(--hero-tile));
+    }
+
+    .hero-weather :global(.m) {
+      block-size: 100%;
+    }
+
+    .hero-rain :global(.m-paper--cutout > .m__lift > .m__paper),
+    .hero-snow :global(.m-paper--cutout > .m__lift > .m__paper),
+    .hero-fall :global(.m-paper--cutout > .m__lift > .m__paper) {
+      mask-size: var(--hero-tile) var(--hero-tile);
+      mask-repeat: repeat;
+      mask-position: left top;
+    }
+
+    @keyframes hero-falling {
+      to {
+        translate: 0 var(--hero-tile);
+      }
+    }
+
+    :global(html.hero-anim) .hero-rain {
+      animation: hero-falling var(--loop-rain) linear infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    :global(html.hero-anim) .hero-rain--far {
+      animation-duration: var(--loop-rain-far);
+    }
+
+    :global(html.hero-anim) .hero-snow {
+      animation: hero-falling var(--loop-snow) linear infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    :global(html.hero-anim) .hero-snow--far {
+      animation-duration: var(--loop-snow-far);
+    }
+
+    :global(html.hero-anim) .hero-fall {
+      animation: hero-falling var(--loop-fall) linear infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    /* two bands of mist on the water, drifting on the sea's own tile, so they close on themselves */
+    .hero-fog {
+      position: absolute;
+      inset-inline-start: 0;
+      inline-size: calc(100% + var(--hero-sea-period));
+      inset-block-end: 0;
+      opacity: 0.4;
+    }
+
+    :global(html[data-lighting='night']) .hero-fog {
+      opacity: 0.2;
+    }
+
+    /* both reach down past the beach, so neither has a straight lower edge to show */
+    .hero-fog--far {
+      block-size: 46svh;
+    }
+
+    .hero-fog--near {
+      block-size: 34svh;
+    }
+
+    .hero-fog :global(.m-paper--cutout > .m__lift > .m__paper) {
+      mask-size: var(--hero-sea-period) 100%;
+      mask-repeat: repeat-x;
+      mask-position: left top;
+    }
+
+    @keyframes hero-fog-drift {
+      to {
+        translate: calc(-1 * var(--hero-sea-period)) 0;
+      }
+    }
+
+    :global(html.hero-anim) .hero-fog {
+      animation: hero-fog-drift var(--loop-fog) linear infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    .hero-bolt {
+      position: absolute;
+      inset-block-start: calc(var(--hero-nav-block) + 16svh);
+      inset-inline-start: 70%;
+      inline-size: clamp(3rem, 6vw, 6rem);
+      aspect-ratio: 100 / 200;
+      rotate: 6deg;
+    }
+
+    .hero-bolt :global(.m) {
+      position: absolute;
+      inset: 0;
+    }
+  }
+</style>

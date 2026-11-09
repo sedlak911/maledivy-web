@@ -4,6 +4,12 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Hero po připomínkách majitele: mraky v hloubce s vlastní rychlostí, logo z černého papíru mezi mraky, slunce vlevo se září, stan, oheň a loďka, moře a nebe zůstávají za listem (2026-11-09).
+- Den a noc: klik na slunce ho potopí a vytáhne měsíc, fáze dne přesměrují všechny stíny, noční papíry (ADR 0008).
+- Skutečné počasí z Borače: mraky, déšť, sníh, mlha, bouřka, vítr, východ a západ slunce, roční doby (ADR 0007).
+
 ### Fixed
 
 - Fáze 2A, opravný průchod po revizi kódu a grafika (2026-11-09).

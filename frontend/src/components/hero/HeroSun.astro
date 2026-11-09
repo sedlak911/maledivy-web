@@ -84,7 +84,9 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
 
     .hero-sun__fall {
       position: relative;
-      transition: translate var(--dur-land) var(--ease-in) var(--dur-base);
+      transition:
+        translate var(--dur-land) var(--ease-in) var(--dur-base),
+        opacity var(--dur-land) var(--ease-out);
     }
 
     :global(html[data-lighting='night']) .hero-sun__fall {
@@ -98,12 +100,21 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
       position: absolute;
       inset: 0;
       translate: 0 130svh;
-      transition: translate var(--dur-land) var(--ease-in);
+      transition:
+        translate var(--dur-land) var(--ease-in),
+        opacity var(--dur-land) var(--ease-out);
     }
 
     :global(html[data-lighting='night']) .hero-moon {
       translate: 0 0;
-      transition: translate var(--dur-land) var(--ease-flutter) var(--dur-base);
+      transition:
+        translate var(--dur-land) var(--ease-flutter) var(--dur-base),
+        opacity var(--dur-land) var(--ease-out);
+    }
+
+    /* through a full sky the disc only shows faintly, and still answers a click */
+    :global(.hero[data-overcast]) :is(.hero-sun__fall, .hero-moon) {
+      opacity: 0.3;
     }
 
     .hero-moon :global(.m) {

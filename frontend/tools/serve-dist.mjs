@@ -59,6 +59,15 @@ function withSlash(url) {
 
 createServer((req, res) => {
   res.setHeader('content-security-policy', csp);
+  // as nginx: no weather yet is no error, the page goes on without it (ADR 0007)
+  if (
+    (req.url ?? '').split('?')[0] === '/weather.json' &&
+    !existsSync(join(root, 'weather.json'))
+  ) {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
   const location = withSlash(req.url ?? '/');
   if (location) {
     res.writeHead(301, { location });

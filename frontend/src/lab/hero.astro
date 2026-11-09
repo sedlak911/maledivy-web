@@ -7,6 +7,10 @@ import Hero from '../components/Hero.astro';
 import Sheet from '../components/Sheet.astro';
 import { HeroProp, theme } from '../theme/current';
 import './lab.css';
+
+const WEATHER = ['jasno', 'polojasno', 'zatazeno', 'dest', 'snih', 'bourka', 'mlha'];
+const PHASES = ['morning', 'day', 'evening', 'night'];
+const SEASONS = ['summer', 'autumn', 'winter'];
 ---
 
 <div class="first-screen">
@@ -25,8 +29,36 @@ import './lab.css';
   <div class="lab-hero__tall" id="list">
     <h2 class="display-md">List vyjíždí zpoza pláže</h2>
     <p class="body">Ukázkový text, aby se hero mělo kam odscrollovat.</p>
+    <p class="body">
+      Počasí:
+      {WEATHER.map((name) => (
+        <a class="tap-link lab-hero__state" href={`?pocasi=${name}`}>
+          {name}
+        </a>
+      ))}
+    </p>
+    <p class="body">
+      Denní doba:
+      {PHASES.map((name) => (
+        <a class="tap-link lab-hero__state" href={`?faze=${name}`}>
+          {name}
+        </a>
+      ))}
+    </p>
+    <p class="body">
+      Roční doba:
+      {SEASONS.map((name) => (
+        <a class="tap-link lab-hero__state" href={`?sezona=${name}`}>
+          {name}
+        </a>
+      ))}
+    </p>
     <a class="tap-link" href="#list">
       Odkaz na listu
     </a>
   </div>
 </Sheet>
+
+<script>
+  import './hero-preview';
+</script>

@@ -14,3 +14,4 @@ src/assets/brand/logo.generated.json
 package-lock.json
 # every byte is in the CSP hash
 src/scripts/head.inline.js
+public/weather.json

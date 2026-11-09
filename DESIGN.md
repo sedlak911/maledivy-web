@@ -46,6 +46,14 @@ colors:
   ink-soft: "#5A4636"
   ink-navy: "#12304A"
   ink-danger: "#85241C"
+  # roční doby a zatažené nebe v hero
+  season-autumn: "#C9822B"
+  season-autumn-dark: "#8E3F1C"
+  season-winter-palm: "#6C8F7A"
+  season-winter-palm-dark: "#3E5C4E"
+  season-snow: "#F1F4F5"
+  season-steel: "#6F9BAD"
+  season-overcast: "#AEB9C0"
   # slova na žlutém tlačítku jsou tmavá i v noci
   ink-on-cta: "#2B1D14"
   # noc: papíry v měsíčním světle, html[data-lighting="night"] v tokens.css je dosadí za denní
@@ -604,6 +612,8 @@ Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Palm
 - **Stín se neanimuje.** Na malých a rychlých kusech (tlačítko) se přepíná. Na velkých (≥ 120 px a nárůst D ≥ 2,5 px) se prolíná: dvě statické stínové vrstvy, kterým se prohodí opacity.
 - **Hover jen pod `@media (hover: hover) and (pointer: fine)`.** Na dotyku platí jen `:active` a nic se nehoupe. Upevnění je osa otáčení: přilepená fotka se pohne kolem pásky, kolíčku, špendlíku nebo sponky, hardware se vůči ní nehýbe.
 
+**Počasí a roční doby v hero** (ADR 0007). Koláž ukazuje skutečné počasí v Borači: server každou půlhodinu zapíše `/weather.json` z Open-Meteo a prohlížeč čte jen ten soubor, třetí strana návštěvníka nevidí. Starší než 3 hodiny, poškozený nebo chybějící soubor znamená obyčejnou koláž. Oblačnost určuje počet mraků z osmi, od 90 % je zataženo: šedá obloha a slunce jen prosvítá, pořád se na něj dá kliknout. Déšť, sníh a padající listí jsou papírky v masce jedné dlaždice na dlouhém pruhu, který se posouvá přesně o dlaždici; mlha jsou dva průsvitné pásy na vodorysce moře; bouřka je déšť a jeden statický papírový blesk, nic nebliká. Vítr zrychluje mraky a listy přes `playbackRate` (0,6 až 2,5×), moře a slunce ne. Štítek „V Borači teď: 18 °C, polojasno“ je vedle přepínače animací, zdroj je uvedený v patičce. Fáze dne se počítají ze skutečného východu a západu: ráno od půl hodiny před východem do dvou hodin po něm, večer od dvou hodin před západem do půl hodiny po něm. Roční doby podle kalendáře mění jen papír ostrova: podzim (září až listopad) rezavé listy a padající listí, zima (prosinec až únor) pláž pod sněhem, ocelové moře, tlumené listy, jinak léto. Telefon má od každého padajícího jednu vrstvu.
+
 **Co se nehýbe:** sekce se při scrollu **neobjevují**. Žádný fade-and-slide-up na každé sekci. Povolena je jediná výjimka: „papír dosedne na stůl“ (`translate 12px`, `rotate 1°`, opacity) přes CSS `animation-timeline: view()` jen pro fotky a útržky s páskou, za `@supports` a bez reduced-motion. Text se neobjevuje nikdy.
 
 **Tokeny:** `dur-instant 90ms` (stisk), `dur-fast 180ms`, `dur-base 320ms`, `dur-slow 600ms`, `dur-land 900ms`, `dur-swing 2s`; `ease-out cubic-bezier(.22,1,.36,1)` (papír dosedá), `ease-in cubic-bezier(.64,0,.78,0)` (papír odlétá), `ease-sway cubic-bezier(.45,0,.55,1)` (smyčky), `ease-swing` (generovaný `make motion`: tlumený kosinus v `linear()`, 24 bodů, vrchol 3,33, nad `swing-delta` 0,6° dá 2°); `stagger 60ms` mezi položkami jednoho pohybu; `press-shift` je stisk od světla, opak `lift-shift`. Enter animace vždy ease-out, nikdy ease-in.
@@ -674,7 +684,7 @@ frontend/src/
   components/              ← TornEdge, Sheet, PaperButton, Stamp, Badge, NoticeBar, CookieBar, Clothesline, DocumentEnvelope, SignaturePad
   components/sections/     ← sekce stránek: EventCard, Quote, AboutCamp, DayTimeline, Team, GalleryPreview, YearGallery, OtherEvents, References, ParentsInfo, FaqList, LatestArticles, JoinTeam
   components/Hero.astro    ← první obrazovka: obsah v toku a dvě skupiny dekorace
-  components/hero/         ← HeroSun, HeroSea, HeroPalm, HeroCloud, HeroCamp (stan a oheň), HeroBoat
+  components/hero/         ← HeroSun (i měsíc a přepínač), HeroSea, HeroPalm, HeroCloud, HeroCamp (stan a oheň), HeroBoat, HeroWeather
   content/                 ← kolekce events, team, references, faq, articles, gallery, documents, site, landing (schémata v lib/schemas.ts)
   lib/                     ← load.ts + content.ts (načtení, draft, co se zobrazí), format.ts, photos.ts, rss.ts, hero-scene.ts (seedovaná scéna: mraky a listy, mulberry32, seed z ročníku)
   i18n/cs.json             ← UI texty; další locale přidá tools/translate, dnes se nevolá

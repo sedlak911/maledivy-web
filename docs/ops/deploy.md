@@ -32,6 +32,14 @@ Build image: `docker compose build web` používá kontext repa (`context: .`, `
 
 TLS a doména: před `web` stojí reverzní proxy VPS (TODO: Caddy nebo Traefik podle serverového projektu), která terminuje TLS a předává na `WEB_PORT`.
 
+## Počasí z Borače
+
+Časovač na hostiteli každých 30 minut spustí `node frontend/tools/fetch-weather.mjs <webroot>/weather.json` (ADR 0007). Nainstaluje se v plánu 2C. Selhání nechá starý soubor být, stránka data starší než 3 hodiny ignoruje. Dokud soubor není, nginx vrací 204.
+
+## Počasí z Borače
+
+Časovač na hostiteli každých 30 minut spustí `node frontend/tools/fetch-weather.mjs <webroot>/weather.json` (ADR 0007). Nainstaluje se v plánu 2C. Selhání nechá starý soubor být, stránka data starší než 3 hodiny ignoruje. Dokud soubor není, nginx vrací 204.
+
 ## Noční sestavení
 
 Web je statický, takže o datu se dozví jen při sestavení: zpráva v pruhu podle `od`/`do` a tábor, kterému uplynul poslední den, se změní až novým buildem. Na VPS proto běží každou noc po půlnoci (Europe/Prague) `docker compose up -d --build web`, cron vedle záloh. Bez toho zůstane prošlá zpráva viset do dalšího nasazení. Přidá se s nasazením ve fázi 2C.

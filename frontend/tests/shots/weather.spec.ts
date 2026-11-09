@@ -1,0 +1,339 @@
+import { expect, type Page, test } from './base';
+import { gzipSync } from 'node:zlib';
+
+/**
+ * The real weather at Borač in the collage (DESIGN.md § Motion, ADR 0007). Data comes through a
+ * route, with the times around the suite's fixed noon in July.
+ */
+const NOON = Date.parse('2026-07-15T12:00:00+02:00') / 1000;
+const SUN = {
+  vychod: Date.parse('2026-07-15T05:10:00+02:00') / 1000,
+  zapad: Date.parse('2026-07-15T21:00:00+02:00') / 1000,
+};
+const CLEAR = { cas: NOON, teplota: 18.4, kod: 0, oblacnost: 0, vitr: 8, den: true, ...SUN };
+
+async function openWith(page: Page, weather: unknown, path = '/') {
+  await page.route('**/weather.json', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(weather) }),
+  );
+  await page.goto(path, { waitUntil: 'networkidle' });
+}
+
+const visibleClouds = (page: Page) => page.locator('.hero-cloud').filter({ visible: true }).count();
+const label = (page: Page) => page.locator('.hero__weather');
+const sunOpacity = (page: Page) =>
+  page.locator('.hero-sun__fall').evaluate((el) => Number(getComputedStyle(el).opacity));
+
+test.describe('without data', () => {
+  const broken: [string, (page: Page) => Promise<unknown>][] = [
+    ['no file', (page) => page.route('**/weather.json', (r) => r.fulfill({ status: 204 }))],
+    [
+      'a broken file',
+      (page) => page.route('**/weather.json', (r) => r.fulfill({ status: 200, body: '{oops' })),
+    ],
+    [
+      'old data',
+      (page) =>
+        page.route('**/weather.json', (r) =>
+          r.fulfill({ status: 200, body: JSON.stringify({ ...CLEAR, cas: NOON - 4 * 3600 }) }),
+        ),
+    ],
+    ['a failing server', (page) => page.route('**/weather.json', (r) => r.abort())],
+  ];
+  for (const [what, set] of broken) {
+    test(`${what}: the collage stays as it is`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await set(page);
+      await page.goto('/', { waitUntil: 'networkidle' });
+      expect(await visibleClouds(page)).toBe(8);
+      expect(await sunOpacity(page)).toBe(1);
+      await expect(label(page)).toBeHidden();
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
+test.describe('the sky', () => {
+  test('a clear sky has no clouds', async ({ page }) => {
+    await openWith(page, CLEAR);
+    await expect.poll(() => visibleClouds(page)).toBe(0);
+    expect(await sunOpacity(page)).toBe(1);
+  });
+
+  test('half the sky is half the clouds, and on a phone never more than it has', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, { ...CLEAR, kod: 2, oblacnost: 50 });
+    await expect.poll(() => visibleClouds(page)).toBe(4);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => visibleClouds(page)).toBe(3);
+  });
+
+  test('an overcast sky has them all, and the sun only shines through', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, { ...CLEAR, kod: 3, oblacnost: 100 });
+    await expect.poll(() => visibleClouds(page)).toBe(8);
+    await expect.poll(() => sunOpacity(page)).toBeLessThan(0.4);
+    await expect(page.locator('.hero-sun__toggle')).toBeVisible();
+  });
+});
+
+test.describe('what falls', () => {
+  test('rain falls, and stops with the toggle', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, { ...CLEAR, kod: 61, oblacnost: 100 });
+    const rain = page.locator('.hero-rain--near');
+    await expect(rain).toBeVisible();
+    const state = () =>
+      rain.evaluate((el) => el.getAnimations().map((animation) => animation.playState));
+    await expect.poll(state).toEqual(['running']);
+    await page.locator('.hero__motion button').click();
+    await expect.poll(state).toEqual(['paused']);
+  });
+
+  test('one loop of a falling layer is exactly one tile', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, { ...CLEAR, kod: 71, oblacnost: 100 });
+    const layer = page.locator('.hero-snow--near');
+    await expect(layer).toBeVisible();
+    const { step, tile } = await layer.evaluate((el) => {
+      const animation = el.getAnimations()[0]!;
+      animation.pause();
+      const { delay, duration } = animation.effect!.getComputedTiming();
+      animation.currentTime = Number(delay) + Number(duration);
+      const start = el.getBoundingClientRect().top;
+      animation.currentTime = Number(delay) + Number(duration) * 2 - 1;
+      const end = el.getBoundingClientRect().top;
+      return {
+        step: end - start,
+        tile: parseFloat(getComputedStyle(el).getPropertyValue('--hero-tile')),
+      };
+    });
+    expect(Math.abs(step - tile)).toBeLessThan(1);
+  });
+
+  test('reduced motion keeps the weather and stills it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openWith(page, { ...CLEAR, kod: 61, oblacnost: 100 });
+    const rain = page.locator('.hero-rain--near');
+    await expect(rain).toBeVisible();
+    expect(await rain.evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
+
+  test('snow', async ({ page }) => {
+    await openWith(page, { ...CLEAR, kod: 73, oblacnost: 100 });
+    await expect(page.locator('.hero-snow--near')).toBeVisible();
+    await expect(page.locator('.hero-rain--near')).toBeHidden();
+  });
+
+  test('fog', async ({ page }) => {
+    await openWith(page, { ...CLEAR, kod: 45, oblacnost: 40 });
+    await expect(page.locator('.hero-fog--near')).toBeVisible();
+  });
+
+  test('a storm has a bolt and never flashes', async ({ page }) => {
+    await openWith(page, { ...CLEAR, kod: 95, oblacnost: 100 });
+    const bolt = page.locator('.hero-bolt');
+    await expect(bolt).toBeVisible();
+    await expect(page.locator('.hero-rain--near')).toBeVisible();
+    const keys = await page.evaluate(() =>
+      document
+        .querySelector('.first-screen')!
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect!.getComputedTiming().iterations === Infinity)
+        .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes())
+        .flatMap((frame) => Object.keys(frame)),
+    );
+    expect(keys).not.toContain('opacity');
+    expect(keys).not.toContain('visibility');
+  });
+});
+
+test.describe('the label', () => {
+  test('says what the data says', async ({ page }) => {
+    await openWith(page, { ...CLEAR, kod: 2, oblacnost: 50 });
+    await expect(label(page)).toBeVisible();
+    const text = (await label(page).textContent())!.replaceAll(' ', ' ').trim();
+    expect(text).toBe('V Borači teď: 18 °C, polojasno');
+  });
+
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1024, 768],
+    [1440, 900],
+    [844, 390],
+  ] as const) {
+    test(`stays clear of the buttons and the toggle at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openWith(page, { ...CLEAR, kod: 95, oblacnost: 100, teplota: -12 });
+      await expect(label(page)).toBeVisible();
+      const box = (await label(page).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      for (const selector of ['.hero__actions', '.hero__motion button']) {
+        const other = (await page.locator(selector).boundingBox())!;
+        const apart = Math.max(
+          box.x - (other.x + other.width),
+          other.x - (box.x + box.width),
+          box.y - (other.y + other.height),
+          other.y - (box.y + box.height),
+        );
+        expect(apart, selector).toBeGreaterThanOrEqual(12);
+      }
+    });
+  }
+
+  test('the source of the weather is credited', async ({ page }) => {
+    await openWith(page, CLEAR);
+    await expect(page.locator('.site-footer a[href="https://open-meteo.com/"]')).toHaveCount(1);
+  });
+});
+
+test.describe('wind', () => {
+  test('speeds the clouds and the leaves, not the sea and the sun', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, { ...CLEAR, kod: 3, oblacnost: 100, vitr: 20 });
+    await expect.poll(() => visibleClouds(page)).toBe(8);
+    const rate = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => el.getAnimations()[0]!.playbackRate);
+    await expect.poll(() => rate('.hero-cloud')).toBeCloseTo(1.6);
+    await expect.poll(() => rate('.hero-leaf')).toBeCloseTo(1.6);
+    expect(await rate('.hero-sea__track')).toBe(1);
+    expect(await rate('.hero-sun__breathe')).toBe(1);
+  });
+});
+
+test.describe('the time of day from the real sun', () => {
+  test('the sun times decide the phase and the lighting', async ({ page }) => {
+    await openWith(page, { ...CLEAR, zapad: NOON + 3600 });
+    const data = () => page.evaluate(() => document.documentElement.dataset.phase);
+    await expect.poll(data).toBe('evening');
+    await page.unroute('**/weather.json');
+    await openWith(page, { ...CLEAR, zapad: NOON - 3600, vychod: NOON - 8 * 3600, den: false });
+    await expect.poll(data).toBe('night');
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.lighting))
+      .toBe('night');
+  });
+
+  test("a visitor's choice wins over the sun times", async ({ page }) => {
+    await page.route('**/weather.json', (route) => route.fulfill({ status: 204 }));
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.lighting))
+      .toBe('night');
+    await page.unroute('**/weather.json');
+    await openWith(page, { ...CLEAR, kod: 0 });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.documentElement.dataset.lighting)).toBe('night');
+  });
+});
+
+test.describe('the seasons', () => {
+  for (const [time, season] of [
+    ['2026-10-15T12:00:00+02:00', 'autumn'],
+    ['2026-01-15T12:00:00+01:00', 'winter'],
+  ] as const) {
+    test(`${season} changes the colours of the island only`, async ({ page }) => {
+      const color = (selector: string) =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((el) => getComputedStyle(el).backgroundColor);
+      await page.goto('/', { waitUntil: 'networkidle' });
+      const summer = {
+        leaf: await color('.hero-leaf .m__paper'),
+        sheet: await color('.sheet'),
+      };
+      await page.clock.setFixedTime(new Date(time));
+      await page.goto('/', { waitUntil: 'networkidle' });
+      expect(await color('.hero-leaf .m__paper')).not.toBe(summer.leaf);
+      expect(await color('.sheet')).toBe(summer.sheet);
+    });
+  }
+
+  test('autumn drops leaves, summer does not', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.hero-fall')).toBeHidden();
+    await page.clock.setFixedTime(new Date('2026-10-15T12:00:00+02:00'));
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.hero-fall')).toBeVisible();
+  });
+
+  test('winter lays snow on the beach', async ({ page }) => {
+    const sand = () =>
+      page
+        .locator('.hero-beach .m__paper')
+        .first()
+        .evaluate((el) => {
+          // a color-mix comes back in oklab: let a canvas say what it is in plain channels
+          const context = document.createElement('canvas').getContext('2d')!;
+          context.fillStyle = getComputedStyle(el).backgroundColor;
+          context.fillRect(0, 0, 1, 1);
+          const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+          return r! + g! + b!;
+        });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const summer = await sand();
+    await page.clock.setFixedTime(new Date('2026-01-15T12:00:00+01:00'));
+    await page.goto('/', { waitUntil: 'networkidle' });
+    expect(await sand()).toBeGreaterThan(summer + 40);
+  });
+});
+
+test.describe('the cost', () => {
+  test('the browser never asks a third party', async ({ page }) => {
+    const hosts = new Set<string>();
+    page.on('request', (request) => hosts.add(new URL(request.url()).host));
+    await openWith(page, CLEAR);
+    const here = new URL(page.url()).host;
+    expect([...hosts].filter((host) => host && host !== here)).toEqual([]);
+  });
+
+  test('weather moves nothing', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { shift: number }).shift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { value: number }[]) {
+          (window as unknown as { shift: number }).shift += entry.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, { ...CLEAR, kod: 61, oblacnost: 100 });
+    await page.waitForTimeout(500);
+    const shift = await page.evaluate(() => (window as unknown as { shift: number }).shift);
+    expect(shift).toBeLessThanOrEqual(0.05);
+  });
+
+  test('at most 25 moving layers in rain on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openWith(page, { ...CLEAR, kod: 61, oblacnost: 100 });
+    await expect(page.locator('.hero-rain--near')).toBeVisible();
+    const layers = await page.evaluate(() => {
+      const moving = new Set<Element>();
+      const first = document.querySelector('.first-screen')!;
+      for (const a of first.getAnimations({ subtree: true })) {
+        moving.add((a.effect as KeyframeEffect).target as Element);
+      }
+      for (const el of first.querySelectorAll('*')) {
+        if (getComputedStyle(el).willChange.includes('transform')) moving.add(el);
+      }
+      return moving.size;
+    });
+    expect(layers).toBeLessThanOrEqual(25);
+  });
+
+  test('the file stays small', async () => {
+    const sample = JSON.stringify(CLEAR);
+    expect(gzipSync(sample).length).toBeLessThan(300);
+  });
+});

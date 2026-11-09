@@ -1,0 +1,74 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { fetchWeather, writeWeather } from './fetch-weather.mjs';
+
+const ANSWER = {
+  latitude: 49.4,
+  current: {
+    time: 1784109600,
+    interval: 900,
+    temperature_2m: 18.4,
+    weather_code: 2,
+    cloud_cover: 50,
+    wind_speed_10m: 12.3,
+    is_day: 1,
+    something_else: 7,
+  },
+  daily: { time: [1784066400], sunrise: [1784085000], sunset: [1784142000] },
+};
+
+const answering = (body: unknown, status = 200) =>
+  (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+
+describe('the weather from Borač', () => {
+  it('asks for Borač and for nothing else', async () => {
+    let asked = '';
+    const spy = (async (url: string) => {
+      asked = url;
+      return new Response(JSON.stringify(ANSWER));
+    }) as unknown as typeof fetch;
+    await fetchWeather(spy);
+    expect(asked).toContain('latitude=49.40082');
+    expect(asked).toContain('longitude=16.36111');
+    expect(asked).toContain(
+      'current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,is_day',
+    );
+    expect(asked).toContain('daily=sunrise,sunset');
+    expect(asked).toContain('timeformat=unixtime');
+    expect(asked).toContain('timezone=Europe%2FPrague');
+  });
+
+  it('keeps only what the page needs', async () => {
+    expect(await fetchWeather(answering(ANSWER))).toEqual({
+      cas: 1784109600,
+      teplota: 18.4,
+      kod: 2,
+      oblacnost: 50,
+      vitr: 12.3,
+      den: true,
+      vychod: 1784085000,
+      zapad: 1784142000,
+    });
+  });
+
+  it.each([
+    ['an HTTP error', answering(ANSWER, 500)],
+    ['a bad code', answering({ ...ANSWER, current: { ...ANSWER.current, weather_code: 'x' } })],
+    ['no sunrise', answering({ ...ANSWER, daily: {} })],
+  ])('%s writes nothing and the old file stays', async (_, broken) => {
+    const dir = mkdtempSync(join(tmpdir(), 'weather-'));
+    const out = join(dir, 'weather.json');
+    writeFileSync(out, 'old');
+    await expect(writeWeather(out, broken)).rejects.toThrow();
+    expect(readFileSync(out, 'utf8')).toBe('old');
+  });
+
+  it('writes the file whole', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'weather-'));
+    const out = join(dir, 'weather.json');
+    await writeWeather(out, answering(ANSWER));
+    expect(JSON.parse(readFileSync(out, 'utf8')).teplota).toBe(18.4);
+  });
+});

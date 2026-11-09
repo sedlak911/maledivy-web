@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heroScene } from './hero-scene';
+import { heroScene, TILE, weatherTile } from './hero-scene';
 
 const scene = heroScene(2027);
 const leaves = [...scene.palms.left, ...scene.palms.right];
@@ -88,4 +88,27 @@ describe('the hero scene', () => {
       }
     }
   });
+});
+
+describe('the weather tiles', () => {
+  it.each(['rain', 'snow', 'fall'] as const)('%s is the same for the same seed', (kind) => {
+    expect(weatherTile(kind, 3)).toBe(weatherTile(kind, 3));
+    expect(weatherTile(kind, 3)).not.toBe(weatherTile(kind, 4));
+    expect(Buffer.byteLength(weatherTile(kind, 3))).toBeLessThanOrEqual(6000);
+  });
+
+  it.each(['rain', 'snow', 'fall'] as const)(
+    '%s has no piece over the seam of the tile',
+    (kind) => {
+      const numbers = [...weatherTile(kind, 3).matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(
+        (match) => [Number(match[1]), Number(match[2])],
+      );
+      for (const [x, y] of numbers) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(TILE);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThanOrEqual(TILE);
+      }
+    },
+  );
 });

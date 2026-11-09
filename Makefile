@@ -2,13 +2,16 @@
 FRONTEND := npm --prefix frontend run
 COMPOSE  := docker compose
 
-.PHONY: help install dev build preview lint format test shots tokens textures edges motion brand assets up down logs
+.PHONY: help install dev build preview lint format test shots tokens textures edges motion weather brand assets up down logs
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
 install: ## install frontend dependencies
 	npm --prefix frontend ci
+
+weather: ## the weather at Borač from Open-Meteo into frontend/public/weather.json (gitignored)
+	cd frontend && node tools/fetch-weather.mjs public/weather.json
 
 dev: ## astro dev server with lab pages, reachable from phones on the LAN
 	CLAUDECODE= LAB_ENABLED=1 $(FRONTEND) dev -- --host 0.0.0.0

@@ -15,6 +15,8 @@ export interface HeroCloud {
   flip: boolean;
   phone: boolean;
   seed: number;
+  /** its place in the scene: the weather lets out so many clouds, from the first on */
+  index: number;
 }
 
 export interface HeroLeaf {
@@ -72,7 +74,7 @@ export function heroScene(seed: number): HeroScene {
   const taken = new Set<number>();
   /** spread over the sky: one band of the loop per cloud of its kind, none on the same speed */
   const seen = { near: 0, far: 0 };
-  const clouds = CLOUDS.map(({ near, phone }) => {
+  const clouds = CLOUDS.map(({ near, phone }, index) => {
     const band = near ? NEAR : FAR;
     const kind = near ? 'near' : 'far';
     const count = CLOUDS.filter((cloud) => cloud.near === near).length;
@@ -83,6 +85,7 @@ export function heroScene(seed: number): HeroScene {
     taken.add(loopS);
     const slot = (seen[kind]++ + rand() * 0.7) / count;
     return {
+      index,
       near,
       phone,
       topPct: between(rand, band.topPct[0], band.topPct[1]),
@@ -108,4 +111,72 @@ export function starTile(seed: number): string {
     return `M${at(0, -long)}L${at(short, -short)}L${at(long, 0)}L${at(short, short)}L${at(0, long)}L${at(-short, short)}L${at(-long, 0)}L${at(-short, -short)}Z`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420"><path d="${stars.join('')}"/></svg>`;
+}
+
+/** one side of a square tile of falling paper, in px and in viewBox units */
+export const TILE = 480;
+
+type Pieces = 'rain' | 'snow' | 'fall';
+
+const path = (points: [number, number][]) =>
+  `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
+
+/** a closed ring of corners around (x, y), its radius wavering as a hand with scissors would */
+function ring(rand: () => number, x: number, y: number, radius: number, corners: number) {
+  const start = rand() * Math.PI;
+  return Array.from({ length: corners }, (_, i): [number, number] => {
+    const angle = start + (i / corners) * Math.PI * 2;
+    const r = radius * between(rand, 0.75, 1);
+    return [x + Math.cos(angle) * r, y + Math.sin(angle) * r];
+  });
+}
+
+function pieces(kind: Pieces, rand: () => number): string[] {
+  if (kind === 'rain') {
+    return Array.from({ length: 34 }, () => {
+      const long = between(rand, 18, 34);
+      const wide = between(rand, 2, 3.4);
+      const x = between(rand, 10, TILE - 20);
+      const y = between(rand, 2, TILE - long - 2);
+      const lean = long * -0.14;
+      return path([
+        [x, y],
+        [x + wide, y],
+        [x + wide + lean, y + long],
+        [x + lean, y + long],
+      ]);
+    });
+  }
+  if (kind === 'snow') {
+    return Array.from({ length: 30 }, () => {
+      const radius = between(rand, 2.5, 6.5);
+      const x = between(rand, 8, TILE - 8);
+      const y = between(rand, 8, TILE - 8);
+      return path(ring(rand, x, y, radius, 6));
+    });
+  }
+  return Array.from({ length: 7 }, () => {
+    const long = between(rand, 11, 17);
+    const x = between(rand, 20, TILE - 20);
+    const y = between(rand, 20, TILE - 20);
+    const turn = rand() * Math.PI * 2;
+    const at = (along: number, across: number): [number, number] => [
+      x + Math.cos(turn) * along - Math.sin(turn) * across,
+      y + Math.sin(turn) * along + Math.cos(turn) * across,
+    ];
+    return path([
+      at(-long, 0),
+      at(-long * 0.3, long * 0.42),
+      at(long * 0.4, long * 0.34),
+      at(long, 0),
+      at(long * 0.35, -long * 0.3),
+      at(-long * 0.35, -long * 0.38),
+    ]);
+  });
+}
+
+/** the mask of one layer of what falls; nothing crosses the edge, so the tile closes on itself */
+export function weatherTile(kind: Pieces, seed: number): string {
+  const rand = mulberry32(seed * 31 + kind.length);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TILE} ${TILE}"><path d="${pieces(kind, rand).join('')}"/></svg>`;
 }

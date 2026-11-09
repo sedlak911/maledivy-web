@@ -21,6 +21,10 @@ Co web vyžaduje od serveru a co si zajišťuje sám. Hardening VPS je zvláštn
 - Nahrávání fotek (fáze 4): jen autentizovaný backend, žádný přímý upload do `media/`.
 - Závislosti: `npm audit` v CI, Dependabot/Renovate TODO.
 
+## Odchozí volání z VPS
+
+Jediné odchozí volání webu je časovač počasí na `api.open-meteo.com` (HTTPS, bez klíče, bez údajů o návštěvnících). Do `weather.json` projde jen výčet polí z `frontend/tools/fetch-weather.mjs`, ostatní se zahodí. Prohlížeč návštěvníka s třetí stranou nemluví.
+
 ## Telemetrie a osobní údaje
 
 - Do ClickStacku jdou jen technická data (chyby, Web Vitals, trasování); nikdy obsah formulářů, e‑maily nebo jména. IP se u Umami anonymizuje.

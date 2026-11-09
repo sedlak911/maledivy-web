@@ -14,6 +14,7 @@ import HeroCloud from './hero/HeroCloud.astro';
 import HeroPalm from './hero/HeroPalm.astro';
 import HeroSea from './hero/HeroSea.astro';
 import HeroSun from './hero/HeroSun.astro';
+import HeroWeather from './hero/HeroWeather.astro';
 import Cardboard from './materials/Cardboard.astro';
 import Paper from './materials/Paper.astro';
 import { stretchedShapeDataUri, svgDataUri } from './materials/shapes';
@@ -25,21 +26,24 @@ interface Props {
   cta: { text: string; href: string };
   /** the year: the same year always shows the same island */
   seed: number;
+  /** where the weather at Borač is to be read from; without it the collage stays as built */
+  weatherSource?: string | undefined;
   /** the theme's word under the logo */
   slovo?: string | undefined;
   /** the word belongs to a sample theme, which a production build refuses */
   sample?: boolean;
 }
 
-const { slogan, termin, cta, seed, slovo, sample = false } = Astro.props;
+const { slogan, termin, cta, seed, weatherSource, slovo, sample = false } = Astro.props;
 const scene = heroScene(seed);
 ---
 
-<section class="hero">
+<section class="hero" data-weather-source={weatherSource}>
   <div class="hero-group hero-group--back">
     <div class="hero-sky" aria-hidden="true">
       <Paper color="sky" lift={0} seed={seed} />
       <div class="hero-sky__tint"></div>
+      <div class="hero-sky__grey"></div>
       <div class="hero-stars" style={`--hero-stars: url("${svgDataUri(starTile(seed))}")`}></div>
     </div>
     <HeroSun seed={seed} />
@@ -56,6 +60,7 @@ const scene = heroScene(seed);
     </HeroSea>
   </div>
   <div class="hero-group hero-group--front" aria-hidden="true">
+    <HeroWeather seed={seed} />
     <div class="hero-clouds hero-clouds--near">
       {scene.clouds
         .filter((cloud) => cloud.near)
@@ -100,10 +105,17 @@ const scene = heroScene(seed);
       </PaperButton>
     </div>
   </div>
-  <div class="hero__motion" data-pause={cs.hero.zastavit} data-resume={cs.hero.spustit} hidden>
-    <PaperButton variant="secondary" tiltSign={1}>
-      {cs.hero.zastavit}
-    </PaperButton>
+  <div class="hero__corner">
+    <div class="hero__weather" hidden>
+      <Paper color="cream" lift={2} tilt="xs" tiltSign={1}>
+        <p class="body-sm"></p>
+      </Paper>
+    </div>
+    <div class="hero__motion" data-pause={cs.hero.zastavit} data-resume={cs.hero.spustit} hidden>
+      <PaperButton variant="secondary" tiltSign={1}>
+        {cs.hero.zastavit}
+      </PaperButton>
+    </div>
   </div>
 </section>
 
@@ -112,6 +124,10 @@ const scene = heroScene(seed);
   // first, so a pause is on before any loop can start
   import '../scripts/motion-toggle';
   import '../scripts/hero';
+  import { loadWeather } from '../scripts/weather';
+
+  const hero = document.querySelector<HTMLElement>('.hero');
+  if (hero) void loadWeather(hero);
 </script>
 
 <style>
@@ -146,6 +162,8 @@ const scene = heroScene(seed);
     }
 
     .hero {
+      --hero-season-mix: 100%;
+
       flex: 1;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -217,6 +235,68 @@ const scene = heroScene(seed);
       --hero-tint: var(--paper-dusk);
     }
 
+    /* a full sky: a grey tissue over the paper; no stars through it */
+    .hero-sky__grey {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-season-overcast);
+      opacity: 0;
+      transition: opacity var(--dur-land) var(--ease-out);
+    }
+
+    :global(.hero[data-overcast]) .hero-sky__grey {
+      opacity: 0.6;
+    }
+
+    :global(html[data-lighting='night'] .hero[data-overcast]) .hero-sky__grey {
+      opacity: 0.12;
+    }
+
+    :global(.hero[data-overcast]) .hero-stars {
+      opacity: 0;
+    }
+
+    /* the seasons change the island's own paper, and nothing else on the page */
+    :global(html[data-lighting='night']) .hero {
+      --hero-season-mix: 55%;
+    }
+
+    :global(html[data-season='autumn']) .hero {
+      --paper-palm: color-mix(
+        in oklab,
+        var(--color-season-autumn) var(--hero-season-mix),
+        var(--paper-deep)
+      );
+      --paper-palm-dark: color-mix(
+        in oklab,
+        var(--color-season-autumn-dark) var(--hero-season-mix),
+        var(--paper-deep)
+      );
+    }
+
+    :global(html[data-season='winter']) .hero {
+      --paper-palm: color-mix(
+        in oklab,
+        var(--color-season-winter-palm) var(--hero-season-mix),
+        var(--paper-deep)
+      );
+      --paper-palm-dark: color-mix(
+        in oklab,
+        var(--color-season-winter-palm-dark) var(--hero-season-mix),
+        var(--paper-deep)
+      );
+      --paper-sand: color-mix(
+        in oklab,
+        var(--color-season-snow) var(--hero-season-mix),
+        var(--paper-deep)
+      );
+      --paper-lagoon: color-mix(
+        in oklab,
+        var(--color-season-steel) var(--hero-season-mix),
+        var(--paper-deep)
+      );
+    }
+
     /* little paper stars, out only at night */
     .hero-stars {
       position: absolute;
@@ -270,28 +350,59 @@ const scene = heroScene(seed);
     }
 
     /* below, for the time the page is on a phone on its side and there is no corner to spare */
-    .hero__motion {
+    .hero__corner {
       position: relative;
       z-index: var(--z-hero-content);
-      justify-self: center;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: center;
+      gap: var(--space-s) var(--space-m);
       padding-block-end: var(--space-s);
+      pointer-events: none;
     }
 
-    .hero__motion[hidden] {
+    .hero__corner > * {
+      pointer-events: auto;
+    }
+
+    .hero__motion[hidden],
+    .hero__weather[hidden] {
       display: none;
     }
 
+    .hero__weather :global(.m-paper--sheet > .m__lift > .m__paper) {
+      padding: var(--space-3xs) var(--space-xs);
+    }
+
+    .hero__weather p {
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
     @media (min-height: 30rem) {
-      .hero__motion {
+      .hero__corner {
         position: absolute;
         inset-block-end: var(--space-s);
-        inset-inline-end: var(--space-s);
+        inset-inline: var(--space-s);
+        justify-content: flex-end;
         padding-block-end: 0;
       }
 
-      /* the buttons never come down to the toggle */
+      /* the buttons never come down to the corner */
       .hero__content {
         padding-block-end: calc(44px + 2 * var(--space-m));
+      }
+    }
+
+    /* the label and the toggle do not fit one row on the narrowest phones */
+    @media (min-height: 30rem) and (max-width: 26rem) {
+      .hero__content {
+        padding-block-end: calc(2 * 44px + 2 * var(--space-m) + var(--space-s));
+      }
+
+      .hero__weather p {
+        font-size: 0.875rem;
       }
     }
 

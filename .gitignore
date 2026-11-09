@@ -30,3 +30,6 @@ __pycache__/
 
 # third-party reference photos (not ours to publish); descriptions live in docs/superpowers/specs
 research/refs/
+
+# rewritten by a timer on the VPS, or by make weather
+frontend/public/weather.json

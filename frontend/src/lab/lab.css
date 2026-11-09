@@ -373,4 +373,8 @@
     align-content: start;
     min-block-size: 200svh;
   }
+
+  .lab-hero__state {
+    margin-inline-end: var(--space-xs);
+  }
 }

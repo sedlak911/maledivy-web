@@ -28,6 +28,7 @@ const style = [
     { 'hero-cloud--flip': cloud.flip, 'hero-cloud--no-phone': !cloud.phone },
   ]}
   style={style}
+  data-cloud={cloud.index}
 >
   <div class="hero-cloud__shade">
     <Paper shape="cloud" color="sky" lift={1} seed={cloud.seed + 1} />
