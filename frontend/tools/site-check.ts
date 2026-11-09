@@ -22,6 +22,7 @@ export function checkBuiltSite(
   for (const { path, html } of pages) {
     if (html.includes('Návrh, čeká na potvrzení')) problems.push(`${path}: unconfirmed text`);
     if (/sample-(instax|drone|gopro)/.test(html)) problems.push(`${path}: sample picture`);
+    if (html.includes('data-theme-sample')) problems.push(`${path}: sample theme`);
 
     for (const href of new Set(attribute(html, 'href'))) {
       if (href.startsWith('/lab/')) {

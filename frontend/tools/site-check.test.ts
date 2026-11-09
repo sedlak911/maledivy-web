@@ -21,6 +21,11 @@ describe('checkBuiltSite: what must never reach a visitor', () => {
     expect(found).toEqual(['/: sample picture']);
   });
 
+  it('finds the sample theme', () => {
+    const found = checkBuiltSite([page('/', '<div data-theme-sample>x</div>')], nothingElse);
+    expect(found).toEqual(['/: sample theme']);
+  });
+
   it('finds a link into the lab', () => {
     const found = checkBuiltSite([page('/', '<a href="/lab/paper/">x</a>')], nothingElse);
     expect(found).toContain('/: link into the lab');

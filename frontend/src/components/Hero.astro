@@ -23,9 +23,13 @@ interface Props {
   cta: { text: string; href: string };
   /** the year: the same year always shows the same island */
   seed: number;
+  /** the theme's word under the logo */
+  slovo?: string | undefined;
+  /** the word belongs to a sample theme, which a production build refuses */
+  sample?: boolean;
 }
 
-const { slogan, termin, cta, seed } = Astro.props;
+const { slogan, termin, cta, seed, slovo, sample = false } = Astro.props;
 const scene = heroScene(seed);
 ---
 
@@ -61,6 +65,13 @@ const scene = heroScene(seed);
     <h1 class="hero__title">
       <Logo variant="hero" priority />
     </h1>
+    {slovo && (
+      <div data-theme-sample={sample ? '' : undefined}>
+        <Paper color="parchment" lift={2} tilt="xs" tiltSign={1} class="hero__word">
+          <p class="theme-word flat-ink">{slovo}</p>
+        </Paper>
+      </div>
+    )}
     <Paper color="cream" lift={2} tilt="xs" tiltSign={-1} class="hero__slogan">
       <p class="display-sm flat-ink">{slogan}</p>
       {termin && <p class="body hero__date">{termin}</p>}
@@ -241,6 +252,16 @@ const scene = heroScene(seed);
     /* the island has to stay visible around the plate: on a laptop the height decides */
     .hero :global(.logo--hero) {
       inline-size: clamp(18.75rem, min(62vw, 70svh), 46rem);
+    }
+
+    /* a theme word takes a line of its own, and all of it still has to end on the fold */
+    .hero:has(:global(.hero__word)) :global(.logo--hero) {
+      inline-size: clamp(18.75rem, min(62vw, 52svh), 46rem);
+    }
+
+    .hero :global(.hero__word) {
+      padding-inline: var(--space-m);
+      text-align: center;
     }
 
     .hero :global(.hero__slogan) {

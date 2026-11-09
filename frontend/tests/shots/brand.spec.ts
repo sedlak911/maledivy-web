@@ -236,6 +236,8 @@ for (const [name, media] of [
 test('heading pixels: Ř, ď, ů, ý at display-hero stay above 7 : 1 and show the strokes', async ({
   page,
 }) => {
+  // four full-page screenshots of a heavy page: past 30 s when other specs share the CPU
+  test.slow();
   await open(page);
   const heading = page.locator('#type .lab-brand__parchment .display-hero').first();
   for (const char of ['Ř', 'ď', 'ů', 'ý']) {

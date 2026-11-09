@@ -27,6 +27,7 @@ import {
   loadSite,
   loadTeam,
 } from '../lib/load';
+import { HeroProp, theme, themeShown } from '../theme/current';
 
 const [site, events, team, references, landing, gallery, documents, faq, articles] =
   await Promise.all([
@@ -45,16 +46,21 @@ const cta = ctaFor(event);
 const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
 const vedouci = leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
 const reference = references[0];
+const showTheme = themeShown();
 ---
 
 <Layout title="DT Maledivy — letní dětský tábor">
   <Hero
     slot="hero"
     seed={event?.rok ?? 2027}
+    slovo={showTheme ? theme.slovo : undefined}
+    sample={theme.draft}
     slogan={site.slogan}
     termin={event?.od ? formatTermin(event.od, event.do) : undefined}
     cta={cta}
-  />
+  >
+    {showTheme && <HeroProp slot="prop" />}
+  </Hero>
   <Sheet>
     <div class="landing">
       {event && <EventCard event={event} cta={cta} vedouci={vedouci} />}

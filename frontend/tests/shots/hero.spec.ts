@@ -940,3 +940,65 @@ test.describe('the palm', () => {
     expect(cursor).toBe(hasTouch ? 'auto' : 'pointer');
   });
 });
+
+test.describe('the year in the hero', () => {
+  const production = () => readFileSync('node_modules/.cache/dist-prod/index.html', 'utf8');
+
+  test('the theme word lies under the h1, outside it, on paper', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1 .theme-word')).toHaveCount(0);
+    const word = page.locator('.hero__word .theme-word');
+    await expect(word).toHaveCount(1);
+    await expect(page.locator('.m-paper .theme-word')).toHaveCount(1);
+    const below = await page.evaluate(
+      () =>
+        document.querySelector('.hero__word')!.getBoundingClientRect().top >=
+        document.querySelector('h1')!.getBoundingClientRect().top,
+    );
+    expect(below).toBe(true);
+  });
+
+  test('it is set in the theme font, which has really loaded', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => document.fonts.ready);
+    const loaded = await page.evaluate(() =>
+      [...document.fonts].some((face) => /Pirata/.test(face.family) && face.status === 'loaded'),
+    );
+    expect(loaded).toBe(true);
+  });
+
+  test('the prop rocks with the sea and never comes near the words', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.hero-sea__bob [data-theme-sample]')).toHaveCount(1);
+    for (const [width, height] of [
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const prop = (await page.locator('.hero-sea__bob [data-theme-sample]').boundingBox())!;
+      for (const selector of ['.hero__slogan', '.hero__actions', '.hero__word']) {
+        const words = (await page.locator(selector).boundingBox())!;
+        const apart =
+          prop.x >= words.x + words.width ||
+          words.x >= prop.x + prop.width ||
+          prop.y >= words.y + words.height ||
+          words.y >= prop.y + prop.height;
+        expect(apart, `${selector} at ${width}`).toBe(true);
+      }
+    }
+  });
+
+  test('a phone has no room for the prop', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await expect(page.locator('.hero-sea__bob [data-theme-sample]')).toBeHidden();
+  });
+
+  test('the production build shows no theme', () => {
+    const html = production();
+    for (const sign of ['theme-word', 'data-theme-sample', 'Pirata']) {
+      expect(html, sign).not.toContain(sign);
+    }
+  });
+});

@@ -49,7 +49,7 @@ export function shapeRimSvg(name: ShapeName): string {
   return file(name, 'torn-rim');
 }
 
-const toDataUri = (svg: string) =>
+export const svgDataUri = (svg: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}`;
 
 export function shapeDataUri(
@@ -57,16 +57,16 @@ export function shapeDataUri(
   edge: 'cut' | 'torn' | 'deckle' | 'pinking',
   seed = 0,
 ): string {
-  return toDataUri(shapeSvg(name, edge, seed));
+  return svgDataUri(shapeSvg(name, edge, seed));
 }
 
 export function shapeRimDataUri(name: ShapeName): string {
-  return toDataUri(shapeRimSvg(name));
+  return svgDataUri(shapeRimSvg(name));
 }
 
 /** for a shape laid out of proportion, such as a beach as wide as the window */
 export function stretchedShapeDataUri(name: ShapeName, seed = 0): string {
-  return toDataUri(
+  return svgDataUri(
     shapeSvg(name, 'cut', seed).replace(
       /preserveAspectRatio="[^"]*"/,
       'preserveAspectRatio="none"',
@@ -78,7 +78,7 @@ export function stretchedShapeDataUri(name: ShapeName, seed = 0): string {
 export function seaTileDataUri(tone: 'front' | 'back'): string {
   const key = Object.keys(files).find((k) => k.endsWith(`/sea-tile-${tone}.svg`));
   if (!key) throw new Error(`sea-tile-${tone}.svg missing — run npm run edges`);
-  return toDataUri(files[key]);
+  return svgDataUri(files[key]);
 }
 
 /** width / height of the shape's viewBox, for aspect-ratio */

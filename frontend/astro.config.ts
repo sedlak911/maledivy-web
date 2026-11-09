@@ -44,6 +44,17 @@ export default defineConfig({
       display: 'swap',
       fallbacks: ['cursive'],
     },
+    // the year's theme word: requested only while a theme is shown (Layout.astro)
+    {
+      name: 'Pirata One',
+      cssVariable: '--font-face-theme',
+      provider: fontProviders.google(),
+      weights: [400],
+      styles: ['normal'],
+      subsets: [...czech],
+      display: 'swap',
+      fallbacks: ['cursive'],
+    },
     {
       name: 'Nunito',
       cssVariable: '--font-face-body',

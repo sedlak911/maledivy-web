@@ -43,7 +43,7 @@ describe('Paper', () => {
   it('uses a raster cutout when given one', async () => {
     const html = await render(Paper, { cutout: '/media/test.png', lift: 2 });
     expect(html).toContain('m-paper--cutout');
-    expect(html).toContain('--mask: url(/media/test.png)');
+    expect(html).toMatch(/--mask: url\((&quot;|&#34;|")\/media\/test\.png/);
   });
 
   it('rejects an unknown shape name at render time', async () => {

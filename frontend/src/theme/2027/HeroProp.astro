@@ -1,0 +1,40 @@
+---
+/**
+ * The theme's one piece in the hero: a ship with a torn sail, floating between the two tones of the
+ * sea and rocking with them (DESIGN.md § Theme Layer). A phone has no room for it.
+ */
+import Paper from '../../components/materials/Paper.astro';
+import { svgDataUri } from '../../components/materials/shapes';
+import { theme } from './index';
+import sail from './shapes/ship-sail.svg?raw';
+import ship from './shapes/ship.svg?raw';
+---
+
+<div class="hero-prop" data-theme-sample={theme.draft ? '' : undefined}>
+  <Paper cutout={svgDataUri(ship)} color="wood" lift={2} seed={theme.rok} />
+  <Paper cutout={svgDataUri(sail)} color="parchment" lift={1} onLift={1} seed={theme.rok + 1} />
+</div>
+
+<style>
+  @layer components {
+    /* just past the slogan, which is 28rem at most */
+    .hero-prop {
+      position: absolute;
+      inset-block-end: 56%;
+      inset-inline-start: calc(50% + 15rem);
+      inline-size: clamp(5rem, 9vw, 9rem);
+      aspect-ratio: 1;
+    }
+
+    .hero-prop :global(.m) {
+      position: absolute;
+      inset: 0;
+    }
+
+    @media (max-width: 48rem) {
+      .hero-prop {
+        display: none;
+      }
+    }
+  }
+</style>

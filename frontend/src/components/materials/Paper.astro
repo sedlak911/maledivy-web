@@ -57,7 +57,7 @@ const style = [
     mask: shape
       ? `url("${shapeDataUri(shape, edge, seed)}")`
       : cutout
-        ? `url(${cutout})`
+        ? `url("${cutout}")`
         : undefined,
     maskRim: shape && edge === 'torn' ? `url("${shapeRimDataUri(shape)}")` : undefined,
     ratio: shape ? shapeRatio(shape) : undefined,

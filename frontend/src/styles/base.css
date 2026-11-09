@@ -351,7 +351,9 @@
   }
 
   .theme-word {
-    font-family: var(--font-theme), var(--font-face-display, var(--font-display)), cursive;
+    font-family:
+      var(--font-face-theme, var(--font-theme)), var(--font-face-display, var(--font-display)),
+      cursive;
     font-size: var(--text-theme-word);
     font-weight: var(--font-weight-theme-word);
     line-height: var(--leading-theme-word);
