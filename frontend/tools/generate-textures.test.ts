@@ -6,6 +6,7 @@ import {
   generateTexture,
   MARKER,
   markerLift,
+  TEXTURE_KINDS,
   TEXTURE_OUTPUT,
   TEXTURE_SIZE,
   type TextureKind,
@@ -235,5 +236,55 @@ describe('marker tile (spec § 4.7): pen hairs baked over the heading colour', (
       if (L > worst) worst = L;
     }
     expect((PARCHMENT_L + 0.05) / (worst + 0.05)).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('wood tile (ADR 0012): the birch plywood of the kids table', () => {
+  const size = TEXTURE_SIZE;
+  let data: Buffer;
+  let mean: number;
+  let sd: number;
+
+  beforeAll(async () => {
+    expect(TEXTURE_KINDS).toContain('wood');
+    const webp = await encodeTexture(await generateTexture('wood'), TEXTURE_OUTPUT.wood);
+    ({ data, mean, sd } = await stats(webp));
+  }, 60_000);
+
+  /** mean absolute difference between column (row) a and column (row) b */
+  const between = (axis: 'x' | 'y', a: number, b: number) => {
+    let acc = 0;
+    for (let i = 0; i < size; i++) {
+      acc +=
+        axis === 'x'
+          ? Math.abs(data[i * size + a] - data[i * size + b])
+          : Math.abs(data[a * size + i] - data[b * size + i]);
+    }
+    return acc / size;
+  };
+
+  it('the wood tile is centred on mid grey, so the table keeps the colour of paper-table', () => {
+    expect(mean).toBeGreaterThanOrEqual(128 - 3);
+    expect(mean).toBeLessThanOrEqual(128 + 3);
+  });
+
+  it('its grain runs along the board', () => {
+    expect(roughness(data, size, 'x')).toBeLessThan(0.5 * roughness(data, size, 'y'));
+  });
+
+  it('it tiles without a seam', () => {
+    let columns = 0;
+    let rows = 0;
+    for (let i = 0; i < size - 1; i++) {
+      columns += between('x', i, i + 1);
+      rows += between('y', i, i + 1);
+    }
+    expect(between('x', size - 1, 0)).toBeLessThanOrEqual(1.5 * (columns / (size - 1)));
+    expect(between('y', size - 1, 0)).toBeLessThanOrEqual(1.5 * (rows / (size - 1)));
+  });
+
+  it('calm enough beside the notes', () => {
+    expect(sd).toBeGreaterThanOrEqual(5);
+    expect(sd).toBeLessThanOrEqual(12);
   });
 });

@@ -10,6 +10,7 @@
  * fibre  = the same with three times the fibres (recycled paper: parchment, sand)
  * plastic = fine speckle only, no formation, no fibres (drone bezel, GoPro housing)
  * marker = worn-tip felt pen hairs for the display headings, opaque: baked over the heading colour
+ * wood   = rotary-cut birch veneer of the kids' table (ADR 0012), grain along x
  * cardboard is a photographic CC0 tile, see tools/import-texture.ts
  *
  * Usage: tsx tools/generate-textures.ts public/textures
@@ -21,8 +22,14 @@ import sharp from 'sharp';
 import { gaussian, mulberry32, smoothstep01, valueNoise2d } from './lib/noise';
 import { parseDesignMd, resolveRef } from './tokens-from-design';
 
-export type TextureKind = 'grain' | 'fibre' | 'plastic' | 'marker';
-export const TEXTURE_KINDS: readonly TextureKind[] = ['grain', 'fibre', 'plastic', 'marker'];
+export type TextureKind = 'grain' | 'fibre' | 'plastic' | 'marker' | 'wood';
+export const TEXTURE_KINDS: readonly TextureKind[] = [
+  'grain',
+  'fibre',
+  'plastic',
+  'marker',
+  'wood',
+];
 export const TEXTURE_SIZE = 1024;
 export const TEXTURE_CENTRE = 0x80;
 const DESIGN_MD = fileURLToPath(new URL('../../DESIGN.md', import.meta.url));
@@ -202,6 +209,44 @@ export function markerLift(size = TEXTURE_SIZE, seed = 2027): Float32Array {
   return lift;
 }
 
+/**
+ * Birch veneer in levels around the centre: cell sizes in px (along the board × across it) and
+ * amplitudes. The figure is stretched 24× along the board, the bands 6×; the wave shifts rows.
+ */
+export const WOOD = {
+  figure: { along: 72, across: 3, amp: 9 },
+  bands: { along: 192, across: 32, amp: 13 },
+  wave: { cell: 128, px: 6 },
+} as const;
+
+/**
+ * Rotary-cut birch plywood (ADR 0012): a fine figure, broad soft bands and a gentle wave, no knots.
+ * Every layer wraps on the tile, as the paper formation does. Values 0–1, centred on 0.5.
+ */
+export function woodGrain(size = TEXTURE_SIZE, seed = 2027): Float32Array {
+  const base = seed + TEXTURE_KINDS.indexOf('wood') * 1000;
+  const cells = (px: number) => Math.max(1, Math.round(size / px));
+  const W = WOOD;
+  const fx = cells(W.figure.along);
+  const fy = cells(W.figure.across);
+  const bx = cells(W.bands.along);
+  const by = cells(W.bands.across);
+  const wc = cells(W.wave.cell);
+  const figure = valueNoise2d(base + 1, fx, fy);
+  const bands = valueNoise2d(base + 2, bx, by);
+  const wave = valueNoise2d(base + 3, wc, wc);
+  const out = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const v = (y + W.wave.px * wave((x / size) * wc, (y / size) * wc)) / size;
+      const level = W.figure.amp * figure(u * fx, v * fy) + W.bands.amp * bands(u * bx, v * by);
+      out[y * size + x] = 0.5 + level / 255;
+    }
+  }
+  return out;
+}
+
 /** The heading colour as it is written in DESIGN.md: the tile is baked from it. */
 function headingRgb(): [number, number, number] {
   const tokens = parseDesignMd(readFileSync(DESIGN_MD, 'utf8'));
@@ -236,6 +281,11 @@ export async function generateTexture(
   seed = 2027,
 ): Promise<Buffer> {
   if (kind === 'marker') return bakeMarker(markerLift(size, seed), size);
+  if (kind === 'wood')
+    return greyPng(
+      woodGrain(size, seed).map((v) => v * 255),
+      size,
+    );
   const rand = mulberry32(seed + TEXTURE_KINDS.indexOf(kind) * 1000);
   const form = kind === 'plastic' ? null : formation(size, seed);
   const speck = tooth(size, 18, rand);
@@ -246,6 +296,10 @@ export async function generateTexture(
   if (kind === 'grain') addFibres(px, size, Math.round(120 * perTile), [2, 5], [3, 5], rand);
   if (kind === 'fibre') addFibres(px, size, Math.round(360 * perTile), [4, 12], [5, 9], rand);
 
+  return greyPng(px, size);
+}
+
+function greyPng(px: Float32Array, size: number): Promise<Buffer> {
   const raw = Buffer.alloc(size * size);
   for (let i = 0; i < raw.length; i++) raw[i] = clamp8(px[i]);
   return sharp(raw, { raw: { width: size, height: size, channels: 1 } })
@@ -259,6 +313,9 @@ export interface TextureOutput {
   quality: number;
   /** keep the colour channels; everything else is a grey tile */
   colour?: boolean;
+  /** WebP near-lossless: a lossy codec codes the blocks at both edges of the tile apart and leaves a
+   * seam one level high, which shows on wood, whose neighbours along the grain differ by 0.1 */
+  nearLossless?: boolean;
 }
 
 /**
@@ -272,13 +329,18 @@ export const TEXTURE_OUTPUT: Record<TextureKind, TextureOutput> = {
   fibre: { format: 'webp', quality: 50 },
   plastic: { format: 'webp', quality: 50 },
   marker: { format: 'webp', quality: 70, colour: true },
+  wood: { format: 'webp', quality: 60, nearLossless: true },
 };
+
+/** tiles whose PNG is not written: the marker is RGB (390 kB) and its tests build it themselves,
+ * the wood tile is only ever loaded as WebP (code review C4) */
+const NO_PNG: ReadonlySet<TextureKind> = new Set(['marker', 'wood']);
 
 export async function encodeTexture(png: Buffer, out: TextureOutput): Promise<Buffer> {
   const img = out.colour ? sharp(png) : sharp(png).toColourspace('b-w');
   return out.format === 'avif'
     ? img.avif({ quality: out.quality, effort: 6, chromaSubsampling: '4:4:4' }).toBuffer()
-    : img.webp({ quality: out.quality, effort: 6 }).toBuffer();
+    : img.webp({ quality: out.quality, effort: 6, nearLossless: out.nearLossless }).toBuffer();
 }
 
 async function writeAll(outDir: string): Promise<void> {
@@ -287,10 +349,9 @@ async function writeAll(outDir: string): Promise<void> {
     const png = await generateTexture(kind);
     const base = join(outDir, `${kind}-${TEXTURE_SIZE}`);
     const out = TEXTURE_OUTPUT[kind];
-    // the marker tile is RGB, 390 kB as PNG, and its tests build it themselves
-    if (kind !== 'marker') writeFileSync(`${base}.png`, png);
+    if (!NO_PNG.has(kind)) writeFileSync(`${base}.png`, png);
     writeFileSync(`${base}.${out.format}`, await encodeTexture(png, out));
-    console.log(`wrote ${base}.{png,${out.format}}`);
+    console.log(`wrote ${base}.${NO_PNG.has(kind) ? out.format : `{png,${out.format}}`}`);
   }
 }
 
