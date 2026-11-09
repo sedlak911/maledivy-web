@@ -179,6 +179,7 @@ Fotky: originály **mimo git** v `media/` u majitele, na server nejdou. Na web j
 8. Při naplnění pořadník. Pravdivé „zbývá 7 míst“ je v pořádku, falešná urgence ne.
 9. Kontrakt API je v `docs/api/registration.yaml`; UI se navrhuje s mock API dřív, než backend vznikne. Vývoj e‑mailů přes Mailpit.
 10. Účet a administrace jsou hlavně funkční, ne hezké. Drží designový jazyk webu, ale jednoduše, bez animací kromě reakce na kliknutí, aby se snadno upravovaly (`DESIGN.md` § Stránky za přihlášením).
+11. Než se přihláška navrhne, přečti `research/pravo-prihlasky-a-tabory.md` § 4. Smlouvu jde uzavřít online kliknutím bez podpisu, ale se zákonnými náležitostmi (tlačítko „Objednávka zavazující k platbě“, potvrzení s podmínkami e-mailem). Posudek a prohlášení o bezinfekčnosti se předávají na papíře při odjezdu. RČ se nesbírá. Návrh procesu (rezervace s QR platbou a splatností, platby z Fio API, přednost loňských rodičů, náhradníci, storno z profilu) je v `docs/superpowers/specs/2026-11-09-prihlaska-0.2-design.md`, zatím neschválený; body 1–2 se po schválení přepíšou.
 
 ## Hlas a tón
 
