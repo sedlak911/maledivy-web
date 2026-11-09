@@ -178,6 +178,7 @@ Fotky: originály **mimo git** v `media/` u majitele, na server nejdou. Na web j
 7. Sbíráme minimum. Zdravotní údaje dětí se na webu nesbírají (ADR 0003). Zdravotní potvrzení vedoucích jsou taky zvláštní kategorie údajů; rozhodne se o nich s návrhem 0.2.
 8. Při naplnění pořadník. Pravdivé „zbývá 7 míst“ je v pořádku, falešná urgence ne.
 9. Kontrakt API je v `docs/api/registration.yaml`; UI se navrhuje s mock API dřív, než backend vznikne. Vývoj e‑mailů přes Mailpit.
+10. Účet a administrace jsou hlavně funkční, ne hezké. Drží designový jazyk webu, ale jednoduše, bez animací kromě reakce na kliknutí, aby se snadno upravovaly (`DESIGN.md` § Stránky za přihlášením).
 
 ## Hlas a tón
 

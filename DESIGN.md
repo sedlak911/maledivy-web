@@ -640,6 +640,17 @@ Trvalý jazyk = ostrov a papír. Téma roku žije ve vyhrazených slotech a nikd
 
 Výměna tématu = nový font do slotu `theme-word` (nebo žádný), nová sada 6–10 SVG prvků, nová sekce Příběh, nová rekvizita do hero. Tokeny, komponenty a hero choreografie zůstávají.
 
+## Stránky za přihlášením (účet a administrace)
+
+Od verze 0.2 platí pro všechno za přihlášením: účet rodiče, stránky vedoucích a administraci. Tady je funkce víc než dojem. Stránky mají být minimalistické, aby se daly snadno upravovat (rozhodnutí majitele 9. 11. 2026).
+
+- **Jazyk webu zůstává.** Barvy, písma, `rounded` a `spacing` jdou z tokenů, text leží na světlém papíru na krémovém stole, stín má jeden systém a fokus se řídí § Accessibility. Kdo přejde z veřejné stránky do účtu, pozná, že je pořád na stejném webu.
+- **Hýbe se jen to, na co jde kliknout** (§ Motion, bod 3): hover, stisk a fokus na tlačítkách, klikatelných boxech a řádcích. Žádné hero, choreografie se scrollem, GSAP, idle smyčky, zhoupnutí ani „papír dosedne na stůl“.
+- **Jednoduché kusy.** Stránka je jeden plochý list na stole a obsah v něm leží na 0°. Box je `Paper` s výchozím střiženým okrajem a bez náklonu. Tvary vystřižené na míru, hardware, karton, přístroje a tematická vrstva sem nepatří.
+- **Přednost má čitelnost a hustota.** Tabulky, formuláře a stavy (třeba čeká na platbu, zaplaceno, storno) musí být jasné na první pohled.
+- **Jedna sada komponent.** Tlačítko, pole formuláře, tabulka, box a stavový štítek sdílejí všechny stránky za přihlášením. Nová stránka se skládá z nich, ne z vlastního CSS, takže změna vzhledu je úprava na jednom místě.
+- **Přístupnost platí celá.** Rozpočet JS v tabulce níže je pro veřejné stránky. Stránky za přihlášením JS mít smějí, ale bez knihoven pro pohyb.
+
 ## Accessibility & Performance
 
 **Přístupnost**
