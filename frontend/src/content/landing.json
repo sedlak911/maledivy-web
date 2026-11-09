@@ -120,17 +120,6 @@
           "Adresa na tábor: jméno a příjmení dítěte, Dětský tábor MaléDivy, Borač, 592 61, pošta Doubravník."
         ]
       }
-    ],
-    "doTymu": {
-      "nadpis": "Chceš k nám do týmu?",
-      "text": [
-        "Jsme parta, která tábory dělá pro radost. Jestli tě baví les, hry a práce s dětmi, napiš nám."
-      ],
-      "odkaz": {
-        "text": "Napsat nám",
-        "href": "mailto:dtmaledivy@gmail.com"
-      },
-      "draft": true
-    }
+    ]
   }
 }

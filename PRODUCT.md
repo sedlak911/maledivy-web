@@ -86,7 +86,7 @@ Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotog
 | Ročník | `/tabor/2027/`; `/tabor/` vede vždy na aktuální | § Stránka ročníku. |
 | Nástěnka | `/aktuality/`, `/aktuality/[slug]/` | Jeden seznam podle data se štítkem Fotky, Akce nebo Článek, bez filtrů. Nadcházející akce visí nahoře, dokud neproběhne. Víkendovky jsou běžné aktuality, samostatná sekce akcí není. Nahrazuje Články. |
 | Fotogalerie | `/galerie/` | § Fotogalerie. |
-| O nás | `/o-nas/` | O táboře, jeden den na táboře, vedoucí s fotkami a popisky, celotáborová fotka, reference, Chci do týmu. |
+| O nás | `/o-nas/` | O táboře, jeden den na táboře, vedoucí s fotkami a popisky, celotáborová fotka, reference. Nábor do týmu ne, na příští rok je vedoucích dost. |
 | Kontakty | `/kontakty/` | Důležití lidé s telefonem a dobou, kdy volat, pořadatel a IČO, sociální sítě. |
 | Ke stažení | `/ke-stazeni/` | Nahoře dokumenty: přihláška, posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, GDPR, vázané na ročník. Pod nimi loga, bannery, podklady na trička a tapety (krok 6). |
 | Pro rodiče | `/pro-rodice/` | Co sbalit, jak dítě připravit, pošta a balíčky, telefony a návštěvy, zdravotník a léky, doprava, ubytování, strava, storno a platba, časté otázky. Co se opakuje každý rok. |
@@ -160,7 +160,7 @@ Obsah je v Astro content collections ve `frontend/src/content/`, próza česky, 
 | `gallery` | album na akci: výběr fotek z `media/` s rámečkem a popiskem, odkaz na kompletní sadu | výběr majitele, dnes Rajče |
 | `documents` | název, soubor, ročník, platnost | PDF ze starého webu (2022, 2026) |
 | `site` | slogan, notice, kontakty, IČO, sociální sítě | — |
-| `landing` | texty sekcí: o táboře, jeden den, bloky pro rodiče, do týmu; nepotvrzené s `draft: true` | starý web, návrhy ke kontrole v `docs/obsah-chybi.md` |
+| `landing` | texty sekcí: o táboře, jeden den, bloky pro rodiče; nepotvrzené s `draft: true` | starý web, návrhy ke kontrole v `docs/obsah-chybi.md` |
 
 Fotky: originály **mimo git** v `media/` u majitele, na server nejdou. Na web jde výběr zmenšený při sestavení, bez EXIF a GPS. Souhlasy s fotkami dětí rodiče podepisují (GDPR), přesto se na web dávají jen fotky, které majitel vybere.
 

@@ -200,7 +200,6 @@ export const landingSchema = z
         })
         .strict(),
     ),
-    doTymu: z.object({ nadpis: z.string().min(1), text: paragraphs, odkaz: link, draft }).strict(),
   })
   .strict();
 

@@ -1,7 +1,6 @@
 ---
 import AboutCamp from '../../components/sections/AboutCamp.astro';
 import DayTimeline from '../../components/sections/DayTimeline.astro';
-import JoinTeam from '../../components/sections/JoinTeam.astro';
 import References from '../../components/sections/References.astro';
 import Team from '../../components/sections/Team.astro';
 import Sheet from '../../components/Sheet.astro';
@@ -9,7 +8,7 @@ import Layout from '../../layouts/Layout.astro';
 import { splitReferences } from '../../lib/content';
 import { loadLanding, loadReferences, loadTeam } from '../../lib/load';
 
-/** the camp and its people (PRODUCT.md § Stránky): what it is, a day there, the team, joining it */
+/** the camp and its people (PRODUCT.md § Stránky): what it is, a day there, the team */
 const [landing, team, references] = await Promise.all([
   loadLanding(),
   loadTeam(),
@@ -20,7 +19,7 @@ const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 
 <Layout
   title="O nás — DT Maledivy"
-  description="Jaký je tábor DT Maledivy, jak vypadá jeden den na táboře, kdo se o děti stará a jak se přidat do týmu."
+  description="Jaký je tábor DT Maledivy, jak vypadá jeden den na táboře, kdo se o děti stará a co o něm říkají rodiče."
 >
   <Sheet>
     <div class="about-us">
@@ -36,7 +35,6 @@ const hasDay = (landing.den?.polozky.length ?? 0) > 0;
       <Team team={team} />
       {/* the first quote is on the landing page, by the card */}
       <References references={splitReferences(references).others} />
-      <JoinTeam doTymu={landing.doTymu} />
     </div>
   </Sheet>
 </Layout>

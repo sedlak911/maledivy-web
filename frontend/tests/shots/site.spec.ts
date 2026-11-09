@@ -652,9 +652,11 @@ test.describe('the landing page', () => {
     await expect(page.locator('.team__instructors')).toHaveCount(1);
   });
 
-  test('those who want to join find it on the page about us', async ({ page }) => {
+  test('the page about us does not recruit: the team is full', async ({ page }) => {
+    // owner's review P5: there are leaders enough for next year
     await open(page, '/o-nas/');
-    await expect(page.locator('#do-tymu')).toHaveCount(1);
+    await expect(page.locator('#do-tymu')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('do týmu');
   });
 
   test('the landing keeps hero, card, about and gallery and lost the day, the team and the way on', async ({
@@ -1445,13 +1447,6 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     });
   });
 
-  test('join the team has one way to reach us', async ({ page }) => {
-    await open(page, '/o-nas/');
-    const links = page.locator('#do-tymu a');
-    await expect(links).toHaveCount(1);
-    await expect(links).toHaveAttribute('href', /^mailto:/);
-  });
-
   test('the sections come in the order PRODUCT gives', async ({ page }) => {
     await open(page);
     const ids = await page
@@ -1518,7 +1513,7 @@ test.describe('pages of their own', () => {
     expect(contacts).toContain('14185946');
     expect(contacts).toContain('736 210 687');
     await open(page, '/o-nas/');
-    for (const id of ['#den', '#tym', '#do-tymu']) {
+    for (const id of ['#den', '#tym']) {
       await expect(page.locator(id), id).toHaveCount(1);
     }
   });
@@ -2482,7 +2477,6 @@ test.describe('how the page reads', () => {
     await expect(page.locator('.about__leaf .m')).toHaveCount(3);
     await open(page, '/o-nas/');
     await expect(page.locator('.day__rain .m__fastener--tape')).toHaveCount(1);
-    await expect(page.locator('#do-tymu .hw-pin')).toHaveCount(1);
   });
 });
 

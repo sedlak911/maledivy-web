@@ -698,7 +698,7 @@ frontend/src/
   styles/base.css          ← reset, typografie, .sheet, @layer base
   components/materials/    ← Paper, Cardboard, Instax, DroneShot, GoProShot: společné rozhraní shape|cutout, lift, tilt, edge
   components/              ← TornEdge, Sheet, PaperButton, Stamp, Badge, NoticeBar, CookieBar, Clothesline, DocumentEnvelope, SignaturePad
-  components/sections/     ← sekce stránek: EventCard, Quote, AboutCamp, DayTimeline, Team, GalleryPreview, YearGallery, OtherEvents, References, ParentsInfo, FaqList, LatestArticles, JoinTeam
+  components/sections/     ← sekce stránek: EventCard, Quote, AboutCamp, DayTimeline, Team, GalleryPreview, YearGallery, OtherEvents, References, ParentsInfo, FaqList, LatestArticles
   components/Hero.astro    ← první obrazovka: obsah v toku a dvě skupiny dekorace
   components/hero/         ← HeroSun (i měsíc a přepínač), HeroSea, HeroPalm, HeroCloud, HeroCamp (stan a oheň), HeroBoat, HeroWeather
   content/                 ← kolekce events, team, references, faq, articles, gallery, documents, site, landing (schémata v lib/schemas.ts)

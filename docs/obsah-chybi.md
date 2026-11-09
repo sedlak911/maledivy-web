@@ -59,7 +59,6 @@ Bez tohoto web téma neukazuje. Piráti v `theme/2027/` jsou jen ukázka slotů 
 | `landing.json`, `den` | **Jeden den a déšť:** starý web má jen pořadí jídel, zbytek je obecný návrh bez časů. |
 | `landing.json`, `proRodice`, `telefony` | **Telefony** a jak se rodič dovolá. |
 | `landing.json`, `proRodice`, `zdravotnik` | Léky a nemoc. |
-| `landing.json`, `doTymu` | Jestli hledáte vedoucí a jak se ozvat. |
 | `faq.json`, `telefon`, `stesk`, `dest`, `s-sebou` | Odpovědi, které starý web neobsahuje. |
 | `gallery.json`, 2026 | Tři ukázkové obrázky místo fotek. |
 

@@ -26,7 +26,7 @@ export function published<T extends { draft?: boolean }>(
   return showDrafts ? items : items.filter((item) => !item.draft);
 }
 
-export type PublishedLanding = Omit<LandingData, 'doTymu'> & { doTymu?: LandingData['doTymu'] };
+export type PublishedLanding = LandingData;
 
 export function publishedLanding(
   landing: LandingData,
@@ -38,7 +38,6 @@ export function publishedLanding(
     oTabore: { ...landing.oTabore, body: published(landing.oTabore.body, showDrafts) },
     den: keep(landing.den),
     proRodice: published(landing.proRodice, showDrafts),
-    doTymu: keep(landing.doTymu),
   };
 }
 

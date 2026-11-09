@@ -93,13 +93,11 @@ describe('published: a draft stays out of production', () => {
         { id: 'a', nadpis: 'a', text: ['x'] },
         { id: 'b', nadpis: 'b', text: ['x'], draft: true },
       ],
-      doTymu: { nadpis: 'x', text: ['x'], odkaz: { text: 'x', href: '/' }, draft: true },
     };
     const out = publishedLanding(landing, false);
     expect(out.oTabore.body.map((b) => b.nadpis)).toEqual(['a']);
     expect(out.den).toBeUndefined();
     expect(out.proRodice.map((b) => b.id)).toEqual(['a']);
-    expect(out.doTymu).toBeUndefined();
     expect(publishedLanding(landing, true).den).toBeDefined();
   });
   it('reaches inside a gallery', () => {
