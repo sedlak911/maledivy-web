@@ -1,0 +1,4 @@
+#!/bin/sh
+# Whatever goes out or into a merge commit passes `make check` first (`make hooks` turns this on).
+# A fast-forward runs no hook, which is why main moves through `make merge`.
+exec make -C "$(git rev-parse --show-toplevel)" check

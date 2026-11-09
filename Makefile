@@ -2,7 +2,7 @@
 FRONTEND := npm --prefix frontend run
 COMPOSE  := docker compose
 
-.PHONY: help install dev build preview lint format test shots tokens textures edges motion weather brand og assets up down logs
+.PHONY: help install dev build preview lint format test shots check merge hooks tokens textures edges motion weather brand og assets up down logs
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -34,6 +34,21 @@ test: ## vitest
 shots: ## playwright snapshots of lab pages → frontend/lab-shots/, then the dev panel against astro dev
 	LAB_ENABLED=1 $(FRONTEND) shots
 	$(FRONTEND) shots:dev
+
+check: ## lint + DESIGN.md lint + vitest + production build with its site check; what main must pass
+	$(FRONTEND) lint
+	npx --prefix frontend @google/design.md lint DESIGN.md > /dev/null
+	$(FRONTEND) test
+	$(MAKE) build
+
+# main moves only by fast-forward (`git fetch . <branch>:main`), which runs no git hook; this does
+merge: ## make check, then fast-forward main to the current branch (never pushes)
+	@branch=$$(git symbolic-ref --short HEAD); \
+	if [ "$$branch" = main ]; then echo "make merge: run it from the branch that goes into main"; exit 1; fi; \
+	$(MAKE) check && git fetch -q . "$$branch:main" && echo "main is now $$(git rev-parse --short main) ($$branch)"
+
+hooks: ## run make check before every push and merge commit (.githooks/)
+	git config core.hooksPath .githooks
 
 tokens: ## regenerate tokens.generated.css from DESIGN.md
 	$(FRONTEND) tokens

@@ -34,6 +34,9 @@ make lint      # eslint + stylelint + prettier --check + astro check
 make test      # vitest
 make shots     # Playwright snapshoty lab a skutečných stránek do frontend/lab-shots/ (390 / 1024 / 1440), pak panel Scéna proti astro dev
 make brand     # logo: nav, hero, logo-flat.svg, metadata (tools/generate-logo.ts)
+make check     # lint + lint DESIGN.md + vitest + produkční sestavení s kontrolou webu; to musí projít main
+make merge     # make check, pak fast-forward main na aktuální větev (nikdy nepushuje; fast-forward nespustí žádný git hook)
+make hooks     # .githooks/: make check před pushem a merge commitem
 make motion    # křivka zhoupnutí --ease-swing (tools/generate-motion.ts)
 make assets    # tokens + textures + edges + motion + brand (vše generované, deterministické)
 make up/down   # docker compose (šablona docker-compose.yaml.dist → docker-compose.yaml)
@@ -67,4 +70,4 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 1. Nejdřív test (Vitest / Playwright), pak kód. Generátory v `frontend/tools/` mají testy vedle sebe.
 2. Nová komponenta materiálu = nový soubor v `frontend/src/components/materials/` + řádek v tabulce Materials v `DESIGN.md`.
 3. Prototypy patří do `frontend/src/lab/` a zapisují se do `frontend/src/lab/index.ts`; produkční build je neobsahuje (`LAB_ENABLED` není nastaveno).
-4. Před odevzdáním: `make lint && make test && make shots`, screenshoty si prohlédni.
+4. Před odevzdáním: `make lint && make test && make shots`, screenshoty si prohlédni. Do `main` přes `make merge`.
