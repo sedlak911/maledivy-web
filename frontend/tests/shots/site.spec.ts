@@ -168,7 +168,7 @@ test.describe('the navigation', () => {
       page.locator(sel).evaluateAll((links) => links.map((a) => a.getAttribute('href')));
     const bar = await hrefs('.site-nav__items a');
     expect(bar).toEqual(await hrefs('#site-menu a'));
-    expect(bar).toEqual(expect.arrayContaining(['/#pro-rodice', '/galerie/', '/kontakt/']));
+    expect(bar).toEqual(expect.arrayContaining(['/pro-rodice/', '/galerie/', '/kontakt/']));
   });
 });
 
@@ -241,6 +241,85 @@ test('the note in the footer lines up with its columns', async ({ page }) => {
     ),
   );
   expect(left[1]).toBe(left[0]);
+});
+
+test.describe('the landing page', () => {
+  test('the landing is short', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(height).toBeLessThanOrEqual(6 * 900);
+  });
+
+  test('about the camp and one day stand side by side on a wide page', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const [about, day] = await page.evaluate(() =>
+      ['#o-tabore', '#den'].map((sel) => {
+        const box = document.querySelector(sel)!.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top };
+      }),
+    );
+    expect(day!.left).toBeGreaterThanOrEqual(about!.right);
+    expect(Math.abs(day!.top - about!.top)).toBeLessThan(4);
+  });
+
+  test('the frond keeps clear of the words beside it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const heading = document.querySelector('#den h2')!;
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const words = range.getBoundingClientRect();
+      const leaves = [...document.querySelectorAll('.about__leaf .m__paper')].map((leaf) =>
+        leaf.getBoundingClientRect(),
+      );
+      return leaves.map((leaf) => ({
+        left: leaf.left,
+        bottom: leaf.bottom,
+        right: words.right,
+        top: words.top,
+      }));
+    });
+    for (const leaf of m) {
+      expect(leaf.left >= leaf.right || leaf.bottom <= leaf.top).toBe(true);
+    }
+  });
+
+  test('an unconfirmed day leaves the whole width to the camp', async () => {
+    const built = readFileSync('node_modules/.cache/dist-prod/index.html', 'utf8');
+    const hasDay = /<section[^>]* id="?den"?/.test(built);
+    expect(/class="landing__pair landing__pair--two"/.test(built)).toBe(hasDay);
+    expect(/<div class="landing__day"/.test(built)).toBe(hasDay);
+  });
+
+  test('parents, their questions and the whole team have a page of their own', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.parents')).toHaveCount(0);
+    await expect(page.locator('.faq-list')).toHaveCount(0);
+    await expect(page.locator('.team__instructors')).toHaveCount(0);
+    await expect(page.locator('.team .team-card, .team [data-person]')).not.toHaveCount(12);
+    await open(page, '/pro-rodice/');
+    await expect(page.locator('.parents')).toHaveCount(1);
+    await expect(page.locator('.faq-list')).toHaveCount(1);
+    await expect(page.locator('.team__instructors')).toHaveCount(1);
+  });
+
+  test('those who want to join find it on the contact page', async ({ page }) => {
+    await open(page, '/kontakt/');
+    await expect(page.locator('#do-tymu')).toHaveCount(1);
+  });
+
+  test('the way on: parents, articles and the team are one tap away', async ({ page }) => {
+    await open(page);
+    const links = await page
+      .locator('.landing-links a')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+    expect(links).toEqual(
+      expect.arrayContaining(['/pro-rodice/', '/clanky/', '/kontakt/#do-tymu']),
+    );
+  });
 });
 
 test.describe('the bar on top', () => {
@@ -618,7 +697,7 @@ test.describe('the top of the page', () => {
     const buttons = page.locator('.hero__content .paper-button');
     await expect(buttons).toHaveCount(2);
     if (preparing) await expect(buttons.nth(0)).toHaveAttribute('href', '/kontakt/');
-    await expect(buttons.nth(1)).toHaveAttribute('href', '/#pro-rodice');
+    await expect(buttons.nth(1)).toHaveAttribute('href', '/pro-rodice/');
     await expect(buttons.nth(1)).toHaveText('Informace pro rodiče');
   });
 
@@ -772,7 +851,7 @@ test.describe('about, one day and the team', () => {
 
   test('the main leader is bigger, and a person without a photo gets a label', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await open(page, '/pro-rodice/');
     const width = (sel: string) =>
       page
         .locator(sel)
@@ -793,7 +872,7 @@ test.describe('about, one day and the team', () => {
   });
 
   test('instructors go by one word', async ({ page }) => {
-    await open(page);
+    await open(page, '/pro-rodice/');
     const names = await page.locator('#tym .team__instructors .team-card__name').allTextContents();
     expect(names.length).toBe(7);
     for (const name of names) expect(name.trim()).toMatch(/^\S+$/);
@@ -922,7 +1001,7 @@ test.describe('gallery preview, other events, references', () => {
 
 test.describe("parents' information, FAQ, articles, joining the team", () => {
   test('storno is there with its stamp, and only there', async ({ page }) => {
-    await open(page);
+    await open(page, '/pro-rodice/');
     const parents = plain(await page.locator('#pro-rodice').textContent());
     for (const share of ['100 %', '50 %', '25 %']) expect(parents).toContain(share);
     await expect(page.locator('.stamp')).toHaveCount(1);
@@ -930,7 +1009,7 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
   });
 
   test('the cards of the calmest section lie straight', async ({ page }) => {
-    await open(page);
+    await open(page, '/pro-rodice/');
     const turns = await page
       .locator('.parents__block > .m')
       .evaluateAll((els) => els.map((el) => getComputedStyle(el).rotate));
@@ -955,7 +1034,7 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
   });
 
   test("parents' checklist", async ({ page }) => {
-    await open(page);
+    await open(page, '/pro-rodice/');
     const text = plain(await page.locator('main').textContent());
     for (const fact of [
       'IČO',
@@ -970,7 +1049,7 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
   });
 
   test('FAQ is real details, 8 to 12', async ({ page }) => {
-    await open(page);
+    await open(page, '/pro-rodice/');
     const count = await page.locator('#faq details.faq').count();
     expect(count).toBeGreaterThanOrEqual(8);
     expect(count).toBeLessThanOrEqual(12);
@@ -988,7 +1067,7 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     test.use({ javaScriptEnabled: false });
 
     test('a question still opens', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/pro-rodice/');
       const first = page.locator('#faq details.faq').first();
       await expect(first).not.toHaveAttribute('open');
       await first.locator('summary').click();
@@ -996,22 +1075,8 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     });
   });
 
-  test('latest three articles, newest first', async ({ page }) => {
-    await open(page);
-    const items = page.locator('#clanky .articles__item');
-    await expect(items).toHaveCount(3);
-    const dates = await items
-      .locator('time')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('datetime')!));
-    expect(dates).toEqual([...dates].sort().reverse());
-    for (const link of await items.locator('a').all()) {
-      await expect(link).toHaveAttribute('href', /^\/clanky\/[a-z0-9-]+\/$/);
-    }
-    await expect(page.locator('#clanky > a, #clanky p > a')).toHaveAttribute('href', '/clanky/');
-  });
-
   test('join the team has one way to reach us', async ({ page }) => {
-    await open(page);
+    await open(page, '/kontakt/');
     const links = page.locator('#do-tymu a');
     await expect(links).toHaveCount(1);
     await expect(links).toHaveAttribute('href', /^mailto:/);
@@ -1020,19 +1085,9 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
   test('the sections come in the order PRODUCT gives', async ({ page }) => {
     await open(page);
     const ids = await page
-      .locator('.landing > section, .landing > [id]')
+      .locator('.landing section[id]')
       .evaluateAll((els) => els.map((el) => el.id));
-    expect(ids).toEqual([
-      'termin',
-      'o-tabore',
-      'den',
-      'tym',
-      'galerie',
-      'pro-rodice',
-      'faq',
-      'clanky',
-      'do-tymu',
-    ]);
+    expect(ids).toEqual(['termin', 'o-tabore', 'den', 'tym', 'galerie']);
   });
 });
 
@@ -1117,7 +1172,10 @@ test.describe('pages of their own', () => {
       await expect(main, path).toContainText('14185946');
       await expect(main, path).toContainText('736 210 687');
       expect(await main.locator('a[href="tel:+420736210687"]').count(), path).toBeGreaterThan(0);
-      await expect(main.locator('a[href="mailto:dtmaledivy@gmail.com"]'), path).toHaveCount(1);
+      expect(
+        await main.locator('a[href="mailto:dtmaledivy@gmail.com"]').count(),
+        path,
+      ).toBeGreaterThan(0);
     }
     await open(page, '/pro-rodice/');
     await expect(page.locator('.stamp')).toHaveCount(1);
@@ -1549,7 +1607,7 @@ test.describe('tapping on a phone', () => {
 test.describe('the questions, once more', () => {
   test('a tapped question stays where it is and the others stay as they were', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
+    await open(page, '/pro-rodice/');
     const questions = page.locator('#faq details');
     await questions.nth(4).locator('summary').click();
     // the unfolding above must be over, or it would move the question being measured
@@ -1752,7 +1810,7 @@ test.describe('how the page reads', () => {
 
   test('the team reads as rows: names on one line, roles under the names', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await open(page, '/pro-rodice/');
     const m = await page.evaluate(() => {
       const core = [...document.querySelectorAll('.team__core .team-card')];
       const lineOf = (el: Element) => {
@@ -1786,7 +1844,7 @@ test.describe('how the page reads', () => {
 
   test('on a phone the team fills the width of the sheet', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
+    await open(page, '/pro-rodice/');
     const tops = await page
       .locator('.team__core .team-card')
       .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
@@ -1794,7 +1852,8 @@ test.describe('how the page reads', () => {
   });
 
   test('the rain note sits by the middle of the day', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // narrower than this the day shares the sheet with the camp, and the note goes under the route
+    await page.setViewportSize({ width: 900, height: 900 });
     await open(page);
     const m = await page.evaluate(() => {
       const route = document.querySelector('.day__route')!.getBoundingClientRect();
@@ -1809,7 +1868,7 @@ test.describe('how the page reads', () => {
 
   test('questions end with a person to ask', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await open(page, '/pro-rodice/');
     const ask = page.locator('#faq .faq-list__ask');
     await expect(ask.locator('a[href^="tel:"]')).toHaveCount(1);
     const m = await page.evaluate(() => ({
@@ -1829,7 +1888,7 @@ test.describe('how the page reads', () => {
       );
     expect(lefts).toBeGreaterThanOrEqual(2);
     await expect(page.locator('main h2').first()).toHaveText(/^20\d\d$/);
-    for (const path of ['/clanky/', '/', '/clanky/kokosy/']) {
+    for (const path of ['/clanky/', '/clanky/kokosy/']) {
       await open(page, path);
       const font = await page
         .locator('main time')
@@ -1934,7 +1993,8 @@ test.describe('how the page reads', () => {
   test('loose paper is held by something', async ({ page }) => {
     await open(page);
     await expect(page.locator('.day__rain .m__fastener--tape')).toHaveCount(1);
-    await expect(page.locator('#do-tymu .hw-pin')).toHaveCount(1);
     await expect(page.locator('.about__leaf .m')).toHaveCount(3);
+    await open(page, '/kontakt/');
+    await expect(page.locator('#do-tymu .hw-pin')).toHaveCount(1);
   });
 });

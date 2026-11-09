@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { expect, type Page, test } from './base';
 import { SEA_BACK, SEA_FRONT, seaProfile, SEA_TILE } from '../../tools/generate-edges';
 
@@ -23,6 +24,38 @@ async function scrollTrack(page: Page, fraction: number) {
     Math.round(end * fraction),
   );
 }
+
+test.describe('the top of the sea', () => {
+  // the owner's horizontal line: a repeating mask sampled across its own edge paints the tile's
+  // opaque foot along the top of the strip, in the empty sky well above the waterline. It shows on
+  // an ordinary monitor and hardly at all at 2×, where the rest of this suite runs
+  test.use({ deviceScaleFactor: 1 });
+
+  for (const y of [0, 1700]) {
+    test(`no line of sea runs above the waterline at scroll ${y}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await page.addStyleTag({
+        content: `html, body { background: rgb(255 255 255) !important; }
+          body::before, body::after, .sheet, .site-nav, .notice-bar, .hero__over, .hero-sky,
+          .hero-sun, .hero-clouds, .hero-group--front { visibility: hidden !important; }`,
+      });
+      await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+      await page.waitForTimeout(1300);
+      const top = await page.evaluate(
+        () => document.querySelector('.hero-sea__track--back')!.getBoundingClientRect().top,
+      );
+      const clip = { x: 0, y: Math.floor(top) - 4, width: 1440, height: 16 };
+      const { data, info } = await sharp(await page.screenshot({ clip }))
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      let darkest = 255;
+      for (let i = 0; i < data.length; i += info.channels) darkest = Math.min(darkest, data[i]!);
+      expect(darkest).toBeGreaterThanOrEqual(250);
+    });
+  }
+});
 
 test.describe('the clouds', () => {
   test('are born and die outside the window', async ({ page }) => {

@@ -51,29 +51,45 @@ Maledivy vynikne:
 6. **Vlastní galerie** kurátorovaných fotek místo odkazu na Rajče.
 7. Ve fázi 3: **přihláška v jednom toku** s podpisem na papír a obrazovkou „co bude dál“.
 
-## Struktura landing page
+## Struktura webu
 
-Jedna dlouhá stránka + podstránky: `/akce/[slug]` (tábor i víkendovky), `/clanky/[slug]`, `/galerie/[rok]`, `/pro-rodice`, `/kontakt`, později `/prihlaska`.
+Krátká hlavní stránka, jako ve staré verzi: hero a pod ním jen to, co rodič a dítě hledají hned. Zbytek má vlastní stránky: `/pro-rodice`, `/akce/[slug]` (tábor i víkendovky), `/clanky/[slug]`, `/galerie/[rok]`, `/kontakt`, později `/prihlaska`. Rozhodnutí majitele z 2026-11-09: stránka má zůstat minimalistická, ale s potřebnými informacemi. Primárně se dolaďuje hlavní stránka, ostatní přijdou po ní.
+
+### Hlavní stránka
 
 | # | Sekce | Co obsahuje | Tón |
 |---|---|---|---|
-| 1 | **Navigace** | Logo (papírový výřez), menu: O táboře, Program, Termín a cena, Pro rodiče, Galerie, Články, Kontakt. Sticky žluté **Přihlásit dítě**. | — |
-| 2 | **Notifikační pruh** (karton) | Jedna zpráva ze `site.notice`: „Přihlášky na 2027 jsou otevřené“, „Kapacita plná, pořadník“, „Fotky z letoška jsou venku“. Zavíratelný. | — |
-| 3 | **Hero** | Papírová koláž ostrova (DESIGN). Název, slogan, termín, dvě tlačítka: **Přihlásit dítě**, **Informace pro rodiče**. Tematické slovo ročníku. | dětský i rodičovský |
+| 1 | **Navigace** | Logo, menu: O táboře, Program, Termín a cena, Pro rodiče, Galerie, Články, Kontakt. Přepínač dne a noci. Sticky žluté **Přihlásit dítě**. | — |
+| 2 | **Notifikační pruh** | Jedna zpráva ze `site.notice`: „Přihlášky na 2027 jsou otevřené“, „Kapacita plná, pořadník“, „Fotky z letoška jsou venku“. Navazuje na navigaci, zavíratelný. | — |
+| 3 | **Hero** | Papírová koláž s reálným počasím v Borači. Logo, slogan, termín, dvě tlačítka: **Přihlásit dítě**, **Informace pro rodiče** (vede na `/pro-rodice`). Tematické slovo ročníku. | dětský i rodičovský |
 | 4 | **Karta turnusu** | Termín, délka, místo, věk, kapacita, cena a co zahrnuje, nástupní místo, stav. | věcný |
 | 5 | **Citace rodiče** | Jedna krátká reference se jménem a rokem. | lidský |
-| 6 | **O táboře** | 4 body: dobrodružství, malý rodinný kolektiv, bez telefonů (jak se rodič dovolá), zkušený tým. Úvod do příběhu roku. | pro rodiče, hravě |
-| 7 | **Jeden den na táboře** | Časová osa dne, co se děje, když prší. | pro děti i rodiče |
-| 8 | **Příběh ročníku** (tematická vrstva) | Jediná sekce, kde téma roku může být naplno. | pro děti |
-| 9 | **Tým** | Hlavní vedoucí: fotka, jméno, zkušenosti, **dopis rodičům**. Zdravotnice. Instruktoři. | důvěra |
-| 10 | **Galerie** | Kurátorovaný výběr (instax, dron, GoPro rámečky), odkaz na celý ročník. | — |
-| 11 | **Další akce** | Víkendovky a jiné akce z kolekce `events`, se stavem. | hravý |
-| 12 | **Reference** | 3–4 citace rodičů. | — |
-| 13 | **Pro rodiče** | Cena a co zahrnuje, záloha, storno (100 % do konce dubna, 50 % do konce května, 25 % do konce června, pak 0 %), platba, pojištění, zdravotník a léky, telefony a návštěvy, pošta pro děti, pořadatel a IČO, pokyny k odjezdu, **Dokumenty** ke stažení podle ročníku. | klidný, věcný |
-| 14 | **FAQ** | 8–12 otázek. | klidný |
-| 15 | **Články** | Poslední 3 články (aktuality, víkendovky, fotky). | — |
-| 16 | **Chci do týmu** | Blok pro budoucí instruktory. | hravý |
-| 17 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, GDPR, datum aktualizace. | — |
+| 6 | **O táboře** vedle **Jeden den na táboře** | Na širokém okně dva sloupce. 4 body o táboře. Časová osa dne, co se děje, když prší. Nepotvrzený den se neukáže a O táboře má celou šířku. | pro rodiče, hravě |
+| 7 | **Příběh ročníku** (tematická vrstva) | Jediná sekce, kde téma roku může být naplno. | pro děti |
+| 8 | **Hlavní vedoucí** | Jedna řádka: jméno, funkce, odkaz na celý tým. | důvěra |
+| 9 | **Galerie** | Kurátorovaný výběr, odkaz na celý ročník. | — |
+| 10 | **Další akce** | Víkendovky a jiné akce z kolekce `events`. Jen když nějaká je, jinde seznam není. | hravý |
+| 11 | **Kam dál** | Pro rodiče, Články, Do týmu. | — |
+| 12 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, GDPR, datum aktualizace, zdroj počasí, autor webu. | — |
+
+### Pro rodiče (`/pro-rodice`)
+
+| Sekce | Co obsahuje |
+|---|---|
+| **Pro rodiče** | Cena a co zahrnuje, záloha, storno (100 % do konce dubna, 50 % do konce května, 25 % do konce června, pak 0 %), platba, pojištění, zdravotník a léky, telefony a návštěvy, pošta pro děti, pořadatel a IČO, pokyny k odjezdu a co sbalit. |
+| **FAQ** | 8–12 otázek. |
+| **Tým** | Hlavní vedoucí s dopisem rodičům, zdravotnice, instruktoři. |
+| **Reference** | Další citace rodičů. |
+
+Blok pro budoucí instruktory (**Chci do týmu**) je na `/kontakt`, články jsou na `/clanky`.
+
+### Backlog: galerie jako fotoalbum
+
+Majitel 2026-11-09, zatím se nedělá. Fotek budou stovky a proklikávání je teď pomalé, chce to velký rework:
+
+- Sbírka fotek vypadá jako opravdové fotoalbum (kniha), na stránkách náhodně připíchnuté instaxy, kinofilm, u videa GoPro nebo kamera.
+- Přepínač na lehkou verzi: jednoduchý prohlížeč fotek a videí a stažení fotek. Album je výchozí, ne jediná cesta.
+- Přístroje (dron, GoPro, zrcadlovka) patří do sekcí mimo sbírku fotek.
 
 ## Co rodič musí na webu najít (checklist)
 
@@ -137,7 +153,6 @@ Fotky: originály **mimo git** v `media/` (Docker volume na VPS, lokálně rsync
 
 - Žádný CMS; obsah v souborech.
 - Žádný WebGL, Lottie, autoplay zvuk či video.
-- Žádný dark mode (připravena jen vrstva „osvětlení“ v tokenech).
 - Žádná registrace na webu do fáze 3.
 
 ## Zdroje

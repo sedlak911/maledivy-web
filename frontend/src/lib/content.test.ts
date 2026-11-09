@@ -279,7 +279,7 @@ describe('navItems', () => {
   it('always has the pages that exist anyway', () => {
     expect(hrefs(false, false)).toEqual([
       '/#o-tabore',
-      '/#pro-rodice',
+      '/pro-rodice/',
       '/galerie/',
       '/clanky/',
       '/kontakt/',

@@ -2,7 +2,8 @@
 /**
  * Who looks after the children (DESIGN.md § Tým): the main leader bigger, with a letter to the
  * parents once there is one, then those with a role of their own, then the instructors by nickname.
- * Without people there is no section at all.
+ * On the landing page only the main leader, and the way to the others. Without people there is no
+ * section at all.
  */
 import type { TeamData } from '../../lib/schemas';
 import Paper from '../materials/Paper.astro';
@@ -10,17 +11,19 @@ import TeamCard from './TeamCard.astro';
 
 interface Props {
   team: TeamData[];
+  leaderOnly?: boolean;
 }
 
-const { team } = Astro.props;
+const { team, leaderOnly = false } = Astro.props;
 const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
-const core = team.filter((person) => !['hlavni-vedouci', 'vedouci'].includes(person.funkce));
-const instructors = team.filter((person) => person.funkce === 'vedouci');
+const others = leaderOnly ? [] : team;
+const core = others.filter((person) => !['hlavni-vedouci', 'vedouci'].includes(person.funkce));
+const instructors = others.filter((person) => person.funkce === 'vedouci');
 const lean = (i: number) => (i % 2 ? 1 : -1);
 ---
 
 {team.length > 0 && (
-  <section class="team" id="tym">
+  <section class:list={['team', { 'team--lead': leaderOnly }]} id="tym">
     <h2 class="display-md">Tým</h2>
     {leader && (
       <div class="team__leader">
@@ -41,6 +44,13 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
           </Paper>
         )}
       </div>
+    )}
+    {leaderOnly && team.length > 1 && (
+      <p class="body">
+        <a class="tap-link" href="/pro-rodice/#tym">
+          Celý tým
+        </a>
+      </p>
     )}
     {core.length > 0 && (
       <div class="team__core">
@@ -64,6 +74,14 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
     .team {
       display: grid;
       gap: var(--space-l);
+    }
+
+    /* on the landing page it is one line: who, and the way to the others */
+    .team--lead {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-s) var(--space-l);
+      align-items: center;
     }
 
     .team__leader {

@@ -3,24 +3,18 @@ import Hero from '../components/Hero.astro';
 import AboutCamp from '../components/sections/AboutCamp.astro';
 import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
-import FaqList from '../components/sections/FaqList.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
-import JoinTeam from '../components/sections/JoinTeam.astro';
-import LatestArticles from '../components/sections/LatestArticles.astro';
+import LandingLinks from '../components/sections/LandingLinks.astro';
 import OtherEvents from '../components/sections/OtherEvents.astro';
-import ParentsInfo from '../components/sections/ParentsInfo.astro';
 import Quote from '../components/sections/Quote.astro';
-import References from '../components/sections/References.astro';
 import Team from '../components/sections/Team.astro';
 import Sheet from '../components/Sheet.astro';
 import Layout from '../layouts/Layout.astro';
-import { ctaFor, currentDocuments, mainEvent } from '../lib/content';
+import { ctaFor, mainEvent } from '../lib/content';
 import { formatTermin } from '../lib/format';
 import {
   loadArticles,
-  loadDocuments,
   loadEvents,
-  loadFaq,
   loadGallery,
   loadLanding,
   loadReferences,
@@ -29,24 +23,22 @@ import {
 } from '../lib/load';
 import { HeroProp, theme, themeShown } from '../theme/current';
 
-const [site, events, team, references, landing, gallery, documents, faq, articles] =
-  await Promise.all([
-    loadSite(),
-    loadEvents(),
-    loadTeam(),
-    loadReferences(),
-    loadLanding(),
-    loadGallery(),
-    loadDocuments(),
-    loadFaq(),
-    loadArticles(),
-  ]);
+const [site, events, team, references, landing, gallery, articles] = await Promise.all([
+  loadSite(),
+  loadEvents(),
+  loadTeam(),
+  loadReferences(),
+  loadLanding(),
+  loadGallery(),
+  loadArticles(),
+]);
 const event = mainEvent(events);
 const cta = ctaFor(event);
 const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
 const vedouci = leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
 const reference = references[0];
 const showTheme = themeShown();
+const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 ---
 
 <Layout title="DT Maledivy — letní dětský tábor">
@@ -66,22 +58,18 @@ const showTheme = themeShown();
     <div class="landing">
       {event && <EventCard event={event} cta={cta} vedouci={vedouci} />}
       {reference && <Quote reference={reference} />}
-      <AboutCamp oTabore={landing.oTabore} />
-      <DayTimeline den={landing.den} />
-      <Team team={team} />
+      <div class:list={['landing__pair', { 'landing__pair--two': hasDay }]}>
+        <AboutCamp oTabore={landing.oTabore} />
+        {hasDay && (
+          <div class="landing__day">
+            <DayTimeline den={landing.den} />
+          </div>
+        )}
+      </div>
+      <Team team={team} leaderOnly />
       <GalleryPreview years={gallery} />
       <OtherEvents events={events} />
-      {/* the first quote is already up by the card */}
-      <References references={references.slice(1)} />
-      <ParentsInfo
-        bloky={landing.proRodice}
-        documents={currentDocuments(documents, event)}
-        poradatel={site.poradatel}
-        kontakt={site.kontakt}
-      />
-      <FaqList faq={faq} kontakt={site.kontakt} />
-      <LatestArticles articles={articles} />
-      <JoinTeam doTymu={landing.doTymu} />
+      <LandingLinks newest={articles[0]} doTymu={landing.doTymu} />
     </div>
   </Sheet>
 </Layout>
@@ -90,7 +78,46 @@ const showTheme = themeShown();
   @layer components {
     .landing {
       display: grid;
-      gap: var(--space-3xl);
+      gap: var(--space-2xl);
+    }
+
+    /* the way the old site had it: what the camp is, beside what a day there looks like */
+    .landing__pair {
+      position: relative;
+      display: grid;
+      gap: var(--space-2xl) var(--space-xl);
+      align-items: start;
+    }
+
+    /* the day lays itself out by the room it gets here */
+    .landing__day {
+      container-type: inline-size;
+      min-inline-size: 0;
+    }
+
+    /* an unconfirmed day is not published, and the camp then has the whole width */
+    @media (min-width: 60rem) {
+      .landing__pair--two {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      /* the frond reaches over the sheet's edge, which is the far side of the pair now */
+      .landing__pair--two :global(.about) {
+        position: static;
+      }
+
+      /* above the heading of the day, smaller, and clear of its words */
+      .landing__pair--two :global(.about__leaf) {
+        inset-block-start: calc(-1 * var(--space-xl));
+      }
+
+      .landing__pair--two :global(.about__leaf .m) {
+        inline-size: 8rem;
+      }
+
+      .landing__pair--two :global(.about__leaf .about__frond--3) {
+        inline-size: 6.5rem;
+      }
     }
   }
 </style>

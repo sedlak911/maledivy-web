@@ -125,7 +125,7 @@ export function navItems(hasDay: boolean, hasEvent: boolean): { text: string; hr
     { text: cs.nav.oTabore, href: '/#o-tabore' },
     ...(hasDay ? [{ text: cs.nav.program, href: '/#den' }] : []),
     ...(hasEvent ? [{ text: cs.nav.termin, href: '/#termin' }] : []),
-    { text: cs.nav.proRodice, href: '/#pro-rodice' },
+    { text: cs.nav.proRodice, href: '/pro-rodice/' },
     { text: cs.nav.galerie, href: '/galerie/' },
     { text: cs.nav.clanky, href: '/clanky/' },
     { text: cs.nav.kontakt, href: '/kontakt/' },

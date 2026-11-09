@@ -389,8 +389,8 @@ test.describe('the scroll', () => {
 
   // Review Focus 1
   for (const [label, path] of [
-    ['the FAQ', '/#faq'],
-    ['the parents', '/#pro-rodice'],
+    ['the team', '/#tym'],
+    ['the gallery', '/#galerie'],
   ] as const) {
     test(`opening at ${label} never shows the hero over it`, async ({ page }) => {
       await page.addInitScript(() => {
@@ -464,21 +464,12 @@ test.describe('the scroll', () => {
     });
   }
 
-  test('the hero button jumps to the parents and nothing covers them', async ({ page }) => {
+  test('the hero button takes parents to their page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     await page.locator('.hero__actions .paper-button').last().click();
-    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#pro-rodice');
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const target = document.querySelector('#pro-rodice h2, #pro-rodice')!;
-          const box = target.getBoundingClientRect();
-          const hit = document.elementFromPoint(box.left + 20, box.top + box.height / 2);
-          return Boolean(hit?.closest('#pro-rodice'));
-        }),
-      )
-      .toBe(true);
+    await expect(page).toHaveURL(/\/pro-rodice\/$/);
+    await expect(page.locator('h1')).toBeVisible();
   });
 
   // Review Focus 4

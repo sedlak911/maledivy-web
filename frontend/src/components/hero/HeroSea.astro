@@ -96,10 +96,13 @@ const { seed } = Astro.props;
       block-size: 100%;
     }
 
+    /* the top of the tile stays above the strip: a browser sampling a repeating mask reads across
+       its edge, and would paint the opaque foot of the tile along the top of the strip, as a thin
+       line in the empty sky */
     .hero-sea__track :global(.m-paper--cutout > .m__lift > .m__paper) {
-      mask-size: var(--hero-sea-period) 100%;
+      mask-size: var(--hero-sea-period) calc(100% + 8px);
       mask-repeat: repeat-x;
-      mask-position: left top;
+      mask-position: left bottom;
     }
   }
 </style>

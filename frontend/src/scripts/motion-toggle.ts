@@ -1,8 +1,11 @@
 /**
  * The pause of the hero's loops (WCAG 2.2.2, DESIGN.md § Components). It needs no GSAP: the loops
  * are CSS and read html[data-motion]. Under reduced motion nothing runs, so there is nothing to
- * pause and the toggle stays hidden.
+ * pause and the toggle stays hidden. A weak browser pauses by itself (perf.ts), which is marked
+ * apart and not remembered; the visitor's choice, either way, is remembered and always wins.
  */
+import { browserSigns, WEAK_EVENT, watchFrames, weakByNature } from './perf';
+
 const KEY = 'motion-paused';
 const root = document.documentElement;
 const wrapper = document.querySelector<HTMLElement>('.hero__motion');
@@ -13,18 +16,19 @@ export function motionPaused(): boolean {
   return root.dataset.motion === 'paused';
 }
 
-function remembered(): boolean {
+/** what the visitor said, if anything */
+function remembered(): boolean | null {
   try {
-    return localStorage.getItem(KEY) === '1';
+    const stored = localStorage.getItem(KEY);
+    return stored === null ? null : stored === '1';
   } catch {
-    return false;
+    return null;
   }
 }
 
 function remember(paused: boolean): void {
   try {
-    if (paused) localStorage.setItem(KEY, '1');
-    else localStorage.removeItem(KEY);
+    localStorage.setItem(KEY, paused ? '1' : '0');
   } catch {
     // a browser that keeps nothing still pauses, for this visit
   }
@@ -38,15 +42,30 @@ function show(paused: boolean): void {
   }
 }
 
+function pauseByItself(): void {
+  show(true);
+  root.toggleAttribute('data-motion-auto', true);
+  document.dispatchEvent(new Event(WEAK_EVENT));
+}
+
 if (wrapper && button) {
-  show(remembered());
+  const motionAllowed = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  const choice = remembered();
+  let decided = choice !== null;
+  show(choice ?? false);
+  if (!decided && motionAllowed.matches) {
+    if (weakByNature(browserSigns())) pauseByItself();
+    else watchFrames(() => decided || pauseByItself());
+  }
+
   button.addEventListener('click', () => {
     const paused = !motionPaused();
+    decided = true;
+    root.removeAttribute('data-motion-auto');
     show(paused);
     remember(paused);
   });
 
-  const motionAllowed = window.matchMedia('(prefers-reduced-motion: no-preference)');
   const offer = () => {
     wrapper.hidden = !motionAllowed.matches;
   };

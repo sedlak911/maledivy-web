@@ -1,0 +1,63 @@
+---
+/**
+ * The way on from a short landing page: everything a parent or a future instructor looks for that
+ * has a page of its own. Words are those of the pages they lead to, not new ones.
+ */
+import type { PublishedLanding } from '../../lib/content';
+import type { ArticleData } from '../../lib/schemas';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  newest?: ArticleData | undefined;
+  doTymu: PublishedLanding['doTymu'];
+}
+
+const { newest, doTymu } = Astro.props;
+---
+
+<nav class="landing-links" aria-label="Další stránky">
+  <Paper color="sand" lift={1} tilt="xs" tiltSign={-1}>
+    <h2 class="display-sm">
+      <a class="tap-link" href="/pro-rodice/">
+        Pro rodiče
+      </a>
+    </h2>
+    <p class="body-sm">Cena a platba, storno, doprava, ubytování, strava a časté otázky.</p>
+  </Paper>
+  {newest && (
+    <Paper color="cream" lift={1} tilt="xs" tiltSign={1}>
+      <h2 class="display-sm">
+        <a class="tap-link" href="/clanky/">
+          Články
+        </a>
+      </h2>
+      <p class="body-sm">{newest.titulek}</p>
+    </Paper>
+  )}
+  {doTymu && (
+    <Paper color="parchment" lift={1} tilt="xs" tiltSign={-1}>
+      <h2 class="display-sm">
+        <a class="tap-link" href="/kontakt/#do-tymu">
+          Do týmu
+        </a>
+      </h2>
+      <p class="body-sm">{doTymu.nadpis}</p>
+    </Paper>
+  )}
+</nav>
+
+<style>
+  @layer components {
+    .landing-links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: var(--space-m) var(--space-l);
+    }
+
+    .landing-links :global(.m__paper) {
+      display: grid;
+      align-content: start;
+      gap: var(--space-2xs);
+    }
+  }
+</style>

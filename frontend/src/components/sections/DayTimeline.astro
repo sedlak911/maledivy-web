@@ -118,5 +118,12 @@ const { den } = Astro.props;
         grid-template-columns: minmax(0, 1fr);
       }
     }
+
+    /* the same, when it shares the width with another section */
+    @container (max-width: 44rem) {
+      .day {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
   }
 </style>

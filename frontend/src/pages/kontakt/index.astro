@@ -1,11 +1,15 @@
 ---
 import Paper from '../../components/materials/Paper.astro';
+import JoinTeam from '../../components/sections/JoinTeam.astro';
 import Sheet from '../../components/Sheet.astro';
 import Layout from '../../layouts/Layout.astro';
 import { telHref } from '../../lib/format';
-import { loadSite } from '../../lib/load';
+import { loadLanding, loadSite } from '../../lib/load';
 
-const { kontakt, poradatel, socialni } = await loadSite();
+const [{ kontakt, poradatel, socialni }, { doTymu }] = await Promise.all([
+  loadSite(),
+  loadLanding(),
+]);
 ---
 
 <Layout
@@ -54,6 +58,7 @@ const { kontakt, poradatel, socialni } = await loadSite();
         )}
       </div>
     </div>
+    <JoinTeam doTymu={doTymu} />
   </Sheet>
 </Layout>
 
@@ -75,6 +80,10 @@ const { kontakt, poradatel, socialni } = await loadSite();
     .contact__more {
       display: grid;
       gap: var(--space-2xs);
+    }
+
+    .contact + :global(.join) {
+      margin-block-start: var(--space-2xl);
     }
 
     .contact__title {
