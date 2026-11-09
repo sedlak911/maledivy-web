@@ -299,7 +299,7 @@ components:
 
 Web je pro rodiče, kteří rozhodují, a děti, které se těší. Papír je dětský materiál, který rodiče znají ze školky a z tvoření doma: působí poctivě, ručně, bez marketingu. To je důvod, proč je to správný jazyk pro malý neziskový tábor, a proč se nesmí zvrhnout v kýč (viz Do's and Don'ts).
 
-**Jedna odvaha, zbytek klid.** Hero je jediná věc, která smí být velkolepá: čtyřvrstvá papírová koláž ostrova, která se při scrollu rozletí a zpoza pláže vyjede bílý list s obsahem. Všechno pod hero je klidný krémový list papíru s čitelným textem a malými papírovými detaily (páska, kolíček, razítko). Žádná sekce pod hero se nesnaží hero překonat.
+**Jedna odvaha, zbytek klid.** Hero je jediná věc, která smí být velkolepá: čtyřvrstvá papírová koláž ostrova, která se při scrollu rozletí a zpoza pláže vyjede dětský stůl s listem obsahu (ADR 0012). Všechno pod hero je klidný krémový list papíru s čitelným textem a malými papírovými detaily (páska, kolíček, razítko). Žádná sekce pod hero se nesnaží hero překonat.
 
 **Trvalý jazyk + tematická vrstva.** Ostrov, moře, pláž, palmy, slunce, mraky a papír jsou trvalé. Téma roku (2027: Černá perla, piráti vs. koruna) je samostatná vrstva s vyhrazenými sloty, která se každý rok vymění bez změny systému (sekce Tematická vrstva).
 
@@ -375,7 +375,7 @@ Bez textury: **`.flat-ink`** (ruční výjimka: `.stamp`, `theme-word`, čísla 
 
 ## Layout
 
-**Metafora: jeden list papíru na dětském stole.** Stůl je březová překližka (ADR 0012): obal `.desk` přes celou šířku kolem obsahu každé stránky, se stejným pozadím jako `body` (§ Paper & Texture, Deska stolu). Pod hero leží jeden velký list (`.sheet`) s utrženým horním okrajem, na kterém je veškerý obsah. Sekce nejsou samostatné karty v mřížce; jsou to odstavce na jednom listu, oddělené prostorem a drobnými papírovými prvky (páska, kolíček, razítko), případně jednou utrženou linkou.
+**Metafora: jeden list papíru na dětském stole.** Stůl je březová překližka (ADR 0012): obal `.desk` přes celou šířku kolem obsahu každé stránky, se stejným pozadím jako `body` (§ Paper & Texture, Deska stolu). Na stránce s hero stůl vyjede mezi mořem a pláží a scénu zakryje (§ Motion). Na stole leží jeden velký list (`.sheet`, dál max 72 rem) s utrženým horním okrajem, na kterém je veškerý obsah; pod 72 rem jde list přes celou šířku a stůl je vidět jen nad ním a pod ním. Sekce nejsou samostatné karty v mřížce; jsou to odstavce na jednom listu, oddělené prostorem a drobnými papírovými prvky (páska, kolíček, razítko), případně jednou utrženou linkou.
 
 ```
 ┌──────────────────────────────────────────────┐
@@ -551,7 +551,7 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 **Tlačítko** (`button-primary`): papír `paper-sun`, text ink Nunito 700, okraj `cut` (nůžkový polygon `--btn-cut` ze stejného generátoru jako listy), lift 2, náklon `tilt-sm` (−1,25°), uvnitř „stehování“: SVG obdélník 6 px od řezu, čárka 5/3,5, tloušťka 1,5, kulaté konce, nit = papír smíchaný 50 % s `paper-wood` (`--btn-thread`; k ink šla na slunečním papíru do hořčicové, na krémovém do šedé), s 0,4px světlým odleskem na osvětlené straně. Hover: lift 3, posun ke světlu `--lift-shift`, náklon na 0, jen pod `@media (hover: hover) and (pointer: fine)`, takže klepnutí na dotyku nic zvednuté nenechá. Stisk: lift 1, posun od světla `--press-shift` za `--dur-instant`. Fokus z klávesnice: pohne papírem jako hover (přes `--focus-lift`) + ring. **Stavba jako u materiálu:** fokusovatelný element se hýbe (translate, rotate), uvnitř statický `span.paper-button__lift` nese ořezaný papír a `drop-shadow` z `--lift-*` (přepíná se, nikdy neanimuje), label leží nad ním; žádný `::before` s živým blurem, žádný třetí systém stínů. Fokusovatelný element není maskovaný, takže `outline` zůstává obdélník kolem celého tlačítka. Grain pod labelem je zeslabený závojem barvy papíru na 25 %.
 
-**List** (`.sheet`): cream, grain ≤ 0,15, horní okraj `torn` s lemem, `box-shadow sheet-lift-2` směrem nahoru (list je nad pláží). Veškerý obsah pod hero je v něm.
+**List** (`.sheet`): cream, grain ≤ 0,15, horní okraj `torn` s lemem, `box-shadow sheet-lift-2` (list leží na stole). Veškerý obsah pod hero je v něm.
 
 **Karta turnusu**: `card-parchment` nebo cream s okrajem `cut`, `rounded.soft`, lift 2, náklon `tilt-xs`. Čtyři až šest faktů v mřížce o čtyřech sloupcích (na telefonu dvou): termín a místo přes dva, dolní polovina začíná tam, kde místo. Číslo v Caveat Brush display-sm, popisek Nunito body-sm. Štítek „zbývá X míst“ jako `badge-sticker` přes roh. CTA pod kartou.
 
@@ -589,21 +589,21 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 Pohyb má tři druhy a každý má své místo. Nic jiného se nehýbe.
 
-**1. Hero choreografie (jediná velkolepá věc).** Hero je rozděleno na dvě `position: fixed` skupiny: **zadní** (obloha, slunce, vzdálené mraky, moře; z 0) a **přední** (blízké mraky, pláž se stanem a ohněm, palmy; z 2). Logo (z 1) leží mezi nimi, takže mu blízké mraky plují přes písmena; slogan a tlačítka (z 3) jsou nad vším. List `.sheet` (z 1) vyjíždí zpoza pláže, ale před mořem. Jedna GSAP ScrollTrigger timeline se `scrub: 0.6` nad spacerem `130svh`:
+**1. Hero choreografie (jediná velkolepá věc).** Hero je rozděleno na dvě `position: fixed` skupiny: **zadní** (obloha, slunce, vzdálené mraky, moře; z 0) a **přední** (blízké mraky, pláž se stanem a ohněm, palmy; z 3). Logo (z 1) leží mezi nimi, takže mu blízké mraky plují přes písmena; slogan a tlačítka (z 4) jsou nad vším. **Stůl** `.desk` (z 2, `--z-desk`) s listem obsahu vyjíždí mezi mořem a pláží (ADR 0012): leží nad zadní skupinou a pod přední, která při tom mizí, a na konci trasy zakryje celou scénu. Jeho horní hrana je rovná hrana desky s 1 px odleskem `rgb(var(--light-rgb) / 0.5)` a stínem `sheet-lift-2`. Jedna GSAP ScrollTrigger timeline se `scrub: 0.6` nad spacerem `130svh`:
 
 | vrstva | lift | pohyb na konci scrollu |
 |---|---|---|
 | obloha | 0 | `y −4 %`, `scale 1.03` |
-| slunce | 1 | `y −18 %`, `x −30 %`, `scale 1.12`, vykukuje zpoza listu |
+| slunce | 1 | `y −18 %`, `x −30 %`, `scale 1.12`, vykukuje zpoza stolu |
 | vzdálené mraky | 1–3 | `y −10 %` |
 | moře | 2 | `y +6 %`, `scale 1.08` |
 | pláž | 3 | `y +60 %`, `scale 1.5` |
 | palmy vlevo / vpravo | 3 (hloubka 4) | `x ∓90 %`, `scale 1.8`, `rotate ∓8°` |
 | blízké mraky | 3 (hloubka 4) | `y −60 %`, `scale 1.4` |
-| přední skupina | — | pomalu mizí, `autoAlpha 0` v 20–70 % trasy; list při tom leží nad ní a přejíždí ji |
-| zadní skupina | — | **zůstává**: obloha, moře a slunce leží za listem po celé landing page, kontrast dělá velký list. Smyčky na konci trasy stojí |
+| přední skupina | — | pomalu mizí, `autoAlpha 0` v 20–70 % trasy; stůl při tom vyjíždí zpoza ní |
+| zadní skupina | — | **zůstává** za stolem: obloha, moře a slunce, dokud je stůl celé nezakryje. Smyčky na konci trasy stojí |
 
-Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Palmy a mraky letí jako lift 4, ale stín mají z liftu 3, protože lift 4–5 je jen statický a oni se hýbou. Trasa končí tam, kde horní hrana listu dorazí na vršek okna (na běžné obrazovce je to `--hero-scroll`, 120 svh). Pouze `transform` a `opacity`. `will-change: transform` na vrstvách jen po dobu hero. Výchozí stav v CSS (bez JS) je kompletní statická koláž: JS přidává jen pohyb.
+Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Palmy a mraky letí jako lift 4, ale stín mají z liftu 3, protože lift 4–5 je jen statický a oni se hýbou. Trasa končí tam, kde horní hrana stolu dorazí na vršek okna (na běžné obrazovce je to `--hero-scroll`, 120 svh). Pouze `transform` a `opacity`. `will-change: transform` na vrstvách jen po dobu hero. Výchozí stav v CSS (bez JS) je kompletní statická koláž: JS přidává jen pohyb.
 
 **2. Idle smyčky (CSS `@keyframes`, jen transform).**
 - Mraky: `translate` zleva doprava, rodí se i mizí celé mimo okno (`max(6vw, 3rem)` za okrajem, i se stínem), takže restart není vidět. Hloubka jako ve staré verzi: blízké jsou velké, rychlé (55–80 s) a nahoře, logo jen lízají a při prvním pohledu leží mimo něj; vzdálené malé, pomalé (110–170 s) a níž u obzoru, leží za logem. Každý mrak má vlastní rychlost, větší je vždy rychlejší. Pozice, fáze a rychlosti jsou seedované při buildu (žádný `Math.random()` v runtime).
@@ -627,7 +627,7 @@ Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Palm
 
 **Tokeny:** `dur-instant 90ms` (stisk), `dur-fast 180ms`, `dur-base 320ms`, `dur-slow 600ms`, `dur-land 900ms`, `dur-swing 2s`; `ease-out cubic-bezier(.22,1,.36,1)` (papír dosedá), `ease-in cubic-bezier(.64,0,.78,0)` (papír odlétá), `ease-sway cubic-bezier(.45,0,.55,1)` (smyčky), `ease-swing` (generovaný `make motion`: tlumený kosinus v `linear()`, 24 bodů, vrchol 3,33, nad `swing-delta` 0,6° dá 2°); `stagger 60ms` mezi položkami jednoho pohybu; `press-shift` je stisk od světla, opak `lift-shift`. Enter animace vždy ease-out, nikdy ease-in.
 
-**Reduced motion** (`prefers-reduced-motion: reduce`): hero je statická koláž 100svh bez pinu a scrubu, list leží hned pod ní s utrženým okrajem lehce překrývajícím pláž (záporný margin), smyčky vypnuté, durace včetně `dur-swing` 0,01 ms, `stagger` 0, koncové stavy platí, opacity přechody povoleny. Implementačně: CSS výchozí stav *je* tento, GSAP větev `matchMedia("(prefers-reduced-motion: no-preference)")` se jen nespustí.
+**Reduced motion** (`prefers-reduced-motion: reduce`): hero je statická koláž 100svh bez pinu a scrubu, stůl na ni navazuje rovnou hranou přesně pod pláží (nic se nepřekrývá, pevné vrstvy nejsou) a list leží na stole s mezerou `xl`, smyčky vypnuté, durace včetně `dur-swing` 0,01 ms, `stagger` 0, koncové stavy platí, opacity přechody povoleny. Implementačně: CSS výchozí stav *je* tento, GSAP větev `matchMedia("(prefers-reduced-motion: no-preference)")` se jen nespustí.
 
 ## Theme Layer (tematická vrstva ročníku)
 

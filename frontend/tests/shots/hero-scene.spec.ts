@@ -37,7 +37,7 @@ test.describe('the top of the sea', () => {
       await page.goto('/', { waitUntil: 'networkidle' });
       await page.addStyleTag({
         content: `html, body { background: rgb(255 255 255) !important; }
-          body::before, body::after, .sheet, .site-nav, .notice-bar, .hero__over, .hero-sky,
+          body::before, body::after, .desk, .site-nav, .notice-bar, .hero__over, .hero-sky,
           .hero-sun, .hero-clouds, .hero-group--front { visibility: hidden !important; }`,
       });
       await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
@@ -69,29 +69,6 @@ test.describe('after the graphic review', () => {
       selector,
     );
   const SAND = '.hero-beach > .m > .m__lift > .m__paper';
-
-  test('paper is never seen through: the sheet lies over all that fades', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
-    await page.evaluate(() => window.scrollTo({ top: 550, behavior: 'instant' }));
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => +getComputedStyle(document.querySelector('.hero-group--front')!).opacity,
-        ),
-      )
-      .toBeLessThan(0.95);
-    const hit = await page.evaluate(() => {
-      const sheet = document.querySelector('.sheet')!.getBoundingClientRect();
-      const front = document.querySelector('.hero-group--front') as HTMLElement;
-      // what is painted on top where sheet and beach overlap, with the group made hittable
-      front.style.setProperty('pointer-events', 'auto');
-      const seen = document.elementFromPoint(sheet.left + 40, sheet.top + 60);
-      front.style.removeProperty('pointer-events');
-      return Boolean(seen?.closest('.sheet'));
-    });
-    expect(hit).toBe(true);
-  });
 
   for (const [width, height] of [
     [1440, 900],

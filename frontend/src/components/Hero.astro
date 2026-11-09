@@ -146,9 +146,14 @@ const scene = heroScene(seed);
       min-block-size: calc(100svh - var(--hero-nav-block));
     }
 
-    /* the sheet's torn edge lies over the beach (DESIGN.md § Reduced motion) */
-    :global(.first-screen:has(.hero) + .sheet) {
-      margin-block-start: calc(-1 * var(--space-l));
+    /* the table slides up between the sea and the beach (ADR 0012): over the back group, under the
+       front, which melts away while it comes. Without motion it simply follows the island. Its top
+       is the straight edge of a table top, catching the light along one pixel */
+    :global(.first-screen:has(.hero) + .desk) {
+      z-index: var(--z-desk);
+      box-shadow:
+        inset 0 1px rgb(var(--light-rgb) / 0.5),
+        var(--sheet-lift-2);
     }
 
     /* the track is there from the first paint, so the script moves no layout; if it never arrives
@@ -156,10 +161,6 @@ const scene = heroScene(seed);
     @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
       :global(.first-screen:has(.hero)) {
         margin-block-end: calc(var(--hero-scroll) - 100svh);
-      }
-
-      :global(.first-screen:has(.hero) + .sheet) {
-        margin-block-start: calc(var(--edge-torn-depth) + var(--space-xl));
       }
     }
 

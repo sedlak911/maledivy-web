@@ -34,8 +34,8 @@ if (first?.querySelector('.hero')) {
       root.classList.add('hero-anim');
 
       const scrub = parseFloat(getComputedStyle(root).getPropertyValue('--hero-scrub'));
-      /** the top edge of the sheet reaches the top of the window; whole pixels, or a scroll position
-        could never get there and the loops would run on behind the sheet */
+      /** the top edge of the desk reaches the top of the window; whole pixels, or a scroll position
+        could never get there and the loops would run on behind the desk */
       const trackEnd = () =>
         Math.floor(
           first.getBoundingClientRect().bottom +
@@ -62,8 +62,8 @@ if (first?.querySelector('.hero')) {
       // a browser that paused by itself is spared the parallax, and keeps the fade over the same track
       if (root.hasAttribute('data-motion-auto')) timeline.set({}, {}, 1);
       else for (const [selector, end] of LAYERS) timeline.to(selector, end, 0);
-      // sky, sea and sun stay behind the sheet; the front melts away while the sheet comes up, and
-      // is gone well before it arrives, so it never lies over what the visitor came to read
+      // sky, sea and sun stay behind the desk, which rises between the sea and the beach (ADR 0012);
+      // the front melts away while the desk comes up, and is gone well before it has arrived
       timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.5, ease: 'sine.inOut' }, 0.2);
 
       const trigger = timeline.scrollTrigger!;
@@ -99,7 +99,7 @@ if (first?.querySelector('.hero')) {
       if (document.readyState === 'complete') stopWatching();
       else window.addEventListener('load', stopWatching, { once: true });
 
-      /** the sun's switch lies in the fixed scene, behind the sheet once that has come up: a key
+      /** the sun's switch lies in the fixed scene, behind the desk once that has come up: a key
         reaching it takes the page back up to it (WCAG 2.4.11) */
       const onFocus = (event: FocusEvent) => {
         const target = event.target;

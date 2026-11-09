@@ -15,4 +15,4 @@ Stylelint hlídá barvy a radii přes tokeny (včetně zkratek `background`, `bo
 
 ## Tokeny hero
 
-`--hero-*` patří jen koláži na první obrazovce (`src/components/hero/`, `Hero.astro`): délka trasy, perioda moře, rychlosti a stav smyček. `--z-hero-content` a `--z-hero-logo` řadí kusy uvnitř hero. Noc, fáze dne a roční doby je přepisují přes `html[data-lighting]`, `html[data-phase]` a `html[data-season]` (ADR 0008).
+`--hero-*` patří jen koláži na první obrazovce (`src/components/hero/`, `Hero.astro`): délka trasy, perioda moře, rychlosti a stav smyček. `--z-hero-content` a `--z-hero-logo` řadí kusy uvnitř hero; `--z-desk` je stůl, který vyjede mezi zadní a přední skupinou (ADR 0012). Noc, fáze dne a roční doby je přepisují přes `html[data-lighting]`, `html[data-phase]` a `html[data-season]` (ADR 0008).

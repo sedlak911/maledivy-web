@@ -44,11 +44,11 @@ test.describe('the still collage', () => {
       await page.setViewportSize({ width, height });
       await open(page);
       const back = (await page.locator('.hero-group--back').boundingBox())!;
-      const sheet = (await page.locator('.sheet').first().boundingBox())!;
+      const desk = (await page.locator('.desk').boundingBox())!;
       expect(back.y).toBe(0);
       expect(back.y + back.height).toBeGreaterThanOrEqual(height);
-      expect(sheet.y, 'no bare table between the collage and the sheet').toBeLessThan(
-        back.y + back.height,
+      expect(desk.y, 'no gap between the collage and the desk').toBeLessThanOrEqual(
+        back.y + back.height + 1,
       );
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -65,14 +65,6 @@ test.describe('the still collage', () => {
       await buttons.last().click({ trial: true, timeout: 3000 });
     });
   }
-
-  test('the sheet overlaps the beach', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
-    const first = (await page.locator('.first-screen').boundingBox())!;
-    const sheet = (await page.locator('.sheet').first().boundingBox())!;
-    expect(first.y + first.height - sheet.y).toBeGreaterThanOrEqual(16);
-  });
 
   test('the decoration is hidden from assistive tech', async ({ page }) => {
     await open(page);
@@ -292,10 +284,11 @@ test.describe('the scroll', () => {
         .first()
         .evaluate((el) => getComputedStyle(el).zIndex);
     expect(await z('.hero-group--back')).toBe('0');
-    expect(await z('.hero-group--front')).toBe('2');
-    expect(await z('.hero__actions')).toBe('3');
-    // over everything that fades: paper cannot be seen through
-    expect(await z('.sheet')).toBe('4');
+    // the desk rises between the sea and the beach (ADR 0012), the sheet lies on the desk
+    expect(await z('.first-screen + .desk')).toBe('2');
+    expect(await z('.hero-group--front')).toBe('3');
+    expect(await z('.hero__actions')).toBe('4');
+    expect(await z('.sheet')).toBe('5');
   });
 
   test('the front is gone at the end of the track, the sky stays', async ({ page }) => {
@@ -373,9 +366,10 @@ test.describe('the scroll', () => {
     await expect(page.locator('html')).not.toHaveClass(/hero-anim/);
     await expect(page.locator('.hero-group--front')).toHaveCSS('position', 'absolute');
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    // the desk simply follows the island (desk.spec.ts)
     const first = (await page.locator('.first-screen').boundingBox())!;
-    const sheet = (await page.locator('.sheet').first().boundingBox())!;
-    expect(first.y + first.height - sheet.y).toBeGreaterThanOrEqual(16);
+    const desk = (await page.locator('.desk').boundingBox())!;
+    expect(Math.abs(first.y + first.height - desk.y)).toBeLessThanOrEqual(2);
   });
 
   test('changing the setting on a running page undoes it all', async ({ page }) => {

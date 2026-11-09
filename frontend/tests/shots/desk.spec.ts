@@ -122,3 +122,105 @@ test.describe('the table', () => {
     expect(s.deskRelief).toBeGreaterThan(0);
   });
 });
+
+test.describe('the desk on the page with the hero', () => {
+  /** the scene keeps its pointer-events off; to ask what is painted on top it has to be hittable */
+  const hittable = (page: Page) =>
+    page.addStyleTag({
+      content: '.hero-group, .hero-group * { pointer-events: auto !important; }',
+    });
+
+  /** the margins left and right of the sheet at the height y: the table, and only the table */
+  async function marginsAreTable(page: Page, y: number) {
+    const width = page.viewportSize()!.width;
+    const patches = [
+      { x: 2, y, width: 10, height: 40 },
+      { x: width - 12, y, width: 10, height: 40 },
+    ];
+    const seen = await page.evaluate(
+      (points) =>
+        points.map(([x, y]) => {
+          const el = document.elementFromPoint(x, y);
+          return {
+            desk: Boolean(el?.closest('.desk')),
+            scene: Boolean(el?.closest('.hero-group')),
+            sheet: Boolean(el?.closest('.sheet')),
+          };
+        }),
+      patches.map((p) => [p.x + 5, p.y + 20]),
+    );
+    // below 72 rem the sheet spans the window and the margins are its own: still the desk's
+    for (const s of seen)
+      expect({ desk: s.desk, scene: s.scene }).toEqual({ desk: true, scene: false });
+    const withScene = await Promise.all(patches.map((p) => meanColour(page, p)));
+    await page.addStyleTag({ content: '.hero-group { visibility: hidden !important; }' });
+    const withoutScene = await Promise.all(patches.map((p) => meanColour(page, p)));
+    withScene.forEach((mean, k) => {
+      for (let c = 0; c < 3; c++) {
+        expect(
+          Math.abs(mean[c] - withoutScene[k][c]),
+          `nothing of the scene shows`,
+        ).toBeLessThanOrEqual(2);
+        // the light's falloff and the grain move the table off its token, the sky is far off it
+        if (!seen[k].sheet)
+          expect(
+            Math.abs(mean[c] - PAPER_TABLE[c]),
+            `table, not sky: ${mean.map(Math.round)}`,
+          ).toBeLessThanOrEqual(16);
+      }
+    });
+  }
+
+  test('the desk rises between the sea and the beach', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'one window is enough for the order');
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await scrollTo(page, (await trackEnd(page)) * 0.3);
+    await hittable(page);
+    const order = await page.evaluate(() => {
+      const desk = document.querySelector('.desk')!.getBoundingClientRect();
+      const stack = document.elementsFromPoint(innerWidth / 2, desk.top + 4);
+      const at = (selector: string) => stack.findIndex((el) => el.closest(selector));
+      return { beach: at('.hero-beach'), desk: at('.desk'), sea: at('.hero-sea') };
+    });
+    expect(order.beach, 'the beach is there').toBeGreaterThanOrEqual(0);
+    expect(order.beach, 'the beach lies over the desk').toBeLessThan(order.desk);
+    expect(order.desk, 'the desk lies over the sea').toBeLessThan(order.sea);
+  });
+
+  test('once up, the desk covers the whole scene', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await scrollTo(page, (await trackEnd(page)) + 10);
+    await freeze(page);
+    await marginsAreTable(page, page.viewportSize()!.height / 2);
+  });
+
+  test('after a jump the desk already covers the scene', async ({ page }) => {
+    await page.goto('/#galerie', { waitUntil: 'domcontentloaded' });
+    const anchor = (await page.locator('#galerie').boundingBox())!;
+    const y = Math.min(Math.max(anchor.y + 40, 100), page.viewportSize()!.height - 60);
+    await marginsAreTable(page, y);
+  });
+});
+
+for (const [name, setup] of [
+  ['reduced motion', { reducedMotion: 'reduce' as const, javaScriptEnabled: true }],
+  ['no script', { reducedMotion: 'no-preference' as const, javaScriptEnabled: false }],
+] as const) {
+  test.describe(`without motion (${name})`, () => {
+    test.use({ javaScriptEnabled: setup.javaScriptEnabled });
+
+    test('without motion the desk simply follows the island', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: setup.reducedMotion });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await expect(page.locator('html')).not.toHaveClass(/hero-anim/);
+      await expect(page.locator('.hero-group--front')).not.toHaveCSS('position', 'fixed');
+      await expect(page.locator('.hero-group--back')).not.toHaveCSS('position', 'fixed');
+      const first = (await page.locator('.first-screen').boundingBox())!;
+      const desk = (await page.locator('.desk').boundingBox())!;
+      expect(
+        Math.abs(desk.y - (first.y + first.height)),
+        'the beach ends on the edge',
+      ).toBeLessThanOrEqual(2);
+    });
+  });
+}
