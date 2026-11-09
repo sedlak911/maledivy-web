@@ -1,8 +1,37 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { expect, type Page, test } from '@playwright/test';
+import { formatKc, formatTermin } from '../../src/lib/format';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { animatedProps, settled } from './helpers';
+
+/**
+ * What the site is built from right now. Tests about real pages read it, so confirming a text or
+ * opening registration (docs/obsah-chybi.md) does not turn them red; states the real content lacks
+ * today are tested on the fixtures in lab/sections.
+ */
+const content = (name: string) => JSON.parse(readFileSync(`src/content/${name}.json`, 'utf8'));
+const camp = content('events/tabor-2027');
+const site = content('site').main;
+const landing = content('landing').main;
+const team = Object.values(content('team')) as {
+  funkce: string;
+  foto?: string;
+  dopis?: string[];
+}[];
+const anyDraft = (items: { draft?: boolean }[]) => items.some((item) => item.draft);
+const articleCount = readdirSync('src/content/articles').length;
+const preparing = camp.stav === 'pripravujeme';
+const noticeShown = Boolean(
+  site.notice && (!site.notice.kdyzStav || site.notice.kdyzStav === camp.stav),
+);
+const draftPhotos = (rok: number) =>
+  anyDraft(
+    (Object.values(content('gallery')) as { rok: number; fotky: { draft?: boolean }[] }[]).find(
+      (year) => year.rok === rok,
+    )!.fotky,
+  );
+const noNotice = 'the real pages carry no notice now; lab/sections has the fixtures';
 
 /** The real pages: what a parent gets, on the paths production serves. */
 async function open(page: Page, path = '/') {
@@ -301,6 +330,7 @@ test.describe('the notice bar', () => {
   });
 
   test('the focus ring of the close button is not cut off by the board', async ({ page }) => {
+    test.skip(!noticeShown, noNotice);
     await open(page);
     await page.locator('.notice-bar [data-notice-close]').focus();
     const m = await page.evaluate(() => {
@@ -332,6 +362,7 @@ test.describe('the notice bar', () => {
 
   for (const width of [360, 390, 768, 1440]) {
     test(`the bar is 48 to 56 px tall at ${width} px, and all of it fits`, async ({ page }) => {
+      test.skip(!noticeShown, noNotice);
       await page.setViewportSize({ width, height: 800 });
       await open(page);
       const m = await page.evaluate(() => {
@@ -384,6 +415,7 @@ test.describe('the notice bar', () => {
   test('a real page has the notice under the navigation, a bare page has none', async ({
     page,
   }) => {
+    test.skip(!noticeShown, noNotice);
     await open(page);
     const order = await page.evaluate(() =>
       [...document.body.children].map((el) => el.tagName.toLowerCase()),
@@ -399,6 +431,7 @@ test.describe('the notice bar', () => {
   });
 
   test('the navigation stays over the bar when it leaves', async ({ page }) => {
+    test.skip(!noticeShown, noNotice);
     await open(page);
     const z = await page.evaluate(() =>
       ['.site-nav', '.notice-bar', '.sheet'].map((sel) =>
@@ -414,6 +447,7 @@ test.describe('the top of the page', () => {
   test("in preparation the card says so and does not send parents to last year's form", async ({
     page,
   }) => {
+    test.skip(!preparing, 'the camp is past its preparation; ctaFor has the other states');
     await open(page);
     await expect(page.locator('#termin')).toContainText('Termín upřesníme');
     for (const cta of ['#prihlaska .paper-button', '.site-nav__cta']) {
@@ -428,10 +462,14 @@ test.describe('the top of the page', () => {
   });
 
   test('the card names the year of an older price', async ({ page }) => {
+    test.skip(
+      camp.cena?.rok === camp.rok,
+      'the price is of the camp year; a fixture has the older',
+    );
     await open(page);
     const text = plain(await page.locator('#termin').textContent());
-    expect(text).toContain('5 000 Kč');
-    expect(text).toContain('2026');
+    expect(text).toContain(plain(formatKc(camp.cena.castka)));
+    expect(text).toContain(String(camp.cena.rok));
   });
 
   test('the four states of the card', async ({ page }) => {
@@ -458,7 +496,11 @@ test.describe('the top of the page', () => {
         const bottom = document.querySelector('.landing-hero')!.getBoundingClientRect().bottom;
         window.scrollTo({ top: bottom + window.scrollY, behavior: 'instant' });
       });
-      for (const text of ['Termín upřesníme', '5 000 Kč', 'Marek Holčák']) {
+      for (const text of [
+        plain(formatTermin(camp.od, camp.do)),
+        plain(formatKc(camp.cena.castka)),
+        site.kontakt.jmeno,
+      ]) {
         const box = await page.evaluate((wanted) => {
           const walker = document.createTreeWalker(document.querySelector('#termin')!, 4);
           while (walker.nextNode()) {
@@ -486,7 +528,7 @@ test.describe('the top of the page', () => {
     );
     const buttons = page.locator('.landing-hero .paper-button');
     await expect(buttons).toHaveCount(2);
-    await expect(buttons.nth(0)).toHaveAttribute('href', '/kontakt/');
+    if (preparing) await expect(buttons.nth(0)).toHaveAttribute('href', '/kontakt/');
     await expect(buttons.nth(1)).toHaveAttribute('href', '/#pro-rodice');
     await expect(buttons.nth(1)).toHaveText('Informace pro rodiče');
   });
@@ -546,7 +588,8 @@ test.describe('the top of the page', () => {
 
   test('a quote is on the page only when a reference exists', async ({ page }) => {
     await open(page);
-    await expect(page.locator('.quote')).toHaveCount(0);
+    const quotes = Object.keys(content('references')).length;
+    await expect(page.locator('.quote')).toHaveCount(quotes > 0 ? 1 : 0);
     await open(page, '/lab/sections/');
     const quote = page.locator('#quote .quote');
     await expect(quote).toHaveCount(1);
@@ -640,7 +683,7 @@ test.describe('about, one day and the team', () => {
       .locator('#den ol')
       .evaluate((el) => getComputedStyle(el).listStyleType);
     expect(numbering).toBe('none');
-    await expect(page.locator('#den')).toContainText('Návrh, čeká na potvrzení');
+    await expect(page.locator('#den .draft-note')).toHaveCount(landing.den.draft ? 1 : 0);
   });
 
   test('the day stops do not lean the same way', async ({ page }) => {
@@ -664,9 +707,11 @@ test.describe('about, one day and the team', () => {
     const instructor = await width('#tym .team__instructors .team-card');
     expect(leader).toBeGreaterThanOrEqual(1.4 * instructor);
 
-    await expect(page.locator('#tym .m-instax')).toHaveCount(0);
-    await expect(page.locator('#tym .team-card__label')).toHaveCount(12);
-    await expect(page.locator('#tym .team__letter')).toHaveCount(0);
+    const withPhoto = team.filter((person) => person.foto).length;
+    await expect(page.locator('#tym .m-instax')).toHaveCount(withPhoto);
+    await expect(page.locator('#tym .team-card__label')).toHaveCount(team.length - withPhoto);
+    const letter = team.find((person) => person.funkce === 'hlavni-vedouci')?.dopis;
+    await expect(page.locator('#tym .team__letter')).toHaveCount(letter ? 1 : 0);
     await expect(page.locator('#tym')).toContainText('Marek Holčák');
     await expect(page.locator('#tym')).toContainText('Vendula Poláčková');
     await expect(page.locator('#tym')).toContainText('Zdravotnice');
@@ -718,7 +763,7 @@ test.describe('gallery preview, other events, references', () => {
     expect(links).toEqual(['/galerie/2026/1/', '/galerie/2026/2/', '/galerie/2026/3/']);
     const all = page.locator('#galerie a', { hasText: 'Zobrazit všechny fotky z roku 2026' });
     await expect(all).toHaveAttribute('href', '/galerie/2026/');
-    await expect(page.locator('#galerie')).toContainText('Návrh, čeká na potvrzení');
+    await expect(page.locator('#galerie .draft-note')).toHaveCount(draftPhotos(2026) ? 1 : 0);
   });
 
   test('without photos there is no line, only the link to the albums', async ({ page }) => {
@@ -854,7 +899,8 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     const count = await page.locator('#faq details.faq').count();
     expect(count).toBeGreaterThanOrEqual(8);
     expect(count).toBeLessThanOrEqual(12);
-    await expect(page.locator('#faq')).toContainText('Návrh, čeká na potvrzení');
+    const unconfirmed = anyDraft(Object.values(content('faq')));
+    expect((await page.locator('#faq .draft-note').count()) > 0).toBe(unconfirmed);
   });
 
   test('without FAQ there is no section', async ({ page }) => {
@@ -920,7 +966,7 @@ test.describe('pages of their own', () => {
     await open(page, '/clanky/');
     await expect(page.locator('h1')).toHaveCount(1);
     const items = page.locator('.article-list li');
-    await expect(items).toHaveCount(11);
+    await expect(items).toHaveCount(articleCount);
     const dates = await items
       .locator('time')
       .evaluateAll((els) => els.map((el) => el.getAttribute('datetime')!));
@@ -984,8 +1030,7 @@ test.describe('pages of their own', () => {
     }, xml);
     expect(doc.root).toBe('rss');
     expect(doc.errors).toBe(0);
-    expect(doc.items).toBeGreaterThanOrEqual(10);
-    expect(doc.items).toBeLessThanOrEqual(12);
+    expect(doc.items).toBe(articleCount);
     expect(doc.link).toMatch(/^https:\/\/dt-maledivy\.cz\/clanky\/[a-z0-9-]+\/$/);
   });
 
@@ -1007,10 +1052,12 @@ test.describe('pages of their own', () => {
     await open(page, '/akce/tabor-2027/');
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('h1')).toHaveText('Letní tábor 2027');
-    const card = page.locator('.event-card');
-    await expect(card).toContainText('Termín upřesníme');
-    expect(plain(await card.textContent())).toContain('5 000 Kč');
-    await expect(page.locator('#prihlaska .paper-button')).toHaveAttribute('href', '/kontakt/');
+    const card = plain(await page.locator('.event-card').textContent());
+    expect(card).toContain(plain(formatTermin(camp.od, camp.do)));
+    expect(card).toContain(plain(formatKc(camp.cena.castka)));
+    if (preparing) {
+      await expect(page.locator('#prihlaska .paper-button')).toHaveAttribute('href', '/kontakt/');
+    }
   });
 
   for (const path of ['/clanky/', '/clanky/kokosy/', '/kontakt/', '/pro-rodice/']) {
@@ -1054,7 +1101,7 @@ test.describe('the gallery', () => {
     await open(page, '/galerie/2026/');
     await expect(page.locator('.clothesline .m-instax')).toHaveCount(3);
     await expect(page.locator('main a[href*="rajce"]')).toHaveCount(1);
-    await expect(page.locator('main')).toContainText('Návrh, čeká na potvrzení');
+    await expect(page.locator('main .draft-note')).toHaveCount(draftPhotos(2026) ? 1 : 0);
   });
 
   test('one page per photo: shareable, with back and neighbours', async ({ page }) => {

@@ -34,14 +34,9 @@ describe('the real content', () => {
     }
   });
 
-  it('the camp is in preparation, with no date and no form, and last price says its year', () => {
+  it('a camp not open for registration points to no form', () => {
     const camp = eventSchema.parse(json('events/tabor-2027'));
-    expect(camp.stav).toBe('pripravujeme');
-    expect(camp.od).toBeUndefined();
-    expect(camp.prihlaskaUrl).toBeUndefined();
-    expect(camp.misto).toBe('Borač u Doubravníku');
-    expect(camp.vek).toEqual({ od: 6, do: 16 });
-    expect(camp.cena).toEqual({ castka: 5000, rok: 2026 });
+    if (camp.stav === 'pripravujeme') expect(camp.prihlaskaUrl).toBeUndefined();
   });
 
   it("the camp's post address is not passed off as the organiser's", () => {
@@ -76,10 +71,12 @@ describe('the real content', () => {
     expect(team.filter((person) => person.funkce === 'zdravotnice').length).toBe(1);
   });
 
+  // A tripwire on purpose: words of a parent or a leader come from them, never from whoever edits
+  // this repo. When the owner supplies them, delete this test in the same change.
   it('nobody has been made to say anything', () => {
-    expect(values('references')).toEqual([]);
+    expect(values('references'), 'real quotes from the owner? then delete this test').toEqual([]);
     const lead = values('team').find((person) => person.funkce === 'hlavni-vedouci')!;
-    expect(lead.dopis, 'the letter is theirs to write').toBeUndefined();
+    expect(lead.dopis, "the leader's own letter? then delete this test").toBeUndefined();
   });
 
   it('FAQ holds 8 to 12 questions, storno has its numbers', () => {
@@ -94,7 +91,9 @@ describe('the real content', () => {
 
   it('a photo that is only a sample is a draft', () => {
     for (const year of values('gallery').map((g) => gallerySchema.parse(g))) {
-      for (const photo of year.fotky) expect(photo.draft, photo.soubor).toBe(true);
+      for (const photo of year.fotky) {
+        if (photo.soubor.startsWith('sample-')) expect(photo.draft, photo.soubor).toBe(true);
+      }
     }
   });
 
@@ -108,7 +107,7 @@ describe('the real content', () => {
   it('the articles came over, as text only', () => {
     const dir = new URL('articles/', root);
     const files = readdirSync(dir).filter((file) => file.endsWith('.md'));
-    expect(files.length, 'all but the gallery post with no text').toBe(11);
+    expect(files.length, 'all but the gallery post with no text').toBeGreaterThanOrEqual(11);
     expect(files).not.toContain('fotogalerie-2023.md');
     for (const file of files) {
       const source = readFileSync(new URL(file, dir), 'utf8');
