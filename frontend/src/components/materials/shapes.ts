@@ -64,6 +64,13 @@ export function shapeRimDataUri(name: ShapeName): string {
   return toDataUri(shapeRimSvg(name));
 }
 
+/** one period of the hero's sea, laid with repeat-x (tools/generate-edges.ts, SEA_TILE) */
+export function seaTileDataUri(tone: 'front' | 'back'): string {
+  const key = Object.keys(files).find((k) => k.endsWith(`/sea-tile-${tone}.svg`));
+  if (!key) throw new Error(`sea-tile-${tone}.svg missing — run npm run edges`);
+  return toDataUri(files[key]);
+}
+
 /** width / height of the shape's viewBox, for aspect-ratio */
 export function shapeRatio(name: ShapeName): number {
   const vb = file(name, 'cut-1')

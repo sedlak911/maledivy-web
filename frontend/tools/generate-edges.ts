@@ -616,6 +616,42 @@ export function edgeTokensCss(): string {
   ].join('\n');
 }
 
+/** one period of the hero's sea: twice the grain tile, so the loop lands on the same grain too */
+export const SEA_TILE = { width: 1024, height: 200 } as const;
+const SEA_STEP = 16;
+const SEA_WAVES = [
+  { cycles: 2, amp: 11 },
+  { cycles: 3, amp: 7 },
+  { cycles: 5, amp: 3.5 },
+  { cycles: 7, amp: 2 },
+] as const;
+
+/** the waterline in straight scissor runs; whole cycles per tile, so it closes on itself */
+export function seaProfile(seed: number, crest: number): number[] {
+  const rand = mulberry32(seed);
+  const waves = SEA_WAVES.map(({ cycles, amp }) => ({
+    cycles,
+    amp: amp * (0.8 + 0.2 * rand()),
+    phase: rand() * Math.PI * 2,
+  }));
+  const count = SEA_TILE.width / SEA_STEP;
+  const ys = Array.from({ length: count + 1 }, (_, i) => {
+    const t = (i / count) * Math.PI * 2;
+    const y = waves.reduce((sum, w) => sum + w.amp * Math.sin(w.cycles * t + w.phase), crest);
+    return Math.round(y * 10) / 10;
+  });
+  ys[count] = ys[0]!;
+  return ys;
+}
+
+export function generateSeaTile(seed: number, crest: number): string {
+  const { width, height } = SEA_TILE;
+  const run = seaProfile(seed, crest)
+    .map((y, i) => `${i === 0 ? 'M' : 'L'}${i * SEA_STEP} ${y}`)
+    .join(' ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none"><path d="${run} L${width} ${height} L0 ${height} Z"/></svg>\n`;
+}
+
 function writeAll(root: string): void {
   writeFileSync(join(root, 'src/styles/edges.generated.css'), edgeTokensCss());
   const edgesDir = join(root, 'public/edges');
@@ -706,6 +742,8 @@ function writeAll(root: string): void {
       shapeSvg(shape, padTorn, polyline(torn.rim)),
     );
   }
+  writeFileSync(join(outShapes, 'sea-tile-front.svg'), generateSeaTile(11, 40));
+  writeFileSync(join(outShapes, 'sea-tile-back.svg'), generateSeaTile(23, 56));
   console.log(`wrote ${shapes.length * 5} shape outlines to ${outShapes}`);
 }
 

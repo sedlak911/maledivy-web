@@ -75,6 +75,18 @@ describe('what may animate (spec § 4.8)', () => {
     for (const property of keyframed(css)) expect(KEYFRAMES, property).toContain(property);
   });
 
+  it('the hero has no runtime randomness: the scene is seeded at build (DESIGN.md § Motion)', () => {
+    const hero = (readdirSync(src, { recursive: true }) as string[]).filter((f) =>
+      /^(lib[/\\]hero-scene\.ts|components[/\\]Hero\.astro|components[/\\]hero[/\\]|scripts[/\\])/.test(
+        f,
+      ),
+    );
+    expect(hero).toContain('lib/hero-scene.ts');
+    for (const file of hero.filter((f) => /\.(ts|js|astro)$/.test(f))) {
+      expect(readFileSync(resolve(src, file), 'utf8'), file).not.toContain('Math.random');
+    }
+  });
+
   it('the height animation hides behind @supports, so Safari just opens at once', () => {
     const css = stripComments(readFileSync(resolve(src, 'components/Faq.astro'), 'utf8'));
     const uses = [...css.matchAll(/::details-content|(?<!\()interpolate-size/g)];
