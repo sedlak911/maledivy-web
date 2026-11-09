@@ -1,0 +1,59 @@
+---
+/**
+ * One real thing on the kids' table (ADR 0012, DESIGN.md § Stůl a předměty): scissors, a pen,
+ * crayons, a stamp and its print, glue, an eraser, a mess tin. Lit as the hardware is, from the
+ * light tokens; inert, like all hardware: no pointer, no motion, hidden from assistive technology.
+ * The shadow sits on the wrapper, which never turns, so it falls where the light says; the
+ * drawing inside turns by `rotate`.
+ */
+import { DESK_ITEMS, type DeskKind } from './items';
+import './desk.css';
+
+interface Props {
+  kind: DeskKind;
+  /** degrees, clockwise */
+  rotate?: number;
+  class?: string;
+}
+
+const { kind, rotate = 0, class: className } = Astro.props;
+const item = DESK_ITEMS[kind];
+const [, , viewWidth, viewHeight] = item.viewBox.split(' ').map(Number);
+const bodies = item.parts.filter((part) => part.role === 'body');
+const surface = item.parts.filter((part) => part.role !== 'gloss');
+const gloss = item.parts.filter((part) => part.role === 'gloss');
+const tone = (name: string) => `--desk-tone: var(--${name})`;
+---
+
+<span
+  class:list={['desk-item', `desk-item--${kind}`, className]}
+  aria-hidden="true"
+  style={`--desk-rotate: ${rotate}deg; --desk-w: ${item.width}px`}
+>
+  <svg
+    viewBox={item.viewBox}
+    width={item.width}
+    height={Math.round((item.width * viewHeight) / viewWidth)}
+    focusable="false"
+  >
+    {item.shadow && (
+      <g class="desk-item__shade">
+        {bodies.map((part) => (
+          <path d={part.d} style={tone(part.tone)} />
+        ))}
+      </g>
+    )}
+    <g class="desk-item__body">
+      {surface.map((part) => (
+        <path d={part.d} style={tone(part.tone)} />
+      ))}
+    </g>
+    {gloss.length > 0 && (
+      <g class="desk-item__gloss">
+        {gloss.map((part) => (
+          <path d={part.d} />
+        ))}
+      </g>
+    )}
+  </svg>
+</span>

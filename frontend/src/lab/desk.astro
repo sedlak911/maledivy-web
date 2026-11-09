@@ -1,0 +1,94 @@
+---
+/**
+ * lab/desk — the real things on the kids' table (ADR 0012, DESIGN.md § Stůl a předměty): every kind
+ * twice, straight and turned, then once more under a light from the right. The switch in the header
+ * puts the table under its night lamp.
+ */
+import LightingToggle from '../components/LightingToggle.astro';
+import DeskItem from '../components/desk/DeskItem.astro';
+import { DESK_ITEMS, type DeskKind } from '../components/desk/items';
+import './lab.css';
+
+const KINDS = Object.keys(DESK_ITEMS) as DeskKind[];
+const NAMES: Record<DeskKind, string> = {
+  scissors: 'nůžky',
+  pen: 'propiska',
+  crayons: 'pastelky',
+  stamp: 'razítko',
+  'stamp-print': 'otisk razítka',
+  glue: 'lepidlo',
+  eraser: 'guma',
+  'mess-tin': 'ešus s příborem',
+};
+---
+
+<div class="lab lab-desk">
+  <header class="lab__header lab-desk__header">
+    <div>
+      <p class="display-lg">lab / desk</p>
+      <p>Předměty na dětském stole: skutečné věci, nasvícené jako hardware.</p>
+    </div>
+    <LightingToggle />
+  </header>
+
+  <section class="lab__section" id="desk-items">
+    <h2 class="display-md">Všechny předměty</h2>
+    <div class="lab-desk__grid">
+      {KINDS.map((kind, i) => (
+        <figure class="lab-desk__cell">
+          <div class="lab-desk__pair">
+            <DeskItem kind={kind} />
+            <DeskItem kind={kind} rotate={i % 2 ? 22 : -18} />
+          </div>
+          <figcaption class="note">{NAMES[kind]}</figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+
+  <section
+    class="lab__section lab-light-flip"
+    id="flip-desk"
+    style="--light-dx: -0.55; --light-dy: 0.85; --light-x: 0.65"
+  >
+    <h2 class="display-md">Světlo zprava</h2>
+    <div class="lab-desk__grid">
+      {KINDS.map((kind) => (
+        <DeskItem kind={kind} />
+      ))}
+    </div>
+  </section>
+</div>
+
+<style>
+  @layer lab {
+    .lab-desk__header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-m);
+    }
+
+    .lab-desk__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+      gap: var(--space-xl) var(--space-l);
+      align-items: center;
+    }
+
+    .lab-desk__cell {
+      display: grid;
+      gap: var(--space-s);
+      margin: 0;
+    }
+
+    .lab-desk__pair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-l);
+      min-block-size: 7rem;
+    }
+  }
+</style>

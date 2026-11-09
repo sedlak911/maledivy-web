@@ -224,3 +224,73 @@ for (const [name, setup] of [
     });
   });
 }
+
+test.describe('the things on the table', () => {
+  test('items are inert', async ({ page }) => {
+    await page.goto('/lab/desk/', { waitUntil: 'networkidle' });
+    const items = await page.locator('.desk-item').evaluateAll((els) =>
+      els.map((el) => ({
+        hidden: el.getAttribute('aria-hidden'),
+        pointer: getComputedStyle(el).pointerEvents,
+        moving: el.getAnimations({ subtree: true }).length,
+        transitions: [el, ...el.querySelectorAll('*')].filter((part) =>
+          getComputedStyle(part)
+            .transitionDuration.split(',')
+            .some((d) => parseFloat(d) > 0),
+        ).length,
+      })),
+    );
+    expect(items.length).toBeGreaterThanOrEqual(16);
+    for (const item of items)
+      expect(item).toEqual({ hidden: 'true', pointer: 'none', moving: 0, transitions: 0 });
+  });
+
+  test('items turn with the light', async ({ page }) => {
+    await page.goto('/lab/desk/', { waitUntil: 'networkidle' });
+    /** on screen, where the shade and the gloss of each item lie */
+    const at = () =>
+      page.locator('#desk-items .desk-item:not(.desk-item--stamp-print)').evaluateAll((els) =>
+        els.map((el) => {
+          const centre = (sel: string) => {
+            const r = el.querySelector(sel)!.getBoundingClientRect();
+            return r.left + r.width / 2;
+          };
+          return { shade: centre('.desk-item__shade'), gloss: centre('.desk-item__gloss') };
+        }),
+      );
+    const phase = (p: string) =>
+      page.evaluate((value) => document.documentElement.setAttribute('data-phase', value), p);
+    // the light stands at --light-x 0.08 in the morning and at 0.92 in the evening
+    await phase('morning');
+    const morning = await at();
+    await phase('evening');
+    const evening = await at();
+    expect(morning.length, 'every kind but the print, twice').toBeGreaterThanOrEqual(14);
+    morning.forEach((m, k) => {
+      expect(
+        m.shade - evening[k].shade,
+        `item ${k}: the shade falls away from the light`,
+      ).toBeGreaterThan(0);
+      expect(m.gloss - evening[k].gloss, `item ${k}: the gloss faces the light`).toBeLessThan(0);
+    });
+  });
+
+  test('their shadow is the static lift 2', async ({ page }) => {
+    await page.goto('/lab/desk/', { waitUntil: 'networkidle' });
+    const s = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.filter = 'var(--lift-2)';
+      const section = document.querySelector('#desk-items')!;
+      section.append(probe);
+      const lift2 = getComputedStyle(probe).filter;
+      probe.remove();
+      const filters = [...section.querySelectorAll('.desk-item')].map((el) => ({
+        print: el.classList.contains('desk-item--stamp-print'),
+        filter: getComputedStyle(el).filter,
+      }));
+      return { lift2, filters };
+    });
+    expect(s.lift2).toContain('drop-shadow');
+    for (const f of s.filters) expect(f.filter).toBe(f.print ? 'none' : s.lift2);
+  });
+});

@@ -1,0 +1,69 @@
+/*
+ * Things on the kids' table (DESIGN.md § Stůl a předměty): a category next to the hardware. Real
+ * things, lit by the light tokens, lift 2 and static; a print is ink in the wood. They never move,
+ * never take a pointer and never lie under words (lib/desk.ts places them).
+ */
+@layer components {
+  .desk-item {
+    /* the light on screen turned into the drawing's own frame: the shade and the gloss lie where
+       the light says, however the thing lies on the table */
+    --desk-dx: calc(
+      var(--light-dx) * cos(var(--desk-rotate)) + var(--light-dy) * sin(var(--desk-rotate))
+    );
+    --desk-dy: calc(
+      var(--light-dy) * cos(var(--desk-rotate)) - var(--light-dx) * sin(var(--desk-rotate))
+    );
+
+    display: block;
+    inline-size: var(--desk-w);
+    pointer-events: none;
+    filter: var(--lift-2);
+  }
+
+  .desk-item > svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+    rotate: var(--desk-rotate);
+  }
+
+  /* the thickness of the thing, on the side away from the light, in the warm shadow of the light
+     contract (--ink turns light at night) */
+  .desk-item path {
+    --desk-shade: color-mix(in oklab, var(--desk-tone) 70%, rgb(var(--shadow-rgb)));
+  }
+
+  .desk-item__shade {
+    translate: calc(var(--desk-dx) * 1.5px) calc(var(--desk-dy) * 1.5px);
+  }
+
+  .desk-item__shade path {
+    fill: var(--desk-shade);
+  }
+
+  .desk-item__body path {
+    fill: var(--desk-tone);
+  }
+
+  .desk-item__gloss {
+    opacity: var(--light-gloss);
+    translate: calc(var(--desk-dx) * -0.6px) calc(var(--desk-dy) * -0.6px);
+  }
+
+  .desk-item__gloss path {
+    fill: rgb(var(--light-rgb) / 0.7);
+  }
+
+  /* a print is ink pressed into the wood: no shadow, no gloss, broken up by the grain */
+  .desk-item--stamp-print {
+    filter: none;
+  }
+
+  .desk-item--stamp-print > svg {
+    opacity: 0.85;
+    mask-image: var(--tex-grain);
+    mask-mode: luminance;
+    mask-size: var(--tex-size);
+  }
+}
