@@ -12,11 +12,11 @@ export const GET: APIRoute = async ({ site }) => {
       link: url(routes.news),
       description: 'Aktuality z dětského tábora Maledivy.',
     },
-    articles.map(({ id, titulek, datum, entry }) => ({
+    articles.map(({ id, titulek, datum, body }) => ({
       title: titulek,
       link: url(routes.article(id)),
       date: datum,
-      description: excerpt(entry.body ?? ''),
+      description: excerpt(body),
     })),
   );
   return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });

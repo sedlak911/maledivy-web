@@ -8,6 +8,7 @@ import type {
   LandingData,
   SiteData,
   Stitek,
+  TeamData,
 } from './schemas';
 import { routes } from './routes';
 
@@ -94,6 +95,25 @@ export function ctaFor(event: EventData | undefined): { text: string; href: stri
     return { text: 'Zapsat do pořadníku', href: event.prihlaskaUrl ?? routes.contacts };
   }
   return { text: 'Zeptat se na termín', href: routes.contacts };
+}
+
+/**
+ * Rules over a whole collection, which no schema of one entry can hold. lib/load.ts holds the
+ * content to them at build time, so content from the administration of 0.2 meets them too.
+ */
+export function teamProblems(team: TeamData[]): string[] {
+  const leaders = team.filter((person) => person.funkce === 'hlavni-vedouci');
+  if (leaders.length === 1) return [];
+  const names = leaders.map((person) => person.jmeno).join(', ');
+  return [
+    `team: ${leaders.length} people are hlavni-vedouci (${names}), there must be exactly one`,
+  ];
+}
+
+export function assertContent(problems: string[]): void {
+  if (problems.length > 0) {
+    throw new Error(`src/content does not hold together:\n${problems.join('\n')}`);
+  }
 }
 
 /** A document without a valid year does not show (DESIGN.md § Dokumenty). */

@@ -1,54 +1,78 @@
 import { getCollection, getEntry, render } from 'astro:content';
-import { published, publishedGallery, publishedLanding } from './content';
-import type { SiteData } from './schemas';
+import {
+  assertContent,
+  type PublishedLanding,
+  published,
+  publishedGallery,
+  publishedLanding,
+  teamProblems,
+} from './content';
+import type {
+  ArticleData,
+  DocumentData,
+  EventData,
+  FaqData,
+  GalleryData,
+  ReferenceData,
+  SiteData,
+  TeamData,
+} from './schemas';
 
 /**
  * The only way pages read content (a test in content.test.ts holds them to it), so nothing can
  * get past the draft rule. And the only file that knows where content lives: in 0.2 it moves to the
- * server and this is what changes (ADR 0010, tools/content-seam.test.ts).
+ * server and this is what changes (ADR 0010, tools/content-seam.test.ts). So what it hands out is
+ * plain data with declared types, never an Astro entry a server would have to imitate.
  */
-const withId = <T>(entry: { id: string; data: T }) => ({ id: entry.id, ...entry.data });
+export type WithId<T> = T & { id: string };
+/** an article and its Markdown source; renderArticle() gives the body as a component */
+export type Article = WithId<ArticleData> & { body: string };
+type Rendered = Awaited<ReturnType<typeof render>>;
 
-export async function loadEvents() {
+const withId = <T>(entry: { id: string; data: T }): WithId<T> => ({ id: entry.id, ...entry.data });
+
+export async function loadEvents(): Promise<WithId<EventData>[]> {
   return published((await getCollection('events')).map(withId));
 }
 
-export async function loadTeam() {
+/** in the order of `poradi`, with exactly one main leader (teamProblems) */
+export async function loadTeam(): Promise<WithId<TeamData>[]> {
   const team = published((await getCollection('team')).map(withId));
+  assertContent(teamProblems(team));
   return team.sort((a, b) => a.poradi - b.poradi);
 }
 
-export async function loadReferences() {
+export async function loadReferences(): Promise<WithId<ReferenceData>[]> {
   return (await getCollection('references')).map(withId);
 }
 
-export async function loadFaq() {
+export async function loadFaq(): Promise<WithId<FaqData>[]> {
   const faq = published((await getCollection('faq')).map(withId));
   return faq.sort((a, b) => a.poradi - b.poradi);
 }
 
-/** newest first, each with the entry `render()` needs */
-export async function loadArticles() {
+/** newest first */
+export async function loadArticles(): Promise<Article[]> {
   const articles = await getCollection('articles');
-  return published(articles.map((entry) => ({ ...withId(entry), entry }))).sort((a, b) =>
-    b.datum.localeCompare(a.datum),
+  return published(articles.map((entry) => ({ ...withId(entry), body: entry.body ?? '' }))).sort(
+    (a, b) => b.datum.localeCompare(a.datum),
   );
 }
 
 /** an article ready to show: its data and its body as a component */
-export async function renderArticle(id: string) {
+export async function renderArticle(id: string): Promise<Article & Pick<Rendered, 'Content'>> {
   const entry = await getEntry('articles', id);
   if (!entry) throw new Error(`src/content/articles/${id}.md does not exist`);
   const { Content } = await render(entry);
   return { ...withId(entry), body: entry.body ?? '', Content };
 }
 
-export async function loadDocuments() {
+export async function loadDocuments(): Promise<WithId<DocumentData>[]> {
   return published((await getCollection('documents')).map(withId));
 }
 
 /** newest year first, each without its unconfirmed photos */
-export async function loadGallery() {
+export async function loadGallery(): Promise<WithId<GalleryData>[]> {
   const years = (await getCollection('gallery')).map(withId);
   return years
     .map((year) => ({ ...year, ...publishedGallery(year) }))
@@ -61,7 +85,7 @@ export async function loadSite(): Promise<SiteData> {
   return entry.data;
 }
 
-export async function loadLanding() {
+export async function loadLanding(): Promise<PublishedLanding> {
   const entry = await getEntry('landing', 'main');
   if (!entry) throw new Error('src/content/landing.json needs its "main" entry');
   return publishedLanding(entry.data);

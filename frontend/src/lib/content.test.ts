@@ -18,6 +18,7 @@ import {
   publishedLanding,
   yearPages,
   yearsWithContent,
+  teamProblems,
 } from './content';
 import { eventSchema, type EventData, type SiteData, teamSchema } from './schemas';
 
@@ -325,5 +326,23 @@ describe('yearsWithContent', () => {
       { rok: 2025, fotky: [] },
     ];
     expect(yearsWithContent(years).map((year) => year.rok)).toEqual([2026]);
+  });
+});
+
+describe('rules over a whole collection, held at build time too (code review A4)', () => {
+  const person = (jmeno: string, funkce: string) =>
+    teamSchema.parse({ jmeno, funkce, role: 'role', poradi: 1 });
+
+  it('the team has exactly one main leader', () => {
+    expect(
+      teamProblems([person('Marek Holčák', 'hlavni-vedouci'), person('Ema', 'vedouci')]),
+    ).toEqual([]);
+    // a second one would pass every single entry, and .find() would quietly take the first
+    expect(
+      teamProblems([person('A B', 'hlavni-vedouci'), person('C D', 'hlavni-vedouci')]),
+    ).toEqual(['team: 2 people are hlavni-vedouci (A B, C D), there must be exactly one']);
+    expect(teamProblems([person('Ema', 'vedouci')])).toEqual([
+      'team: 0 people are hlavni-vedouci (), there must be exactly one',
+    ]);
   });
 });
