@@ -555,7 +555,7 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 **Dokumenty**: v sekci Pro rodiče blok „Dokumenty“ jako obálka (parchment, `cut`) s vykukujícími listy; každý dokument je papírový proužek s názvem, ročníkem a velikostí. Dokument bez platného ročníku se nezobrazí.
 
-**Podpis na papír** (fáze 3): `SignaturePad`, parchment list s linkou a popiskem „Podpis zákonného zástupce“, kreslí se prstem nebo myší fixem barvy ink (canvas, tah 2,5 px s mírnou proměnlivou šířkou), tlačítko „Smazat a podepsat znovu“ jako sekundární. Výsledek se vkládá do PDF přihlášky.
+**Podpis na papír** (verze 0.2): `SignaturePad`, parchment list s linkou a popiskem „Podpis zákonného zástupce“, kreslí se prstem nebo myší fixem barvy ink (canvas, tah 2,5 px s mírnou proměnlivou šířkou), tlačítko „Smazat a podepsat znovu“ jako sekundární. Výsledek se vkládá do PDF přihlášky.
 
 **404**: kartonový list s utrženým rohem, slogan „Tady ostrov není“, odkazy na galerii a úvod, bez animace.
 
@@ -654,7 +654,7 @@ Výměna tématu = nový font do slotu `theme-word` (nebo žádný), nová sada 
 | LCP | ≤ 2,0 s na středním Androidu přes 4G; LCP element = H1 (text) nebo jeden `priority` obrázek, nikdy z opacity 0 |
 | INP | ≤ 150 ms |
 | CLS | ≤ 0,05 (rozměry obrázků, seedované mraky, size-adjusted fallback fontů) |
-| JS (home, gzip) | ≤ 60 kB (GSAP core + ScrollTrigger + vlastní kód); 0 kB na ostatních stránkách |
+| JS (gzip) | ≤ 60 kB na stránce s pohybem (GSAP core + ScrollTrigger + vlastní kód, ADR 0009); 0 kB na ostatních stránkách |
 | CSS (gzip) | ≤ 25 kB |
 | Fonty | ≤ 3 rodiny, ≤ 120 kB, 1 preload |
 | Obrázky nad ohybem | ≤ 250 kB (grain + masky + nejvýš 1 rastrová vrstva) |
@@ -673,7 +673,7 @@ maledivy-web/
   docs/ops/{security,observability,deploy,backup}.md, docs/adr/, docs/api/registration.yaml, docs/superpowers/plans/
   ops/nginx/, ops/redirects.map, ops/rclone/
   frontend/                                  ← Astro
-  backend/                                   ← FastAPI (fáze 3; do té doby README + kontrakt)
+  backend/                                   ← FastAPI (verze 0.2; do té doby README + kontrakt)
   research/
   .claude/skills/                            ← projektové skilly
 ```

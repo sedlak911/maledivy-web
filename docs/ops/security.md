@@ -18,7 +18,7 @@ Co web vyžaduje od serveru a co si zajišťuje sám. Hardening VPS je zvláštn
 - Žádné inline skripty mimo to, co Astro bundluje, a jeden skript v `<head>` povolený hashem (ADR 0005, `tools/csp.test.ts`); žádné externí CDN (fonty i GSAP self-hosted).
 - Strukturovaná data na hlavní stránce jsou `<script type="application/ld+json">`. Prohlížeč takový blok nespouští a CSP se ho netýká, výjimka z ADR 0005 tím nevzniká. Znak `<` se v nich escapuje, takže text z obsahu blok neukončí.
 - Žádné cookies; analytika (Umami) bez cookies. Cookie lišta existuje jako komponenta, zapne se jen při změně.
-- Formulář (fáze 3): `POST` na `/api/*`, server-side validace, rate limit v nginx (`limit_req`), CSRF token, žádné zdravotní údaje.
+- Formulář (verze 0.2): `POST` na `/api/*`, server-side validace, rate limit v nginx (`limit_req`), CSRF token, žádné zdravotní údaje.
 - Nahrávání fotek (fáze 4): jen autentizovaný backend, žádný přímý upload do `media/`.
 - Závislosti: `npm audit` v CI, Dependabot/Renovate TODO.
 

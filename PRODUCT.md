@@ -1,26 +1,36 @@
 # PRODUCT.md — DT Maledivy, nový web
 
-Co web je, pro koho, co má udělat, co na něm musí být a v jakých fázích vzniká. Vizuální jazyk je v `DESIGN.md`. Podklady z průzkumu jsou v `research/`, rozhodnutí v `docs/adr/`.
+Co web je, pro koho, co má udělat, co na něm musí být a v jakých verzích vzniká. Vizuální jazyk je v `DESIGN.md`. Podklady z průzkumu jsou v `research/`, rozhodnutí v `docs/adr/`.
 
 ## Co je DT Maledivy
 
-Neziskový letní dětský tábor (spolek, IČO 14185946) v Borači u Doubravníku. 40–60 dětí ve věku 6–16 let, do budoucna až 100. Malý, rodinný kolektiv, mladí instruktoři, zkušený hlavní vedoucí (Marek Holčák) a zdravotnice (Vendula Poláčková). Kromě čtrnáctidenního tábora pořádá spolek i **víkendové akce** s menším počtem dětí. Každý rok má tábor celotáborový příběh (2022 Ready Player One, 2025 Shrek, 2026 Bradavice); pro ukázku nového webu používáme téma **Černá perla: piráti vs. koruna**, další rok bude jiné.
+Neziskový letní dětský tábor (spolek, IČO 14185946) v Borači u Doubravníku. 40–60 dětí ve věku 6–16 let, do budoucna až 100. Malý, rodinný kolektiv, mladí instruktoři, zkušený hlavní vedoucí (Marek Holčák) a zdravotnice (Vendula Poláčková). Kromě čtrnáctidenního tábora pořádá spolek i **víkendové akce** s menším počtem dětí. Každý rok má tábor celotáborový příběh (2022 Ready Player One, 2025 Shrek, 2026 Bradavice). Téma roku 2027 je ve `frontend/src/theme/2027/` a web ho ukazuje jen v labu, dokud ho majitel neodhalí.
 
-Slogan: *„Pro zážitky na celý život nemusíte na konec světa.“* Cena a délka jsou fakta na kartě turnusu, ne slogan.
+Slogan: *„Pro zážitky na celý život nemusíte na konec světa.“* Cena a délka jsou fakta na kartě tábora, ne slogan.
 
-## Stav a fáze
+## Stav a verze
 
-Stávající web `dt-maledivy.cz` běží na WordPressu (Elementor) a vyřizuje letošní přihlášky (PDF + Google Forms). Nový web vzniká jako **dlouhodobě prototypovaný návrh s produkčním základem**: nejdřív laboratorní prototypy, pak stavba. Pokud se osvědčí, nahradí WordPress.
+Stávající web `dt-maledivy.cz` běží na WordPressu (Elementor) a vyřizuje přihlášky (PDF + Google Forms). Nový web ho nahradí verzí 1.0. Vydává se jen plná verze; Vánoce 2026 jsou přání, ne termín, a do vydání přihlášky dál běží přes WordPress (ADR 0010).
 
-| Fáze | Co | Stav |
+| Verze | Co | Stav |
 |---|---|---|
-| 0 | Research, `DESIGN.md`, `PRODUCT.md` | hotovo |
-| 1 | Základ repa (Astro, tokeny, lint, Docker, docs) + laboratoř: `lab/paper`, `lab/hero`, `lab/sheet`, `lab/nav`, `lab/gallery` | probíhá |
-| 2 | Sestavení landing page z prototypů, obsah ze starého webu, články, dokumenty, galerie z `media/`, nasazení na VPS vedle WordPressu. Po částech: 2A obsah a stránky, 2B hero a příběh, 2C fotky a nasazení | probíhá (2A a 2B hotovo) |
-| 3 | `lab/registration` (návrh s mock API) → vlastní registrace: ověření e‑mailu, podpis na papír, PDF s předvyplněnými údaji, backend FastAPI | — |
-| 4 | Správa fotek a obsahu (nahrávání na server, zálohy), noční „osvětlení“, překlady | — |
+| 0.1 | Celý veřejný web bez backendu, jen lokálně. Přihláška ke stažení jako na starém webu. | probíhá |
+| 0.2 | Backend: účty, přihláška online, administrace běžného obsahu, fotky a aktuality na serveru (§ Přihláška a účty). Postup: stránky účtu s mock daty v labu, backend s mock daty, skutečná data. | — |
+| 1.0 | Plná verze online na VPS, přechod z WordPressu. | — |
+| později | Pohyblivé tapety, podklady k potisku triček, kalendář vedoucích s Google sync, překlady. | — |
 
-Během fáze 1–2 vede CTA „Přihlásit dítě“ na přihlášku starého webu (URL v `site.json`).
+Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah ze starého webu (plán 2A), hero a příběh (2B), fotky z `media/` a sdílení (2C, úkoly 1–2).
+
+### Pořadí prací na 0.1
+
+1. Testovací panel ve vývojové liště Astra (jen na vývojovém serveru): den a noc, fáze dne, roční doba, počasí, slabý prohlížeč.
+2. Menu a přesun obsahu na nové stránky.
+3. Hlavní stránka a stav během tábora.
+4. Stránka ročníku.
+5. Fotogalerie: police, album, rychlý prohlížeč, kino.
+6. Ke stažení, ochrana osobních údajů, průzkum hledaných slov a texty.
+7. Zbytek plánu 2C: přístupnost, výkon, dokumentace.
+8. Review všech commitů od Opusu silnějším modelem.
 
 ## Pro koho web je
 
@@ -36,7 +46,8 @@ Přivést rodiče k přihlášení s pocitem, že tábor zná a věří mu. Vše
 Měřitelné cíle:
 - Rodič najde termín, cenu a hlavního vedoucího nejvýše jedním scrollem pod hero.
 - Core Web Vitals v zelené na mobilu (rozpočet v `DESIGN.md`).
-- Po fázi 3: přihláška odeslaná na webu, ne přes Google Forms.
+- Web jde dobře najít ve vyhledávačích; hledaná slova se zjistí průzkumem před finálními texty.
+- Od verze 0.2: přihláška odeslaná na webu, ne přes Google Forms.
 
 ## Čím se lišíme od českých táborových webů
 
@@ -45,51 +56,78 @@ Z `research/inspiration-czech-camps.md`: typický český web tábora je fotky +
 Maledivy vynikne:
 1. **Ručně dělaná identita** (papírová koláž, karton, instax), nikdo takovou nemá.
 2. **Lidé vidět**: hlavní vedoucí s fotkou a dopisem rodičům, zdravotnice jménem, instruktoři křestními jmény.
-3. **Karta turnusu nahoře**: termín, cena, věk, volná místa, co je v ceně, nástupní místo.
-4. **Blok „Pro rodiče“**: storno, telefony, zdravotník, IČO, dokumenty, vše viditelně, ne v PDF.
-5. **Aktuálnost**: stav akce (připravujeme / přihlášky otevřeny / plno / proběhlo) řídí web, dokumenty jsou vázané na ročník, žádné prošlé roky.
-6. **Vlastní galerie** kurátorovaných fotek místo odkazu na Rajče.
-7. Ve fázi 3: **přihláška v jednom toku** s podpisem na papír a obrazovkou „co bude dál“.
+3. **Karta tábora nahoře**: termín, cena, věk, volná místa, co je v ceně, nástupní místo.
+4. **Info pro rodiče**: storno, telefony, zdravotník, IČO, dokumenty, vše viditelně, ne v PDF.
+5. **Aktuálnost**: stav akce (připravujeme / přihlášky otevřeny / plno / proběhlo) řídí web, dokumenty jsou vázané na ročník. Minulé ročníky zůstávají jen jako galerie témat, nikdy jako aktuální informace.
+6. **Vlastní fotoalbum** z vybraných fotek místo odkazu na Rajče.
+7. Od verze 0.2: **přihláška v jednom toku** s podpisem na papír a obrazovkou „co bude dál“.
 
 ## Struktura webu
 
-Krátká hlavní stránka, jako ve staré verzi: hero a pod ním jen to, co rodič a dítě hledají hned. Zbytek má vlastní stránky: `/pro-rodice`, `/akce/[slug]` (tábor i víkendovky), `/clanky/[slug]`, `/galerie/[rok]`, `/kontakt`, později `/prihlaska`. Rozhodnutí majitele z 2026-11-09: stránka má zůstat minimalistická, ale s potřebnými informacemi. Primárně se dolaďuje hlavní stránka, ostatní přijdou po ní.
+Rozhodnutí majitele z 2026-11-09. Člověk se musí všude intuitivně proklikat a snadno najít, co hledá. Menu ani stránky nejsou přehlcené a obsahují jen to, co na ně patří. Každá informace má jedno místo a ostatní stránky na ni odkazují: cena a termín jsou jen na kartě tábora a na stránce ročníku, ne v Info pro rodiče.
+
+### Menu
+
+Logo vede na hlavní stránku. Položky **Tábor 2027**, **Aktuality**, **Fotogalerie**, **O nás**, **Info** a vpravo žluté **Přihlášení**, vždy viditelné.
+
+- **Info** není odkaz: rozbalí kartony na provázku s odkazy **Kontakty**, **Dokumenty** a **Info pro rodiče**.
+- **Tábor 2027** vede na aktuální ročník. Rok v názvu i cíl `/tabor/` se přepnou na další ročník po posledním dni tábora.
+- Na telefonu je vidět logo, Přihlášení a tlačítko menu. Menu se otevře jako papírový list s Info rovnou rozbaleným. Kartony na provázku jsou jen na větších obrazovkách.
+- Den a noc se dál přepíná kliknutím na slunce (ADR 0008).
+- Patička navíc vede na **Ke stažení** a **Ochranu osobních údajů**.
+
+### Stránky verze 0.1
+
+| Stránka | Adresa | Co obsahuje |
+|---|---|---|
+| Hlavní stránka | `/` | Výtah z ostatních stránek, každý blok vede na svou stránku (§ Hlavní stránka). |
+| Ročník | `/tabor/2027/`; `/tabor/` vede vždy na aktuální | § Stránka ročníku. |
+| Aktuality | `/aktuality/`, `/aktuality/[slug]/` | Jeden seznam podle data se štítkem Fotky, Akce nebo Článek, bez filtrů. Nadcházející akce visí nahoře, dokud neproběhne. Víkendovky jsou běžné aktuality, samostatná sekce akcí není. Nahrazuje Články. |
+| Fotogalerie | `/galerie/` | § Fotogalerie. |
+| O nás | `/o-nas/` | O táboře, jeden den na táboře, vedoucí s fotkami a popisky, celotáborová fotka, reference, Chci do týmu. |
+| Kontakty | `/kontakty/` | Důležití lidé s telefonem a dobou, kdy volat, pořadatel a IČO, sociální sítě. |
+| Dokumenty | `/dokumenty/` | Přihláška, posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, GDPR. Vázané na ročník. |
+| Info pro rodiče | `/pro-rodice/` | Co sbalit, jak dítě připravit, pošta a balíčky, telefony a návštěvy, zdravotník a léky, doprava, ubytování, strava, storno a platba, časté otázky. Co se opakuje každý rok. |
+| Přihlášení | `/prihlaska/` | Jestli jsou přihlášky otevřené, co si připravit, přihláška ke stažení, co bude dál. Od 0.2 rozcestí: přihlásit se do účtu, nebo přihlásit dítě bez účtu. |
+| Ke stažení | `/ke-stazeni/` | Loga, barvy, bannery a profilovky pro sociální sítě. Později pohyblivé tapety a podklady k potisku triček. |
+| Ochrana osobních údajů | `/ochrana-osobnich-udaju/` | Návrh; zveřejní se, až ho majitel potvrdí. |
+| 404 | — | Papírová „Tady ostrov není“. |
 
 ### Hlavní stránka
 
-| # | Sekce | Co obsahuje | Tón |
+Pod navigací notifikační pruh se zprávou ze `site.notice`, zavíratelný.
+
+| # | Blok | Co obsahuje | Vede na |
 |---|---|---|---|
-| 1 | **Navigace** | Logo, menu: O táboře, Program, Termín a cena, Pro rodiče, Galerie, Články, Kontakt. Přepínač dne a noci. Sticky žluté **Přihlásit dítě**. | — |
-| 2 | **Notifikační pruh** | Jedna zpráva ze `site.notice`: „Přihlášky na 2027 jsou otevřené“, „Kapacita plná, pořadník“, „Fotky z letoška jsou venku“. Navazuje na navigaci, zavíratelný. | — |
-| 3 | **Hero** | Papírová koláž s reálným počasím v Borači. Logo, slogan, termín, dvě tlačítka: **Přihlásit dítě**, **Informace pro rodiče** (vede na `/pro-rodice`). Tematické slovo ročníku. | dětský i rodičovský |
-| 4 | **Karta turnusu** | Termín, délka, místo, věk, kapacita, cena a co zahrnuje, nástupní místo, stav. | věcný |
-| 5 | **Citace rodiče** | Jedna krátká reference se jménem a rokem. | lidský |
-| 6 | **O táboře** vedle **Jeden den na táboře** | Na širokém okně dva sloupce. 4 body o táboře. Časová osa dne, co se děje, když prší. Nepotvrzený den se neukáže a O táboře má celou šířku. | pro rodiče, hravě |
-| 7 | **Příběh ročníku** (tematická vrstva) | Jediná sekce, kde téma roku může být naplno. | pro děti |
-| 8 | **Hlavní vedoucí** | Jedna řádka: jméno, funkce, odkaz na celý tým. | důvěra |
-| 9 | **Galerie** | Kurátorovaný výběr, odkaz na celý ročník. | — |
-| 10 | **Další akce** | Víkendovky a jiné akce z kolekce `events`. Jen když nějaká je, jinde seznam není. | hravý |
-| 11 | **Kam dál** | Pro rodiče, Články, Do týmu. | — |
-| 12 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, GDPR, datum aktualizace, zdroj počasí, autor webu. | — |
+| 1 | **Hero** | Papírová koláž se skutečným počasím v Borači, logo, slogan, termín (ADR 0006–0008). | — |
+| 2 | **Karta tábora** | Termín, délka, místo, věk, kapacita, cena a co zahrnuje, nástupní místo, stav, hlavní vedoucí. | Ročník |
+| 3 | **Krátce o táboře** | Pár bodů. | O nás |
+| 4 | **Nejnovější aktualita** | Jedna, s datem a štítkem. | Aktuality |
+| 5 | **Výběr z alba** | Několik fotek z posledního alba. | Fotogalerie |
+| — | **Citace rodiče** | Jedna, až budou reference. | O nás |
+| — | **Během tábora** | Ve dnech tábora pod hero: kontakty na lidi, kteří jsou právě na táboře, adresa pro dopisy a balíčky, odkaz na Instagram. Feed z Instagramu až ve 0.2 přes náš server: přímé vložení by znamenalo cizí cookies. | Kontakty |
+| 6 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, Ke stažení, ochrana osobních údajů, datum aktualizace, zdroj počasí, autor webu. | — |
 
-### Pro rodiče (`/pro-rodice`)
+Jeden den na táboře a tým se stěhují na O nás, příběh ročníku i s průtrhem na stránku ročníku. Rozcestník Kam dál a seznam dalších akcí odpadají, nahrazuje je menu a Aktuality.
 
-| Sekce | Co obsahuje |
-|---|---|
-| **Pro rodiče** | Cena a co zahrnuje, záloha, storno (100 % do konce dubna, 50 % do konce května, 25 % do konce června, pak 0 %), platba, pojištění, zdravotník a léky, telefony a návštěvy, pošta pro děti, pořadatel a IČO, pokyny k odjezdu a co sbalit. |
-| **FAQ** | 8–12 otázek. |
-| **Tým** | Hlavní vedoucí s dopisem rodičům, zdravotnice, instruktoři. |
-| **Reference** | Další citace rodičů. |
+### Stránka ročníku
 
-Blok pro budoucí instruktory (**Chci do týmu**) je na `/kontakt`, články jsou na `/clanky`.
+Spolu s hlavní stránkou nejnavštěvovanější stránka, proto si na ní nejvíc vyhrajeme s obsahem a animacemi. Inspirace: stránky Applu, které představují nový produkt.
 
-### Backlog: galerie jako fotoalbum
+- **Před odhalením tématu** jeden animovaný hero bez scrollování v duchu stránky 404, každý rok stejný: téma se připravuje. Až je známý termín, přibude řádek s termínem a tlačítko přihlášky. Cena a ostatní údaje jsou do té doby na kartě na hlavní stránce. Dole odkaz na předchozí ročník.
+- **Po odhalení:** hero tématu podobný hero hlavní stránky, krátký monolog k tématu, čtyři scény, ve kterých se papírové kusy pohybují se scrollem, údaje (termín, kapacita, cena), Přihlášení a na konci „Podívejte se na předchozí ročník“.
+- Pohyb scén je společný pro všechny ročníky, mění se jen tvary a texty, takže starší ročníky fungují dál.
+- **Po táboře** stránka zůstane celá, místo přihlášky ukáže „Proběhlo“ a odkaz na album.
+- Archiv začíná rokem 2027. Starší ročníky přibudou, jen když k nim majitel dodá téma a podklady.
+- Tvary jsou vlastní papírové. Název filmu a jména postav smí být v textu, všechna v jednom souboru, aby šla rychle vyměnit; obraz, logo, písmo ani hudba z filmů ne. Texty napíše Claude jako návrh a majitel je přepíše na hotovém webu.
 
-Majitel 2026-11-09, zatím se nedělá. Fotek budou stovky a proklikávání je teď pomalé, chce to velký rework:
+### Fotogalerie
 
-- Sbírka fotek vypadá jako opravdové fotoalbum (kniha), na stránkách náhodně připíchnuté instaxy, kinofilm, u videa GoPro nebo kamera.
-- Přepínač na lehkou verzi: jednoduchý prohlížeč fotek a videí a stažení fotek. Album je výchozí, ne jediná cesta.
-- Přístroje (dron, GoPro, zrcadlovka) patří do sekcí mimo sbírku fotek.
+- Police s jedním albem na akci (tábor 2026, víkendovka 2025), ne na rok. Akce má navázané album i aktualitu.
+- Album je majitelův výběr nejvýš asi 50 upravených fotek z akce. Vypadá jako skutečné fotoalbum: dvoustrana na počítači, jedna strana na telefonu, nalepené instaxy, kinofilm a klasické fotky s filtry jako ve skutečném albu. Rozložení i filtry vzniknou automaticky při sestavení, u konkrétní fotky jde volba přepsat. Videa později.
+- Čtyři režimy, přepínají je papírové štítky: **Album** (výchozí), **Kino**, **Rychlý prohlížeč**, **Stáhnout**.
+- **Kino:** papírový sál se sedačkami, plátnem a závěsy. Po stisknutí Přehrát se otevře celá obrazovka, ztlumí se světla, otevřou se závěsy, potichu začne hrát hudba a promítají se fotky. Jde pozastavit a odejít. Malá ikonka dole vysune pult zvukaře: na mixpultu hlasitost, na počítači rychlost střídání fotek. Každý ročník má vlastní skladby, ostatní alba jednu výchozí. Skladby s volnou licencí (hledají se přes Openverse) jsou uložené u nás i se zdrojem a licencí, majitel vybírá a může přidat vlastní.
+- Ve 0.1 pracují album, kino i rychlý prohlížeč jen s veřejným výběrem. Kompletní sada je mimo server (dnes Rajče), Stáhnout na ni odkazuje. Od 0.2 je kompletní sada za účtem rodiče. Originály na server nejdou, úložiště VPS na ně nestačí.
 
 ## Co rodič musí na webu najít (checklist)
 
@@ -108,52 +146,62 @@ Majitel 2026-11-09, zatím se nedělá. Fotek budou stovky a proklikávání je 
 
 ## Obsah a data
 
-Obsah je v Astro content collections ve `frontend/src/content/`, próza česky, upravuje se primárně přes AI nebo ručně v Markdownu/JSON; články píšou lidé.
+Obsah je v Astro content collections ve `frontend/src/content/`, próza česky, upravuje se primárně přes AI nebo ručně v Markdownu/JSON; články píšou lidé. Ve 0.1 znamená každá změna nové sestavení, což při tom, jak málo se web mění, stačí. Ve 0.2 přijdou fotky, aktuality, akce a účty na server; veřejné stránky zůstanou statické a po změně v administraci se znovu sestaví (ADR 0010).
 
 | Kolekce | Pole | Zdroj |
 |---|---|---|
-| `events` | typ `tabor` / `vikendovka`, název, termín od–do, místo, věk, kapacita, cena, co zahrnuje, nástupní místo, stav `pripravujeme` / `prihlasky-otevreny` / `plno` / `probehlo`, URL přihlášky, téma ročníku | starý web, `../maledivy/<rok>/` |
-| `team` | jméno, role, fotka, text, dopis (hlavní vedoucí) | starý web, doplnit |
+| `events` | typ `tabor` / `vikendovka`, název, termín od–do, místo, věk, kapacita, cena, co zahrnuje, nástupní místo, stav `pripravujeme` / `prihlasky-otevreny` / `plno` / `probehlo`, URL přihlášky, téma ročníku, navázané album a aktualita | starý web, majitel |
+| `team` | jméno, role, fotka, popisek, dopis (hlavní vedoucí) | starý web, doplnit |
 | `references` | text, jméno, rok | starý web, doplnit |
 | `faq` | otázka, odpověď, skupina | napsat |
-| `articles` | Markdown, autor, datum, náhled | 12 článků z WP (RSS/REST), 38–132 slov |
-| `gallery` | rok, seznam fotek z `media/` s rámečkem (`instax` / `drone` / `gopro`), popisek | výběr z Rajče, Google Drive a WP uploads |
+| `articles` (aktuality) | Markdown, datum, štítek, náhled | 11 článků z WP (RSS/REST), 38–132 slov |
+| `gallery` | album na akci: výběr fotek z `media/` s rámečkem a popiskem, odkaz na kompletní sadu | výběr majitele, dnes Rajče |
 | `documents` | název, soubor, ročník, platnost | PDF ze starého webu (2022, 2026) |
-| `site` | slogan, notice, kontakty, IČO, URL přihlášky, sociální sítě | — |
-| `landing` | texty sekcí úvodní stránky: o táboře, jeden den, bloky pro rodiče, do týmu; nepotvrzené s `draft: true` | starý web, návrhy ke kontrole v `docs/obsah-chybi.md` |
+| `site` | slogan, notice, kontakty, IČO, sociální sítě | — |
+| `landing` | texty sekcí: o táboře, jeden den, bloky pro rodiče, do týmu; nepotvrzené s `draft: true` | starý web, návrhy ke kontrole v `docs/obsah-chybi.md` |
 
-Fotky: originály **mimo git** v `media/` (Docker volume na VPS, lokálně rsync), kurátorovaný výběr se při buildu optimalizuje. Souhlasy s fotkami dětí rodiče podepisují (GDPR), přesto se do výběru dávají jen fotky, které vybereš.
+Fotky: originály **mimo git** v `media/` u majitele, na server nejdou. Na web jde výběr zmenšený při sestavení, bez EXIF a GPS. Souhlasy s fotkami dětí rodiče podepisují (GDPR), přesto se na web dávají jen fotky, které majitel vybere.
 
-## Registrace (fáze 3)
+## Přihláška a účty (0.2)
 
-1. Kroky: dítě → zákonný zástupce → souhlasy → **podpis prstem/myší na papír** → ověření e‑mailu → potvrzení s časovou osou (platba do X dní, pokyny Y týdnů předem, seznam věcí).
+1. Kroky přihlášky: dítě → zákonný zástupce → souhlasy → **podpis prstem/myší na papír** → ověření e‑mailu → potvrzení s časovou osou (platba do X dní, pokyny Y týdnů předem, seznam věcí).
 2. Backend generuje PDF přihlášky s předvyplněnými údaji a podpisem.
-3. Sbíráme minimum; zdravotní údaje (zvláštní kategorie, GDPR) až po přihlášení.
-4. Při naplnění pořadník. Pravdivé „zbývá 7 míst“ je v pořádku, falešná urgence ne.
-5. Kontrakt API je v `docs/api/registration.yaml`; UI se navrhuje s mock API dřív, než backend vznikne. Vývoj e‑mailů přes Mailpit.
+3. Přihlásit dítě jde i bez účtu. Účet rodiče šetří vyplňování údajů o sobě a dětech každý rok a dává přehled přihlášek a kompletní fotky.
+4. Účty mají tři úrovně:
+   - **Admin:** přihlášky, aktuality, akce, fotky, zpráva v pruhu, kdo z vedoucích odevzdal jaké dokumenty a do kdy platí.
+   - **Vedoucí:** přihlášené děti, kalendář akcí i porad (s Google sync), informace pro vedoucí, fotky z akce (soubory nebo odkaz, admin je roztřídí, upraví a zmenší), vlastní dokumenty s platností (účtenky, bezinfekčnost, potvrzení od lékaře).
+   - **Rodič:** údaje o sobě a dětech, přihlášky, kompletní fotky.
+5. Přihlášení e‑mailem s ověřením a přes účet Google. SMS ne, je placená; ztracený přístup obnoví admin ručně.
+6. Info zůstává veřejné, i pro rodiče bez účtu. Za přihlášením je jen to osobní.
+7. Sbíráme minimum. Zdravotní údaje dětí se na webu nesbírají (ADR 0003). Zdravotní potvrzení vedoucích jsou taky zvláštní kategorie údajů; rozhodne se o nich s návrhem 0.2.
+8. Při naplnění pořadník. Pravdivé „zbývá 7 míst“ je v pořádku, falešná urgence ne.
+9. Kontrakt API je v `docs/api/registration.yaml`; UI se navrhuje s mock API dřív, než backend vznikne. Vývoj e‑mailů přes Mailpit.
 
 ## Hlas a tón
 
-- **Pro rodiče:** klidně, věcně. Čísla, jména, termíny. Sentence case.
+- **Pro rodiče:** klidně, věcně. Čísla, jména, termíny. Sentence case. Rodičům vykáme.
 - **Pro děti:** hravě, v příběhu, krátké věty.
 - Přepínáme podle sekce, nikdy v jednom odstavci.
-- Tlačítka říkají, co se stane: „Přihlásit dítě“, „Odeslat přihlášku“, „Zobrazit všechny fotky z roku 2026“.
+- Tlačítka říkají, co se stane: „Přihlásit dítě“, „Odeslat přihlášku“, „Zobrazit všechny fotky z roku 2026“. Výjimka je „Přihlášení“ v menu: vede na stránku s přihláškou i (od 0.2) na přihlášení do účtu.
 - Chyby říkají, co a jak opravit. Neomlouvají se.
 - Česky s plnou diakritikou, `lang="cs"`. Struktura pro další jazyky připravená, překlad se zatím nedělá.
 
 ## Provoz
 
-- **Hosting:** VPS ON od Wedosu, Docker. Statický web servíruje nginx s bezpečnostními hlavičkami; vedle běží otel-collector → ClickStack, Umami (analytika bez cookies), později backend a Mailpit (dev).
+- **Hosting:** VPS ON od Wedosu, Docker, statický web servíruje nginx s bezpečnostními hlavičkami. Co dalšího na server patří, se rozhodne s nasazením (1.0): původní návrh s ClickStack a Umami se na plánovaný server (1 GB RAM) nevejde.
+- **Prostředí** (nápad majitele, řeší se s 1.0): `dev.dt-maledivy.cz` pro vývoj, `test.dt-maledivy.cz` pro ukázku vedoucím před vydáním, produkce; vydání ze soukromého repa na GitHubu podle větve a tagů. Oba náhledy s heslem a bez indexování.
+- **Bezpečnost:** CSP s hashi, HSTS, frame-ancestors, referrer a permissions policy; specifika v `docs/ops/security.md`. Údaje rodičů a dětí se nesmí ztratit ani uniknout: před 0.2 ověřit, jak je zabezpečený VPS ON.
 - **Zálohy:** `media/` a databázové dumpy denně šifrovaně přes rclone do S3‑kompatibilního úložiště (Cloudflare R2). Obnova v `docs/ops/backup.md`.
-- **Bezpečnost:** CSP s hashi, HSTS, frame-ancestors, referrer a permissions policy; specifika v `docs/ops/security.md`. Nastavení serveru samotného je zvláštní projekt.
-- **Přesměrování:** jen hlavní stránky starého webu (`/prihlaska/`, `/pro-rodice/`, `/o-nas/`, `/kontakt/`, `/aktuality/`, `/feed/`), ostatní na papírovou 404.
-- **Cookie lišta:** připravená komponenta (karton), zapne se jen pokud přibude něco s cookies.
+- **Měření:** bez cookies; návštěvnost a cesty po webu ze serveru, hledané výrazy z Google Search Console, kampaně přes parametry v odkazech (ADR 0011).
+- **Cookies:** web žádné nesbírá. Při první návštěvě to jednou řekne kartonový banner s lampičkou (ADR 0011). Scéna se souhlasem přes celou obrazovku je připravená jen v labu pro případ, že by cookies někdy byly potřeba.
+- **Přesměrování:** hlavní adresy starého webu (`/prihlaska/`, `/o-nas/`, `/kontakty/`, `/aktuality/`) má nový web stejné; `/feed/` vede na RSS, ostatní na papírovou 404.
 
 ## Ne-cíle (teď)
 
-- Žádný CMS; obsah v souborech.
-- Žádný WebGL, Lottie, autoplay zvuk či video.
-- Žádná registrace na webu do fáze 3.
+- Žádný CMS do verze 0.2; obsah v souborech.
+- Žádný WebGL, Lottie ani zvuk či video spuštěné samo. Kino pouští hudbu až po kliknutí na Přehrát.
+- Žádné účty ani přihláška na webu do verze 0.2.
+- Žádná reklama na webu.
 
 ## Zdroje
 

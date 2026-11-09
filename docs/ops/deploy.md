@@ -8,10 +8,10 @@ Cíl: VPS ON od Wedosu, Docker. Nastavení serveru samotného (uživatelé, fire
 |---|---|---|
 | `web` | výchozí | nginx servíruje `frontend/dist/` + bezpečnostní hlavičky + redirecty |
 | `dev` | `dev` | Astro dev server s HMR na 4321 |
-| `mailpit` | `dev` | zachytává e‑maily ve vývoji (fáze 3) |
+| `mailpit` | `dev` | zachytává e‑maily ve vývoji (verze 0.2) |
 | `otel-collector` | `observability` | OTLP příjem → ClickStack |
 | `umami`, `umami-db` | `observability` | analytika bez cookies |
-| `backend` | `backend` | FastAPI (fáze 3) |
+| `backend` | `backend` | FastAPI (verze 0.2) |
 
 ## Postup
 

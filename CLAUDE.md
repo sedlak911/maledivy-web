@@ -10,7 +10,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `PRODUCT.md` | Pro koho web je, co má udělat, struktura stránky, fáze, obsah, provoz. |
 | `docs/adr/` | Rozhodnutí (Kontext / Rozhodnutí / Důsledky). Nové rozhodnutí = nový ADR, staré se neupravují. |
 | `docs/ops/` | Nasazení, bezpečnost, telemetrie, zálohy. |
-| `docs/api/registration.yaml` | Kontrakt registrace pro backend (fáze 3). |
+| `docs/api/registration.yaml` | Kontrakt registrace pro backend (verze 0.2). |
 | `docs/superpowers/plans/` | Implementační plány. |
 | `research/` | Podklady z průzkumu; čtou se, neupravují. |
 | `frontend/` | Astro 7, statický výstup. Viz `frontend/src/styles/README.md` pro pořadí vrstev CSS. |
@@ -20,7 +20,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/components/hero/` | Kusy koláže v hero: slunce a měsíc, mraky, moře, palmy, tábor, loďka, počasí. Choreografie je `frontend/src/scripts/hero.ts`, slabý prohlížeč `frontend/src/scripts/perf.ts`. |
 | `frontend/src/theme/` | Tematická vrstva ročníku. Výměna tématu je `theme/current.ts`; dokud `draft`, web téma neukazuje. |
 | `docs/obsah-chybi.md` | Co musí dodat nebo potvrdit majitel. |
-| `backend/` | FastAPI, až ve fázi 3. Do té doby jen README a kontrakt. |
+| `backend/` | FastAPI, až ve verzi 0.2 (ADR 0010). Do té doby jen README a kontrakt. |
 | `ops/` | nginx, redirecty, otel collector (rclone zálohy přijdou ve fázi 2, viz `docs/ops/backup.md`). |
 | `media/` | Fotky mimo git (volume na VPS, lokálně rsync). |
 
@@ -43,7 +43,7 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 ## Pravidla, která platí vždy
 
 - Próza v `.md` česky; identifikátory, komentáře v kódu a commit messages anglicky.
-- Astro `output: 'static'`, bez UI frameworků; klientský JS jen GSAP pro hero (ADR 0002) a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005, 0008).
+- Astro `output: 'static'`, bez UI frameworků; klientský JS jen na stránkách, které ho potřebují (ADR 0009: vlastní modul na stránku, GSAP pro pohyb se scrollem, bez JS i s omezeným pohybem je stránka celá), a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005, 0008).
 - `<html lang="cs" data-lighting="day">` na každé stránce; hlavní skript před vykreslením nastaví skutečný režim, fázi dne a roční dobu (ADR 0008). Nové barvy mají i noční hodnotu `night-*` v `DESIGN.md`.
 - Fonty: Caveat Brush 400, Caveat 600, Nunito 400 + 700; subsety `latin` + `latin-ext`; self-hosted přes Astro Fonts API; `font-display: swap`; preload jen Caveat Brush.
 - Barvy jen přes `var(--…)`; `border-radius` jen přes `var(--rounded-*)`; nikdy `transition`/`animation` na `filter`, `mask*`, `clip-path`, `box-shadow`; blur nad 10 px jen na `.static`. Stylelint to kontroluje.

@@ -6,7 +6,7 @@
 |---|---|---|
 | `media/` (originály fotek) | Docker volume na VPS | denně |
 | Umami Postgres dump | kontejner `umami-db` | denně |
-| Backend Postgres dump (fáze 3) | kontejner `backend-db` | denně |
+| Backend Postgres dump (verze 0.2) | kontejner `backend-db` | denně |
 | Kód, obsah, generované assety | git | commit |
 
 ## Jak

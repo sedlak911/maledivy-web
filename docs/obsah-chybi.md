@@ -74,6 +74,15 @@ Po potvrzení stačí `draft: true` smazat.
 
 - Dokumenty na rok 2027: posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, přihláška. Zobrazí se jen dokument s ročníkem 2027, dnes tedy žádný.
 
+## Nové stránky (verze 0.1, PRODUCT.md § Struktura webu)
+
+- **Texty k tématu 2027:** monolog a texty čtyř scén napíšu jako návrh, uvidíš je jen v labu. Přepíšeš je na hotovém webu. Jména postav budou v jednom souboru.
+- **O nás:** popisky vedoucích a celotáborová fotka.
+- **Fotogalerie:** výběr nejvýš asi 50 upravených fotek na akci a odkaz na kompletní sadu. Ověřím, jestli jde album na Rajčeti zamknout heslem.
+- **Kino:** skladby. Najdu kandidáty s volnou licencí, vybereš a můžeš přidat vlastní.
+- **Info pro rodiče:** jak dítě připravit na tábor. Starý web to neuvádí.
+- **Během tábora:** kdo je na táboře k zastižení, na jakém čísle a kam posílat dopisy a balíčky.
+
 ## Jak přidat fotku
 
 Vybíráš ty, nic jiného se na web nedostane. Originál zůstává jen u tebe: na web jdou zmenšeniny ze sestavení bez EXIF a GPS a sestavení se zastaví, kdyby je některý obrázek ještě nesl. Fotka ve složce, kterou nikde nezapíšeš, se na web nedostane.

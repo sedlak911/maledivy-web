@@ -7,7 +7,7 @@
 | Návštěvnost, zdroje, stránky | Umami (self-hosted, bez cookies) | `umami` + `umami-db` v compose, profil `observability` |
 | Chyby v prohlížeči, Web Vitals (LCP, INP, CLS), trasování načtení | OpenTelemetry browser SDK → `otel-collector` (OTLP/HTTP) | ClickStack (HyperDX), endpoint v `.env` `CLICKSTACK_OTLP_ENDPOINT` |
 | Logy nginx | stdout kontejneru → Docker logging | TODO: otel filelog receiver nebo Vector |
-| Backend (fáze 3) | OTel SDK pro FastAPI | stejný collector |
+| Backend (verze 0.2) | OTel SDK pro FastAPI | stejný collector |
 
 ## Zásady
 
