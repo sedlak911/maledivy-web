@@ -3,8 +3,10 @@
  * The bar on top of every page (DESIGN.md § Navigace). The sticky header has no effects of its own:
  * the strip with its shadow is a sibling behind the bar, so nothing gets in the way of the popover
  * or of position: sticky (rule R7). At the top of the page the bar has a straight edge, and the
- * notice under it runs on as the same paper; scrolling slides a torn strip out from behind the
- * plate, as if the bar had been torn off the page. A section without data has no item here.
+ * notice under it runs on as the same paper; the first pixel of scrolling brings the whole torn
+ * strip out from behind the plate, as if the bar had been torn off the page. Never half of it: half
+ * out, the plate's straight edge showed with a few teeth under it. A section without data has no
+ * item here.
  */
 import cs from '../i18n/cs.json';
 import { isNavGroup, type NavEntry, type NavLink } from '../lib/content';
@@ -142,7 +144,8 @@ const { entries, cta } = Astro.props;
           animation-timing-function: linear;
           animation-fill-mode: both;
           animation-timeline: scroll(root);
-          animation-range: 0 96px;
+          /* one pixel: torn or not, nothing in between */
+          animation-range: 0 1px;
         }
       }
     }

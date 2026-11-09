@@ -661,6 +661,22 @@ test.describe('the bar on top', () => {
     await expect.poll(async () => (await edges(page)).strip).toBeLessThanOrEqual(top.plate);
   });
 
+  test('a little scroll tears the whole edge out, never half of it', async ({ page }) => {
+    // half out, the plate's straight edge showed with only a few teeth under it (owner's review P1)
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/pro-rodice/');
+    const depth = await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--edge-torn-depth')),
+    );
+    const top = await edges(page);
+    for (const y of [4, 30, 60]) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), y);
+      await expect
+        .poll(async () => (await edges(page)).strip - top.plate, `at ${y} px of scroll`)
+        .toBeCloseTo(depth, 0);
+    }
+  });
+
   test('at the top the notice runs on from the bar: same grain, no seam of shadow', async ({
     page,
   }) => {
