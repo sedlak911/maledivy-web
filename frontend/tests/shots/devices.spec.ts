@@ -523,12 +523,13 @@ test.describe('film', () => {
       const at = (y * info.width + x) * info.channels;
       return (data[at] + data[at + 1] + data[at + 2]) / 3;
     };
-    // 180, not the plan's 200: on a phone a hole is 8 × 6 px and the strip's own shadow falls into it
-    expect(brightness([0.975 + 1.4, 1.99]), 'in a hole').toBeGreaterThanOrEqual(180);
+    // 160, not the plan's 200: on a phone a hole is 8 × 6 px and the strip's own shadow falls into
+    // it, and the birch table (ADR 0012, mean 205) is darker than the paper one was
+    expect(brightness([0.975 + 1.4, 1.99]), 'in a hole').toBeGreaterThanOrEqual(160);
     expect(
       brightness([0.975 + 1.4, 35 - 1.99]),
       'in a hole of the lower row',
-    ).toBeGreaterThanOrEqual(180);
+    ).toBeGreaterThanOrEqual(160);
     // the film's sheen follows --light-x, so dark is all this can promise
     expect(brightness([4.75, 1.99]), 'between two holes').toBeLessThanOrEqual(60);
   });

@@ -1,9 +1,87 @@
 /*
- * Things on the kids' table (DESIGN.md § Stůl a předměty): a category next to the hardware. Real
- * things, lit by the light tokens, lift 2 and static; a print is ink in the wood. They never move,
- * never take a pointer and never lie under words (lib/desk.ts places them).
+ * The kids' table (DESIGN.md § Stůl a předměty): the desk around a page's content, its night lamp,
+ * and the things on it, a category next to the hardware. Real things, lit by the light tokens,
+ * lift 2 and static; a print is ink in the wood. They never move, never take a pointer and never
+ * lie under words (lib/desk.ts places them). Global, not scoped to Desk.astro: the landing page's
+ * CSS budget has no room for the scoping attributes.
  */
 @layer components {
+  /* overflow: clip keeps the lamp's lower half off the footer once the desk ends, and unlike hidden
+     it starts no scroll container, so the lamp still sticks to the window. flow-root keeps the
+     sheet's top margin inside: collapsed through, it moved the desk's edge 64 px off the beach */
+  .desk {
+    position: relative;
+    isolation: isolate;
+    display: flow-root;
+    overflow: clip;
+  }
+
+  .desk__lamp {
+    display: none;
+  }
+
+  /*
+   * A window-sized layer that sticks to the top of the window while the desk is there. Its negative
+   * margin gives the room back, so it moves nothing; sticky never lifts it above the desk's own top
+   * edge, so it never lights the sky over a desk still sliding up. Under the content (z-index −1
+   * inside the isolated desk): it lights the wood, the papers keep their night colours.
+   */
+  html[data-lighting='night'] .desk__lamp {
+    --desk-light: calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%);
+
+    position: sticky;
+    inset-block-start: 0;
+    z-index: -1;
+    display: block;
+    block-size: 100lvh;
+    margin-block-end: -100lvh;
+    background-image:
+      radial-gradient(
+        at var(--desk-light),
+        rgb(var(--lamp-rgb) / 0.2),
+        rgb(var(--lamp-rgb) / 0) 55%
+      ),
+      radial-gradient(
+        at var(--desk-light),
+        rgb(var(--shadow-rgb) / 0) 50%,
+        rgb(var(--shadow-rgb) / 0.35)
+      );
+  }
+
+  /*
+   * A thing lies in the margin beside the sheet, 12 px from its edge where the margin is wide. Where
+   * it is narrow, the thing only peeks out of the window's edge, never closer than 12 px to where
+   * the sheet's words and controls begin. Over the sheet's edge it lies on top of it.
+   */
+  .desk__item {
+    --desk-reach: calc(
+      max((100% - min(100%, 72rem)) / 2, var(--sheet-pad-inline)) - 12px - var(--desk-span)
+    );
+
+    position: absolute;
+    inset-block-start: calc(var(--desk-at) * 100%);
+    z-index: calc(var(--z-sheet) + 1);
+    display: grid;
+    place-items: center;
+    inline-size: var(--desk-span);
+    pointer-events: none;
+  }
+
+  .desk__item--start {
+    inset-inline-start: var(--desk-reach);
+  }
+
+  .desk__item--end {
+    inset-inline-end: var(--desk-reach);
+  }
+
+  /* a phone has 16 px beside the words: a thing 12 px from them would show as a 4 px sliver */
+  @media (max-width: 48rem) {
+    .desk__item {
+      display: none;
+    }
+  }
+
   .desk-item {
     /* the light on screen turned into the drawing's own frame: the shade and the gloss lie where
        the light says, however the thing lies on the table */
@@ -30,15 +108,13 @@
 
   /* the thickness of the thing, on the side away from the light, in the warm shadow of the light
      contract (--ink turns light at night) */
-  .desk-item path {
-    --desk-shade: color-mix(in oklab, var(--desk-tone) 70%, rgb(var(--shadow-rgb)));
-  }
-
   .desk-item__shade {
     translate: calc(var(--desk-dx) * 1.5px) calc(var(--desk-dy) * 1.5px);
   }
 
   .desk-item__shade path {
+    --desk-shade: color-mix(in oklab, var(--desk-tone) 70%, rgb(var(--shadow-rgb)));
+
     fill: var(--desk-shade);
   }
 

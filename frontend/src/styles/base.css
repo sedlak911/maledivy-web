@@ -43,7 +43,7 @@
       linear-gradient(
         color-mix(
             in srgb,
-            var(--paper-table) calc(100% - var(--tex-strength-table) * 100%),
+            var(--paper-table) calc(100% - var(--tex-table-strength) * 100%),
             transparent
           )
           0 0

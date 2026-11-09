@@ -1931,10 +1931,6 @@ test.describe('the whole site', () => {
   test('the landing page keeps its budget', async ({ page }) => {
     await open(page);
     const found = await page.evaluate(() => ({
-      links: [...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].map(
-        (link) => link.href,
-      ),
-      styles: [...document.querySelectorAll('style')].map((style) => style.textContent ?? ''),
       external: [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(
         (script) => script.src,
       ),
@@ -1943,13 +1939,16 @@ test.describe('the whole site', () => {
         ...document.querySelectorAll('script:not([src]):not([type="application/ld+json"])'),
       ].map((script) => script.textContent ?? ''),
     }));
-    const linked = await Promise.all(
-      found.links.map(async (href) => (await page.request.get(href)).text()),
+    // the CSS a visitor gets: the production build, which never carries a draft theme (the lab build
+    // served here does, and the kids' table left no room for it, ADR 0012)
+    const DIST = 'node_modules/.cache/dist-prod';
+    const built = readFileSync(`${DIST}/index.html`, 'utf8');
+    const linked = [...built.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(
+      ([, href]) => readFileSync(`${DIST}${href}`, 'utf8'),
     );
-    const gzipped = [...linked, ...found.styles].reduce(
-      (sum, css) => sum + gzipSync(css).length,
-      0,
-    );
+    const inlined = [...built.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, css]) => css);
+    expect(linked.length, 'the production page links its CSS').toBeGreaterThan(0);
+    const gzipped = [...linked, ...inlined].reduce((sum, css) => sum + gzipSync(css).length, 0);
     expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(25_000);
     // ADR 0002: GSAP for the hero and nothing else, 60 kB on the landing page
     for (const src of found.external) expect(new URL(src).pathname).toMatch(/^\/_astro\//);

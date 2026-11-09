@@ -733,7 +733,7 @@ test('the paper fallback of the table is relief, not grain: ≈1.8 levels of mod
     content: `:root {
       --tex-table: var(--tex-formation);
       --tex-table-size: var(--tex-formation-size);
-      --tex-strength-table: 0.15;
+      --tex-table-strength: var(--tex-strength-table);
       --table-relief: 1;
       --paper-table: #fcf6e5;
     }`,

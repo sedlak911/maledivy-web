@@ -30,17 +30,19 @@
        Opacities are calibrated in tools/generate-relief.test.ts (SD ≈ 2.5 levels, peaks ±5.5) */
     --tex-formation: url('/textures/formation-1024.avif');
     --tex-formation-size: 701px; /* coprime with the 512 px relief: the repeat disappears */
+    /* the paper table's strength; the footer's grain reads it too, so the words on it stay clean */
+    --tex-strength-table: 0.15; /* with the relief at SD 2.5 the table lands at ≈ 2.8 overall */
     /* the desk (ADR 0012): birch plywood, one swappable tile. Back to the paper table with these
        four lines and paper-table "#FCF6E5" in DESIGN.md:
          --tex-table: var(--tex-formation);
          --tex-table-size: var(--tex-formation-size);
-         --tex-strength-table: 0.15;  (with the relief at SD 2.5 the table lands at ≈ 2.8)
+         --tex-table-strength: var(--tex-strength-table);
          --table-relief: 1; */
     --tex-table: url('/textures/wood-1024.webp');
     --tex-table-size: 512px;
     /* hard-light at 0.15 left no grain to see on wood; at 0.5 it darkens the light wood by ≈ 2 levels
        on average (hard-light on a light colour darkens more than it lightens) */
-    --tex-strength-table: 0.5;
+    --tex-table-strength: 0.5;
     --table-relief: 0; /* the paper relief below is the fallback's, wood has its own grain */
     --tex-relief-shade: url('/textures/relief-shade-1024.webp');
     --tex-relief-light: url('/textures/relief-light-1024.webp');

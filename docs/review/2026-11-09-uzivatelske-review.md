@@ -30,19 +30,19 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 - [ ] **P21 · list blíž k hero.** Obsah pod hero může začínat výš.
 - [ ] **P22 · text pod hero** ze starého webu: „Dětský tábor Maledivy. Jsme 14 denní dětský tématický tábor pro děti ve věku 6-16 let. Našim cílem je zábavnou formou předat dětem znalosti spojené s tábořením, ať už se jedná o zálesáctví, zdravovědu, chování v přírodě a samostatnost.“ **Rozhodnuto:** opravit na „14denní“, „tematický“, „Naším cílem“, „6–16 let“.
 - [ ] **P23 · obsah hlavní stránky** podle výzkumu konverze (`research/landing-konverze.md`, hotový): pořadí sekcí v § 5.1, co chybí od majitele v § 5.2.
-- [ ] **P24 · tmavý papír** (noční pozadí) vypadá nepřirozeně, potřebuje lepší texturu (CC0).
+- [x] **P24 · tmavý papír** (noční pozadí) vypadá nepřirozeně, potřebuje lepší texturu (CC0). Noční stůl je teď tmavé dřevo pod lampičkou (ADR 0012). Hotovo v `efb65cf`.
 
 ## Ze starého návrhu (`../maledivy/demo-frontend/app`): co se majiteli líbí
 
 Doplněno týž den večer, po proklikání starého návrhu. Patří ke kroku 3.
 
-- [ ] **P30 · úvodní obrazovka.** Při prvním otevření webu (i po reloadu, ne po prokliku) je menu schované a web se otevře jen se scénou a logem. Po pár vteřinách se ostatní prvky samy prolnou. **Otázka:** jak dlouho a co úvod přeruší.
+- [ ] **P30 · úvodní obrazovka.** Při prvním otevření webu (i po reloadu, ne po prokliku) je menu schované a web se otevře jen se scénou a logem. Po pár vteřinách se ostatní prvky samy prolnou. **Otázka:** jak dlouho a co úvod přeruší. Přesunuto do kroku 3C: první otevření pozná jen hlavový skript a ten se v 3C stejně otevírá kvůli nastavení (P10).
 - [ ] **P31 · obloha.** Modrá textura pozadí za mořem a sluncem: sytější modrá, na které je vidět vlákno papíru.
 - [ ] **P32 · palmy ve větru.** Když fouká, listy palem vlají.
 - [ ] **P33 · mraky na klik.** Mraky se po kliknutí zakymácejí a rozjedou se každý jiným směrem pryč z obrazovky, palma se zatřese a shodí kokosy. Vrátit mezi nápady.
-- [ ] **P34 · web vyjede z vrstev** mezi pláží a mořem.
+- [x] **P34 · web vyjede z vrstev** mezi pláží a mořem. Hotovo v `60fd494`.
 - [ ] **P35 · barevné lístečky.** Obsah na lístečcích různých barev (žlutá, modrá, bílá, hnědá) přilepených páskou: silná inspirace.
-- [ ] **P36 · dětský stůl.** Varianta místo moře v pozadí: vyjede celá stránka a scénu zakryje. Kolem obsahu je pak dětský stůl ve školce: po stranách pohozené nůžky, propiska, pastelky, razítka s obrázky. U sekce o jídle (třeba na stránce Pro rodiče) ešus a příbor. **Rozhodnuto:** dětský stůl. Stránka vyjede celá a scénu zakryje, počasí zůstává v hero (P19 tím padá).
+- [x] **P36 · dětský stůl.** Varianta místo moře v pozadí: vyjede celá stránka a scénu zakryje. Kolem obsahu je pak dětský stůl ve školce: po stranách pohozené nůžky, propiska, pastelky, razítka s obrázky. U sekce o jídle (třeba na stránce Pro rodiče) ešus a příbor. **Rozhodnuto:** dětský stůl. Stránka vyjede celá a scénu zakryje, počasí zůstává v hero (P19 tím padá). Hotovo v plánu 3A: stůl a lampička `efb65cf`, vyjetí `60fd494`, předměty `57624de` a jejich rozpis po stránkách.
 
 ## Krok 4: stránka ročníku
 

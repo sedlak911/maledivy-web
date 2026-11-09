@@ -15,7 +15,11 @@ export async function getStaticPaths() {
 const { year } = Astro.props;
 ---
 
-<Layout title={`Galerie ${year.rok} — DT Maledivy`} description={`Fotky z tábora ${year.rok}.`}>
+<Layout
+  desk="gallery"
+  title={`Galerie ${year.rok} — DT Maledivy`}
+  description={`Fotky z tábora ${year.rok}.`}
+>
   <Sheet>
     <h1 class="display-lg">
       {cs.gallery.nadpis} {year.rok}

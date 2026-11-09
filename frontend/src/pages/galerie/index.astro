@@ -11,7 +11,11 @@ import { routes } from '../../lib/routes';
 const years = yearsWithContent(await loadGallery());
 ---
 
-<Layout title="Galerie — DT Maledivy" description="Fotky z táborů Maledivy, rok po roce.">
+<Layout
+  desk="gallery"
+  title="Galerie — DT Maledivy"
+  description="Fotky z táborů Maledivy, rok po roce."
+>
   <Sheet>
     <h1 class="display-lg">{cs.gallery.nadpis}</h1>
     <ul class="gallery-years">

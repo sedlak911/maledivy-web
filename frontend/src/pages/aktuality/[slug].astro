@@ -15,7 +15,7 @@ export async function getStaticPaths() {
 const { titulek, datum, autor, body, draft, Content } = await renderArticle(Astro.params.slug);
 ---
 
-<Layout title={`${titulek} — DT Maledivy`} description={excerpt(body) || titulek}>
+<Layout desk="news" title={`${titulek} — DT Maledivy`} description={excerpt(body) || titulek}>
   <Sheet as="article">
     <header class="article__head">
       <h1 class="display-lg">{titulek}</h1>

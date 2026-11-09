@@ -106,7 +106,7 @@ test.describe('the table', () => {
       content: `:root {
         --tex-table: var(--tex-formation);
         --tex-table-size: var(--tex-formation-size);
-        --tex-strength-table: 0.15;
+        --tex-table-strength: var(--tex-strength-table);
         --table-relief: 1;
       }`,
     });
@@ -292,5 +292,112 @@ test.describe('the things on the table', () => {
     });
     expect(s.lift2).toContain('drop-shadow');
     for (const f of s.filters) expect(f.filter).toBe(f.print ? 'none' : s.lift2);
+  });
+});
+
+/** every page of the menu, the application and the 404 (DESIGN.md § Stůl a předměty) */
+const DESK_PAGES = [
+  '/',
+  '/tabor/2027/',
+  '/aktuality/',
+  '/galerie/',
+  '/o-nas/',
+  '/kontakty/',
+  '/ke-stazeni/',
+  '/pro-rodice/',
+  '/prihlaska/',
+  '/neexistuje/',
+];
+
+test.describe('where the things lie', () => {
+  for (const path of DESK_PAGES) {
+    test(`desk items never touch text or controls on ${path}`, async ({ page }, testInfo) => {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      const items = await page.locator('.desk-item').count();
+      // a phone has no margin to spare: nothing lies there (see 'on a phone they only peek')
+      if (testInfo.project.name !== 'mobile-390')
+        expect(items, 'the page lays its things').toBeGreaterThanOrEqual(2);
+      const touches = await page.evaluate(() => {
+        const main = document.querySelector('main')!;
+        type R = { left: number; right: number; top: number; bottom: number };
+        const things: R[] = [...document.querySelectorAll('.desk-item svg')]
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0);
+        const words: { rect: R; text: string }[] = [];
+        const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim()) continue;
+          range.selectNodeContents(node);
+          for (const rect of range.getClientRects()) {
+            if (rect.width >= 1 && rect.height >= 1)
+              words.push({ rect, text: node.textContent.trim().slice(0, 40) });
+          }
+        }
+        const GAP = 12;
+        const controls = [
+          ...main.querySelectorAll(
+            'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])',
+          ),
+        ]
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0)
+          .map((r) => ({
+            rect: {
+              left: r.left - GAP,
+              right: r.right + GAP,
+              top: r.top - GAP,
+              bottom: r.bottom + GAP,
+            },
+            text: 'a control',
+          }));
+        const meet = (a: R, b: R) =>
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return things.flatMap((thing) =>
+          [...words, ...controls]
+            .filter((other) => meet(thing, other.rect))
+            .map((other) => other.text),
+        );
+      });
+      expect(touches).toEqual([]);
+    });
+  }
+
+  test('a screen holds at most four', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const counts = await page.evaluate(async () => {
+      const seen: number[] = [];
+      for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+        seen.push(
+          [...document.querySelectorAll('.desk-item svg')]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0 && r.bottom > 0 && r.top < innerHeight).length,
+        );
+      }
+      return seen;
+    });
+    expect(Math.max(...counts)).toBeLessThanOrEqual(4);
+  });
+
+  test('on a phone they only peek', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'a phone');
+    for (const path of DESK_PAGES) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      const s = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.inlineSize = 'var(--sheet-pad-inline)';
+        document.body.append(probe);
+        const pad = probe.getBoundingClientRect().width;
+        probe.remove();
+        const shown = [...document.querySelectorAll('.desk-item svg')].map((el) => {
+          const r = el.getBoundingClientRect();
+          return Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+        });
+        return { pad, shown };
+      });
+      for (const width of s.shown) expect(width, path).toBeLessThanOrEqual(s.pad - 8);
+    }
   });
 });
