@@ -1,13 +1,13 @@
 {
   "nav": {
     "tabor": "Tábor",
-    "aktuality": "Aktuality",
+    "nastenka": "Nástěnka",
     "fotogalerie": "Fotogalerie",
     "oNas": "O nás",
-    "info": "Info",
+    "informace": "Informace",
     "kontakty": "Kontakty",
-    "dokumenty": "Dokumenty",
-    "proRodice": "Info pro rodiče",
+    "keStazeni": "Ke stažení",
+    "proRodice": "Pro rodiče",
     "prihlaseni": "Přihlášení",
     "openMenu": "Otevřít menu",
     "ariaMain": "Hlavní menu"

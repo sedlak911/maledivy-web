@@ -13,7 +13,7 @@ const shots: [name: string, path: string][] = [
   ['site-rodice', '/pro-rodice/'],
   ['site-kontakty', '/kontakty/'],
   ['site-o-nas', '/o-nas/'],
-  ['site-dokumenty', '/dokumenty/'],
+  ['site-ke-stazeni', '/ke-stazeni/'],
   ['site-prihlaska', '/prihlaska/'],
   ['site-tabor', '/tabor/2027/'],
   ['site-aktuality', '/aktuality/'],

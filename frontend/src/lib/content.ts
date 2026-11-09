@@ -229,14 +229,14 @@ export function isNavGroup(entry: NavEntry): entry is NavGroup {
 export function navEntries(year: number): NavEntry[] {
   return [
     { text: `${cs.nav.tabor} ${year}`, href: routes.year(year) },
-    { text: cs.nav.aktuality, href: routes.news },
+    { text: cs.nav.nastenka, href: routes.news },
     { text: cs.nav.fotogalerie, href: routes.gallery },
     { text: cs.nav.oNas, href: routes.about },
     {
-      text: cs.nav.info,
+      text: cs.nav.informace,
       items: [
         { text: cs.nav.kontakty, href: routes.contacts },
-        { text: cs.nav.dokumenty, href: routes.documents },
+        { text: cs.nav.keStazeni, href: routes.downloads },
         { text: cs.nav.proRodice, href: routes.parents },
       ],
     },

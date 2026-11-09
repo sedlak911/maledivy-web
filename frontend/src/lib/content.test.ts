@@ -260,18 +260,18 @@ describe('content is read only through lib/load', () => {
 });
 
 describe('the menu', () => {
-  it('four pages, Info with three, the year in the first item', () => {
+  it('four pages, Informace with three, the year in the first item', () => {
     expect(navEntries(2027)).toEqual([
       { text: 'Tábor 2027', href: '/tabor/2027/' },
-      { text: 'Aktuality', href: '/aktuality/' },
+      { text: 'Nástěnka', href: '/aktuality/' },
       { text: 'Fotogalerie', href: '/galerie/' },
       { text: 'O nás', href: '/o-nas/' },
       {
-        text: 'Info',
+        text: 'Informace',
         items: [
           { text: 'Kontakty', href: '/kontakty/' },
-          { text: 'Dokumenty', href: '/dokumenty/' },
-          { text: 'Info pro rodiče', href: '/pro-rodice/' },
+          { text: 'Ke stažení', href: '/ke-stazeni/' },
+          { text: 'Pro rodiče', href: '/pro-rodice/' },
         ],
       },
     ]);

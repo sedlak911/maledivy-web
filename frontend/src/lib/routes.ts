@@ -16,7 +16,7 @@ export const routes = {
   about: '/o-nas/',
   team: '/o-nas/#tym',
   contacts: '/kontakty/',
-  documents: '/dokumenty/',
+  downloads: '/ke-stazeni/',
   parents: '/pro-rodice/',
   registration: '/prihlaska/',
   rss: '/rss.xml',

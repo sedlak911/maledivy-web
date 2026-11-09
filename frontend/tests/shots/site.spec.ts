@@ -200,7 +200,7 @@ test.describe('the navigation', () => {
     const bar = await hrefs('.site-nav__items a');
     expect(bar).toEqual(await hrefs('#site-menu a'));
     expect(bar).toEqual(
-      expect.arrayContaining(['/pro-rodice/', '/galerie/', '/kontakty/', '/dokumenty/']),
+      expect.arrayContaining(['/pro-rodice/', '/galerie/', '/kontakty/', '/ke-stazeni/']),
     );
   });
 
@@ -210,7 +210,7 @@ test.describe('the navigation', () => {
     const items = page.locator(
       '.site-nav__items > ul > li > a, .site-nav__items > ul > li > .info-menu > button',
     );
-    await expect(items).toHaveText(['Tábor 2027', 'Aktuality', 'Fotogalerie', 'O nás', 'Info']);
+    await expect(items).toHaveText(['Tábor 2027', 'Nástěnka', 'Fotogalerie', 'O nás', 'Informace']);
     const info = page.locator('.site-nav__items .info-menu > button');
     await expect(info).toHaveAttribute('popovertarget', /.+/);
     expect(await expanded(page, '.site-nav__items .info-menu > button')).toBe(false);
@@ -229,7 +229,7 @@ test.describe('the navigation', () => {
     await info.click();
     const panel = page.locator('.info-menu__panel');
     await expect(panel).toBeVisible();
-    await expect(panel.locator('a')).toHaveText(['Kontakty', 'Dokumenty', 'Info pro rodiče']);
+    await expect(panel.locator('a')).toHaveText(['Kontakty', 'Ke stažení', 'Pro rodiče']);
     await settled(page, '.info-menu');
     const button = (await info.boundingBox())!;
     const box = (await panel.boundingBox())!;
@@ -290,7 +290,7 @@ test.describe('the navigation', () => {
     await info.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.info-menu__panel')).toBeVisible();
-    for (const name of ['Kontakty', 'Dokumenty', 'Info pro rodiče']) {
+    for (const name of ['Kontakty', 'Ke stažení', 'Pro rodiče']) {
       await page.keyboard.press('Tab');
       await expect(page.locator(':focus')).toHaveText(name);
     }
@@ -371,13 +371,13 @@ test.describe('the navigation', () => {
     const rows = page.locator('#site-menu :is(.paper-menu__item a, .paper-menu__group)');
     await expect(rows).toHaveText([
       'Tábor 2027',
-      'Aktuality',
+      'Nástěnka',
       'Fotogalerie',
       'O nás',
-      'Info',
+      'Informace',
       'Kontakty',
-      'Dokumenty',
-      'Info pro rodiče',
+      'Ke stažení',
+      'Pro rodiče',
     ]);
     await expect(page.locator('#site-menu .paper-menu__group a')).toHaveCount(0);
     await expect(page.locator('#site-menu .paper-menu__item a')).toHaveCount(7);
@@ -1339,7 +1339,7 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
   });
 
   test('a document of another year is not on the page', async ({ page }) => {
-    await open(page, '/dokumenty/');
+    await open(page, '/ke-stazeni/');
     await expect(page.locator('.envelope')).toHaveCount(0);
     expect(await page.content()).not.toContain('prihlaska_tabor');
 
@@ -1439,7 +1439,7 @@ test.describe('pages of their own', () => {
       '/galerie/',
       '/o-nas/',
       '/kontakty/',
-      '/dokumenty/',
+      '/ke-stazeni/',
       '/pro-rodice/',
       '/prihlaska/',
     ]) {
@@ -1471,9 +1471,26 @@ test.describe('pages of their own', () => {
     }
   });
 
+  test('the download page holds the documents first, and /dokumenty/ is gone', async ({ page }) => {
+    await open(page, '/ke-stazeni/');
+    await expect(page.locator('main h1')).toHaveText('Ke stažení');
+    await expect(page.locator('main :is(h2, h3)').first()).toHaveText('Dokumenty');
+    await expect(page).toHaveTitle('Ke stažení — DT Maledivy');
+    const gone = await page.request.get('/dokumenty/');
+    expect(gone.status()).toBe(404);
+  });
+
+  test('the board and the page for parents carry their names from the menu', async ({ page }) => {
+    await open(page, '/aktuality/');
+    await expect(page.locator('main h1')).toHaveText('Nástěnka');
+    await expect(page).toHaveTitle('Nástěnka — DT Maledivy');
+    await open(page, '/pro-rodice/');
+    await expect(page).toHaveTitle('Pro rodiče — DT Maledivy');
+  });
+
   test('without documents of the year the page says so', async ({ page }) => {
     test.skip(documentsOfTheYear > 0, 'the year has its documents; the lab shows the envelope');
-    await open(page, '/dokumenty/');
+    await open(page, '/ke-stazeni/');
     await expect(page.locator('main .envelope')).toHaveCount(0);
     await expect(page.locator('main')).toContainText(
       `Dokumenty na tábor ${camp.rok} zveřejníme spolu s přihláškou.`,
@@ -1516,7 +1533,7 @@ test.describe('pages of their own', () => {
       '/pro-rodice/',
       '/kontakty/',
       '/o-nas/',
-      '/dokumenty/',
+      '/ke-stazeni/',
       '/prihlaska/',
       '/tabor/2027/',
     ]) {
@@ -1580,7 +1597,7 @@ test.describe('pages of their own', () => {
     '/kontakty/',
     '/pro-rodice/',
     '/o-nas/',
-    '/dokumenty/',
+    '/ke-stazeni/',
     '/prihlaska/',
     '/tabor/2027/',
   ]) {
@@ -1814,7 +1831,7 @@ test.describe('the whole site', () => {
         '/kontakty/',
         '/aktuality/',
         '/o-nas/',
-        '/dokumenty/',
+        '/ke-stazeni/',
         '/prihlaska/',
         '/galerie/',
         '/galerie/2026/',
@@ -1911,7 +1928,7 @@ test.describe('tapping on a phone', () => {
     '/aktuality/kokosy/',
     '/pro-rodice/',
     '/o-nas/',
-    '/dokumenty/',
+    '/ke-stazeni/',
     '/prihlaska/',
     '/galerie/',
     '/galerie/2026/',

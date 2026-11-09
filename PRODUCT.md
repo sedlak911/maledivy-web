@@ -59,7 +59,7 @@ Maledivy vynikne:
 1. **Ručně dělaná identita** (papírová koláž, karton, instax), nikdo takovou nemá.
 2. **Lidé vidět**: hlavní vedoucí s fotkou a dopisem rodičům, zdravotnice jménem, instruktoři křestními jmény.
 3. **Karta tábora nahoře**: termín, cena, věk, volná místa, co je v ceně, nástupní místo.
-4. **Info pro rodiče**: storno, telefony, zdravotník, IČO, dokumenty, vše viditelně, ne v PDF.
+4. **Pro rodiče**: storno, telefony, zdravotník, IČO, dokumenty, vše viditelně, ne v PDF.
 5. **Aktuálnost**: stav akce (připravujeme / přihlášky otevřeny / plno / proběhlo) řídí web, dokumenty jsou vázané na ročník. Minulé ročníky zůstávají jen jako galerie témat, nikdy jako aktuální informace.
 6. **Vlastní fotoalbum** z vybraných fotek místo odkazu na Rajče.
 7. Od verze 0.2: **přihláška v jednom toku** s podpisem na papír a obrazovkou „co bude dál“.
@@ -70,9 +70,9 @@ Rozhodnutí majitele z 2026-11-09. Člověk se musí všude intuitivně proklika
 
 ### Menu
 
-Logo vede na hlavní stránku. Položky **Tábor 2027**, **Aktuality**, **Fotogalerie**, **O nás**, **Info** a vpravo žluté **Přihlášení**, vždy viditelné.
+Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotogalerie**, **O nás**, **Informace** a vpravo žluté **Přihlášení**, vždy viditelné.
 
-- **Info** není odkaz: rozbalí kartony na provázku s odkazy **Kontakty**, **Dokumenty** a **Info pro rodiče**.
+- **Informace** nejsou odkaz: spustí kartony na provázcích s odkazy **Kontakty**, **Ke stažení** a **Pro rodiče**.
 - **Tábor 2027** vede na aktuální ročník. Rok v názvu i cíl `/tabor/` se přepnou na další ročník po posledním dni tábora.
 - Na telefonu je vidět logo, Přihlášení a tlačítko menu. Menu se otevře jako papírový list s Info rovnou rozbaleným. Kartony na provázku jsou jen na větších obrazovkách.
 - Den a noc se dál přepíná kliknutím na slunce (ADR 0008).
@@ -84,12 +84,12 @@ Logo vede na hlavní stránku. Položky **Tábor 2027**, **Aktuality**, **Fotoga
 |---|---|---|
 | Hlavní stránka | `/` | Výtah z ostatních stránek, každý blok vede na svou stránku (§ Hlavní stránka). |
 | Ročník | `/tabor/2027/`; `/tabor/` vede vždy na aktuální | § Stránka ročníku. |
-| Aktuality | `/aktuality/`, `/aktuality/[slug]/` | Jeden seznam podle data se štítkem Fotky, Akce nebo Článek, bez filtrů. Nadcházející akce visí nahoře, dokud neproběhne. Víkendovky jsou běžné aktuality, samostatná sekce akcí není. Nahrazuje Články. |
+| Nástěnka | `/aktuality/`, `/aktuality/[slug]/` | Jeden seznam podle data se štítkem Fotky, Akce nebo Článek, bez filtrů. Nadcházející akce visí nahoře, dokud neproběhne. Víkendovky jsou běžné aktuality, samostatná sekce akcí není. Nahrazuje Články. |
 | Fotogalerie | `/galerie/` | § Fotogalerie. |
 | O nás | `/o-nas/` | O táboře, jeden den na táboře, vedoucí s fotkami a popisky, celotáborová fotka, reference, Chci do týmu. |
 | Kontakty | `/kontakty/` | Důležití lidé s telefonem a dobou, kdy volat, pořadatel a IČO, sociální sítě. |
-| Dokumenty | `/dokumenty/` | Přihláška, posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, GDPR. Vázané na ročník. |
-| Info pro rodiče | `/pro-rodice/` | Co sbalit, jak dítě připravit, pošta a balíčky, telefony a návštěvy, zdravotník a léky, doprava, ubytování, strava, storno a platba, časté otázky. Co se opakuje každý rok. |
+| Ke stažení | `/ke-stazeni/` | Nahoře dokumenty: přihláška, posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, GDPR, vázané na ročník. Pod nimi loga, bannery, podklady na trička a tapety (krok 6). |
+| Pro rodiče | `/pro-rodice/` | Co sbalit, jak dítě připravit, pošta a balíčky, telefony a návštěvy, zdravotník a léky, doprava, ubytování, strava, storno a platba, časté otázky. Co se opakuje každý rok. |
 | Přihlášení | `/prihlaska/` | Jestli jsou přihlášky otevřené, co si připravit, přihláška ke stažení, co bude dál. Od 0.2 rozcestí: přihlásit se do účtu, nebo přihlásit dítě bez účtu. |
 | Ke stažení | `/ke-stazeni/` | Loga, barvy, bannery a profilovky pro sociální sítě. Později pohyblivé tapety a podklady k potisku triček. |
 | Ochrana osobních údajů | `/ochrana-osobnich-udaju/` | Návrh; zveřejní se, až ho majitel potvrdí. |
@@ -104,13 +104,13 @@ Pod navigací notifikační pruh se zprávou ze `site.notice`, zavíratelný.
 | 1 | **Hero** | Papírová koláž se skutečným počasím v Borači, logo, slogan, termín (ADR 0006–0008). | — |
 | 2 | **Karta tábora** | Termín, délka, místo, věk, kapacita, cena a co zahrnuje, nástupní místo, stav, hlavní vedoucí. | Ročník |
 | 3 | **Krátce o táboře** | Pár bodů. | O nás |
-| 4 | **Nejnovější aktualita** | Jedna, s datem a štítkem. | Aktuality |
+| 4 | **Nejnovější aktualita** | Jedna, s datem a štítkem. | Nástěnka |
 | 5 | **Výběr z alba** | Několik fotek z posledního alba. | Fotogalerie |
 | — | **Citace rodiče** | Jedna, až budou reference. | O nás |
 | — | **Během tábora** | Ve dnech tábora pod hero: kontakty na lidi, kteří jsou právě na táboře, adresa pro dopisy a balíčky, odkaz na Instagram. Feed z Instagramu až ve 0.2 přes náš server: přímé vložení by znamenalo cizí cookies. | Kontakty |
 | 6 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, Ke stažení, ochrana osobních údajů, datum aktualizace, zdroj počasí, autor webu. | — |
 
-Jeden den na táboře a tým se stěhují na O nás, příběh ročníku i s průtrhem na stránku ročníku. Rozcestník Kam dál a seznam dalších akcí odpadají, nahrazuje je menu a Aktuality.
+Jeden den na táboře a tým se stěhují na O nás, příběh ročníku i s průtrhem na stránku ročníku. Rozcestník Kam dál a seznam dalších akcí odpadají, nahrazuje je menu a Nástěnka.
 
 ### Stránka ročníku
 

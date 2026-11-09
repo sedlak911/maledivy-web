@@ -6,23 +6,30 @@ import Layout from '../../layouts/Layout.astro';
 import { campYear, currentDocuments, mainEvent } from '../../lib/content';
 import { loadDocuments, loadEvents } from '../../lib/load';
 
-/** the documents of the coming camp only: last year's form must not look like this year's */
+/**
+ * Everything to download on one page, the documents first (PRODUCT.md § Stránky): the documents
+ * of the coming camp only, since last year's form must not look like this year's. Logos, banners,
+ * T-shirt prints and wallpapers come under them in step 6.
+ */
 const [events, documents] = await Promise.all([loadEvents(), loadDocuments()]);
 const year = campYear(events);
 const ofTheYear = currentDocuments(documents, mainEvent(events));
 ---
 
 <Layout
-  title="Dokumenty — DT Maledivy"
-  description="Přihláška, bezinfekčnost, posudek o zdravotní způsobilosti a další dokumenty k táboru DT Maledivy ke stažení."
+  title="Ke stažení — DT Maledivy"
+  description="Dokumenty k táboru DT Maledivy ke stažení: přihláška, posudek o zdravotní způsobilosti, prohlášení o bezinfekčnosti a další."
 >
   <Sheet>
     <div class="documents">
-      <h1 class="display-lg">Dokumenty</h1>
+      <h1 class="display-lg">Ke stažení</h1>
       {ofTheYear.length > 0 ? (
         <DocumentEnvelope documents={ofTheYear} heading="h2" />
       ) : (
-        <p class="body measure">{cs.documents.zadne.replace('{rok}', String(year))}</p>
+        <section class="documents__empty">
+          <h2 class="display-md">Dokumenty</h2>
+          <p class="body measure">{cs.documents.zadne.replace('{rok}', String(year))}</p>
+        </section>
       )}
     </div>
   </Sheet>
@@ -30,7 +37,8 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
 
 <style>
   @layer components {
-    .documents {
+    .documents,
+    .documents__empty {
       display: grid;
       gap: var(--space-l);
     }

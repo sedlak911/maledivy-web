@@ -29,7 +29,7 @@ Stav v `events/tabor-2027.json` řídí tlačítka, kartu i pruh se zprávou, pr
 1. V `events/tabor-2027.json` doplň `od`, `do`, `cena` s rokem 2027, `prihlaskaUrl` a změň `stav` na `prihlasky-otevreny`. Pruh „připravujeme“ tím zmizí sám.
 2. Do `documents.json` přidej přihlášku roku pod klíčem `prihlaska-2027` (`rocnik: 2027`, `velikost`). Stránka `/prihlaska/` ji pak nabídne ke stažení vedle odkazu; přihlášku jiného roku nikdy.
 3. V `site.json` napiš novou zprávu do `notice`, nebo ji smaž.
-4. V `landing.json`, `proRodice`: v blocích `platba`, `doprava` a `storno` přepiš rok a účet na nový ročník. Cena je jen na kartě tábora, v Info pro rodiče ji nepiš.
+4. V `landing.json`, `proRodice`: v blocích `platba`, `doprava` a `storno` přepiš rok a účet na nový ročník. Cena je jen na kartě tábora, na stránce Pro rodiče ji nepiš.
 5. V `faq.json` totéž u `doprava`.
 6. Web se musí znovu sestavit, ať se změna projeví.
 
@@ -81,7 +81,7 @@ Po potvrzení stačí `draft: true` smazat.
 - **O nás:** popisky vedoucích a celotáborová fotka.
 - **Fotogalerie:** výběr nejvýš asi 50 upravených fotek na akci a odkaz na kompletní sadu. Ověřím, jestli jde album na Rajčeti zamknout heslem.
 - **Kino:** skladby. Najdu kandidáty s volnou licencí, vybereš a můžeš přidat vlastní.
-- **Info pro rodiče:** jak dítě připravit na tábor. Starý web to neuvádí.
+- **Pro rodiče:** jak dítě připravit na tábor. Starý web to neuvádí.
 - **Během tábora:** kdo je na táboře k zastižení, na jakém čísle a kam posílat dopisy a balíčky.
 - **Přihláška (`/prihlaska/`):** co si rodič má připravit a co se stane po odeslání přihlášky. Starý web to neuvádí, stránka zatím ukáže jen stav přihlášek a tlačítko.
 - **Kontakty (`/kontakty/`):** další lidé s telefonem (zdravotnice, zástupce hlavního vedoucího), pokud mají být na webu. Dnes má telefon jen hlavní vedoucí.

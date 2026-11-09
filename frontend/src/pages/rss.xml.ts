@@ -8,9 +8,9 @@ export const GET: APIRoute = async ({ site }) => {
   const articles = await loadArticles();
   const xml = rssXml(
     {
-      title: 'DT Maledivy: aktuality',
+      title: 'DT Maledivy: nástěnka',
       link: url(routes.news),
-      description: 'Aktuality z dětského tábora Maledivy.',
+      description: 'Novinky z dětského tábora Maledivy.',
     },
     articles.map(({ id, titulek, datum, body }) => ({
       title: titulek,

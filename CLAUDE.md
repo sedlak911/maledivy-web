@@ -12,12 +12,12 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `docs/ops/` | Nasazení, bezpečnost, telemetrie, zálohy. |
 | `docs/api/registration.yaml` | Kontrakt registrace pro backend (verze 0.2). |
 | `docs/superpowers/plans/` | Implementační plány. |
-| `docs/review/` | Code review s nálezy navázanými na kroky v `PRODUCT.md` § Pořadí prací; před krokem se podívej, co k němu patří, a hotové odškrtni. |
+| `docs/review/` | Code review a připomínky majitele (uživatelské review), navázané na kroky v `PRODUCT.md` § Pořadí prací; před krokem se podívej, co k němu patří, a hotové odškrtni. |
 | `research/` | Podklady z průzkumu; čtou se, neupravují. |
 | `frontend/` | Astro 7, statický výstup. Viz `frontend/src/styles/README.md` pro pořadí vrstev CSS. |
 | `frontend/src/content/` | Obsah webu: kolekce (schémata v `frontend/src/lib/schemas.ts`). |
 | `frontend/src/lib/` | Načtení obsahu a pravidla zobrazení (`load.ts`, `content.ts`), adresy stránek (`routes.ts`, jinde se adresa ručně nepíše), formátování (`format.ts`), fotky, RSS. |
-| `frontend/src/components/sections/` | Sekce stránek. Které sekce leží na které stránce, říká `PRODUCT.md` § Struktura webu; stránky jsou v `frontend/src/pages/` (`/`, `/tabor/<rok>/`, `/aktuality/`, `/galerie/`, `/o-nas/`, `/kontakty/`, `/dokumenty/`, `/pro-rodice/`, `/prihlaska/`). |
+| `frontend/src/components/sections/` | Sekce stránek. Které sekce leží na které stránce, říká `PRODUCT.md` § Struktura webu; stránky jsou v `frontend/src/pages/` (`/`, `/tabor/<rok>/`, `/aktuality/`, `/galerie/`, `/o-nas/`, `/kontakty/`, `/ke-stazeni/`, `/pro-rodice/`, `/prihlaska/`). |
 | `frontend/src/components/hero/` | Kusy koláže v hero: slunce a měsíc, mraky, moře, palmy, tábor, loďka, počasí. Choreografie je `frontend/src/scripts/hero.ts`, slabý prohlížeč `frontend/src/scripts/perf.ts`. |
 | `frontend/src/dev/` | Panel Scéna ve vývojové liště Astra (`integrations/dev-panel.ts`): světlo, fáze dne, roční doba, počasí, slabý prohlížeč. Jen na `astro dev`, do sestavení se nedostane. Samotný přepínač scény je `src/scripts/scene.ts` a `scene-dom.ts`, sdílený s `lab/hero?pocasi=…` (a s budoucím `?debug`). |
 | `frontend/src/theme/` | Tematická vrstva ročníku. Výměna tématu je `theme/current.ts`; dokud `draft`, web téma neukazuje. |
