@@ -433,11 +433,29 @@ test.describe('the scroll', () => {
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
         await page.waitForTimeout(800);
         expect(await visibility(page, '.hero-group--front')).toBe('hidden');
+        // and it got there: a glide stopped on its way leaves the visitor somewhere above it
+        const top = await page.evaluate(
+          (id) => document.getElementById(id)!.getBoundingClientRect().top / innerHeight,
+          path.slice(2),
+        );
+        expect(top).toBeGreaterThanOrEqual(-0.5);
+        expect(top).toBeLessThan(0.5);
         const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
         expect(seen).toEqual([]);
       });
     });
   }
+
+  test('only a link inside the page glides, never the way to an anchor at load', async ({
+    page,
+  }) => {
+    await open(page, '/lab/hero/');
+    const glide = () =>
+      page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+    expect(await glide()).toBe('auto');
+    await page.locator('.tap-link[href="#list"]').focus();
+    expect(await glide()).toBe('smooth');
+  });
 
   // Review Focus 2, for what lies in the fixed scene and not in the sheet
   test('deep down the sun takes no focus: it lies behind the sheet', async ({ page }) => {

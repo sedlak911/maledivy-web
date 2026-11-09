@@ -9,7 +9,6 @@
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
     /* an anchor lands under the sticky navigation, not behind it */
     scroll-padding-block-start: calc(72px + var(--space-m));
     /* without a root background the body's background propagates to the canvas and leaves the
@@ -17,9 +16,12 @@
     background-color: var(--paper-table);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
+  /* glides only in answer to a link inside the page, which has the focus then. An anchor reached by
+     opening or reloading the page is simply there: a glide would still be on its way when
+     ScrollTrigger measures at load, and that stops it wherever it has got to */
+  @media (prefers-reduced-motion: no-preference) {
+    html:focus-within {
+      scroll-behavior: smooth;
     }
   }
 
