@@ -1,10 +1,11 @@
-import { getCollection, getEntry } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import { published, publishedGallery, publishedLanding } from './content';
 import type { SiteData } from './schemas';
 
 /**
  * The only way pages read content (a test in content.test.ts holds them to it), so nothing can
- * get past the draft rule.
+ * get past the draft rule. And the only file that knows where content lives: in 0.2 it moves to the
+ * server and this is what changes (ADR 0010, tools/content-seam.test.ts).
  */
 const withId = <T>(entry: { id: string; data: T }) => ({ id: entry.id, ...entry.data });
 
@@ -32,6 +33,14 @@ export async function loadArticles() {
   return published(articles.map((entry) => ({ ...withId(entry), entry }))).sort((a, b) =>
     b.datum.localeCompare(a.datum),
   );
+}
+
+/** an article ready to show: its data and its body as a component */
+export async function renderArticle(id: string) {
+  const entry = await getEntry('articles', id);
+  if (!entry) throw new Error(`src/content/articles/${id}.md does not exist`);
+  const { Content } = await render(entry);
+  return { ...withId(entry), body: entry.body ?? '', Content };
 }
 
 export async function loadDocuments() {

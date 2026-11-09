@@ -82,6 +82,8 @@ Po potvrzení stačí `draft: true` smazat.
 - **Kino:** skladby. Najdu kandidáty s volnou licencí, vybereš a můžeš přidat vlastní.
 - **Info pro rodiče:** jak dítě připravit na tábor. Starý web to neuvádí.
 - **Během tábora:** kdo je na táboře k zastižení, na jakém čísle a kam posílat dopisy a balíčky.
+- **Přihláška (`/prihlaska/`):** co si rodič má připravit a co se stane po odeslání přihlášky. Starý web to neuvádí, stránka zatím ukáže jen stav přihlášek a tlačítko.
+- **Kontakty (`/kontakty/`):** další lidé s telefonem (zdravotnice, zástupce hlavního vedoucího), pokud mají být na webu. Dnes má telefon jen hlavní vedoucí.
 
 ## Jak přidat fotku
 

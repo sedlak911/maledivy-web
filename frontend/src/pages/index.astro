@@ -1,20 +1,16 @@
 ---
 import Hero from '../components/Hero.astro';
 import AboutCamp from '../components/sections/AboutCamp.astro';
-import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
-import LandingLinks from '../components/sections/LandingLinks.astro';
 import LandingSheets from '../components/sections/LandingSheets.astro';
-import OtherEvents from '../components/sections/OtherEvents.astro';
 import Quote from '../components/sections/Quote.astro';
-import Team from '../components/sections/Team.astro';
+import cs from '../i18n/cs.json';
 import Layout from '../layouts/Layout.astro';
 import { ctaFor, mainEvent } from '../lib/content';
 import { formatTermin } from '../lib/format';
 import { jsonLd, structuredData } from '../lib/structured-data';
 import {
-  loadArticles,
   loadEvents,
   loadGallery,
   loadLanding,
@@ -24,14 +20,14 @@ import {
 } from '../lib/load';
 import { HeroProp, Pribeh, theme, themeShown } from '../theme/current';
 
-const [site, events, team, references, landing, gallery, articles] = await Promise.all([
+/** a digest of the other pages, each part with its way there (PRODUCT.md § Hlavní stránka) */
+const [site, events, team, references, landing, gallery] = await Promise.all([
   loadSite(),
   loadEvents(),
   loadTeam(),
   loadReferences(),
   loadLanding(),
   loadGallery(),
-  loadArticles(),
 ]);
 const event = mainEvent(events);
 const cta = ctaFor(event);
@@ -39,7 +35,6 @@ const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
 const vedouci = leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
 const reference = references[0];
 const showTheme = themeShown();
-const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 const structured = jsonLd(structuredData(site, Astro.site!.href, event));
 ---
 
@@ -65,64 +60,28 @@ const structured = jsonLd(structuredData(site, Astro.site!.href, event));
     <Fragment slot="before">
       {event && <EventCard event={event} cta={cta} vedouci={vedouci} />}
       {reference && <Quote reference={reference} />}
-      <div class:list={['landing__pair', { 'landing__pair--two': hasDay }]}>
+      <div class="landing__about">
         <AboutCamp oTabore={landing.oTabore} />
-        {hasDay && (
-          <div class="landing__day">
-            <DayTimeline den={landing.den} />
-          </div>
-        )}
+        <p class="body">
+          <a class="tap-link" href="/o-nas/">
+            {cs.landing.viceONas}
+          </a>
+        </p>
       </div>
     </Fragment>
     {showTheme && <Pribeh slot="story" />}
     <Fragment slot="after">
-      <Team team={team} leaderOnly />
       <GalleryPreview years={gallery} />
-      <OtherEvents events={events} />
-      <LandingLinks newest={articles[0]} doTymu={landing.doTymu} />
     </Fragment>
   </LandingSheets>
 </Layout>
 
 <style>
   @layer components {
-    /* the way the old site had it: what the camp is, beside what a day there looks like */
-    .landing__pair {
+    .landing__about {
       position: relative;
       display: grid;
-      gap: var(--space-2xl) var(--space-xl);
-      align-items: start;
-    }
-
-    /* the day lays itself out by the room it gets here */
-    .landing__day {
-      container-type: inline-size;
-      min-inline-size: 0;
-    }
-
-    /* an unconfirmed day is not published, and the camp then has the whole width */
-    @media (min-width: 60rem) {
-      .landing__pair--two {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      }
-
-      /* the frond reaches over the sheet's edge, which is the far side of the pair now */
-      .landing__pair--two :global(.about) {
-        position: static;
-      }
-
-      /* above the heading of the day, smaller, and clear of its words */
-      .landing__pair--two :global(.about__leaf) {
-        inset-block-start: calc(-1 * var(--space-xl));
-      }
-
-      .landing__pair--two :global(.about__leaf .m) {
-        inline-size: 8rem;
-      }
-
-      .landing__pair--two :global(.about__leaf .about__frond--3) {
-        inline-size: 6.5rem;
-      }
+      gap: var(--space-l);
     }
   }
 </style>

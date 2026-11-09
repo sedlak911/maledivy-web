@@ -15,7 +15,8 @@
   "news": {
     "fotky": "Fotky",
     "akce": "Akce",
-    "clanek": "Článek"
+    "clanek": "Článek",
+    "chystame": "Chystáme"
   },
   "notice": {
     "label": "Oznámení",
@@ -62,5 +63,11 @@
   "faq": {
     "nenasli": "Nenašli jste odpověď?"
   },
-  "draft": "Návrh, čeká na potvrzení"
+  "draft": "Návrh, čeká na potvrzení",
+  "landing": {
+    "viceONas": "Více o nás"
+  },
+  "documents": {
+    "zadne": "Dokumenty na tábor {rok} zveřejníme spolu s přihláškou."
+  }
 }

@@ -10,7 +10,6 @@ import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import FaqList from '../components/sections/FaqList.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
-import OtherEvents from '../components/sections/OtherEvents.astro';
 import Quote from '../components/sections/Quote.astro';
 import References from '../components/sections/References.astro';
 import YearGallery from '../components/sections/YearGallery.astro';
@@ -193,35 +192,6 @@ const cards: Record<string, EventData> = {
           ],
         }}
       />
-    </div>
-  </section>
-
-  <section class="lab__section" id="other-events">
-    <h2 class="display-md">Další akce</h2>
-    <div data-fixture="akce">
-      <OtherEvents
-        events={[
-          {
-            ...sample,
-            id: 'ukazka',
-            typ: 'vikendovka',
-            nazev: 'Ukázka víkendovky',
-            od: '2027-03-12',
-            do: '2027-03-14',
-          },
-          {
-            ...sample,
-            id: 'ukazka-minula',
-            typ: 'vikendovka',
-            nazev: 'Ukázka minulé',
-            stav: 'probehlo',
-          },
-          { ...sample, id: 'ukazka-tabor' },
-        ]}
-      />
-    </div>
-    <div data-empty="akce-prazdne">
-      <OtherEvents events={[]} />
     </div>
   </section>
 

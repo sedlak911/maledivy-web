@@ -74,7 +74,8 @@ const NOT_FOUND = /^\/404\/?$/;
 
 /**
  * What a shared link and a search engine read of each page. Nothing but noindex is asked of the 404,
- * which is no address of its own. `sitemap` lists the paths in sitemap.xml.
+ * which is no address of its own, and a redirect page only has to name its target as canonical.
+ * `sitemap` lists the paths in sitemap.xml.
  */
 export function checkPageHeads(pages: BuiltPage[], site: string, sitemap: string[]): string[] {
   const problems: string[] = [];
@@ -88,6 +89,14 @@ export function checkPageHeads(pages: BuiltPage[], site: string, sitemap: string
     if (NOT_FOUND.test(path)) continue;
 
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    // a page that only sends the visitor on (/tabor/) names where it leads, and nothing else
+    const target = html.match(/<meta http-equiv="refresh" content="0; ?url=([^"]+)"/)?.[1];
+    if (target) {
+      if (canonical !== new URL(target, site).href) {
+        problems.push(`${path}: a redirect whose canonical address is not its target`);
+      }
+      continue;
+    }
     if (!canonical) problems.push(`${path}: no canonical address`);
     else if (canonical !== new URL(path, site).href) {
       problems.push(`${path}: canonical address of another page`);

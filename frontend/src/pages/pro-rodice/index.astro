@@ -1,49 +1,22 @@
 ---
 import FaqList from '../../components/sections/FaqList.astro';
 import ParentsInfo from '../../components/sections/ParentsInfo.astro';
-import References from '../../components/sections/References.astro';
-import Team from '../../components/sections/Team.astro';
 import Sheet from '../../components/Sheet.astro';
 import Layout from '../../layouts/Layout.astro';
-import { currentDocuments, mainEvent } from '../../lib/content';
-import {
-  loadDocuments,
-  loadEvents,
-  loadFaq,
-  loadLanding,
-  loadReferences,
-  loadSite,
-  loadTeam,
-} from '../../lib/load';
+import { loadFaq, loadLanding, loadSite } from '../../lib/load';
 
-const [site, landing, documents, events, faq, team, references] = await Promise.all([
-  loadSite(),
-  loadLanding(),
-  loadDocuments(),
-  loadEvents(),
-  loadFaq(),
-  loadTeam(),
-  loadReferences(),
-]);
+/** what repeats every year (PRODUCT.md § Stránky): the people are on /o-nas/, contacts on /kontakty/ */
+const [site, landing, faq] = await Promise.all([loadSite(), loadLanding(), loadFaq()]);
 ---
 
 <Layout
-  title="Pro rodiče — DT Maledivy"
-  description="Cena a platba, storno, doprava, ubytování, strava, časté otázky, kdo se o děti stará a kontakt na pořadatele tábora."
+  title="Info pro rodiče — DT Maledivy"
+  description="Platba, storno, doprava, ubytování, strava, zdravotnice, pošta pro děti a časté otázky rodičů o táboře DT Maledivy."
 >
   <Sheet>
     <div class="for-parents">
-      <ParentsInfo
-        heading="h1"
-        bloky={landing.proRodice}
-        documents={currentDocuments(documents, mainEvent(events))}
-        poradatel={site.poradatel}
-        kontakt={site.kontakt}
-      />
+      <ParentsInfo heading="h1" bloky={landing.proRodice} kontakt={site.kontakt} />
       <FaqList faq={faq} kontakt={site.kontakt} />
-      <Team team={team} />
-      {/* the first quote is on the landing page, by the card */}
-      <References references={references.slice(1)} />
     </div>
   </Sheet>
 </Layout>

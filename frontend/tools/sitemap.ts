@@ -9,6 +9,10 @@ const NOT_FOUND = /^\/404\/?$/;
 export const indexable = (path: string) =>
   !path.startsWith('/lab/') && !NOT_FOUND.test(path) && !PHOTO_PAGE.test(path);
 
+/** a page that asks search engines to leave it alone, such as a redirect, is not listed either */
+export const indexablePage = (path: string, html: string) =>
+  indexable(path) && !/<meta name="robots" content="noindex/.test(html);
+
 const escaped = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 

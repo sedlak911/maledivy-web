@@ -391,10 +391,10 @@ test.describe('the scroll', () => {
   // Review Focus 1, on the real clock: a fixed one replaces requestAnimationFrame as well, and what
   // is seen here would no longer be what gets painted
   for (const [label, path, arrive] of [
-    ['the team', '/#tym', 'open'],
+    ['about the camp', '/#o-tabore', 'open'],
     ['the gallery', '/#galerie', 'open'],
-    ['the team, reloading', '/#tym', 'reload'],
-    ['the team, coming back', '/#tym', 'back'],
+    ['about the camp, reloading', '/#o-tabore', 'reload'],
+    ['about the camp, coming back', '/#o-tabore', 'back'],
   ] as const) {
     test.describe(() => {
       test.use({ fixedClock: false });
@@ -427,7 +427,7 @@ test.describe('the scroll', () => {
         await open(page, path);
         if (arrive === 'reload') await page.reload({ waitUntil: 'networkidle' });
         if (arrive === 'back') {
-          await page.goto('/kontakt/', { waitUntil: 'networkidle' });
+          await page.goto('/kontakty/', { waitUntil: 'networkidle' });
           await page.goBack({ waitUntil: 'networkidle' });
         }
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);

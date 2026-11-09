@@ -113,6 +113,20 @@ describe('checkPageHeads: what a shared link and a search engine read', () => {
     expect(checkPageHeads([head('/kontakt/')], SITE, ['/kontakt/'])).toEqual([]);
   });
 
+  it('a redirect page asks for noindex and a canonical address of its target', () => {
+    const redirect = (canonical: string, robots = '<meta name="robots" content="noindex">') => ({
+      path: '/tabor/',
+      html: `<meta http-equiv="refresh" content="0; url=/tabor/2027/">${robots}<link rel="canonical" href="${canonical}"><title>Tábor 2027</title>`,
+    });
+    expect(checkPageHeads([redirect(`${SITE}/tabor/2027/`)], SITE, [])).toEqual([]);
+    expect(checkPageHeads([redirect(`${SITE}/tabor/`)], SITE, [])).toEqual([
+      '/tabor/: a redirect whose canonical address is not its target',
+    ]);
+    expect(checkPageHeads([redirect(`${SITE}/tabor/2027/`, '')], SITE, [])).toEqual([
+      '/tabor/: neither in the sitemap nor noindex',
+    ]);
+  });
+
   it('flags a page without a canonical address', () => {
     const page = { path: '/a/', html: head('/a/').html.replace(/<link[^>]*>/, '') };
     expect(checkPageHeads([page], SITE, ['/a/'])).toEqual(['/a/: no canonical address']);

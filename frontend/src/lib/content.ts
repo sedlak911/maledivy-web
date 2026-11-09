@@ -183,17 +183,23 @@ export function yearPages<T extends EventData>(
     });
 }
 
+type News = { stitek: Stitek; datum: string; konani?: string };
+
+/** an event that has not happened yet, which keeps its news on top until its day */
+export function isComing(item: News, today = pragueDay()): boolean {
+  return item.stitek === 'akce' && Boolean(item.konani && item.konani >= today);
+}
+
 /**
  * The news: an event still to come stays on top until its day, the nearest first; everything else
  * newest first. `today` is the day of the build, like everywhere else.
  */
-export function newsOrder<T extends { stitek: Stitek; datum: string; konani?: string }>(
-  items: T[],
-  today = pragueDay(),
-): T[] {
-  const pinned = (item: T) =>
-    item.stitek === 'akce' && Boolean(item.konani && item.konani >= today);
-  const coming = items.filter(pinned).sort((a, b) => a.konani!.localeCompare(b.konani!));
-  const rest = items.filter((item) => !pinned(item)).sort((a, b) => b.datum.localeCompare(a.datum));
+export function newsOrder<T extends News>(items: T[], today = pragueDay()): T[] {
+  const coming = items
+    .filter((item) => isComing(item, today))
+    .sort((a, b) => a.konani!.localeCompare(b.konani!));
+  const rest = items
+    .filter((item) => !isComing(item, today))
+    .sort((a, b) => b.datum.localeCompare(a.datum));
   return [...coming, ...rest];
 }

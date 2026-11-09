@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { indexable, sitemapPaths, sitemapXml } from './sitemap';
+import { indexable, indexablePage, sitemapPaths, sitemapXml } from './sitemap';
 
 const SITE = 'https://dt-maledivy.cz';
 
@@ -16,6 +16,14 @@ describe('indexable', () => {
     expect(indexable('/clanky/stary-clanek/')).toBe(true);
     expect(indexable('/galerie/2026/')).toBe(true);
     expect(indexable('/')).toBe(true);
+  });
+});
+
+describe('indexablePage', () => {
+  it('a page with robots noindex never goes into the sitemap', () => {
+    expect(indexablePage('/tabor/', '<meta name="robots" content="noindex">')).toBe(false);
+    expect(indexablePage('/o-nas/', '<title>O nás</title>')).toBe(true);
+    expect(indexablePage('/lab/paper/', '<title>Lab</title>')).toBe(false);
   });
 });
 

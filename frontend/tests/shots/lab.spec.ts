@@ -11,8 +11,12 @@ const shots: [name: string, path: string][] = [
   // the real pages, so a reviewer judges them the same way
   ['site-landing', '/'],
   ['site-rodice', '/pro-rodice/'],
-  ['site-kontakt', '/kontakt/'],
-  ['site-clanky', '/clanky/'],
+  ['site-kontakty', '/kontakty/'],
+  ['site-o-nas', '/o-nas/'],
+  ['site-dokumenty', '/dokumenty/'],
+  ['site-prihlaska', '/prihlaska/'],
+  ['site-tabor', '/tabor/2027/'],
+  ['site-aktuality', '/aktuality/'],
   ['site-galerie-2026', '/galerie/2026/'],
 ];
 

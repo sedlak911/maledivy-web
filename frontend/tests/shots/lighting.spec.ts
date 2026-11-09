@@ -212,7 +212,7 @@ test.describe('the sun as a switch', () => {
 test.describe('the switch everywhere else', () => {
   test('the bar has one on every page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const path of ['/', '/kontakt/', '/pro-rodice/']) {
+    for (const path of ['/', '/kontakty/', '/pro-rodice/', '/o-nas/']) {
       await openAt(page, NOON, path);
       const toggle = page.locator('.site-nav [data-lighting-toggle]').filter({ visible: true });
       await expect(toggle, path).toHaveCount(1);
@@ -229,7 +229,7 @@ test.describe('the switch everywhere else', () => {
   test('a phone has it in the menu', async ({ page, hasTouch }) => {
     test.skip(!hasTouch, 'phone only');
     await page.setViewportSize({ width: 390, height: 844 });
-    await openAt(page, NOON, '/kontakt/');
+    await openAt(page, NOON, '/kontakty/');
     await page.locator('.site-nav__toggle').click();
     const toggle = page.locator('#site-menu [data-lighting-toggle]');
     await expect(toggle).toBeVisible();

@@ -22,6 +22,9 @@ const team = Object.values(content('team')) as {
 }[];
 const anyDraft = (items: { draft?: boolean }[]) => items.some((item) => item.draft);
 const articleCount = readdirSync('src/content/articles').length;
+const documentsOfTheYear = (Object.values(content('documents')) as { rocnik: number }[]).filter(
+  (doc) => doc.rocnik === camp.rok,
+).length;
 const preparing = camp.stav === 'pripravujeme';
 const noticeShown = Boolean(
   site.notice && (!site.notice.kdyzStav || site.notice.kdyzStav === camp.stav),
@@ -169,7 +172,7 @@ test.describe('the navigation', () => {
       page.locator(sel).evaluateAll((links) => links.map((a) => a.getAttribute('href')));
     const bar = await hrefs('.site-nav__items a');
     expect(bar).toEqual(await hrefs('#site-menu a'));
-    expect(bar).toEqual(expect.arrayContaining(['/pro-rodice/', '/galerie/', '/kontakt/']));
+    expect(bar).toEqual(expect.arrayContaining(['/pro-rodice/', '/galerie/', '/kontakty/']));
   });
 });
 
@@ -245,29 +248,29 @@ test('the note in the footer lines up with its columns', async ({ page }) => {
 });
 
 test.describe('the story', () => {
-  test('the story lies between the day and the team', async ({ page }) => {
+  test('the story lies between the camp and the gallery', async ({ page }) => {
     await open(page);
     const order = await page.evaluate(() => {
-      const [den, pribeh, tym] = ['#den', '#pribeh', '#tym'].map((sel) =>
+      const [about, pribeh, gallery] = ['#o-tabore', '#pribeh', '#galerie'].map((sel) =>
         document.querySelector(sel),
       );
       const follows = (a: Element, b: Element) =>
         Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       const sheets = [...document.querySelectorAll('.sheet')];
       return {
-        order: follows(den!, pribeh!) && follows(pribeh!, tym!),
+        order: follows(about!, pribeh!) && follows(pribeh!, gallery!),
         sheets: sheets.length,
         between: follows(sheets[0]!, pribeh!) && follows(pribeh!, sheets[1]!),
-        firstHasDay: sheets[0]!.contains(den),
-        secondHasTeam: sheets[1]!.contains(tym),
+        firstHasAbout: sheets[0]!.contains(about),
+        secondHasGallery: sheets[1]!.contains(gallery),
       };
     });
     expect(order).toEqual({
       order: true,
       sheets: 2,
       between: true,
-      firstHasDay: true,
-      secondHasTeam: true,
+      firstHasAbout: true,
+      secondHasGallery: true,
     });
   });
 
@@ -351,7 +354,7 @@ test.describe('the landing page', () => {
 
   test('about the camp and one day stand side by side on a wide page', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await open(page, '/o-nas/');
     const [about, day] = await page.evaluate(() =>
       ['#o-tabore', '#den'].map((sel) => {
         const box = document.querySelector(sel)!.getBoundingClientRect();
@@ -364,7 +367,7 @@ test.describe('the landing page', () => {
 
   test('the frond keeps clear of the words beside it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await open(page, '/o-nas/');
     const m = await page.evaluate(() => {
       const heading = document.querySelector('#den h2')!;
       const range = document.createRange();
@@ -386,37 +389,41 @@ test.describe('the landing page', () => {
   });
 
   test('an unconfirmed day leaves the whole width to the camp', async () => {
-    const built = readFileSync('node_modules/.cache/dist-prod/index.html', 'utf8');
+    const built = readFileSync('node_modules/.cache/dist-prod/o-nas/index.html', 'utf8');
     const hasDay = /<section[^>]* id="?den"?/.test(built);
-    expect(/class="landing__pair landing__pair--two"/.test(built)).toBe(hasDay);
-    expect(/<div class="landing__day"/.test(built)).toBe(hasDay);
+    expect(/class="about-pair about-pair--two"/.test(built)).toBe(hasDay);
+    expect(/<div class="about-pair__day"/.test(built)).toBe(hasDay);
   });
 
   test('parents, their questions and the whole team have a page of their own', async ({ page }) => {
     await open(page);
     await expect(page.locator('.parents')).toHaveCount(0);
     await expect(page.locator('.faq-list')).toHaveCount(0);
-    await expect(page.locator('.team__instructors')).toHaveCount(0);
-    await expect(page.locator('.team .team-card, .team [data-person]')).not.toHaveCount(12);
+    await expect(page.locator('.team')).toHaveCount(0);
     await open(page, '/pro-rodice/');
     await expect(page.locator('.parents')).toHaveCount(1);
     await expect(page.locator('.faq-list')).toHaveCount(1);
+    await expect(page.locator('.team')).toHaveCount(0);
+    await open(page, '/o-nas/');
     await expect(page.locator('.team__instructors')).toHaveCount(1);
   });
 
-  test('those who want to join find it on the contact page', async ({ page }) => {
-    await open(page, '/kontakt/');
+  test('those who want to join find it on the page about us', async ({ page }) => {
+    await open(page, '/o-nas/');
     await expect(page.locator('#do-tymu')).toHaveCount(1);
   });
 
-  test('the way on: parents, articles and the team are one tap away', async ({ page }) => {
+  test('the landing keeps hero, card, about and gallery and lost the day, the team and the way on', async ({
+    page,
+  }) => {
     await open(page);
-    const links = await page
-      .locator('.landing-links a')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('href')));
-    expect(links).toEqual(
-      expect.arrayContaining(['/pro-rodice/', '/clanky/', '/kontakt/#do-tymu']),
-    );
+    for (const kept of ['.hero', '#termin', '#o-tabore', '#galerie']) {
+      await expect(page.locator(kept), kept).toHaveCount(1);
+    }
+    await expect(page.locator('main a[href="/o-nas/"]')).toHaveCount(1);
+    for (const gone of ['#den', '#tym', '#do-tymu', '.landing-links', '#akce']) {
+      await expect(page.locator(gone), gone).toHaveCount(0);
+    }
   });
 });
 
@@ -429,7 +436,7 @@ test.describe('the bar on top', () => {
 
   test('a page too short to scroll keeps the straight edge', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 3000 });
-    await open(page, '/kontakt/');
+    await open(page, '/kontakty/');
     const top = await edges(page);
     expect(top.strip).toBeLessThanOrEqual(top.plate);
   });
@@ -451,7 +458,7 @@ test.describe('the bar on top', () => {
   }) => {
     test.skip(!noticeShown, noNotice);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/kontakt/');
+    await open(page, '/kontakty/');
     const plate = await page.evaluate(
       () => getComputedStyle(document.querySelector('.site-nav__plate')!).backgroundImage,
     );
@@ -705,7 +712,7 @@ test.describe('the notice bar', () => {
     page,
   }) => {
     test.skip(!noticeShown, noNotice);
-    await open(page, '/kontakt/');
+    await open(page, '/kontakty/');
     const order = await page.evaluate(() =>
       [...document.body.children].map((el) => el.tagName.toLowerCase()),
     );
@@ -744,7 +751,7 @@ test.describe('the top of the page', () => {
     for (const cta of ['#prihlaska .paper-button', '.site-nav__cta']) {
       const button = page.locator(cta);
       await expect(button).toHaveText('Zeptat se na termín');
-      await expect(button).toHaveAttribute('href', '/kontakt/');
+      await expect(button).toHaveAttribute('href', '/kontakty/');
     }
     const links = await page.evaluate(() =>
       [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),
@@ -822,7 +829,7 @@ test.describe('the top of the page', () => {
     );
     const buttons = page.locator('.hero__content .paper-button');
     await expect(buttons).toHaveCount(2);
-    if (preparing) await expect(buttons.nth(0)).toHaveAttribute('href', '/kontakt/');
+    if (preparing) await expect(buttons.nth(0)).toHaveAttribute('href', '/kontakty/');
     await expect(buttons.nth(1)).toHaveAttribute('href', '/pro-rodice/');
     await expect(buttons.nth(1)).toHaveText('Informace pro rodiče');
   });
@@ -930,16 +937,6 @@ test.describe('about, one day and the team', () => {
     }
   });
 
-  test('every link in the menu to this page has its section', async ({ page }) => {
-    await open(page);
-    const hrefs = await page
-      .locator('.site-nav__items a')
-      .evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
-    for (const href of hrefs.filter((h) => h.startsWith('/#'))) {
-      await expect(page.locator(href.slice(1)), href).toHaveCount(1);
-    }
-  });
-
   test('about has its four points', async ({ page }) => {
     await open(page);
     await expect(page.locator('#o-tabore h2')).toHaveText('O táboře');
@@ -948,7 +945,7 @@ test.describe('about, one day and the team', () => {
   });
 
   test('the day is a list in time order, with rain', async ({ page }) => {
-    await open(page);
+    await open(page, '/o-nas/');
     const stops = page.locator('#den ol > li');
     await expect(page.locator('#den .day__time')).toHaveText([
       'Ráno',
@@ -967,7 +964,7 @@ test.describe('about, one day and the team', () => {
   });
 
   test('the day stops do not lean the same way', async ({ page }) => {
-    await open(page);
+    await open(page, '/o-nas/');
     const signs = await page
       .locator('#den ol > li > .m')
       .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue('--tilt-sign')));
@@ -977,7 +974,7 @@ test.describe('about, one day and the team', () => {
 
   test('the main leader is bigger, and a person without a photo gets a label', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/pro-rodice/');
+    await open(page, '/o-nas/');
     const width = (sel: string) =>
       page
         .locator(sel)
@@ -998,7 +995,7 @@ test.describe('about, one day and the team', () => {
   });
 
   test('instructors go by one word', async ({ page }) => {
-    await open(page, '/pro-rodice/');
+    await open(page, '/o-nas/');
     const names = await page.locator('#tym .team__instructors .team-card__name').allTextContents();
     expect(names.length).toBe(7);
     for (const name of names) expect(name.trim()).toMatch(/^\S+$/);
@@ -1014,21 +1011,23 @@ test.describe('about, one day and the team', () => {
     expect(edge).toContain('edge-deckle');
   });
 
-  test('a text column stays under 65 ch', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
-    const over = await page.evaluate(() => {
-      const probe = document.createElement('span');
-      probe.textContent = '0';
-      return [...document.querySelectorAll('.sheet p')].flatMap((p) => {
-        p.append(probe);
-        const ch = probe.getBoundingClientRect().width;
-        probe.remove();
-        return p.getBoundingClientRect().width > 65 * ch + 1 ? [p.textContent!.slice(0, 40)] : [];
+  for (const path of ['/', '/o-nas/']) {
+    test(`a text column stays under 65 ch: ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await open(page, path);
+      const over = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.textContent = '0';
+        return [...document.querySelectorAll('.sheet p')].flatMap((p) => {
+          p.append(probe);
+          const ch = probe.getBoundingClientRect().width;
+          probe.remove();
+          return p.getBoundingClientRect().width > 65 * ch + 1 ? [p.textContent!.slice(0, 40)] : [];
+        });
       });
+      expect(over).toEqual([]);
     });
-    expect(over).toEqual([]);
-  });
+  }
 });
 
 test.describe('gallery preview, other events, references', () => {
@@ -1066,19 +1065,6 @@ test.describe('gallery preview, other events, references', () => {
     await expect(line.locator('.m-instax')).toHaveCount(1);
   });
 
-  test('other events show only what is coming', async ({ page }) => {
-    await open(page, '/lab/sections/');
-    const events = page.locator('[data-fixture="akce"]');
-    await expect(events).toContainText('Ukázka víkendovky');
-    await expect(events).not.toContainText('Ukázka minulé');
-    await expect(events).not.toContainText('Ukázka tábora');
-    await expect(events.locator('a')).toHaveAttribute('href', '/akce/ukazka/');
-    const html = await page.locator('[data-empty="akce-prazdne"]').evaluate((el) => el.innerHTML);
-    expect(html.trim()).toBe('');
-    await open(page);
-    await expect(page.locator('#akce')).toHaveCount(0);
-  });
-
   test('references: at most 4, with name and year', async ({ page }) => {
     await open(page, '/lab/sections/');
     const quotes = page.locator('[data-fixture="reference"] .quote');
@@ -1090,7 +1076,7 @@ test.describe('gallery preview, other events, references', () => {
       .locator('[data-empty="reference-prazdne"]')
       .evaluate((el) => el.innerHTML);
     expect(html.trim()).toBe('');
-    await open(page);
+    await open(page, '/o-nas/');
     await expect(page.locator('#reference')).toHaveCount(0);
   });
 
@@ -1144,7 +1130,7 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
   });
 
   test('a document of another year is not on the page', async ({ page }) => {
-    await open(page);
+    await open(page, '/dokumenty/');
     await expect(page.locator('.envelope')).toHaveCount(0);
     expect(await page.content()).not.toContain('prihlaska_tabor');
 
@@ -1159,18 +1145,15 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     );
   });
 
-  test("parents' checklist", async ({ page }) => {
-    await open(page, '/pro-rodice/');
-    const text = plain(await page.locator('main').textContent());
-    for (const fact of [
-      'IČO',
-      '14185946',
-      'Marek Holčák',
-      'Vendula Poláčková',
-      'Borač',
-      '2402166539/2010',
-    ]) {
-      expect(text, fact).toContain(fact);
+  test("parents' checklist: each fact on its page", async ({ page }) => {
+    for (const [path, facts] of [
+      ['/kontakty/', ['IČO', '14185946', '736 210 687']],
+      ['/o-nas/', ['Marek Holčák', 'Vendula Poláčková']],
+      ['/pro-rodice/', ['Borač', '2402166539/2010']],
+    ] as const) {
+      await open(page, path);
+      const text = plain(await page.locator('main').textContent());
+      for (const fact of facts) expect(text, `${path}: ${fact}`).toContain(fact);
     }
   });
 
@@ -1202,7 +1185,7 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
   });
 
   test('join the team has one way to reach us', async ({ page }) => {
-    await open(page, '/kontakt/');
+    await open(page, '/o-nas/');
     const links = page.locator('#do-tymu a');
     await expect(links).toHaveCount(1);
     await expect(links).toHaveAttribute('href', /^mailto:/);
@@ -1213,13 +1196,13 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     const ids = await page
       .locator('.landing section[id]')
       .evaluateAll((els) => els.map((el) => el.id));
-    expect(ids).toEqual(['termin', 'o-tabore', 'den', 'tym', 'galerie']);
+    expect(ids).toEqual(['termin', 'o-tabore', 'galerie']);
   });
 });
 
 test.describe('pages of their own', () => {
-  test('articles are listed newest first and each has its page', async ({ page }) => {
-    await open(page, '/clanky/');
+  test('news: newest first, each with its label and its own page', async ({ page }) => {
+    await open(page, '/aktuality/');
     await expect(page.locator('h1')).toHaveCount(1);
     const items = page.locator('.article-list li');
     await expect(items).toHaveCount(articleCount);
@@ -1227,16 +1210,81 @@ test.describe('pages of their own', () => {
       .locator('time')
       .evaluateAll((els) => els.map((el) => el.getAttribute('datetime')!));
     expect(dates).toEqual([...dates].sort().reverse());
+    const labels = await items.locator('.article-list__label').allTextContents();
+    expect(labels).toHaveLength(articleCount);
+    for (const label of labels) expect(['Fotky', 'Akce', 'Článek']).toContain(label.trim());
 
-    await open(page, '/clanky/po-stopach-borace/');
+    await items.first().locator('a').first().click();
+    await expect(page).toHaveURL(/\/aktuality\/[a-z0-9-]+\/$/);
+    await open(page, '/aktuality/po-stopach-borace/');
     await expect(page.locator('h1')).toHaveText('Po stopách borače');
     await expect(page.locator('article time')).toHaveAttribute('datetime', '2022-10-20');
     await expect(page.locator('article')).toContainText('Ahoj táborníci');
-    await expect(page.locator('main a[href="/clanky/"]')).toHaveCount(1);
+    await expect(page.locator('main a[href="/aktuality/"]')).toHaveCount(1);
+  });
+
+  test('every page of the menu stands on its own', async ({ page }) => {
+    for (const path of [
+      '/tabor/2027/',
+      '/aktuality/',
+      '/galerie/',
+      '/o-nas/',
+      '/kontakty/',
+      '/dokumenty/',
+      '/pro-rodice/',
+      '/prihlaska/',
+    ]) {
+      const response = await page.goto(path, { waitUntil: 'networkidle' });
+      expect(response?.status(), path).toBe(200);
+      await expect(page.locator('h1'), path).toHaveCount(1);
+    }
+  });
+
+  test('/tabor/ leads to the coming year', async ({ page }) => {
+    await page.goto('/tabor/');
+    await expect(page).toHaveURL(new RegExp(`/tabor/${camp.rok}/$`));
+    await expect(page.locator('h1')).toHaveCount(1);
+  });
+
+  test('each fact has one place', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const parents = plain(await page.locator('main').textContent());
+    expect(parents).not.toContain('5 000 Kč');
+    expect(parents).not.toContain('14185946');
+    await expect(page.locator('main .envelope')).toHaveCount(0);
+    await open(page, '/kontakty/');
+    const contacts = plain(await page.locator('main').textContent());
+    expect(contacts).toContain('14185946');
+    expect(contacts).toContain('736 210 687');
+    await open(page, '/o-nas/');
+    for (const id of ['#den', '#tym', '#do-tymu']) {
+      await expect(page.locator(id), id).toHaveCount(1);
+    }
+  });
+
+  test('without documents of the year the page says so', async ({ page }) => {
+    test.skip(documentsOfTheYear > 0, 'the year has its documents; the lab shows the envelope');
+    await open(page, '/dokumenty/');
+    await expect(page.locator('main .envelope')).toHaveCount(0);
+    await expect(page.locator('main')).toContainText(
+      `Dokumenty na tábor ${camp.rok} zveřejníme spolu s přihláškou.`,
+    );
+  });
+
+  test('in preparation the application page offers no form of last year', async ({ page }) => {
+    test.skip(!preparing, 'the camp is past its preparation');
+    await open(page, '/prihlaska/');
+    await expect(page.locator('main')).toContainText('Přihlášky připravujeme.');
+    const links = await page
+      .locator('main a[href]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href')!));
+    const forms = links.filter((l) => /prihlaska_tabor|docs\.google\.com\/forms|\.pdf$/.test(l));
+    expect(forms).toEqual([]);
+    if (camp.prihlaskaUrl) expect(links).not.toContain(camp.prihlaskaUrl);
   });
 
   test('an article stays readable: one column under 65 characters', async ({ page }) => {
-    await open(page, '/clanky/po-stopach-borace/');
+    await open(page, '/aktuality/po-stopach-borace/');
     const over = await page.evaluate(() => {
       const probe = document.createElement('span');
       probe.textContent = '0';
@@ -1254,11 +1302,14 @@ test.describe('pages of their own', () => {
     const seen = new Set<string>();
     for (const path of [
       '/',
-      '/clanky/',
-      '/clanky/po-stopach-borace/',
+      '/aktuality/',
+      '/aktuality/po-stopach-borace/',
       '/pro-rodice/',
-      '/kontakt/',
-      '/akce/tabor-2027/',
+      '/kontakty/',
+      '/o-nas/',
+      '/dokumenty/',
+      '/prihlaska/',
+      '/tabor/2027/',
     ]) {
       await open(page, path);
       const title = await page.title();
@@ -1287,39 +1338,43 @@ test.describe('pages of their own', () => {
     expect(doc.root).toBe('rss');
     expect(doc.errors).toBe(0);
     expect(doc.items).toBe(articleCount);
-    expect(doc.link).toMatch(/^https:\/\/dt-maledivy\.cz\/clanky\/[a-z0-9-]+\/$/);
+    expect(doc.link).toMatch(/^https:\/\/dt-maledivy\.cz\/aktuality\/[a-z0-9-]+\/$/);
   });
 
-  test("parents' page and the contact page work on their own", async ({ page }) => {
-    for (const path of ['/pro-rodice/', '/kontakt/']) {
-      await open(page, path);
-      await expect(page.locator('h1'), path).toHaveCount(1);
-      const main = page.locator('main');
-      await expect(main, path).toContainText('14185946');
-      await expect(main, path).toContainText('736 210 687');
-      expect(await main.locator('a[href="tel:+420736210687"]').count(), path).toBeGreaterThan(0);
-      expect(
-        await main.locator('a[href="mailto:dtmaledivy@gmail.com"]').count(),
-        path,
-      ).toBeGreaterThan(0);
-    }
+  test('the contact page works on its own', async ({ page }) => {
+    await open(page, '/kontakty/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    const main = page.locator('main');
+    await expect(main).toContainText('14185946');
+    await expect(main).toContainText('736 210 687');
+    expect(await main.locator('a[href="tel:+420736210687"]').count()).toBeGreaterThan(0);
+    expect(await main.locator('a[href="mailto:dtmaledivy@gmail.com"]').count()).toBeGreaterThan(0);
     await open(page, '/pro-rodice/');
     await expect(page.locator('.stamp')).toHaveCount(1);
   });
 
-  test('an event has its page with the same card', async ({ page }) => {
-    await open(page, '/akce/tabor-2027/');
+  test('the year has its page with the same card', async ({ page }) => {
+    await open(page, '/tabor/2027/');
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('h1')).toHaveText('Letní tábor 2027');
     const card = plain(await page.locator('.event-card').textContent());
     expect(card).toContain(plain(formatTermin(camp.od, camp.do)));
     expect(card).toContain(plain(formatKc(camp.cena.castka)));
     if (preparing) {
-      await expect(page.locator('#prihlaska .paper-button')).toHaveAttribute('href', '/kontakt/');
+      await expect(page.locator('#prihlaska .paper-button')).toHaveAttribute('href', '/kontakty/');
     }
   });
 
-  for (const path of ['/clanky/', '/clanky/kokosy/', '/kontakt/', '/pro-rodice/']) {
+  for (const path of [
+    '/aktuality/',
+    '/aktuality/kokosy/',
+    '/kontakty/',
+    '/pro-rodice/',
+    '/o-nas/',
+    '/dokumenty/',
+    '/prihlaska/',
+    '/tabor/2027/',
+  ]) {
     test(`a page without hero runs no script but the head one: ${path}`, async ({ page }) => {
       await open(page, path);
       const scripts = await page.evaluate(() =>
@@ -1475,8 +1530,9 @@ test.describe('the whole site', () => {
       if (res.status() >= 400) problems.push(`${current}: ${res.status()} ${res.url()}`);
     });
 
-    // two pages no link leads to, shared or bookmarked from elsewhere, get the same checks
-    const queue = ['/', '/pro-rodice/', '/akce/tabor-2027/'];
+    // pages no link may lead to, shared or bookmarked from elsewhere, get the same checks: the
+    // address of the coming year, and the application page, which only the yellow button names
+    const queue = ['/', '/pro-rodice/', '/tabor/', '/prihlaska/'];
     const idsOf = new Map<string, Set<string>>();
     const anchors: { from: string; path: string; id: string }[] = [];
     const files = new Map<string, string>();
@@ -1546,12 +1602,15 @@ test.describe('the whole site', () => {
     expect([...idsOf.keys()]).toEqual(
       expect.arrayContaining([
         '/pro-rodice/',
-        '/kontakt/',
-        '/clanky/',
+        '/kontakty/',
+        '/aktuality/',
+        '/o-nas/',
+        '/dokumenty/',
+        '/prihlaska/',
         '/galerie/',
         '/galerie/2026/',
         '/galerie/2026/2/',
-        '/akce/tabor-2027/',
+        '/tabor/2027/',
       ]),
     );
   });
@@ -1638,10 +1697,13 @@ test.describe('the whole site', () => {
 test.describe('tapping on a phone', () => {
   for (const path of [
     '/',
-    '/kontakt/',
-    '/clanky/',
-    '/clanky/kokosy/',
+    '/kontakty/',
+    '/aktuality/',
+    '/aktuality/kokosy/',
     '/pro-rodice/',
+    '/o-nas/',
+    '/dokumenty/',
+    '/prihlaska/',
     '/galerie/',
     '/galerie/2026/',
     '/galerie/2026/2/',
@@ -1937,7 +1999,7 @@ test.describe('how the page reads', () => {
 
   test('the team reads as rows: names on one line, roles under the names', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/pro-rodice/');
+    await open(page, '/o-nas/');
     const m = await page.evaluate(() => {
       const core = [...document.querySelectorAll('.team__core .team-card')];
       const lineOf = (el: Element) => {
@@ -1971,7 +2033,7 @@ test.describe('how the page reads', () => {
 
   test('on a phone the team fills the width of the sheet', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, '/pro-rodice/');
+    await open(page, '/o-nas/');
     const tops = await page
       .locator('.team__core .team-card')
       .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
@@ -1981,7 +2043,7 @@ test.describe('how the page reads', () => {
   test('the rain note sits by the middle of the day', async ({ page }) => {
     // narrower than this the day shares the sheet with the camp, and the note goes under the route
     await page.setViewportSize({ width: 900, height: 900 });
-    await open(page);
+    await open(page, '/o-nas/');
     const m = await page.evaluate(() => {
       const route = document.querySelector('.day__route')!.getBoundingClientRect();
       const note = document.querySelector('.day__rain')!.getBoundingClientRect();
@@ -2007,7 +2069,7 @@ test.describe('how the page reads', () => {
 
   test('articles use the width of the sheet and a date reads as digits', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/clanky/');
+    await open(page, '/aktuality/');
     const lefts = await page
       .locator('.article-list li')
       .evaluateAll(
@@ -2015,7 +2077,7 @@ test.describe('how the page reads', () => {
       );
     expect(lefts).toBeGreaterThanOrEqual(2);
     await expect(page.locator('main h2').first()).toHaveText(/^20\d\d$/);
-    for (const path of ['/clanky/', '/clanky/kokosy/']) {
+    for (const path of ['/aktuality/', '/aktuality/kokosy/']) {
       await open(page, path);
       const font = await page
         .locator('main time')
@@ -2096,7 +2158,7 @@ test.describe('how the page reads', () => {
 
   test('nothing hangs out under the footer', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, '/kontakt/');
+    await open(page, '/kontakty/');
     const m = await page.evaluate(() => ({
       page: document.documentElement.scrollHeight,
       foot: document.querySelector('.site-footer')!.getBoundingClientRect().bottom + scrollY,
@@ -2119,9 +2181,9 @@ test.describe('how the page reads', () => {
 
   test('loose paper is held by something', async ({ page }) => {
     await open(page);
-    await expect(page.locator('.day__rain .m__fastener--tape')).toHaveCount(1);
     await expect(page.locator('.about__leaf .m')).toHaveCount(3);
-    await open(page, '/kontakt/');
+    await open(page, '/o-nas/');
+    await expect(page.locator('.day__rain .m__fastener--tape')).toHaveCount(1);
     await expect(page.locator('#do-tymu .hw-pin')).toHaveCount(1);
   });
 });

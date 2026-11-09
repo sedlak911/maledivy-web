@@ -1,0 +1,38 @@
+---
+import DocumentEnvelope from '../../components/DocumentEnvelope.astro';
+import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
+import Layout from '../../layouts/Layout.astro';
+import { campYear, currentDocuments, mainEvent } from '../../lib/content';
+import { loadDocuments, loadEvents } from '../../lib/load';
+
+/** the documents of the coming camp only: last year's form must not look like this year's */
+const [events, documents] = await Promise.all([loadEvents(), loadDocuments()]);
+const year = campYear(events);
+const ofTheYear = currentDocuments(documents, mainEvent(events));
+---
+
+<Layout
+  title="Dokumenty — DT Maledivy"
+  description="Přihláška, bezinfekčnost, posudek o zdravotní způsobilosti a další dokumenty k táboru DT Maledivy ke stažení."
+>
+  <Sheet>
+    <div class="documents">
+      <h1 class="display-lg">Dokumenty</h1>
+      {ofTheYear.length > 0 ? (
+        <DocumentEnvelope documents={ofTheYear} heading="h2" />
+      ) : (
+        <p class="body measure">{cs.documents.zadne.replace('{rok}', String(year))}</p>
+      )}
+    </div>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .documents {
+      display: grid;
+      gap: var(--space-l);
+    }
+  }
+</style>

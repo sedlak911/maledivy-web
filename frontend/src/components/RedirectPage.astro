@@ -1,0 +1,31 @@
+---
+/**
+ * A page that only sends the visitor on: a static site has no server to answer with a redirect,
+ * so the address lives as a tiny page (/tabor/ → the year of the coming camp). Search engines are
+ * told the address of the target and to leave this one alone (tools/site-check.ts asks for both).
+ */
+interface Props {
+  to: string;
+  title: string;
+}
+
+const { to, title } = Astro.props;
+const target = new URL(to, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="cs" data-lighting="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta http-equiv="refresh" content={`0; url=${to}`} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={target} />
+  </head>
+  <body>
+    <p>
+      <a href={to}>{title}</a>
+    </p>
+  </body>
+</html>

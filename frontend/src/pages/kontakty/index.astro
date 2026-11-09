@@ -1,23 +1,22 @@
 ---
 import Paper from '../../components/materials/Paper.astro';
-import JoinTeam from '../../components/sections/JoinTeam.astro';
 import Sheet from '../../components/Sheet.astro';
 import Layout from '../../layouts/Layout.astro';
 import { telHref } from '../../lib/format';
-import { loadLanding, loadSite } from '../../lib/load';
+import { loadSite, loadTeam } from '../../lib/load';
 
-const [{ kontakt, poradatel, socialni }, { doTymu }] = await Promise.all([
-  loadSite(),
-  loadLanding(),
-]);
+/** who to call and who runs the camp (PRODUCT.md § Stránky); joining the team is on /o-nas/ */
+const [{ kontakt, poradatel, socialni }, team] = await Promise.all([loadSite(), loadTeam()]);
+/** everyone else with a number, so the contact on the card is not listed twice */
+const lide = team.filter((person) => person.telefon && person.telefon !== kontakt.telefon);
 ---
 
 <Layout
-  title="Kontakt — DT Maledivy"
+  title="Kontakty — DT Maledivy"
   description={`Zeptejte se: ${kontakt.jmeno}, telefon ${kontakt.telefon}, e-mail ${kontakt.email}.`}
 >
   <Sheet>
-    <h1 class="display-lg">Kontakt</h1>
+    <h1 class="display-lg">Kontakty</h1>
     <div class="contact">
       <Paper color="parchment" lift={1} tilt="xs" tiltSign={-1} class="contact__card">
         <p class="note">{kontakt.jmeno}</p>
@@ -34,6 +33,21 @@ const [{ kontakt, poradatel, socialni }, { doTymu }] = await Promise.all([
         </p>
       </Paper>
       <div class="contact__more">
+        {lide.length > 0 && (
+          <>
+            <h2 class="body contact__title">Další lidé</h2>
+            <ul class="contact__people">
+              {lide.map(({ jmeno, role, telefon }) => (
+                <li class="body">
+                  {jmeno}, {role}:{' '}
+                  <a class="tap-link" href={telHref(telefon!)}>
+                    {telefon}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <h2 class="body contact__title">Pořadatel</h2>
         <p class="body">
           {poradatel.nazev}
@@ -58,7 +72,6 @@ const [{ kontakt, poradatel, socialni }, { doTymu }] = await Promise.all([
         )}
       </div>
     </div>
-    <JoinTeam doTymu={doTymu} />
   </Sheet>
 </Layout>
 
@@ -82,10 +95,6 @@ const [{ kontakt, poradatel, socialni }, { doTymu }] = await Promise.all([
       gap: var(--space-2xs);
     }
 
-    .contact + :global(.join) {
-      margin-block-start: var(--space-2xl);
-    }
-
     .contact__title {
       font-weight: 700;
     }
@@ -94,7 +103,8 @@ const [{ kontakt, poradatel, socialni }, { doTymu }] = await Promise.all([
       margin-block-start: var(--space-s);
     }
 
-    .contact__social {
+    .contact__social,
+    .contact__people {
       margin: 0;
       padding: 0;
       list-style: none;

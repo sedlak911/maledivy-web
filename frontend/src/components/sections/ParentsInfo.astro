@@ -2,12 +2,10 @@
 /**
  * What a parent needs to know (DESIGN.md § Pro rodiče): the calmest part of the site, cream cards
  * with a scissor cut and no lean, on a parchment backing so they do not melt into the cream sheet.
- * The stamp belongs to the storno alone. The caller gives it only
- * the documents of the year that counts. Used here and on /pro-rodice/.
+ * The stamp belongs to the storno alone. Only what repeats every year: the organiser is on
+ * /kontakty/, the documents on /dokumenty/ and the price on the camp's card (PRODUCT.md).
  */
-import { telHref } from '../../lib/format';
-import type { DocumentData, LandingData, SiteData } from '../../lib/schemas';
-import DocumentEnvelope from '../DocumentEnvelope.astro';
+import type { LandingData, SiteData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
 import Stamp from '../Stamp.astro';
@@ -15,14 +13,12 @@ import TextWithPhone from '../TextWithPhone.astro';
 
 interface Props {
   bloky: LandingData['proRodice'];
-  documents: DocumentData[];
-  poradatel: SiteData['poradatel'];
   kontakt: SiteData['kontakt'];
   /** h1 on the page of its own */
   heading?: 'h1' | 'h2';
 }
 
-const { bloky, documents, poradatel, kontakt, heading: Heading = 'h2' } = Astro.props;
+const { bloky, kontakt, heading: Heading = 'h2' } = Astro.props;
 /** one level under the section's name, whichever level that has */
 const Sub = Heading === 'h1' ? 'h2' : 'h3';
 ---
@@ -60,34 +56,8 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
           </Paper>
         </div>
       ))}
-      <div class="parents__block" data-block="poradatel">
-        <Paper color="cream" lift={2} onLift={1}>
-          <Sub class="body parents__title">Pořadatel a kontakt</Sub>
-          <p class="body">
-            {poradatel.nazev}, IČO {poradatel.ico}
-            {poradatel.adresa && `, ${poradatel.adresa}`}
-          </p>
-          <p class="body">
-            {kontakt.jmeno}
-            {kontakt.doba && ` (${kontakt.doba})`}
-          </p>
-          <ul class="body parents__contact">
-            <li>
-              <a class="tap-link" href={telHref(kontakt.telefon)}>
-                {kontakt.telefon}
-              </a>
-            </li>
-            <li>
-              <a class="tap-link" href={`mailto:${kontakt.email}`}>
-                {kontakt.email}
-              </a>
-            </li>
-          </ul>
-        </Paper>
-      </div>
     </div>
   </Paper>
-  <DocumentEnvelope documents={documents} heading={Sub} />
 </section>
 
 <style>
@@ -152,12 +122,6 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
 
     .parents__block p + p {
       margin-block-start: var(--space-xs);
-    }
-
-    .parents__contact {
-      margin: var(--space-3xs) 0 0;
-      padding: 0;
-      list-style: none;
     }
 
     /* in the corner by the short title: it covers no word and the text below runs full width */

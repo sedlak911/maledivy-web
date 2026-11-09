@@ -7,13 +7,13 @@ export const GET: APIRoute = async ({ site }) => {
   const articles = await loadArticles();
   const xml = rssXml(
     {
-      title: 'DT Maledivy: články',
-      link: url('/clanky/'),
+      title: 'DT Maledivy: aktuality',
+      link: url('/aktuality/'),
       description: 'Aktuality z dětského tábora Maledivy.',
     },
     articles.map(({ id, titulek, datum, entry }) => ({
       title: titulek,
-      link: url(`/clanky/${id}/`),
+      link: url(`/aktuality/${id}/`),
       date: datum,
       description: excerpt(entry.body ?? ''),
     })),

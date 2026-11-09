@@ -1,0 +1,52 @@
+---
+import PaperButton from '../../components/PaperButton.astro';
+import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
+import Layout from '../../layouts/Layout.astro';
+import { campYear, ctaFor, mainEvent } from '../../lib/content';
+import { loadEvents } from '../../lib/load';
+
+/**
+ * Where the yellow button leads (PRODUCT.md § Stránky). In 0.1 the form is a document or a link of
+ * the year, shown only while registration is open or full; until then, a way to ask. What to have
+ * ready and what comes next are missing (docs/obsah-chybi.md) and do not show.
+ */
+const events = await loadEvents();
+const event = mainEvent(events);
+const year = campYear(events);
+const state = event?.stav ?? 'pripravujeme';
+const form =
+  event?.prihlaskaUrl && (state === 'prihlasky-otevreny' || state === 'plno')
+    ? {
+        text: state === 'plno' ? 'Zapsat do pořadníku' : 'Přihlásit dítě',
+        href: event.prihlaskaUrl,
+      }
+    : ctaFor(event);
+---
+
+<Layout
+  title="Přihláška — DT Maledivy"
+  description={`Přihláška na tábor DT Maledivy ${year}: jestli jsou přihlášky otevřené a jak dítě přihlásit.`}
+>
+  <Sheet>
+    <div class="application">
+      <h1 class="display-lg">Přihláška na tábor {year}</h1>
+      <p class="body measure">{cs.event.stav[state]}</p>
+      <p>
+        <PaperButton href={form.href} tiltSign={-1}>
+          {form.text}
+        </PaperButton>
+      </p>
+    </div>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .application {
+      display: grid;
+      gap: var(--space-l);
+      justify-items: start;
+    }
+  }
+</style>

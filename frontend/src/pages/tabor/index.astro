@@ -1,0 +1,10 @@
+---
+import RedirectPage from '../../components/RedirectPage.astro';
+import { campYear } from '../../lib/content';
+import { loadEvents } from '../../lib/load';
+
+/** an address that never changes, for a poster or a link from elsewhere (PRODUCT.md § Stránky) */
+const year = campYear(await loadEvents());
+---
+
+<RedirectPage to={`/tabor/${year}/`} title={`Tábor ${year} — DT Maledivy`} />

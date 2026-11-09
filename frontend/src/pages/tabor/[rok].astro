@@ -1,0 +1,49 @@
+---
+import EventCard from '../../components/sections/EventCard.astro';
+import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
+import Layout from '../../layouts/Layout.astro';
+import { ctaFor, yearPages } from '../../lib/content';
+import { formatTermin } from '../../lib/format';
+import { loadEvents, loadTeam } from '../../lib/load';
+
+/**
+ * The page of one year (PRODUCT.md § Stránka ročníku). For now the card of the camp, or a line that
+ * it is being prepared; the theme, its scenes and the way to the previous year come with step 4.
+ */
+export async function getStaticPaths() {
+  return yearPages(await loadEvents()).map(({ rok, event }) => ({
+    params: { rok: String(rok) },
+    props: { rok, event },
+  }));
+}
+
+const { rok, event } = Astro.props;
+const leader = (await loadTeam()).find((person) => person.funkce === 'hlavni-vedouci');
+const vedouci = leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
+const description = event
+  ? `${event.nazev}: ${formatTermin(event.od, event.do)}, ${event.misto}.`
+  : `Tábor DT Maledivy ${rok}: ${cs.event.stav.pripravujeme}`;
+---
+
+<Layout title={`Tábor ${rok} — DT Maledivy`} {description}>
+  <Sheet>
+    {event ? (
+      <EventCard event={event} cta={ctaFor(event)} vedouci={vedouci} heading="h1" />
+    ) : (
+      <div class="year">
+        <h1 class="display-lg">Tábor {rok}</h1>
+        <p class="body">{cs.event.stav.pripravujeme}</p>
+      </div>
+    )}
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .year {
+      display: grid;
+      gap: var(--space-l);
+    }
+  }
+</style>
