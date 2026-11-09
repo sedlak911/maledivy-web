@@ -88,7 +88,7 @@ Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotog
 | Fotogalerie | `/galerie/` | § Fotogalerie. |
 | O nás | `/o-nas/` | O táboře, jeden den na táboře, vedoucí s fotkami a popisky, celotáborová fotka, reference. Nábor do týmu ne, na příští rok je vedoucích dost. |
 | Kontakty | `/kontakty/` | Důležití lidé s telefonem a dobou, kdy volat, pořadatel a IČO, sociální sítě. |
-| Ke stažení | `/ke-stazeni/` | Nahoře dokumenty: přihláška, posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, GDPR, vázané na ročník. Pod nimi loga, bannery, podklady na trička a tapety (krok 6). |
+| Ke stažení | `/ke-stazeni/` | Nahoře dokumenty: přihláška, posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, GDPR, vázané na ročník. Pod nimi loga, bannery, podklady na trička, tapety a pamětní listy (krok 6). |
 | Pro rodiče | `/pro-rodice/` | Co sbalit, jak dítě připravit, pošta a balíčky, telefony a návštěvy, zdravotník a léky, doprava, ubytování, strava, storno a platba, časté otázky. Co se opakuje každý rok. |
 | Přihlášení | `/prihlaska/` | Jestli jsou přihlášky otevřené, co si připravit, přihláška ke stažení, co bude dál. Od 0.2 rozcestí: přihlásit se do účtu, nebo přihlásit dítě bez účtu. |
 | Ke stažení | `/ke-stazeni/` | Loga, barvy, bannery a profilovky pro sociální sítě. Později pohyblivé tapety a podklady k potisku triček. |
