@@ -5,9 +5,12 @@ import { mulberry32 } from '../../tools/lib/noise';
  * same year always shows the same island and nothing is random at run time (DESIGN.md § Motion).
  */
 export interface HeroCloud {
+  /** near clouds are big and fast and lie over the logo; far ones are small and slow behind it */
   near: boolean;
   topPct: number;
   scale: number;
+  /** one crossing of the sky: the bigger the cloud the sooner */
+  loopS: number;
   delayS: number;
   flip: boolean;
   phone: boolean;
@@ -30,20 +33,21 @@ export interface HeroScene {
   palms: { left: HeroLeaf[]; right: HeroLeaf[] };
 }
 
-const LOOP_NEAR_S = 70;
-const LOOP_FAR_S = 120;
 const LOOP_LEAF_S = 3.5;
 const LEAF_ANGLES = [20, -5, -35];
 /** the clouds a phone shows come first */
 const CLOUDS = [
   { near: true, phone: true },
   { near: false, phone: true },
-  { near: true, phone: true },
   { near: false, phone: true },
+  { near: true, phone: false },
+  { near: false, phone: false },
   { near: true, phone: false },
   { near: false, phone: false },
   { near: false, phone: false },
 ];
+const NEAR = { scale: [0.72, 1], loopS: [80, 55], topPct: [-5, 5] } as const;
+const FAR = { scale: [0.72, 1], loopS: [170, 110], topPct: [24, 38] } as const;
 
 const between = (rand: () => number, low: number, high: number) => low + rand() * (high - low);
 
@@ -65,16 +69,29 @@ function palm(rand: () => number): HeroLeaf[] {
 
 export function heroScene(seed: number): HeroScene {
   const rand = mulberry32(seed);
-  return {
-    clouds: CLOUDS.map(({ near, phone }) => ({
+  const taken = new Set<number>();
+  /** spread over the sky: one band of the loop per cloud of its kind, none on the same speed */
+  const seen = { near: 0, far: 0 };
+  const clouds = CLOUDS.map(({ near, phone }) => {
+    const band = near ? NEAR : FAR;
+    const kind = near ? 'near' : 'far';
+    const count = CLOUDS.filter((cloud) => cloud.near === near).length;
+    const scale = between(rand, band.scale[0], band.scale[1]);
+    const size = (scale - band.scale[0]) / (band.scale[1] - band.scale[0]);
+    let loopS = Math.round((band.loopS[0] + size * (band.loopS[1] - band.loopS[0])) * 10) / 10;
+    while (taken.has(loopS)) loopS += 0.3;
+    taken.add(loopS);
+    const slot = (seen[kind]++ + rand() * 0.7) / count;
+    return {
       near,
       phone,
-      topPct: near ? between(rand, -5, 5) : between(rand, 20, 40),
-      scale: between(rand, near ? 0.7 : 0.75, 1),
-      delayS: -rand() * (near ? LOOP_NEAR_S : LOOP_FAR_S),
+      topPct: between(rand, band.topPct[0], band.topPct[1]),
+      scale,
+      loopS,
+      delayS: -slot * loopS,
       flip: rand() > 0.5,
       seed: Math.floor(rand() * 2 ** 31),
-    })),
-    palms: { left: palm(rand), right: palm(rand) },
-  };
+    };
+  });
+  return { clouds, palms: { left: palm(rand), right: palm(rand) } };
 }

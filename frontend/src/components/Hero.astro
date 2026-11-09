@@ -8,6 +8,8 @@
 import cs from '../i18n/cs.json';
 import { heroScene } from '../lib/hero-scene';
 import Logo from './brand/Logo.astro';
+import HeroBoat from './hero/HeroBoat.astro';
+import HeroCamp from './hero/HeroCamp.astro';
 import HeroCloud from './hero/HeroCloud.astro';
 import HeroPalm from './hero/HeroPalm.astro';
 import HeroSea from './hero/HeroSea.astro';
@@ -39,15 +41,25 @@ const scene = heroScene(seed);
       <Paper color="sky" lift={0} seed={seed} />
     </div>
     <HeroSun seed={seed} />
+    <div class="hero-clouds hero-clouds--far">
+      {scene.clouds
+        .filter((cloud) => !cloud.near)
+        .map((cloud) => (
+          <HeroCloud cloud={cloud} />
+        ))}
+    </div>
     <HeroSea seed={seed}>
+      <HeroBoat seed={seed} />
       <slot name="prop" />
     </HeroSea>
   </div>
   <div class="hero-group hero-group--front" aria-hidden="true">
-    <div class="hero-clouds">
-      {scene.clouds.map((cloud) => (
-        <HeroCloud cloud={cloud} />
-      ))}
+    <div class="hero-clouds hero-clouds--near">
+      {scene.clouds
+        .filter((cloud) => cloud.near)
+        .map((cloud) => (
+          <HeroCloud cloud={cloud} />
+        ))}
     </div>
     <div class="hero-beach">
       <Cardboard
@@ -57,26 +69,27 @@ const scene = heroScene(seed);
         static={false}
         seed={seed}
       />
+      <HeroCamp seed={seed} />
     </div>
     <HeroPalm side="left" leaves={scene.palms.left} seed={seed} />
     <HeroPalm side="right" leaves={scene.palms.right} seed={seed + 7} />
   </div>
   <div class="hero__content">
     <h1 class="hero__title">
-      <Logo variant="hero" priority />
+      <Logo variant="hero" />
     </h1>
     {slovo && (
-      <div data-theme-sample={sample ? '' : undefined}>
+      <div class="hero__over" data-theme-sample={sample ? '' : undefined}>
         <Paper color="parchment" lift={2} tilt="xs" tiltSign={1} class="hero__word">
           <p class="theme-word flat-ink">{slovo}</p>
         </Paper>
       </div>
     )}
-    <Paper color="cream" lift={2} tilt="xs" tiltSign={-1} class="hero__slogan">
-      <p class="display-sm flat-ink">{slogan}</p>
+    <Paper color="cream" lift={2} tilt="xs" tiltSign={-1} class="hero__over hero__slogan">
+      <p class="note flat-ink">{slogan}</p>
       {termin && <p class="body hero__date">{termin}</p>}
     </Paper>
-    <div class="hero__actions">
+    <div class="hero__over hero__actions">
       <PaperButton href={cta.href} tiltSign={1}>
         {cta.text}
       </PaperButton>
@@ -204,9 +217,8 @@ const scene = heroScene(seed);
       mask-size: 100% 100%;
     }
 
+    /* no stacking context of its own: the logo lies under the near clouds, the words over them */
     .hero__content {
-      position: relative;
-      z-index: var(--z-hero-content);
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
@@ -217,6 +229,11 @@ const scene = heroScene(seed);
 
     .hero__content :global(:is(a, button, .hero__slogan)) {
       pointer-events: auto;
+    }
+
+    .hero__content :global(.hero__over) {
+      position: relative;
+      z-index: var(--z-hero-content);
     }
 
     /* below, for the time the page is on a phone on its side and there is no corner to spare */
@@ -246,17 +263,19 @@ const scene = heroScene(seed);
     }
 
     .hero__title {
+      position: relative;
+      z-index: var(--z-hero-logo);
       margin: 0;
     }
 
-    /* the island has to stay visible around the plate: on a laptop the height decides */
+    /* the island has to stay visible around the logo: on a laptop the height decides */
     .hero :global(.logo--hero) {
-      inline-size: clamp(18.75rem, min(62vw, 70svh), 46rem);
+      inline-size: clamp(17.5rem, min(60vw, 80svh), 46rem);
     }
 
     /* a theme word takes a line of its own, and all of it still has to end on the fold */
     .hero:has(:global(.hero__word)) :global(.logo--hero) {
-      inline-size: clamp(18.75rem, min(62vw, 52svh), 46rem);
+      inline-size: clamp(17.5rem, min(60vw, 62svh), 46rem);
     }
 
     .hero :global(.hero__word) {
@@ -265,8 +284,13 @@ const scene = heroScene(seed);
     }
 
     .hero :global(.hero__slogan) {
-      max-inline-size: 28rem;
+      max-inline-size: 36rem;
       text-align: center;
+      text-wrap: balance;
+    }
+
+    .hero :global(.hero__slogan > .m__lift > .m__paper) {
+      padding: var(--space-2xs) var(--space-m);
     }
 
     .hero__actions {

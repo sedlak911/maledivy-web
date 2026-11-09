@@ -627,11 +627,15 @@ const SEA_WAVES = [
 ] as const;
 
 /** the waterline in straight scissor runs; whole cycles per tile, so it closes on itself */
-export function seaProfile(seed: number, crest: number): number[] {
+/** the two tones of the hero's sea: the back one always shows between the sky and the front one */
+export const SEA_FRONT = { seed: 11, crest: 40, gain: 0.7 };
+export const SEA_BACK = { seed: 23, crest: 36, gain: 0.6 };
+
+export function seaProfile(seed: number, crest: number, gain = 1): number[] {
   const rand = mulberry32(seed);
   const waves = SEA_WAVES.map(({ cycles, amp }) => ({
     cycles,
-    amp: amp * (0.8 + 0.2 * rand()),
+    amp: amp * (0.8 + 0.2 * rand()) * gain,
     phase: rand() * Math.PI * 2,
   }));
   const count = SEA_TILE.width / SEA_STEP;
@@ -644,9 +648,9 @@ export function seaProfile(seed: number, crest: number): number[] {
   return ys;
 }
 
-export function generateSeaTile(seed: number, crest: number): string {
+export function generateSeaTile(seed: number, crest: number, gain = 1): string {
   const { width, height } = SEA_TILE;
-  const run = seaProfile(seed, crest)
+  const run = seaProfile(seed, crest, gain)
     .map((y, i) => `${i === 0 ? 'M' : 'L'}${i * SEA_STEP} ${y}`)
     .join(' ');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none"><path d="${run} L${width} ${height} L0 ${height} Z"/></svg>\n`;
@@ -742,8 +746,14 @@ function writeAll(root: string): void {
       shapeSvg(shape, padTorn, polyline(torn.rim)),
     );
   }
-  writeFileSync(join(outShapes, 'sea-tile-front.svg'), generateSeaTile(11, 40));
-  writeFileSync(join(outShapes, 'sea-tile-back.svg'), generateSeaTile(23, 56));
+  writeFileSync(
+    join(outShapes, 'sea-tile-front.svg'),
+    generateSeaTile(SEA_FRONT.seed, SEA_FRONT.crest, SEA_FRONT.gain),
+  );
+  writeFileSync(
+    join(outShapes, 'sea-tile-back.svg'),
+    generateSeaTile(SEA_BACK.seed, SEA_BACK.crest, SEA_BACK.gain),
+  );
   console.log(`wrote ${shapes.length * 5} shape outlines to ${outShapes}`);
 }
 

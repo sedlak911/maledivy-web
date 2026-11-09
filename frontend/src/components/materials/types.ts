@@ -10,6 +10,8 @@ export type PaperColor =
   | 'sand'
   | 'sky'
   | 'sea'
+  | 'lagoon'
+  | 'logo'
   | 'deep'
   | 'sun'
   | 'palm'

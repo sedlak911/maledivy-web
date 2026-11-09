@@ -1,7 +1,8 @@
 ---
 /**
  * A cloud in two tones. Without a script it lies where its phase says, which is also where its
- * drift starts from, so the sky does not jump when the loop begins (DESIGN.md § Motion).
+ * drift starts from, so the sky does not jump when the loop begins (DESIGN.md § Motion). It is born
+ * and dies well outside the window, with its shade and its shadow, so the restart is never seen.
  */
 import type { HeroCloud } from '../../lib/hero-scene';
 import Paper from '../materials/Paper.astro';
@@ -11,12 +12,12 @@ interface Props {
 }
 
 const { cloud } = Astro.props;
-const loop = cloud.near ? 70 : 120;
 const style = [
   `--hero-cloud-top: ${cloud.topPct.toFixed(1)}svh`,
   `--hero-cloud-scale: ${cloud.scale.toFixed(2)}`,
+  `--hero-cloud-loop: ${cloud.loopS}s`,
   `--hero-cloud-delay: ${cloud.delayS.toFixed(1)}s`,
-  `--hero-cloud-phase: ${(-cloud.delayS / loop).toFixed(3)}`,
+  `--hero-cloud-phase: ${(-cloud.delayS / cloud.loopS).toFixed(3)}`,
 ].join('; ');
 ---
 
@@ -37,39 +38,41 @@ const style = [
 <style>
   @layer components {
     .hero-cloud {
+      --hero-cloud-off: max(6vw, 3rem);
+
       position: absolute;
       /* the scene's bands count from under the navigation and the notice */
       inset-block-start: calc(var(--hero-nav-block) + 8svh + var(--hero-cloud-top));
       inset-inline-start: 0;
-      translate: calc(-100% + var(--hero-cloud-phase) * (100vw + 100%)) 0;
+      translate: calc(
+          -100% - var(--hero-cloud-off) + var(--hero-cloud-phase) *
+            (100vw + 100% + 2 * var(--hero-cloud-off))
+        )
+        0;
     }
 
     .hero-cloud--near {
-      inline-size: calc(clamp(14rem, 34vmin, 31rem) * var(--hero-cloud-scale));
+      inline-size: calc(clamp(15rem, 46vmin, 34rem) * var(--hero-cloud-scale));
     }
 
     .hero-cloud--far {
-      inline-size: calc(clamp(7rem, 16vmin, 14rem) * var(--hero-cloud-scale));
+      inline-size: calc(clamp(5.5rem, 15vmin, 12rem) * var(--hero-cloud-scale));
     }
 
     @keyframes hero-cloud-drift {
       from {
-        translate: -100% 0;
+        translate: calc(-100% - var(--hero-cloud-off)) 0;
       }
 
       to {
-        translate: 100vw 0;
+        translate: calc(100vw + var(--hero-cloud-off)) 0;
       }
     }
 
     :global(html.hero-anim) .hero-cloud {
-      animation: hero-cloud-drift var(--loop-drift-far) linear infinite;
+      animation: hero-cloud-drift var(--hero-cloud-loop) linear infinite;
       animation-delay: var(--hero-cloud-delay);
       animation-play-state: var(--hero-play, running);
-    }
-
-    :global(html.hero-anim) .hero-cloud--near {
-      animation-duration: var(--loop-drift-near);
     }
 
     .hero-cloud--flip :global(.m__paper) {

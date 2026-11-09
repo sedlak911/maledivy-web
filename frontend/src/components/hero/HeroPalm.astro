@@ -18,8 +18,8 @@ interface Props {
 
 const { side, leaves, seed } = Astro.props;
 const COCONUTS = [
-  { top: 32, left: 32, width: 20 },
-  { top: 33, left: 46, width: 18 },
+  { top: 34.5, left: 30, width: 20 },
+  { top: 35.5, left: 49, width: 18 },
 ];
 ---
 
@@ -82,8 +82,9 @@ const COCONUTS = [
         --hero-palm-block: clamp(18rem, 46svh, 34rem);
       }
 
+      /* one palm is enough on a phone */
       .hero-palm--left {
-        inset-inline-start: -18%;
+        display: none;
       }
 
       .hero-palm--right {
@@ -122,10 +123,10 @@ const COCONUTS = [
       inline-size: var(--hero-coconut-width);
     }
 
-    /* the point the leaves grow from */
+    /* the point the leaves grow from: just inside the top end of the trunk */
     .hero-palm__crown {
       position: absolute;
-      inset-block-start: 28%;
+      inset-block-start: 32.8%;
       inset-inline-start: 50%;
       inline-size: 0;
       block-size: 0;
@@ -139,19 +140,6 @@ const COCONUTS = [
       translate: 0 -50%;
       transform-origin: 0% 50%;
       rotate: var(--hero-leaf-angle);
-    }
-
-    /* only what the eye takes for a palm answers a tap; words and buttons lie above it */
-    :global(html.hero-anim:not([data-motion='paused']))
-      :is(.hero-palm__trunk, .hero-palm__coconut, .hero-leaf) {
-      pointer-events: auto;
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      :global(html.hero-anim:not([data-motion='paused']))
-        :is(.hero-palm__trunk, .hero-palm__coconut, .hero-leaf) {
-        cursor: pointer;
-      }
     }
 
     @keyframes hero-leaf-sway {

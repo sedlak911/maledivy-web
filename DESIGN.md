@@ -12,6 +12,10 @@ colors:
   paper-sand: "#E8CFA0"
   paper-sky: "#CBE8EE"
   paper-sea: "#9FD3DC"
+  # moře v hero: sytá laguna, ať se nepere s bledou oblohou
+  paper-lagoon: "#4FA3BA"
+  # logo v hero: vystřižené z černého papíru
+  paper-logo: "#241812"
   paper-deep: "#173F5F"
   paper-sun: "#F6C445"
   paper-palm: "#5FA05A"
@@ -277,7 +281,7 @@ Paleta vychází ze skutečných barevných papírů ze starého dema (`default-
 - **paper-table `#F8EED6`** je stůl (`body`): 85 % cream + 15 % sand, o ~3 % tmavší a teplejší než list. Dva krémové papíry se oddělují tónem a hrubostí — stůl je hrubý kreslicí papír s reliéfem, list hladký psací papír — ne obrysem.
 - **paper-parchment `#F3E3BF`** je zažloutlý papír pro dopis rodičům, mapu a karty, které mají působit „starší“.
 - **paper-sand `#E8CFA0`** je pláž, patka pláže v hero, záložky.
-- **paper-sky `#CBE8EE`** a **paper-sea `#9FD3DC`** jsou nebe, mraky a vlny. Moře má vždy minimálně dva tónové kroky (světlejší vpředu, tmavší vzadu), jako vrstvený papír.
+- **paper-sky `#CBE8EE`** a **paper-sea `#9FD3DC`** jsou nebe, mraky a vlny. Moře má vždy minimálně dva tónové kroky (světlejší vpředu, tmavší vzadu), jako vrstvený papír. V hero je přední tón **paper-lagoon `#4FA3BA`**: bledé `sea` se slévalo s oblohou a jejich hranice vypadala jako šev mezi dvěma obrázky. Zadní tón vždy vykukuje mezi oblohou a předním.
 - **paper-deep `#173F5F`** je hlubina, noční varianta, tmavé karty a patička. Jediná tmavá plocha pro text.
 - **paper-sun `#F6C445`** je slunce **a jediná barva CTA**. Nic jiného na stránce není žluté, aby tlačítko „Přihlásit dítě“ bylo vždy jedno na první pohled.
 - **paper-palm `#5FA05A` / paper-palm-dark `#2F6B35`** jsou listy palem a „hotovo“ stavy.
@@ -365,7 +369,7 @@ Bez textury: **`.flat-ink`** (ruční výjimka: `.stamp`, `theme-word`, čísla 
 - **Vertikální rytmus:** mezi sekcemi `3xl` (96 px, fluidně až 120), uvnitř sekce `l`–`xl`. Mezery jsou větší než obvykle, protože papírové prvky potřebují vzduch, aby nepůsobily jako nepořádek.
 - **Overlap je povolen a žádoucí:** fotka s páskou může přesahovat okraj textového bloku o `m`, razítko přes roh karty, mascot vykukující z okraje listu. Vždy maximálně jeden přesah na sekci.
 - **Mřížka není vidět.** Prvky sedí na 8 px mřížce, ale náklon ±1–2,5° a přesahy ji schovají. Dva sousední prvky nikdy nemají stejný náklon ani stejné znaménko.
-- **Mobil nejdřív.** Hero na mobilu má méně mraků (polovina skrytá), palmy u krajů, text na vlastním papírovém štítku. Používáme `svh`/`lvh`, ne `vh`. Žádný horizontální scroll. Minimální cíl dotyku 44 × 44 px.
+- **Mobil nejdřív.** Hero na mobilu má jen tři mraky a jednu palmu, bez stanu, ohně a loďky, text na vlastním papírovém štítku. Používáme `svh`/`lvh`, ne `vh`. Žádný horizontální scroll. Minimální cíl dotyku 44 × 44 px.
 - **Navigace:** papírový proužek cream s utrženým spodním okrajem, logo vlevo (černý papír), položky vpravo, žluté CTA vždy viditelné (sticky). Na mobilu menu jako složený papír, který se rozloží dolů; položky zavěšené na provázku (viz Components).
 
 ## Elevation & Depth
@@ -455,6 +459,7 @@ Pravidla:
 ## Shapes
 
 - **Žádný `border-radius` jako výchozí.** Tvary vznikají maskou z SVG cesty. `rounded.none` je norma, `rounded.soft` (3 px) výjimka pro karty s fakty, inputy a okraje obrazovek zařízení (svorka dronu, okno fotky GoPro), `rounded.print` (8 px) jen pro rámeček instaxu (skutečný instantní tisk má zaoblené rohy), `rounded.pill` jen pro samolepkové štítky („zbývá 7 míst“) s bílým obrysem. Rohy přístrojů škálují s předmětem: `--rounded-device` 7 cqi, `--rounded-device-screen` 5,4 cqi a `--rounded-device-body` 4 cqi (roh skutečného telefonu nebo kamery je 14–17 % kratší strany, YAML je v px, proto žijí v `tokens.css`).
+- **Tábor v hero:** stan s podsadou (dřevo, plátno `palm-dark`, vchod `deep`) a oheň na pláži, loďka mezi dvěma tóny moře s trupem pod nejnižším dolem vlny, aby nikdy nevisela ve vzduchu. Zdroje v `src/assets/hero/`.
 - **Hero tvary** (zdroje v `../dt-maledivy-demo-frontend/images/landing-page/`): `cloud`, `sun`, `palm-tree-trunk`, `palm-leaf`, `beach`, `sea`, `coconut`, `torn-paper-menu`. Všechny se při buildu přegenerují s okrajem `cut` a exportují i jako AVIF/WebP výřezy pro případ, že maska na iPhonu trhá.
 - **Trvalá knihovna prvků** (ostrov): mrak (2–3 tóny), slunce s paprsky (plisovaný sunburst, pomalu se kývá), palma (kmen + 5–7 listů), vlny (3 vrstvené pruhy), pláž s oblázky, kokos, racek, mušle a hvězdice, loďka z papíru.
 - **UI prvky z papíru:** páska, kolíček, špendlík, polaroid rámeček, razítko (kulaté, coral, lehce otočené, s nedotiskem), samolepka (bílý 2 px obrys), záložka (index tab), ohnutý roh, pečeť (wine), provázek.
@@ -491,6 +496,8 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 **Cookie lišta.** Stejná komponenta jako notifikační pruh, přišpendlená dole, s dvěma tlačítky (`button-primary` „Souhlasím“, `button-secondary` „Jen nezbytné“). Zapíná se jen pokud web používá cookies; dnes nepoužívá.
 
 **Logo** (`Logo.astro`, generátor `tools/generate-logo.ts`, lab `lab/brand`). Příběh: dítě nastříká nápis přes šablonu na bílý papír, vystřihne ho nůžkami kolem celého slova a nalepí na kousek kartonu. Inkoust `ink` leží na štítku `paper-rim` (15,8 : 1), nikdy přímo na kraftu (6,35 : 1, mlha by zmizela). Štítek je generovaný rastr, deska je živý `Cardboard`, takže její stín a fazety čtou tokeny; stín štítku je `drop-shadow` na statickém obalu a sleduje střih, ne obdélník obrázku. Kde: **navigace** jen MALEDIVY (horní řádek by měl pod 12 px), štítek 46 px na desce 58 px (šířka podle obsahu, ≈ 201 px), `--edge-cardboard: 3px`, lift 3, náklon `tilt-sm` +1,25°, štítek `tilt-xs` opačně; **hero** celý lockup jako obrázek v `<h1>`, deska `clamp(18.75rem, 62vw, 52rem)`, padding 3,5 %, lift 4 statický, `priority` (`fetchpriority="high"`; až vznikne hero, přidá do `<head>` i preload s `imagesrcset`, je to LCP). Na tmavém se nic nemění, deska je předmět. Alt `Maledivy` / `Dětský tábor Maledivy`. Varianta D (vektorový obrys na kraftu, `logo-flat.svg`) je v labu jen pro porovnání.
+
+**Logo v hero** nemá desku ani štítek: stejná písmena (`logo-flat.svg` jako maska) jsou vystřižená přímo z černého papíru `paper-logo` a leží na obloze, stín lift 3. V navigaci zůstává kartonová deska.
 
 Čísla v násobcích H (výška řádku MALEDIVY i s palmou, 453 px na 3600 px rastru): čištění zdroje automaticky, ostrůvky pod 0,05 % a otevření 0,004 H; šablonová hrana smoothstep ±0,006 H; výplň 0,93–1,0 se skvrnami ~0,4 H a 0,2 % ztenčených míst (r 0,001–0,002 H, hloubka 0,35). Mlha `mistAlpha`·exp(−d/1,3λ) doběhne do 4λ, ale **není to souvislý prstenec**, ten vypadá jako vnější záře vrstvy: celé úseky obrysu ji nemají (šum s periodou 0,7 H, práh −0,1, náběh 0,45) a zbytek je zrnitý (±60 % na buňkách 0,006 H). Kapky pokrývají `speckle`·exp(−d/λ), nikdy blíž než 0,012 H od hrany šablony (bradavice by ji rozbily), malé průsvitné (α 0,5), od r 0,004 H plné; **bez stékání** (deska leží na stole, stříká se shora). Hustota a λ se podél slova mění (šum s periodou 2,6 H, hustota ±90 %, λ ±30 %), jako ruka s plechovkou, ne filtr; úzké mezery mezi tvary dostanou jen 30 % kapek. Podle místa: **hero** `speckle` 0,13, `mistAlpha` 0,10, λ 0,025 H, r 0,002–0,0055 H (2 % až 0,007 H), horní řádek v poloviční škále, protože je menší a nesmí zašpinět; **šířka 600 pro telefony 2×** vlastní sprej na stejném střihu (`speckle` 0,08, `mistAlpha` 0,06, r 0,0045–0,008 H, 2 % až 0,01 H), jemné kapky by se slily s mlhou a slovo by vypadalo rozostřeně; **navigace** `speckle` 0,05, `mistAlpha` 0,10, λ 0,02 H, r 0,01–0,013 H, diskrétní zrnka. Střih: dilatace o okraj 0,16 H hero / 0,22 H nav, uzavření 0,42 H, vyplnění děr, Douglas–Peucker 0,05 H hero / 0,09 H nav, u hero horní hrana mezi 17 a 82 % šířky nahrazená horní konvexní obálkou (jedna střecha, žádné pohoří nad diakritikou), nůžkové tahy `roughenPath('cut')`; grain štítku 0,35 s vráceným průměrem. Rozpočty největší šířky: nav 720 ≤ 10 kB AVIF / 16 kB WebP, hero 1760 ≤ 40 / 65 kB. Kvalita podle šířky: 1760 AVIF q38 / WebP q60, 720 q45 / q70, 1200 q45 / q60, malé šířky pro telefony q55 / q70. Změna: `npm run brand`, výstupy se commitují.
 
@@ -534,31 +541,33 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 Pohyb má tři druhy a každý má své místo. Nic jiného se nehýbe.
 
-**1. Hero choreografie (jediná velkolepá věc).** Hero je rozděleno na dvě `position: fixed` skupiny: **zadní** (obloha, slunce, moře; z 0) a **přední** (pláž, palmy, mraky; z 2). Mezi nimi v toku stránky leží list `.sheet` (z 1), takže vyjíždí zpoza pláže, ale před mořem. Jedna GSAP ScrollTrigger timeline se `scrub: 0.6` nad spacerem `120svh`:
+**1. Hero choreografie (jediná velkolepá věc).** Hero je rozděleno na dvě `position: fixed` skupiny: **zadní** (obloha, slunce, vzdálené mraky, moře; z 0) a **přední** (blízké mraky, pláž se stanem a ohněm, palmy; z 2). Logo (z 1) leží mezi nimi, takže mu blízké mraky plují přes písmena; slogan a tlačítka (z 3) jsou nad vším. List `.sheet` (z 1) vyjíždí zpoza pláže, ale před mořem. Jedna GSAP ScrollTrigger timeline se `scrub: 0.6` nad spacerem `130svh`:
 
 | vrstva | lift | pohyb na konci scrollu |
 |---|---|---|
-| obloha | 0 | `y −8 %`, `scale 1.05` |
-| slunce | 1 | `y −45 %`, `x +15 %`, `scale 1.3` |
-| moře | 2 | `y +10 %`, `scale 1.15` |
+| obloha | 0 | `y −4 %`, `scale 1.03` |
+| slunce | 1 | `y −18 %`, `x −30 %`, `scale 1.12`, vykukuje zpoza listu |
+| vzdálené mraky | 1–3 | `y −10 %` |
+| moře | 2 | `y +6 %`, `scale 1.08` |
 | pláž | 3 | `y +60 %`, `scale 1.5` |
 | palmy vlevo / vpravo | 3 (hloubka 4) | `x ∓90 %`, `scale 1.8`, `rotate ∓8°` |
-| mraky | 3 (hloubka 4) | `y −60 %`, `scale 1.4` |
-| přední skupina | — | `autoAlpha 0` v 92 % trasy, aby nikdy nezakryla obsah |
-| zadní skupina | — | `autoAlpha 0` v 85–100 % trasy, aby ze stran listu byl stůl, ne moře |
+| blízké mraky | 3 (hloubka 4) | `y −60 %`, `scale 1.4` |
+| přední skupina | — | pomalu mizí, `autoAlpha 0` v 20–70 % trasy, aby nikdy nezakryla obsah |
+| zadní skupina | — | **zůstává**: obloha, moře a slunce leží za listem po celé landing page, kontrast dělá velký list. Smyčky na konci trasy stojí |
 
 Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Palmy a mraky letí jako lift 4, ale stín mají z liftu 3, protože lift 4–5 je jen statický a oni se hýbou. Trasa končí tam, kde horní hrana listu dorazí na vršek okna (na běžné obrazovce je to `--hero-scroll`, 120 svh). Pouze `transform` a `opacity`. `will-change: transform` na vrstvách jen po dobu hero. Výchozí stav v CSS (bez JS) je kompletní statická koláž: JS přidává jen pohyb.
 
 **2. Idle smyčky (CSS `@keyframes`, jen transform).**
-- Mraky: `translate` zleva doprava přes celou šířku a zpět zleva (wrap), blízké 70 s, vzdálené 120 s, lineárně. Pozice a fáze seedované při buildu (žádný `Math.random()` v runtime).
+- Mraky: `translate` zleva doprava, rodí se i mizí celé mimo okno (`max(6vw, 3rem)` za okrajem, i se stínem), takže restart není vidět. Hloubka jako ve staré verzi: blízké jsou velké, rychlé (55–80 s) a nahoře, leží přes logo; vzdálené malé, pomalé (110–170 s) a níž u obzoru, leží za logem. Každý mrak má vlastní rychlost, větší je vždy rychlejší. Pozice, fáze a rychlosti jsou seedované při buildu (žádný `Math.random()` v runtime).
 - Listy palem: `rotate ±4°` kolem báze listu, 3,5 s, sinus in-out, každý list jiná fáze.
-- Slunce: `scale 1 → 1.04`, 6 s, alternate; paprsky se kývají ±3° / 12 s (nepřetržitá rotace by odnesla stínování plisé od světla).
+- Plamen: `rotate` ±2,5° a mírné `scale`, 2,4 s, alternate.
+- Slunce: stojí vlevo, odkud padá světlo (stín jde doprava dolů), se statickou malovanou září (radiální spád, žádný filtr). `scale 1 → 1.04`, 6 s, alternate; paprsky se kývají ±3° / 12 s (nepřetržitá rotace by odnesla stínování plisé od světla).
 - Moře: dva tóny plynou doleva, proti mrakům, po dlaždici periodické v `2 × --tex-size` (1024 px), takže na švu navazuje vlna i zrno. Přední světlejší (`sea`) `--loop-sea-front` 70 s, zadní tmavší (`deep`) `--loop-sea-back` 120 s, lineárně. Společně se houpou ±6 px za `--loop-bob` 8 s.
 - Všechny smyčky se pozastaví, když ScrollTrigger hlásí konec trasy, a při `data-motion="paused"`.
 
 **3. Reakce na akci.** Hover tlačítka (ke světlu o `--lift-shift`, lift 2 → 3, 180 ms ease-out), rozložení FAQ (320 ms), zhoupnutí fotky (tlumené 2 s, transition s `--ease-swing`, nikdy keyframes: při odjetí kurzoru se plynule vrací a při načtení se nepřehraje), otevření fotky (cross-document View Transition), položky menu na provázku. Pohyb odpovídá na dotyk a ukazuje, co se změnilo.
 
-- **Reakce hero.** Palma odpovídá na klepnutí nebo klik, stejně jako ve staré verzi: kmen `x` ±2 px, koruna `rotate` ±5°, obojí 0,5 s; její kokosy jednou spadnou (`y` o 1,5 výšky okna, `rotate 180°`, opacity 0, 1,5 s, ease-in) a druhé klepnutí palmou už jen zatřese. Mraky na klepnutí nereagují. Je to výjimka z limitu 2° a 3 px níže, protože jde o dekoraci, ne o ovládací prvek. Není fokusovatelná a nic důležitého na ní neleží. Při pauze a reduced motion nereaguje. Rozhodnutí v `docs/adr/0006-hero-reacts-and-the-sea-flows.md`.
+- **Reakce hero.** Palmy ani mraky na klepnutí neodpovídají, majitel dal přednost počasí. Jediný interaktivní kus scény je slunce (přepnutí dne a noci, § Osvětlení).
 - **Co se smí hýbat:** jen `translate`, `rotate`, `scale`, `opacity` a na FAQ `block-size`; diskrétní `display`, `overlay` a `content-visibility` s `allow-discrete` nic nekreslí a jsou povolené (test `tools/motion-audit.test.ts`). Přechodný pohyb nejvýš 2° a 3 px od klidu.
 - **Stín se neanimuje.** Na malých a rychlých kusech (tlačítko) se přepíná. Na velkých (≥ 120 px a nárůst D ≥ 2,5 px) se prolíná: dvě statické stínové vrstvy, kterým se prohodí opacity.
 - **Hover jen pod `@media (hover: hover) and (pointer: fine)`.** Na dotyku platí jen `:active` a nic se nehoupe. Upevnění je osa otáčení: přilepená fotka se pohne kolem pásky, kolíčku, špendlíku nebo sponky, hardware se vůči ní nehýbe.
@@ -633,7 +642,7 @@ frontend/src/
   components/              ← TornEdge, Sheet, PaperButton, Stamp, Badge, NoticeBar, CookieBar, Clothesline, DocumentEnvelope, SignaturePad
   components/sections/     ← sekce stránek: EventCard, Quote, AboutCamp, DayTimeline, Team, GalleryPreview, YearGallery, OtherEvents, References, ParentsInfo, FaqList, LatestArticles, JoinTeam
   components/Hero.astro    ← první obrazovka: obsah v toku a dvě skupiny dekorace
-  components/hero/         ← HeroSun, HeroSea, HeroPalm, HeroCloud
+  components/hero/         ← HeroSun, HeroSea, HeroPalm, HeroCloud, HeroCamp (stan a oheň), HeroBoat
   content/                 ← kolekce events, team, references, faq, articles, gallery, documents, site, landing (schémata v lib/schemas.ts)
   lib/                     ← load.ts + content.ts (načtení, draft, co se zobrazí), format.ts, photos.ts, rss.ts, hero-scene.ts (seedovaná scéna: mraky a listy, mulberry32, seed z ročníku)
   i18n/cs.json             ← UI texty; další locale přidá tools/translate, dnes se nevolá
@@ -643,7 +652,7 @@ frontend/src/
   theme/current.ts         ← které téma platí; výměna tématu mění jen tento soubor a složku roku
   theme/<rok>/             ← tematická vrstva: SVG prvky, Pribeh.astro, HeroProp.astro, theme.css (jen když téma nějakou hodnotu potřebuje)
 frontend/public/textures/grain-1024.webp, fibre-1024.webp, marker-1024.webp, cardboard-1024.avif (+ .png mezivýstupy kromě markeru, SOURCES.md)
-frontend/public/brand/logo-nav-{240,480,720}.{avif,webp}, logo-hero-{600,1200,1760}.{avif,webp}, logo-flat.svg
+frontend/public/brand/logo-nav-{240,480,720}.{avif,webp}, logo-hero-{600,1200,1760}.{avif,webp} (jen lab), logo-flat.svg (maska loga v hero)
 frontend/src/assets/brand/logo-source.svg, logo.generated.json   ← zdroj majitele a metadata generátoru
 frontend/tools/generate-logo.ts    ← štítek loga: čištění zdroje, SDF, sprej, střih (tools/lib/raster.ts, contour.ts)
 frontend/public/edges/{torn,deckle,pinking}-{top,bottom}-{1,2,3}.svg, torn-rim-*, deckle-rim-*, rip-shade-{near,far}-top-*, rip-rim-bottom-*, tape-{1,2,3}.svg, flute.svg

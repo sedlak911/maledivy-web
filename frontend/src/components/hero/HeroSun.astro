@@ -27,6 +27,7 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
 ---
 
 <div class="hero-sun">
+  <div class="hero-sun__glow"></div>
   <div class="hero-sun__rays">
     <svg viewBox="-100 -100 200 200">
       {pleats.map(({ d, lit }) => (
@@ -43,12 +44,21 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
   @layer components {
     .hero-sun {
       --hero-sun-fold: color-mix(in oklab, var(--paper-sun) 80%, rgb(var(--shadow-rgb)));
+      --hero-sun-halo: color-mix(in oklab, var(--paper-sun) 60%, transparent);
 
       position: absolute;
-      inset-block-start: calc(var(--hero-nav-block) + 12svh);
-      inset-inline-end: 7%;
+      inset-block-start: calc(var(--hero-nav-block) + 15svh);
+      /* on the left: the shadows of the whole page fall to the right (DESIGN.md § Elevation) */
+      inset-inline-start: 9%;
       inline-size: 20vmin;
       aspect-ratio: 1;
+    }
+
+    /* a painted halo, not a blur: it costs nothing and it never has to move on its own */
+    .hero-sun__glow {
+      position: absolute;
+      inset: -85%;
+      background-image: radial-gradient(closest-side, var(--hero-sun-halo), transparent);
     }
 
     .hero-sun__rays {

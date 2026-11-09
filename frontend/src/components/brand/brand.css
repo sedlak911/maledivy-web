@@ -21,12 +21,28 @@
     padding: 6px 10px;
   }
 
+  /* the letters' own box inside the 4000 × 800 master: x 720–3266, y 16–795 */
   .logo--hero {
-    inline-size: clamp(18.75rem, 62vw, 52rem);
+    aspect-ratio: 3.27;
   }
 
-  .logo--hero.m-cardboard--sheet > .m__lift > .m__paper {
-    padding: 3.5%;
+  /* spans, not a Paper: an h1 holds phrasing content only */
+  .logo--hero > .logo__lift {
+    block-size: 100%;
+    filter: var(--lift-3);
+  }
+
+  .logo__cut {
+    display: block;
+    block-size: 100%;
+    background-color: var(--paper-logo);
+    background-image: var(--tex-grain);
+    background-size: var(--tex-size);
+    background-blend-mode: var(--tex-blend);
+    mask-image: url('/brand/logo-flat.svg');
+    mask-size: 157.1% 102.7%;
+    mask-position: center;
+    mask-repeat: no-repeat;
   }
 
   /* the opposite tilt of the board: glued on by hand */
@@ -52,10 +68,5 @@
     block-size: 46px;
     inline-size: auto;
     max-inline-size: none;
-  }
-
-  .logo--hero img {
-    block-size: auto;
-    inline-size: 100%;
   }
 }

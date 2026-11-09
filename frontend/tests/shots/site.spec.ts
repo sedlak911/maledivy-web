@@ -524,7 +524,10 @@ test.describe('the top of the page', () => {
   test('there is one h1 and it is the logo', async ({ page }) => {
     await open(page);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('h1 img')).toHaveAttribute('alt', 'Dětský tábor Maledivy');
+    await expect(page.locator('h1 .logo--hero')).toHaveAttribute(
+      'aria-label',
+      'Dětský tábor Maledivy',
+    );
     expect(plain(await page.locator('.hero__content').textContent())).toContain(
       'Pro zážitky na celý život nemusíte na konec světa.',
     );
@@ -1445,10 +1448,12 @@ test.describe('tapping on a phone', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page);
     const edges = await page.evaluate(() =>
-      ['.hero__title', '.hero__title img', '.hero__slogan', '.hero__actions'].map((selector) => {
-        const r = document.querySelector(selector)!.getBoundingClientRect();
-        return { selector, left: r.left, right: r.right };
-      }),
+      ['.hero__title', '.hero__title .logo--hero', '.hero__slogan', '.hero__actions'].map(
+        (selector) => {
+          const r = document.querySelector(selector)!.getBoundingClientRect();
+          return { selector, left: r.left, right: r.right };
+        },
+      ),
     );
     for (const { selector, left, right } of edges) {
       expect(left, selector).toBeGreaterThanOrEqual(0);

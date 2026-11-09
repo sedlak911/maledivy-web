@@ -87,7 +87,7 @@ test.describe('the still collage', () => {
     const visible = (selector: string) => page.locator(selector).filter({ visible: true }).count();
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
-    expect(await visible('.hero-cloud')).toBe(7);
+    expect(await visible('.hero-cloud')).toBe(8);
     for (const side of ['left', 'right']) {
       expect(await visible(`.hero-palm--${side} .hero-leaf`)).toBe(6);
       expect(await visible(`.hero-palm--${side} .hero-palm__coconut`)).toBe(2);
@@ -96,8 +96,8 @@ test.describe('the still collage', () => {
     expect(await visible('.hero-beach')).toBe(1);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    expect(await visible('.hero-cloud')).toBe(4);
-    expect(await visible('.hero-palm--left .hero-leaf')).toBe(5);
+    expect(await visible('.hero-cloud')).toBe(3);
+    expect(await visible('.hero-palm--right .hero-leaf')).toBe(5);
   });
 
   test('the clouds start spread over the sky, not stacked at one edge', async ({ page }) => {
@@ -251,13 +251,13 @@ test.describe('the scroll', () => {
   }
 
   const END: [string, number, number?][] = [
-    ['.hero-sky', 1.05],
-    ['.hero-sun', 1.3],
-    ['.hero-sea', 1.15],
+    ['.hero-sky', 1.03],
+    ['.hero-sun', 1.12],
+    ['.hero-sea', 1.08],
     ['.hero-beach', 1.5],
     ['.hero-palm--left', 1.8, -8],
     ['.hero-palm--right', 1.8, 8],
-    ['.hero-clouds', 1.4],
+    ['.hero-clouds--near', 1.4],
   ];
 
   test('each layer ends where DESIGN.md says', async ({ page }) => {
@@ -265,6 +265,8 @@ test.describe('the scroll', () => {
     await scrollTrack(page, 1);
     await page.waitForTimeout(800);
     for (const [selector, scale, angle] of END) {
+      // a phone has one palm
+      if (!(await page.locator(selector).first().isVisible())) continue;
       const end = await matrix(page, selector);
       expect(Math.abs(end.scale - scale), selector).toBeLessThanOrEqual(0.02);
       if (angle !== undefined) expect(Math.abs(end.angle - angle), selector).toBeLessThan(0.5);
@@ -281,24 +283,24 @@ test.describe('the scroll', () => {
     expect(await z('.hero-group--back')).toBe('0');
     expect(await z('.sheet')).toBe('1');
     expect(await z('.hero-group--front')).toBe('2');
-    expect(await z('.hero__content')).toBe('3');
+    expect(await z('.hero__actions')).toBe('3');
   });
 
-  test('the hero is gone at the end of the track', async ({ page }) => {
+  test('the front is gone at the end of the track, the sky stays', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     await scrollTrack(page, 1);
     await expect.poll(() => visibility(page, '.hero-group--front')).toBe('hidden');
-    await expect.poll(() => visibility(page, '.hero-group--back')).toBe('hidden');
+    expect(await visibility(page, '.hero-group--back')).toBe('visible');
     const inSheet = await page.evaluate(() =>
       Boolean(document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.sheet')),
     );
     expect(inSheet).toBe(true);
   });
 
-  test('the front group is gone by 92 % of the track', async ({ page }) => {
+  test('the front group is gone by 72 % of the track', async ({ page }) => {
     await open(page);
-    await scrollTrack(page, 0.93);
+    await scrollTrack(page, 0.72);
     await expect.poll(() => visibility(page, '.hero-group--front')).toBe('hidden');
   });
 
@@ -584,15 +586,15 @@ test.describe('the idle loops', () => {
     const all = await loops(page);
     const count = (name: string, durationS: number) =>
       all.filter((loop) => loop.name === name && loop.durationS === durationS).length;
-    expect(count('hero-cloud', 70)).toBe(3);
-    expect(count('hero-cloud', 120)).toBe(4);
+    expect(all.filter((loop) => loop.name === 'hero-cloud')).toHaveLength(8);
+    expect(count('hero-camp__flame', 2.4)).toBe(1);
     expect(count('hero-sea__track', 70)).toBe(1);
     expect(count('hero-sea__track', 120)).toBe(1);
     expect(count('hero-sea__bob', 8)).toBe(1);
     expect(count('hero-leaf', 3.5)).toBe(12);
     expect(count('hero-sun__breathe', 6)).toBe(1);
     expect(count('hero-sun__rays', 12)).toBe(1);
-    expect(all).toHaveLength(24);
+    expect(all).toHaveLength(26);
   });
 
   test('the loops move only what the compositor can', async ({ page }) => {
@@ -777,112 +779,14 @@ test.describe('the idle loops', () => {
 });
 
 test.describe('the palm', () => {
-  /** a point on the left trunk: the toggle lies near the right one */
+  /** a point on the right trunk, the one palm a phone has */
   const onTrunk = (page: Page) =>
-    page.locator('.hero-palm--left .hero-palm__trunk').evaluate((el) => {
+    page.locator('.hero-palm--right .hero-palm__trunk').evaluate((el) => {
       const box = el.getBoundingClientRect();
       // the trunk stands past the fold; the middle of what is on screen
       const y = (box.top + Math.min(box.bottom, window.innerHeight)) / 2;
-      return { x: Math.max(box.left + box.width / 2, 8), y };
+      return { x: Math.min(box.left + box.width / 2, window.innerWidth - 8), y };
     });
-
-  async function tapPalm(page: Page, hasTouch: boolean | undefined) {
-    const { x, y } = await onTrunk(page);
-    if (hasTouch) await page.touchscreen.tap(x, y);
-    else await page.mouse.click(x, y);
-  }
-
-  /** what `selector` does over the next second, frame by frame */
-  const recorded = (page: Page, selector: string) =>
-    page.evaluate((sel) => {
-      const el = document.querySelector(sel)!;
-      const samples: { tx: number; angle: number }[] = [];
-      const start = performance.now();
-      return new Promise<{ tx: number; angle: number }[]>((done) => {
-        const tick = () => {
-          const m = new DOMMatrix(getComputedStyle(el).transform);
-          samples.push({ tx: m.e, angle: (Math.atan2(m.b, m.a) * 180) / Math.PI });
-          if (performance.now() - start < 1000) requestAnimationFrame(tick);
-          else done(samples);
-        };
-        requestAnimationFrame(tick);
-      });
-    }, selector);
-
-  const coconuts = (page: Page, side: string) =>
-    page.locator(`.hero-palm--${side} .hero-palm__coconut`);
-
-  test('tapping a palm shakes it, a little, and it comes back', async ({ page, hasTouch }) => {
-    await open(page);
-    const trunk = recorded(page, '.hero-palm--left .hero-palm__trunk');
-    const crown = recorded(page, '.hero-palm--left .hero-palm__crown');
-    await tapPalm(page, hasTouch);
-    const [trunkMoves, crownMoves] = await Promise.all([trunk, crown]);
-    const reach = Math.max(...trunkMoves.map((sample) => Math.abs(sample.tx)));
-    const swing = Math.max(...crownMoves.map((sample) => Math.abs(sample.angle)));
-    expect(reach).toBeGreaterThan(0);
-    expect(reach).toBeLessThanOrEqual(2.5);
-    expect(swing).toBeGreaterThan(0);
-    expect(swing).toBeLessThanOrEqual(5.5);
-    expect(trunkMoves.at(-1)!.tx).toBe(0);
-    expect(crownMoves.at(-1)!.angle).toBe(0);
-  });
-
-  test('its coconuts fall once, the other palm keeps its own', async ({ page, hasTouch }) => {
-    await open(page);
-    await expect(coconuts(page, 'left').first()).toBeVisible();
-    await tapPalm(page, hasTouch);
-    await expect(coconuts(page, 'left').first()).toBeHidden({ timeout: 3000 });
-    await expect(coconuts(page, 'left').last()).toBeHidden({ timeout: 3000 });
-    await expect(coconuts(page, 'right').first()).toBeVisible();
-
-    const trunk = recorded(page, '.hero-palm--left .hero-palm__trunk');
-    await tapPalm(page, hasTouch);
-    const moves = await trunk;
-    expect(Math.max(...moves.map((sample) => Math.abs(sample.tx)))).toBeGreaterThan(0);
-    await expect(coconuts(page, 'left').first()).toBeHidden();
-  });
-
-  test('a coconut falls past the bottom of the window', async ({ page, hasTouch }) => {
-    await open(page);
-    const coconut = '.hero-palm--left .hero-palm__coconut';
-    const falling = page
-      .locator(coconut)
-      .first()
-      .evaluate((el) => {
-        const start = performance.now();
-        let lowest = 0;
-        return new Promise<number>((done) => {
-          const tick = () => {
-            lowest = Math.max(lowest, el.getBoundingClientRect().top);
-            if (performance.now() - start < 2000) requestAnimationFrame(tick);
-            else done(lowest);
-          };
-          requestAnimationFrame(tick);
-        });
-      });
-    await tapPalm(page, hasTouch);
-    const height = page.viewportSize()!.height;
-    expect(await falling).toBeGreaterThan(height);
-  });
-
-  test('paused, the palm stands still', async ({ page, hasTouch }) => {
-    await open(page);
-    await page.locator('.hero__motion button').click();
-    const trunk = recorded(page, '.hero-palm--left .hero-palm__trunk');
-    await tapPalm(page, hasTouch);
-    expect((await trunk).every((sample) => sample.tx === 0)).toBe(true);
-    await expect(coconuts(page, 'left').first()).toBeVisible();
-  });
-
-  test('reduced motion, the palm stands still', async ({ page, hasTouch }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await open(page);
-    const trunk = recorded(page, '.hero-palm--left .hero-palm__trunk');
-    await tapPalm(page, hasTouch);
-    expect((await trunk).every((sample) => sample.tx === 0)).toBe(true);
-    await expect(coconuts(page, 'left').first()).toBeVisible();
-  });
 
   test('clouds let every tap through', async ({ page }) => {
     await open(page);
@@ -930,14 +834,6 @@ test.describe('the palm', () => {
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, 300);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  });
-
-  test('a pointer shows only where a mouse is', async ({ page, hasTouch }) => {
-    await open(page);
-    const cursor = await page
-      .locator('.hero-palm--left .hero-palm__trunk')
-      .evaluate((el) => getComputedStyle(el).cursor);
-    expect(cursor).toBe(hasTouch ? 'auto' : 'pointer');
   });
 });
 

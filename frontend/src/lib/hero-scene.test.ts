@@ -10,18 +10,39 @@ describe('the hero scene', () => {
     expect(heroScene(2028)).not.toEqual(scene);
   });
 
-  it('has three near and four far clouds, half of them on a phone', () => {
+  it('has three near and five far clouds, one and two of them on a phone', () => {
     const near = scene.clouds.filter((c) => c.near);
     const far = scene.clouds.filter((c) => !c.near);
     expect(near).toHaveLength(3);
-    expect(far).toHaveLength(4);
-    expect(near.filter((c) => c.phone)).toHaveLength(2);
+    expect(far).toHaveLength(5);
+    expect(near.filter((c) => c.phone)).toHaveLength(1);
     expect(far.filter((c) => c.phone)).toHaveLength(2);
+  });
+
+  it('puts the clouds a phone shows first, for the weather to count them off', () => {
+    const phone = scene.clouds.map((c) => c.phone);
+    expect(phone.slice(0, 3)).toEqual([true, true, true]);
+    expect(phone.slice(3).some(Boolean)).toBe(false);
+  });
+
+  it('gives no two clouds one speed, and the bigger of a kind is the faster', () => {
+    const loops = scene.clouds.map((c) => c.loopS);
+    expect(new Set(loops).size).toBe(loops.length);
+    for (const near of [true, false]) {
+      const kind = scene.clouds.filter((c) => c.near === near).sort((a, b) => a.scale - b.scale);
+      const speeds = kind.map((c) => c.loopS);
+      expect([...speeds].sort((a, b) => b - a)).toEqual(speeds);
+    }
+    const [nearest, farthest] = [
+      Math.max(...scene.clouds.filter((c) => c.near).map((c) => c.loopS)),
+      Math.min(...scene.clouds.filter((c) => !c.near).map((c) => c.loopS)),
+    ];
+    expect(nearest).toBeLessThan(farthest);
   });
 
   it('keeps the clouds in their bands', () => {
     for (const cloud of scene.clouds) {
-      const [low, high] = cloud.near ? [-5, 5] : [20, 40];
+      const [low, high] = cloud.near ? [-5, 5] : [24, 38];
       expect(cloud.topPct).toBeGreaterThanOrEqual(low);
       expect(cloud.topPct).toBeLessThanOrEqual(high);
     }
@@ -30,7 +51,7 @@ describe('the hero scene', () => {
   it('starts every cloud somewhere inside its loop', () => {
     for (const cloud of scene.clouds) {
       expect(cloud.delayS).toBeLessThanOrEqual(0);
-      expect(cloud.delayS).toBeGreaterThan(cloud.near ? -70 : -120);
+      expect(cloud.delayS).toBeGreaterThan(-cloud.loopS);
     }
   });
 

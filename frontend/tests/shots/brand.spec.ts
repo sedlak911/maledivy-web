@@ -140,13 +140,11 @@ test('nav logo: the label is cut along its polygon, the board shows right outsid
   }
 });
 
-test('hero logo is the H1 image with fetchpriority high and intrinsic size', async ({ page }) => {
+test('the hero logo is the one h1 and names the camp', async ({ page }) => {
   await open(page);
   await expect(page.locator('h1')).toHaveCount(1);
-  const img = page.locator('h1 .logo--hero img[fetchpriority="high"][width][height]');
-  await expect(img).toHaveCount(1);
-  await expect(img).toHaveAttribute('alt', 'Dětský tábor Maledivy');
-  expect(await img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  const logo = page.locator('h1 .logo--hero');
+  await expect(logo).toHaveAttribute('aria-label', 'Dětský tábor Maledivy');
 });
 
 test('display headings carry the marker texture and their children stay readable', async ({

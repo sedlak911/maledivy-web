@@ -1,0 +1,109 @@
+---
+/**
+ * The camp on the beach: a tent on its wooden base, as the camp really sleeps, and a fire. It rides
+ * with the beach. Only the flame moves, and it only rocks and breathes. A phone has no room for it.
+ */
+import door from '../../assets/hero/tent-door.svg?raw';
+import base from '../../assets/hero/tent-base.svg?raw';
+import canvas from '../../assets/hero/tent-canvas.svg?raw';
+import inner from '../../assets/hero/flame-inner.svg?raw';
+import outer from '../../assets/hero/flame-outer.svg?raw';
+import logs from '../../assets/hero/fire-logs.svg?raw';
+import Paper from '../materials/Paper.astro';
+import { svgDataUri } from '../materials/shapes';
+
+interface Props {
+  seed: number;
+}
+
+const { seed } = Astro.props;
+---
+
+<div class="hero-camp">
+  <div class="hero-camp__tent">
+    <Paper cutout={svgDataUri(door)} color="deep" lift={1} static={false} seed={seed + 31} />
+    <Paper cutout={svgDataUri(base)} color="wood" lift={2} seed={seed + 32} />
+    <Paper cutout={svgDataUri(canvas)} color="palm-dark" lift={3} onLift={2} seed={seed + 33} />
+  </div>
+  <div class="hero-camp__fire">
+    <div class="hero-camp__glow"></div>
+    <div class="hero-camp__flame">
+      <Paper cutout={svgDataUri(outer)} color="coral" lift={1} seed={seed + 34} />
+      <Paper cutout={svgDataUri(inner)} color="sun" lift={1} onLift={1} seed={seed + 35} />
+    </div>
+    <Paper cutout={svgDataUri(logs)} color="wood" lift={2} seed={seed + 36} />
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .hero-camp {
+      --hero-camp-tent: clamp(7rem, 11vw, 12rem);
+      --hero-fire-glow: color-mix(in oklab, var(--paper-sun) 45%, transparent);
+
+      position: absolute;
+      inset: 0;
+    }
+
+    .hero-camp__tent,
+    .hero-camp__fire {
+      position: absolute;
+    }
+
+    .hero-camp :global(.m) {
+      position: absolute;
+      inset: 0;
+    }
+
+    .hero-camp__tent {
+      inset-block-end: 13%;
+      inset-inline-start: 13%;
+      inline-size: var(--hero-camp-tent);
+      aspect-ratio: 200 / 170;
+    }
+
+    .hero-camp__fire {
+      inset-block-end: 9%;
+      inset-inline-start: calc(13% + var(--hero-camp-tent) + 1rem);
+      inline-size: clamp(3.5rem, 5vw, 5.5rem);
+      aspect-ratio: 100 / 120;
+    }
+
+    .hero-camp__flame {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 88%;
+    }
+
+    /* the fire lights the sand only when it is dark enough to see it, see the night tokens */
+    .hero-camp__glow {
+      position: absolute;
+      inset: -60%;
+      background-image: radial-gradient(closest-side, var(--hero-fire-glow), transparent);
+      opacity: var(--hero-fire-glow-strength, 0);
+    }
+
+    @keyframes hero-flame {
+      from {
+        rotate: -2.5deg;
+        scale: 0.97 1;
+      }
+
+      to {
+        rotate: 2.5deg;
+        scale: 1.03 1.06;
+      }
+    }
+
+    :global(html.hero-anim) .hero-camp__flame {
+      animation: hero-flame var(--loop-flame) var(--ease-sway) infinite alternate;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    @media (max-width: 48rem) {
+      .hero-camp {
+        display: none;
+      }
+    }
+  }
+</style>

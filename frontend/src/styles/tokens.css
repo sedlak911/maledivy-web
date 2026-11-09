@@ -84,13 +84,11 @@
     --ease-in: cubic-bezier(0.64, 0, 0.78, 0); /* paper leaving */
     --ease-sway: cubic-bezier(0.45, 0, 0.55, 1); /* sine in-out for loops */
     --ease-flutter: linear(0, 0.5 15%, 0.9 30%, 1.04 45%, 0.99 60%, 1);
-    --loop-drift-near: 70s;
-    --loop-drift-far: 120s;
     --loop-sway: 3.5s;
     --sway-amp: 4deg;
     --loop-breathe: 6s;
     --breathe-amp: 1.04;
-    --hero-scroll: 120svh;
+    --hero-scroll: 130svh;
     --hero-scrub: 0.6;
     --hero-nav-block: 0px;
     --hero-sea-period: calc(var(--tex-size) * 2);
@@ -98,12 +96,14 @@
     --loop-sea-back: 120s;
     --loop-bob: 8s;
     --loop-rays: 12s;
+    --loop-flame: 2.4s;
     --sway-amp-rays: 3deg;
     --reveal-shift: 12px;
     --reveal-tilt: 1deg;
 
     /* layers */
     --z-hero-back: 0;
+    --z-hero-logo: 1;
     --z-sheet: 1;
     --z-hero-front: 2;
     --z-hero-content: 3;
@@ -118,7 +118,7 @@
 
   /* everything about light lives here so a `night` lighting can be added without touching components */
   html[data-lighting='day'] {
-    --light-x: 0.35; /* where the light sits over the page (gloss highlights): 0 left … 1 right */
+    --light-x: 0.2; /* where the light sits over the page (gloss highlights): 0 left … 1 right */
     --light-y: 1; /* 1 = top */
     --light-dx: 0.55; /* unit vector of the shadow throw: right and down, not straight down */
     --light-dy: 0.85;

@@ -38,15 +38,13 @@ describe('Logo', () => {
     expect(img).not.toContain('fetchpriority');
   });
 
-  it('hero: lift 4, the whole lockup in the alt, fetchpriority high and no 3 px override inline', async () => {
-    const html = await render({ variant: 'hero', priority: true });
-    expect(html).toMatch(/class="[^"]*\bm-cardboard\b[^"]*\blift-4\b[^"]*\bcast-4\b/);
-    const img = html.match(/<img[^>]*>/)![0];
-    expect(img).toContain('alt="Dětský tábor Maledivy"');
-    expect(img).toContain('fetchpriority="high"');
-    expect(img).toMatch(/src="\/brand\/logo-hero-1760\.webp"/);
-    expect(img).toContain('width="1760"');
-    expect(img).toContain(`height="${Math.round(1760 / meta.hero.aspect)}"`);
+  it('hero: the letters cut from paper, no board, the whole lockup in the label', async () => {
+    const html = await render({ variant: 'hero' });
+    expect(html).not.toContain('m-cardboard');
+    expect(html).not.toContain('<img');
+    expect(html).toContain('role="img"');
+    expect(html).toContain('aria-label="Dětský tábor Maledivy"');
+    expect(html).toContain('logo__cut');
   });
 
   it('is phrasing content: it may sit in an h1 or a link, no div inside', async () => {
@@ -63,12 +61,11 @@ describe('Logo', () => {
     expect(html.replace(/<[^>]*>/g, '').trim()).toBe('');
   });
 
-  it('brand.css: 3 px board edge and 58 px plate in the nav, the spec clamp on the hero, polygon shadow', () => {
+  it('brand.css: 3 px board edge and 58 px plate in the nav, polygon shadow', () => {
     expect(css).toMatch(/\.logo--nav\s*{[^}]*--edge-cardboard:\s*3px/);
     expect(css).toMatch(/block-size:\s*46px/);
     expect(css).toContain('padding: 6px 10px');
-    expect(css).toContain('clamp(18.75rem, 62vw, 52rem)');
-    expect(css).toContain('padding: 3.5%');
+    expect(css).toMatch(/\.logo__cut\s*{[^}]*mask-image:\s*url\('\/brand\/logo-flat\.svg'\)/);
     // follows the label's silhouette, not its box
     expect(css).toMatch(/\.logo__lift\s*{[^}]*filter:\s*var\(--lift-1\)/);
     expect(css).not.toContain('box-shadow');

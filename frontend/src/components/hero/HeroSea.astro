@@ -21,7 +21,7 @@ const { seed } = Astro.props;
     </div>
     <slot />
     <div class="hero-sea__track hero-sea__track--front">
-      <Paper cutout={seaTileDataUri('front')} color="sea" lift={2} seed={seed + 1} />
+      <Paper cutout={seaTileDataUri('front')} color="lagoon" lift={2} seed={seed + 1} />
     </div>
   </div>
 </div>
@@ -30,6 +30,10 @@ const { seed } = Astro.props;
   @layer components {
     /* anchored from the fold and reaching past it: a hiding address bar uncovers more sea, no hole */
     .hero-sea {
+      /* how far under the box's foot a hull has to reach to be below the lowest trough, see
+         SEA_FRONT and the front track's height; hero-scene.spec.ts measures it */
+      --hero-sea-floor: 49%;
+
       position: absolute;
       inset-inline: 0;
       inset-block-start: 56svh;
@@ -54,7 +58,7 @@ const { seed } = Astro.props;
     }
 
     .hero-sea__track--front {
-      block-size: 76%;
+      block-size: 70%;
     }
 
     @keyframes hero-sea-flow {

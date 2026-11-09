@@ -1,0 +1,45 @@
+---
+/**
+ * A little boat out on the water, for every year. It lies
+ * between the two tones of the sea with its hull below the lowest trough, so a passing wave can
+ * hide its keel but it never hangs in the air. A phone has no room for it.
+ */
+import boat from '../../assets/hero/boat.svg?raw';
+import sail from '../../assets/hero/boat-sail.svg?raw';
+import Paper from '../materials/Paper.astro';
+import { svgDataUri } from '../materials/shapes';
+
+interface Props {
+  seed: number;
+}
+
+const { seed } = Astro.props;
+---
+
+<div class="hero-boat">
+  <Paper cutout={svgDataUri(boat)} color="wood" lift={2} seed={seed + 21} />
+  <Paper cutout={svgDataUri(sail)} color="cream" lift={1} onLift={1} seed={seed + 22} />
+</div>
+
+<style>
+  @layer components {
+    .hero-boat {
+      position: absolute;
+      inset-block-end: var(--hero-sea-floor);
+      inset-inline-start: calc(50% + 16rem);
+      inline-size: clamp(5.5rem, 8vw, 8rem);
+      aspect-ratio: 1;
+    }
+
+    .hero-boat :global(.m) {
+      position: absolute;
+      inset: 0;
+    }
+
+    @media (max-width: 48rem) {
+      .hero-boat {
+        display: none;
+      }
+    }
+  }
+</style>

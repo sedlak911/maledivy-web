@@ -17,13 +17,13 @@ import ship from './shapes/ship.svg?raw';
 
 <style>
   @layer components {
-    /* just past the slogan, which is 28rem at most */
+    /* on the other side of the slogan from the boat */
     .hero-prop {
       position: absolute;
-      inset-block-end: 56%;
-      inset-inline-start: calc(50% + 15rem);
+      inset-block-end: var(--hero-sea-floor);
+      inset-inline-end: calc(50% + 19rem);
       inline-size: clamp(5rem, 9vw, 9rem);
-      aspect-ratio: 1;
+      aspect-ratio: 200 / 178;
     }
 
     .hero-prop :global(.m) {

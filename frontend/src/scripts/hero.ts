@@ -6,17 +6,17 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { motionPaused } from './motion-toggle';
 
 /** where each layer ends, from the table in DESIGN.md */
 const LAYERS: [string, gsap.TweenVars][] = [
-  ['.hero-sky', { yPercent: -8, scale: 1.05 }],
-  ['.hero-sun', { yPercent: -45, xPercent: 15, scale: 1.3 }],
-  ['.hero-sea', { yPercent: 10, scale: 1.15 }],
+  ['.hero-sky', { yPercent: -4, scale: 1.03 }],
+  ['.hero-sun', { yPercent: -18, xPercent: -30, scale: 1.12 }],
+  ['.hero-clouds--far', { yPercent: -10 }],
+  ['.hero-sea', { yPercent: 6, scale: 1.08 }],
   ['.hero-beach', { yPercent: 60, scale: 1.5 }],
   ['.hero-palm--left', { xPercent: -90, scale: 1.8, rotation: -8 }],
   ['.hero-palm--right', { xPercent: 90, scale: 1.8, rotation: 8 }],
-  ['.hero-clouds', { yPercent: -60, scale: 1.4 }],
+  ['.hero-clouds--near', { yPercent: -60, scale: 1.4 }],
 ];
 
 const first = document.querySelector<HTMLElement>('.first-screen');
@@ -57,9 +57,9 @@ if (first?.querySelector('.hero')) {
       },
     });
     for (const [selector, end] of LAYERS) timeline.to(selector, end, 0);
-    timeline.to('.hero-group--back', { autoAlpha: 0, duration: 0.15 }, 0.85);
-    // gone by 92 %: the beach must never lie over what the visitor came to read
-    timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.06 }, 0.86);
+    // sky, sea and sun stay behind the sheet; the front melts away while the sheet comes up, and
+    // is gone well before it arrives, so it never lies over what the visitor came to read
+    timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.5, ease: 'sine.inOut' }, 0.2);
 
     const trigger = timeline.scrollTrigger!;
 
@@ -106,41 +106,10 @@ if (first?.querySelector('.hero')) {
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('focusin', onFocus);
 
-    /** a tap on a palm shakes it; its coconuts fall the first time only (ADR 0006) */
-    const stagger = parseFloat(getComputedStyle(root).getPropertyValue('--stagger')) / 1000;
-    const shaken = new WeakSet<Element>();
-    const onTap = (event: Event) => {
-      const palm = event.target instanceof Element ? event.target.closest('.hero-palm') : null;
-      if (!palm || motionPaused()) return;
-      gsap.to(palm.querySelector('.hero-palm__trunk'), {
-        keyframes: { x: [-2, 2, -2, 2, 0] },
-        duration: 0.5,
-        overwrite: 'auto',
-      });
-      gsap.to(palm.querySelector('.hero-palm__crown'), {
-        keyframes: { rotation: [-5, 5, -5, 5, 0] },
-        duration: 0.5,
-        overwrite: 'auto',
-      });
-      if (shaken.has(palm)) return;
-      shaken.add(palm);
-      gsap.to(palm.querySelectorAll('.hero-palm__coconut'), {
-        y: () => window.innerHeight * 1.5,
-        rotation: 180,
-        autoAlpha: 0,
-        duration: 1.5,
-        ease: 'power2.in',
-        stagger,
-      });
-    };
-    const front = document.querySelector('.hero-group--front');
-    front?.addEventListener('click', onTap);
-
     return () => {
       watching = false;
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('focusin', onFocus);
-      front?.removeEventListener('click', onTap);
       root.classList.remove('hero-anim');
       first.removeAttribute('data-hero-done');
     };
