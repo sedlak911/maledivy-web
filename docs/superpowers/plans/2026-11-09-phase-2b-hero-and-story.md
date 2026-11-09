@@ -493,3 +493,61 @@ Přidáno za běhu na přání majitele (2026-11-09). Open-Meteo: zdarma pro nez
 - [ ] **Step 8: Dokumentace.** ADR 0007 (proč server a ne prohlížeč, 204, 3 hodiny, noc jen v hero). `DESIGN.md`: odstavec o počasí v § Motion a hero prvcích v § Shapes. `docs/ops/deploy.md`: časovač pro 2C. `docs/ops/security.md`: odchozí volání z VPS, whitelisting polí. `PRODUCT.md`, `CHANGELOG.md`, `Makefile` (`make weather`).
 
 - [ ] **Step 9: Spusť** celou sadu (`npm run -s lint`, `npx vitest run`, `npm run -s shots`, `npx @google/design.md lint ../DESIGN.md`). Expected: vše zelené. **Commit** `feat: show the real weather at Borač in the collage`.
+
+---
+
+## Připomínky majitele z noci 2026-11-09 (Tasky 10 až 14)
+
+Majitel prošel výsledek a odešel spát s pokynem pracovat dál samostatně. Pořadí provádění: 10, 9 (rozšířený), 11, 12, 13, 8, finální revize. Landing page má přednost, ostatní stránky se teď neladí. Galerie se teď nepředělává (viz Task 13, jen zápis do `PRODUCT.md`).
+
+Rozhodnutí, která z připomínek plynou a platí pro všechny tasky níž:
+
+- **Stíny drží se sluncem.** Stín padá doprava dolů, takže slunce musí být vlevo nahoře, ne vpravo. Fáze dne přesměrují `--light-dx/dy` na `html`, takže všechny stíny na webu sledují slunce (ráno slunce nízko vlevo, večer nízko vpravo a stín se otočí doleva).
+- **Parallax mraků.** Blízké mraky jsou velké, rychlé a nahoře; vzdálené malé, pomalé a níž. Každý mrak má vlastní rychlost. Vzdálené leží za logem, blízké přes logo. Mrak se rodí celý mimo okno a mizí celý mimo okno.
+- **Záře** u slunce a měsíce je statický radiální spád na pseudoprvku, žádný filtr.
+- **Klepnutí na palmu se ruší**, stejně jako dřív u mraků.
+
+### Task 10: Hero po připomínkách: scéna, logo, mraky, odchod
+
+**Files:**
+- Modify: `frontend/src/components/Hero.astro`, `frontend/src/components/hero/{HeroCloud,HeroPalm,HeroSea,HeroSun}.astro`, `frontend/src/components/brand/Logo.astro`, `frontend/src/lib/hero-scene.ts`, `frontend/src/scripts/hero.ts`, `frontend/src/styles/tokens.css`, `frontend/src/theme/2027/HeroProp.astro`, `frontend/tools/generate-edges.ts`, `DESIGN.md`
+- Create: `frontend/src/components/hero/HeroCamp.astro`, `frontend/src/components/hero/HeroBoat.astro`
+- Test: `frontend/tests/shots/hero.spec.ts`, `frontend/tests/shots/brand.spec.ts`, `frontend/src/lib/hero-scene.test.ts`, `frontend/tools/sea-tile.test.ts`
+
+- [ ] **Step 1: Padající testy:** `clouds are born and die outside the window` (na začátku i konci smyčky je mrak se stínem celý mimo okno), `no two clouds share a speed, the big ones are faster` (`hero-scene`), `the logo lies between far and near clouds`, `the logo has no board in the hero`, `the crown grows out of the top of the trunk` (na obou palmách), `the boat and the ship sit in the water` (spodek trupu je pod nejnižším bodem hladiny předního moře), `the back sea always shows between the sky and the front sea` (geometrie dlaždic), `the sun stands on the side the shadows fall from`, `sky, sea and sun stay behind the sheet`, `the front fades slowly` (průhlednost popředí klesá po více než 30 % dráhy), `nothing of the front lies over the sheet at the end`, `a palm does not answer a tap`, `a phone has fewer pieces`.
+- [ ] **Step 2: Spusť.** Expected: FAIL.
+- [ ] **Step 3: Implementuj.** Slunce vlevo; `--light-x` podle něj. Vzdálené mraky do zadní skupiny, blízké do přední, logo mezi nimi, slogan a tlačítka nad vším. Logo v hero je vystřižené z černého papíru s tenkým světlým okrajem, bez kartonu. Přední moře sytější, zadní vždy nad ním. Stan a ohniště na pláži, loďka na moři (mimo telefon). Telefon: tři mraky, jedna palma, bez stanu, ohně a loďky. Odchod: `sky`, `sun`, `sea` zůstávají (bez `autoAlpha`), popředí mizí pomalu.
+- [ ] **Step 4: Spusť, prohlédni na 390, 1024, 1440.** Commit `feat: rebuild the hero scene after the owner's review`.
+
+### Task 11: Světlý a tmavý režim kliknutím na slunce
+
+**Files:**
+- Modify: `frontend/src/scripts/head.inline.js`, `ops/nginx/security-headers.conf`, `frontend/tools/csp.test.ts`, `frontend/tools/serve-dist.mjs` (hash), `frontend/src/styles/tokens.css`, `frontend/src/styles/base.css`, `frontend/src/components/hero/HeroSun.astro`, `frontend/src/components/SiteNav.astro`, `frontend/src/components/PaperMenu.astro`, `frontend/src/i18n/cs.json`, `DESIGN.md`, `CLAUDE.md`
+- Create: `frontend/src/components/LightingToggle.astro`, `frontend/src/components/hero/HeroMoon.astro`, `frontend/tests/shots/lighting.spec.ts`, `frontend/tools/night-contrast.test.ts`, `docs/adr/0008-lighting-and-phases.md`
+
+Hlavní skript (nový ADR zvedá limit) před vykreslením nastaví `data-lighting` (`day`/`night`), `data-phase` (`morning`/`day`/`evening`/`night`) a `data-season` podle hodin a tabulky východů a západů po měsících; delegovaný klik na `[data-lighting-toggle]` přepne režim. Volba platí do dalšího střídání dne a noci (hraje si s tím hlavně dítě, nesmí to uvíznout natrvalo). Noc = papíry jako v měsíčním světle: tmavé tokeny `--night-*`, světlý text, nadpisy bez dlaždice fixy.
+
+- [ ] Testy: `a click on the sun drops it and raises the moon`, `the choice lasts until the next change of day and night`, `by night the page starts dark`, `every text pair at night reads` (kontrast z tokenů), `shadows follow the phase`, `the toggle is a real button, reachable by keyboard`, `no script: day`, CSP bez porušení.
+- [ ] Commit `feat: switch day and night by clicking the sun`.
+
+### Task 12: Navigace, pruh a patička
+
+**Files:** `frontend/src/components/SiteNav.astro`, `frontend/src/components/NoticeBar.astro`, `frontend/src/components/SiteFooter.astro`, `frontend/src/i18n/cs.json`, `frontend/tests/shots/site.spec.ts`, `DESIGN.md`.
+
+Pruh už není karton: je to stejný papír jako menu a navazuje na něj rovnou hranou, roztržený je až jeho spodek. Nahoře má menu rovnou hranu, při scrollu se utrhne (animace svázaná se scrollem, jen `translate`, bez JS; prohlížeč bez podpory má menu roztržené pořád). Patička: palma vpravo, jméno autora webu, poděkování Claude jen v komentáři v HTML.
+
+- [ ] Testy: `the notice continues the bar`, `the top of the page has a straight edge, a scrolled page a torn one`, `the palm stands on the right`, `the author is named in the footer`.
+- [ ] Commit `feat: join the notice to the bar and tear the bar off on scroll`.
+
+### Task 13: Výkon a střídmá landing page
+
+**Files:** Create `frontend/src/scripts/perf.ts`, `frontend/src/scripts/perf.test.ts`. Modify `frontend/src/scripts/motion-toggle.ts`, `frontend/src/scripts/hero.ts`, `frontend/src/pages/index.astro`, `frontend/src/pages/pro-rodice/index.astro`, `frontend/src/lib/content.ts`, `PRODUCT.md`, `DESIGN.md`, testy.
+
+Slabý prohlížeč (málo paměti nebo jader, Save-Data, nebo naměřených méně než 25 snímků za sekundu) si animace vypne sám, volbu návštěvníka to nepřebije. Landing se zkrátí k rozložení staré verze: karta akce, O táboře vedle Dne, hlavní vedoucí, galerie, odkazy; rodiče a FAQ na `/pro-rodice/`. Do `PRODUCT.md` backlog: galerie jako fotoalbum (kniha) s připíchnutými instaxy a kinofilmem, přepínač na lehký prohlížeč a stahování; přístroje (dron, GoPro) patří mimo sbírku fotek.
+
+- [ ] Testy: `a weak browser stops the loops by itself`, `the visitor's choice wins`, `frames below 25 fps count as weak` (čistá funkce), `the landing is short` (výška stránky ≤ 6× výška okna na 1440), odkazy a kotvy dál platí.
+- [ ] Commit `feat: stop the motion on a weak browser and shorten the landing page`.
+
+### Rozšíření Tasku 9
+
+Vedle tabulky počasí: `fetch-weather` bere i `vychod` a `zapad` (Open-Meteo `daily=sunrise,sunset`). Fáze dne ráno, den, večer a noc se počítají z nich: ráno od půl hodiny před východem do dvou hodin po něm, večer od dvou hodin před západem do půl hodiny po něm. Roční doby podle data: léto (a jaro), podzim (rezavé listy, padající papírové listí), zima (pláž pod sněhem, ocelové moře, tlumené listy). Bez dat fáze a sezóna zůstanou z hodin a kalendáře.
