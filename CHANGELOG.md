@@ -9,9 +9,17 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 - Hero po připomínkách majitele: mraky v hloubce s vlastní rychlostí, logo z černého papíru mezi mraky, slunce vlevo se září, stan, oheň a loďka, moře a nebe zůstávají za listem (2026-11-09).
 - Den a noc: klik na slunce ho potopí a vytáhne měsíc, fáze dne přesměrují všechny stíny, noční papíry (ADR 0008).
 - Skutečné počasí z Borače: mraky, déšť, sníh, mlha, bouřka, vítr, východ a západ slunce, roční doby (ADR 0007).
+- Navigace nahoře stránky s rovným okrajem a s upozorněním jako jeden kus papíru, při scrollu se utrhne. Patička: palma vpravo, jméno autora webu.
+- Slabý prohlížeč si animace vypne sám a volba návštěvníka má vždy přednost.
+- Sekce Příběh v průtrhu mezi dvěma listy. Zatím jen ukázka slotů, produkční build téma neukazuje, dokud není `draft: false`.
+
+### Changed
+
+- Kratší hlavní stránka podle staré verze: karta, O táboře vedle Jednoho dne, hlavní vedoucí, galerie, odkazy. Pro rodiče, otázky, celý tým a další citace jsou na `/pro-rodice/`, blok do týmu na `/kontakt/`.
 
 ### Fixed
 
+- Vodorovná čára v obloze nad mořem (2026-11-09, připomínka majitele): opakovaná maska pruhu moře četla přes vlastní okraj a její neprůhledný spodek se otiskl nahoře jako tenká čára se stínem. Viditelná na běžném monitoru (1× a 1,5×), na 2× skoro ne.
 - Fáze 2A, opravný průchod po revizi kódu a grafika (2026-11-09).
 
   Fakta: Borač je adresa tábora, ne sídlo spolku, proto je teď v bloku „Pošta pro děti“ a sídlo čeká na potvrzení majitele (rejstřík ARES uvádí Brno, viz `docs/obsah-chybi.md`). Tři věty říkaly víc než starý web. Pruh se zprávou se řídí stavem tábora, tábor po posledním dni přestane zvát k přihlášení, datum je pražské. Produkční sestavení teď selže na návrhu, ukázkové fotce, odkazu do laboratoře nebo mrtvém odkazu a `make shots` ho pouští jako první; noční přestavba je v `docs/ops/deploy.md`. Testy snesou běžné úpravy obsahu.

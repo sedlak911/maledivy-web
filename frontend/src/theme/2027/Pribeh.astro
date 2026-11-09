@@ -1,0 +1,185 @@
+---
+/**
+ * The year's story, in the one rip of the page (DESIGN.md § Theme Layer): the only section where the
+ * theme may speak out loud. A card tucked under the tear, a map laid across its other edge. Only a
+ * sample of the slots so far: the owner brings the theme and the words (docs/obsah-chybi.md), and
+ * until then a production build does not render this.
+ */
+import DraftNote from '../../components/DraftNote.astro';
+import Paper from '../../components/materials/Paper.astro';
+import Rip from '../../components/materials/Rip.astro';
+import { svgDataUri } from '../../components/materials/shapes';
+import { theme } from './index';
+import chest from './shapes/chest.svg?raw';
+import compass from './shapes/compass.svg?raw';
+import flagA from './shapes/flag-a.svg?raw';
+import flagB from './shapes/flag-b.svg?raw';
+---
+
+<section
+  class="pribeh"
+  id="pribeh"
+  aria-labelledby="pribeh-nadpis"
+  data-theme-sample={theme.draft ? '' : undefined}
+>
+  <Rip color="deep" seed={theme.rok + 20} class="pribeh__rip">
+    <Paper color="parchment" lift={2} tilt="xs" tiltSign={-1} class="pribeh__card">
+      {theme.draft && <DraftNote />}
+      <h2 class="theme-word flat-ink" id="pribeh-nadpis">
+        Příběh ročníku
+      </h2>
+      <p class="body">Tady bude příběh ročníku. Téma a text dodá majitel.</p>
+    </Paper>
+    <div class="pribeh__props" aria-hidden="true">
+      <Paper cutout={svgDataUri(flagA)} color="moon" lift={1} static seed={theme.rok + 21} />
+      <Paper cutout={svgDataUri(flagB)} color="coral" lift={1} static seed={theme.rok + 22} />
+      <Paper cutout={svgDataUri(chest)} color="wood" lift={1} static seed={theme.rok + 23} />
+    </div>
+    <Paper
+      slot="over"
+      color="parchment"
+      edge="deckle"
+      lift={3}
+      onLift={0}
+      static
+      tilt="xs"
+      tiltSign={1}
+      class="pribeh__map"
+    >
+      <svg viewBox="0 0 240 180" aria-hidden="true">
+        <path
+          class="pribeh__route"
+          d="M24 150C60 118 44 92 88 88S132 118 156 86 170 44 204 40"
+        ></path>
+        <path class="pribeh__x" d="M196 30 214 50M214 30 196 50"></path>
+      </svg>
+      <Paper
+        cutout={svgDataUri(compass)}
+        color="sun"
+        lift={4}
+        onLift={3}
+        static
+        seed={theme.rok + 24}
+        class="pribeh__compass"
+      />
+    </Paper>
+  </Rip>
+</section>
+
+<style>
+  @layer components {
+    /* full bleed between the two sheets: the ends of the tear are never on screen */
+    .pribeh {
+      position: relative;
+      z-index: var(--z-sheet);
+      margin-block-start: var(--space-2xl);
+      /* the ends of the tear go off the page, the map hangs below the hole */
+      overflow: clip visible;
+    }
+
+    .pribeh :global(.pribeh__rip) {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      margin-inline: -4px;
+    }
+
+    .pribeh :global(.pribeh__rip > .rip__hole) {
+      grid-row: 1;
+      grid-column: 1 / -1;
+    }
+
+    /* the words start where the sheet's words start */
+    .pribeh :global(.rip__under > .m__lift > .m__paper) {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--space-l);
+      align-items: start;
+      padding-block: var(--space-xl);
+      padding-inline: calc(max(0px, (100vw - 72rem) / 2) + var(--sheet-pad-inline));
+    }
+
+    /* tucked under the tear: it starts above the hole's edge and the strip clips it */
+    .pribeh :global(.pribeh__card) {
+      grid-row: 1;
+      grid-column: 1;
+      margin-block-start: calc(-1 * (var(--space-xl) + var(--space-s)));
+    }
+
+    .pribeh :global(.pribeh__card > .m__lift > .m__paper) {
+      display: grid;
+      gap: var(--space-s);
+      justify-items: start;
+      padding-block-start: calc(var(--space-l) + var(--space-s));
+    }
+
+    .pribeh__props {
+      display: flex;
+      grid-row: 2;
+      grid-column: 1;
+      gap: var(--space-m);
+      align-items: end;
+      justify-content: start;
+    }
+
+    .pribeh__props :global(.m) {
+      inline-size: clamp(3.5rem, 7vw, 6rem);
+      aspect-ratio: 1;
+    }
+
+    /* across the bottom edge of the hole, clear of the card's words */
+    .pribeh :global(.pribeh__map) {
+      grid-row: 1;
+      grid-column: 2;
+      place-self: end;
+      inline-size: min(100%, 22rem);
+      margin-block: var(--space-xl) calc(-1 * var(--space-xl));
+      margin-inline-end: calc(max(0px, (100vw - 72rem) / 2) + var(--sheet-pad-inline));
+    }
+
+    .pribeh :global(.pribeh__map > .m__lift > .m__paper) {
+      position: relative;
+      padding: var(--space-s);
+    }
+
+    .pribeh svg {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      fill: none;
+      stroke-linecap: round;
+    }
+
+    .pribeh__route {
+      stroke: var(--ink);
+      stroke-dasharray: 0.5 9;
+      stroke-width: 4;
+    }
+
+    .pribeh__x {
+      stroke: var(--color-danger);
+      stroke-width: 5;
+    }
+
+    .pribeh :global(.pribeh__compass) {
+      position: absolute;
+      inset: auto auto var(--space-s) var(--space-s);
+      inline-size: 3.5rem;
+      aspect-ratio: 1;
+    }
+
+    @media (max-width: 48rem) {
+      .pribeh :global(.pribeh__rip),
+      .pribeh :global(.rip__under > .m__lift > .m__paper) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      /* its own row, pulled up to the card and across the hole's bottom edge */
+      .pribeh :global(.pribeh__map) {
+        grid-row: 2;
+        grid-column: 1;
+        inline-size: 70%;
+        margin-block: calc(-1 * var(--space-m)) calc(-1 * var(--space-l));
+      }
+    }
+  }
+</style>

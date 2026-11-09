@@ -848,7 +848,7 @@ test.describe('the year in the hero', () => {
     await expect(page.locator('h1 .theme-word')).toHaveCount(0);
     const word = page.locator('.hero__word .theme-word');
     await expect(word).toHaveCount(1);
-    await expect(page.locator('.m-paper .theme-word')).toHaveCount(1);
+    await expect(page.locator('.hero .m-paper .theme-word')).toHaveCount(1);
     const below = await page.evaluate(
       () =>
         document.querySelector('.hero__word')!.getBoundingClientRect().top >=

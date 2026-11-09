@@ -16,7 +16,7 @@ Stávající web `dt-maledivy.cz` běží na WordPressu (Elementor) a vyřizuje 
 |---|---|---|
 | 0 | Research, `DESIGN.md`, `PRODUCT.md` | hotovo |
 | 1 | Základ repa (Astro, tokeny, lint, Docker, docs) + laboratoř: `lab/paper`, `lab/hero`, `lab/sheet`, `lab/nav`, `lab/gallery` | probíhá |
-| 2 | Sestavení landing page z prototypů, obsah ze starého webu, články, dokumenty, galerie z `media/`, nasazení na VPS vedle WordPressu. Po částech: 2A obsah a stránky, 2B hero a příběh, 2C fotky a nasazení | probíhá (2A hotovo) |
+| 2 | Sestavení landing page z prototypů, obsah ze starého webu, články, dokumenty, galerie z `media/`, nasazení na VPS vedle WordPressu. Po částech: 2A obsah a stránky, 2B hero a příběh, 2C fotky a nasazení | probíhá (2A a 2B hotovo) |
 | 3 | `lab/registration` (návrh s mock API) → vlastní registrace: ověření e‑mailu, podpis na papír, PDF s předvyplněnými údaji, backend FastAPI | — |
 | 4 | Správa fotek a obsahu (nahrávání na server, zálohy), noční „osvětlení“, překlady | — |
 

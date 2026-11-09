@@ -17,6 +17,8 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/content/` | Obsah webu: kolekce (schémata v `frontend/src/lib/schemas.ts`). |
 | `frontend/src/lib/` | Načtení obsahu a pravidla zobrazení (`load.ts`, `content.ts`), formátování (`format.ts`), fotky, RSS. |
 | `frontend/src/components/sections/` | Sekce stránek; jejich pořadí je v `frontend/src/pages/index.astro`. |
+| `frontend/src/components/hero/` | Kusy koláže v hero: slunce a měsíc, mraky, moře, palmy, tábor, loďka, počasí. Choreografie je `frontend/src/scripts/hero.ts`, slabý prohlížeč `frontend/src/scripts/perf.ts`. |
+| `frontend/src/theme/` | Tematická vrstva ročníku. Výměna tématu je `theme/current.ts`; dokud `draft`, web téma neukazuje. |
 | `docs/obsah-chybi.md` | Co musí dodat nebo potvrdit majitel. |
 | `backend/` | FastAPI, až ve fázi 3. Do té doby jen README a kontrakt. |
 | `ops/` | nginx, redirecty, otel collector (rclone zálohy přijdou ve fázi 2, viz `docs/ops/backup.md`). |

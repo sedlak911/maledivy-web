@@ -38,6 +38,15 @@ Tábor, jehož poslední den uplynul, přestane být hlavní akcí i bez změny 
 
 - Text o ochraně osobních údajů (GDPR) do patičky: starý web ho spravuje pluginem a znění neznám. Patička zatím říká jen, že web nepoužívá cookies.
 
+## Téma ročníku (`frontend/src/theme/`)
+
+Bez tohoto web téma neukazuje. Piráti v `theme/2027/` jsou jen ukázka slotů a vidět jsou jen s `LAB_ENABLED`.
+
+- Název tématu.
+- Slovo do hero (název příběhu nebo ročník).
+- Text sekce Příběh.
+- 6–10 prvků koláže (obrysy nebo aspoň popis: co na obrázku má být).
+
 ## Reference (`frontend/src/content/references.json`)
 
 - **Reference** rodičů se jménem a rokem: dnes žádné a sekce se nezobrazují. Nevymýšlím je ani jako návrh.

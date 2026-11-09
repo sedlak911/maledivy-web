@@ -243,6 +243,103 @@ test('the note in the footer lines up with its columns', async ({ page }) => {
   expect(left[1]).toBe(left[0]);
 });
 
+test.describe('the story', () => {
+  test('the story lies between the day and the team', async ({ page }) => {
+    await open(page);
+    const order = await page.evaluate(() => {
+      const [den, pribeh, tym] = ['#den', '#pribeh', '#tym'].map((sel) =>
+        document.querySelector(sel),
+      );
+      const follows = (a: Element, b: Element) =>
+        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const sheets = [...document.querySelectorAll('.sheet')];
+      return {
+        order: follows(den!, pribeh!) && follows(pribeh!, tym!),
+        sheets: sheets.length,
+        between: follows(sheets[0]!, pribeh!) && follows(pribeh!, sheets[1]!),
+        firstHasDay: sheets[0]!.contains(den),
+        secondHasTeam: sheets[1]!.contains(tym),
+      };
+    });
+    expect(order).toEqual({
+      order: true,
+      sheets: 2,
+      between: true,
+      firstHasDay: true,
+      secondHasTeam: true,
+    });
+  });
+
+  for (const width of [320, 390, 1024, 1440]) {
+    test(`one rip, full bleed at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      await expect(page.locator('.rip')).toHaveCount(1);
+      const m = await page.evaluate(() => {
+        const hole = document.querySelector('.rip__hole')!.getBoundingClientRect();
+        return {
+          left: hole.left,
+          right: hole.right,
+          page: document.documentElement.clientWidth,
+          scroll: document.documentElement.scrollWidth,
+        };
+      });
+      expect(m.left).toBeLessThanOrEqual(0);
+      expect(m.right).toBeGreaterThanOrEqual(m.page);
+      expect(m.scroll).toBeLessThanOrEqual(m.page);
+    });
+  }
+
+  test('the card is tucked under the tear and the map lies across the edge', async ({ page }) => {
+    await open(page);
+    const m = await page.evaluate(() => {
+      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const hole = box('.rip__hole');
+      return {
+        holeTop: hole.top,
+        holeBottom: hole.bottom,
+        card: box('.pribeh__card').top,
+        map: box('.pribeh__map').bottom,
+      };
+    });
+    expect(m.card).toBeLessThan(m.holeTop);
+    expect(m.map).toBeGreaterThan(m.holeBottom);
+  });
+
+  test('the words lie on paper', async ({ page }) => {
+    await open(page);
+    const heading = page.locator('#pribeh h2');
+    await expect(heading).toHaveClass(/theme-word/);
+    expect(await heading.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/pirata/i);
+    const bare = await page
+      .locator('#pribeh :is(h2, p)')
+      .evaluateAll((els) =>
+        els.filter((el) => !el.closest('.m-paper')).map((el) => el.textContent),
+      );
+    expect(bare).toEqual([]);
+    await expect(page.locator('#pribeh')).toContainText('Návrh, čeká na potvrzení');
+    await expect(page.locator('#pribeh')).toHaveAttribute('data-theme-sample', '');
+  });
+
+  test('the theme says nothing it was not given', async ({ page }) => {
+    await open(page);
+    const words = await page
+      .locator('#pribeh')
+      .evaluate((el) => (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim());
+    expect(plain(words)).toBe(
+      'Návrh, čeká na potvrzení Příběh ročníku Tady bude příběh ročníku. Téma a text dodá majitel.',
+    );
+  });
+
+  test('the production page stays one sheet', async () => {
+    const built = readFileSync('node_modules/.cache/dist-prod/index.html', 'utf8');
+    expect(built.match(/class="sheet(?: [^"]*)?"/g)?.length).toBe(1);
+    expect(built).not.toContain('class="rip');
+    expect(built).not.toContain('id="pribeh"');
+    expect(built).not.toContain('Příběh ročníku');
+  });
+});
+
 test.describe('the landing page', () => {
   test('the landing is short', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

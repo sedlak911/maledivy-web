@@ -12,3 +12,7 @@ Pořadí CSS vrstev (`@layer`): `tokens, base, components, utilities, lab`.
 - Komponenty mají styly u sebe (`<style>` v `.astro` nebo `materials.css`).
 
 Stylelint hlídá barvy a radii přes tokeny (včetně zkratek `background`, `border`, `outline`) a zákaz animace `filter`/`mask`/`clip-path`/`box-shadow` i `transition: all`. Co lint neumí: `@keyframes` animující `filter`, a pravidlo „blur nad 10 px jen na statických prvcích“; každý `blur()` nad 10 px smí být jen v prvku s třídou `.static` a prochází review.
+
+## Tokeny hero
+
+`--hero-*` patří jen koláži na první obrazovce (`src/components/hero/`, `Hero.astro`): délka trasy, perioda moře, rychlosti a stav smyček. `--z-hero-content` a `--z-hero-logo` řadí kusy uvnitř hero. Noc, fáze dne a roční doby je přepisují přes `html[data-lighting]`, `html[data-phase]` a `html[data-season]` (ADR 0008).
