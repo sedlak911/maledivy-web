@@ -7,7 +7,7 @@ import LandingSheets from '../components/sections/LandingSheets.astro';
 import Quote from '../components/sections/Quote.astro';
 import cs from '../i18n/cs.json';
 import Layout from '../layouts/Layout.astro';
-import { ctaFor, mainEvent } from '../lib/content';
+import { ctaFor, leaderPhone, mainEvent, splitReferences } from '../lib/content';
 import { formatTermin } from '../lib/format';
 import { jsonLd, structuredData } from '../lib/structured-data';
 import {
@@ -32,9 +32,8 @@ const [site, events, team, references, landing, gallery] = await Promise.all([
 ]);
 const event = mainEvent(events);
 const cta = ctaFor(event);
-const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
-const vedouci = leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
-const reference = references[0];
+const vedouci = leaderPhone(team);
+const reference = splitReferences(references).featured;
 const showTheme = themeShown();
 const structured = jsonLd(structuredData(site, Astro.site!.href, event));
 ---

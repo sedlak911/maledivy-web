@@ -97,6 +97,44 @@ export function ctaFor(event: EventData | undefined): { text: string; href: stri
   return { text: 'Zeptat se na termín', href: routes.contacts };
 }
 
+/** the main leader; lib/load.ts makes sure there is exactly one (teamProblems) */
+export function leaderOf<T extends TeamData>(team: T[]): T | undefined {
+  return team.find((person) => person.funkce === 'hlavni-vedouci');
+}
+
+/** the main leader's name and number, for a card that says whom to call */
+export function leaderPhone(team: TeamData[]): { jmeno: string; telefon: string } | undefined {
+  const leader = leaderOf(team);
+  return leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
+}
+
+/** the landing shows the first reference, the about page the others, so none shows twice */
+export function splitReferences<T>(references: T[]): { featured: T | undefined; others: T[] } {
+  return { featured: references[0], others: references.slice(1) };
+}
+
+/**
+ * The frame of every page: the menu, its button, the notice of the day and the site's details for
+ * the footer. Layout works it out once and hands it to the bar, the notice and the footer, so they
+ * cannot read the content differently (code review A2).
+ */
+export interface PageChrome {
+  nav: NavEntry[];
+  cta: NavLink;
+  notice: SiteData['notice'];
+  site: SiteData;
+}
+
+export function chromeOf(site: SiteData, events: EventData[], today: string): PageChrome {
+  const event = mainEvent(events, today);
+  return {
+    nav: navEntries(campYear(events, today)),
+    cta: ctaFor(event),
+    notice: noticeNow(site, today, event),
+    site,
+  };
+}
+
 /**
  * Rules over a whole collection, which no schema of one entry can hold. lib/load.ts holds the
  * content to them at build time, so content from the administration of 0.2 meets them too.

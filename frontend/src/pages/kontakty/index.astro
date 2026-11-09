@@ -1,5 +1,6 @@
 ---
 import Paper from '../../components/materials/Paper.astro';
+import Organizer from '../../components/Organizer.astro';
 import Sheet from '../../components/Sheet.astro';
 import Layout from '../../layouts/Layout.astro';
 import { telHref } from '../../lib/format';
@@ -49,13 +50,7 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
           </>
         )}
         <h2 class="body contact__title">Pořadatel</h2>
-        <p class="body">
-          {poradatel.nazev}
-          <br />
-          IČO {poradatel.ico}
-          {poradatel.adresa && <br />}
-          {poradatel.adresa}
-        </p>
+        <Organizer poradatel={poradatel} class="body" />
         {socialni.length > 0 && (
           <>
             <h2 class="body contact__title">Sledujte nás</h2>

@@ -4,6 +4,7 @@ import { documentSchema, teamSchema } from '../../lib/schemas';
 import DocumentEnvelope from '../DocumentEnvelope.astro';
 import DraftNote from '../DraftNote.astro';
 import Hero from '../Hero.astro';
+import Organizer from '../Organizer.astro';
 import TeamCard from './TeamCard.astro';
 
 let container: AstroContainer;
@@ -56,5 +57,23 @@ describe('a draft says so wherever it can show (code review S4)', () => {
       container.renderToString(DocumentEnvelope, { props: { documents: [document(draft)] } });
     expect(await envelope(true)).toMatch(mark);
     expect(await envelope(false)).not.toMatch(mark);
+  });
+});
+
+describe('who runs the camp, written the same in the footer and on the contacts page (A2)', () => {
+  const poradatel = { nazev: 'DDM Praha 3', ico: '14185946' };
+
+  it('name, IČO and the address when there is one', async () => {
+    const html = await container.renderToString(Organizer, {
+      props: { poradatel: { ...poradatel, adresa: 'Na Balkáně 2866/17a' } },
+    });
+    expect(html).toContain('DDM Praha 3');
+    expect(html).toContain('IČO 14185946');
+    expect(html).toContain('Na Balkáně 2866/17a');
+  });
+
+  it('no empty line where the address would be', async () => {
+    const html = await container.renderToString(Organizer, { props: { poradatel } });
+    expect(html).not.toMatch(/<br\s*\/?>\s*<\/p>/);
   });
 });

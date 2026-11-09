@@ -1,0 +1,23 @@
+---
+/** Who runs the camp, in the same lines in the footer and on /kontakty/ (code review A2). */
+import type { SiteData } from '../lib/schemas';
+
+interface Props {
+  poradatel: SiteData['poradatel'];
+  class?: string;
+}
+
+const { poradatel, class: className } = Astro.props;
+---
+
+<p class={className}>
+  {poradatel.nazev}
+  <br />
+  IČO {poradatel.ico}
+  {poradatel.adresa && (
+    <>
+      <br />
+      {poradatel.adresa}
+    </>
+  )}
+</p>

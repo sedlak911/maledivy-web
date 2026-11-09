@@ -3,7 +3,7 @@ import { Font } from 'astro:assets';
 import NoticeBar from '../components/NoticeBar.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteNav from '../components/SiteNav.astro';
-import { mainEvent, noticeNow } from '../lib/content';
+import { chromeOf } from '../lib/content';
 import { pragueDay } from '../lib/format';
 import { loadEvents, loadSite } from '../lib/load';
 import headScript from '../scripts/head.inline.js?raw';
@@ -37,10 +37,10 @@ const shareImage = new URL('/brand/og.jpg', Astro.site).href;
 const hasHero = Astro.slots.has('hero');
 // registered only while the theme shows (astro.config.ts), so the generated type knows it only then
 const THEME_FONT = '--font-face-theme' as ComponentProps<typeof Font>['cssVariable'];
-// a static site: the notice is what was valid on the day of the build
-const notice = chrome
-  ? noticeNow(await loadSite(), pragueDay(), mainEvent(await loadEvents()))
-  : undefined;
+// a static site: menu and notice are what was valid on the day of the build. Worked out once here
+// and handed down, so the bar, the notice and the footer read the content the same way
+const frame = chrome ? chromeOf(await loadSite(), await loadEvents(), pragueDay()) : undefined;
+const notice = frame?.notice;
 ---
 
 <!doctype html>
@@ -87,7 +87,7 @@ const notice = chrome
     {themeShown() && theme.font && <Font cssVariable={THEME_FONT} />}
   </head>
   <body>
-    {chrome && <SiteNav />}
+    {frame && <SiteNav entries={frame.nav} cta={frame.cta} />}
     {notice && !hasHero && <NoticeBar notice={notice} />}
     <main>
       {hasHero && (
@@ -98,6 +98,6 @@ const notice = chrome
       )}
       <slot />
     </main>
-    {chrome && <SiteFooter />}
+    {frame && <SiteFooter site={frame.site} />}
   </body>
 </html>

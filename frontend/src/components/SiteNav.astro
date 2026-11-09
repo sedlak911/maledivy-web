@@ -7,20 +7,21 @@
  * plate, as if the bar had been torn off the page. A section without data has no item here.
  */
 import cs from '../i18n/cs.json';
-import { campYear, ctaFor, isNavGroup, mainEvent, navEntries } from '../lib/content';
-import { loadEvents } from '../lib/load';
+import { isNavGroup, type NavEntry, type NavLink } from '../lib/content';
 import Logo from './brand/Logo.astro';
 import LightingToggle from './LightingToggle.astro';
 import PaperButton from './PaperButton.astro';
 import PaperMenu from './PaperMenu.astro';
 
-const events = await loadEvents();
-const event = mainEvent(events);
-const cta = ctaFor(event);
+interface Props {
+  /** the menu of the coming year (lib/content.ts, chromeOf), worked out by Layout */
+  entries: NavEntry[];
+  cta: NavLink;
+}
+
+const { entries, cta } = Astro.props;
 // until the bar gets its Info on cartons, the group lies flat among the other links
-const items = navEntries(campYear(events)).flatMap((entry) =>
-  isNavGroup(entry) ? entry.items : [entry],
-);
+const items = entries.flatMap((entry) => (isNavGroup(entry) ? entry.items : [entry]));
 ---
 
 <header class="site-nav">

@@ -19,6 +19,10 @@ import {
   yearPages,
   yearsWithContent,
   teamProblems,
+  chromeOf,
+  leaderOf,
+  leaderPhone,
+  splitReferences,
 } from './content';
 import { eventSchema, type EventData, type SiteData, teamSchema } from './schemas';
 
@@ -344,5 +348,34 @@ describe('rules over a whole collection, held at build time too (code review A4)
     expect(teamProblems([person('Ema', 'vedouci')])).toEqual([
       'team: 0 people are hlavni-vedouci (), there must be exactly one',
     ]);
+  });
+});
+
+describe('one rule for what several pages derive (code review A2)', () => {
+  const person = (jmeno: string, funkce: string, telefon?: string) =>
+    teamSchema.parse({ jmeno, funkce, role: 'role', poradi: 1, ...(telefon && { telefon }) });
+  const team = [person('Ema', 'vedouci'), person('Marek Holčák', 'hlavni-vedouci', '736 210 687')];
+
+  it('the main leader, and the number to call them on', () => {
+    expect(leaderOf(team)?.jmeno).toBe('Marek Holčák');
+    expect(leaderPhone(team)).toEqual({ jmeno: 'Marek Holčák', telefon: '736 210 687' });
+    expect(leaderPhone([person('Marek Holčák', 'hlavni-vedouci')])).toBeUndefined();
+    expect(leaderOf([])).toBeUndefined();
+  });
+
+  it('the landing shows the first reference, the about page the rest', () => {
+    const refs = [1, 2, 3].map((rok) => ({ text: 't', jmeno: 'j', rok }));
+    expect(splitReferences(refs)).toEqual({ featured: refs[0], others: refs.slice(1) });
+    expect(splitReferences([])).toEqual({ featured: undefined, others: [] });
+  });
+
+  it('the frame of a page: the menu for the coming year, its button and the notice of the day', () => {
+    const notice = { id: 'x', text: 'x', typ: 'info' as const, od: '2026-11-01', do: '2026-11-30' };
+    const frame = chromeOf(site(notice), [event({ rok: 2027 })], '2026-11-09');
+    expect(frame.nav[0]).toEqual({ text: 'Tábor 2027', href: '/tabor/2027/' });
+    expect(frame.cta.href).toMatch(/^\//);
+    expect(frame.notice).toBe(notice);
+    expect(frame.site.notice).toBe(notice);
+    expect(chromeOf(site(notice), [], '2026-12-01').notice).toBeUndefined();
   });
 });

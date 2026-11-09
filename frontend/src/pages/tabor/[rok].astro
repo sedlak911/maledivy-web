@@ -3,7 +3,7 @@ import EventCard from '../../components/sections/EventCard.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { ctaFor, yearPages } from '../../lib/content';
+import { ctaFor, leaderPhone, yearPages } from '../../lib/content';
 import { formatTermin } from '../../lib/format';
 import { loadEvents, loadTeam } from '../../lib/load';
 
@@ -19,8 +19,7 @@ export async function getStaticPaths() {
 }
 
 const { rok, event } = Astro.props;
-const leader = (await loadTeam()).find((person) => person.funkce === 'hlavni-vedouci');
-const vedouci = leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
+const vedouci = leaderPhone(await loadTeam());
 const description = event
   ? `${event.nazev}: ${formatTermin(event.od, event.do)}, ${event.misto}.`
   : `Tábor DT Maledivy ${rok}: ${cs.event.stav.pripravujeme}`;

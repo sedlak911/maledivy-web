@@ -5,6 +5,7 @@
  * On the landing page only the main leader, and the way to the others. Without people there is no
  * section at all.
  */
+import { leaderOf } from '../../lib/content';
 import type { TeamData } from '../../lib/schemas';
 import Paper from '../materials/Paper.astro';
 import TeamCard from './TeamCard.astro';
@@ -16,7 +17,7 @@ interface Props {
 }
 
 const { team, leaderOnly = false } = Astro.props;
-const leader = team.find((person) => person.funkce === 'hlavni-vedouci');
+const leader = leaderOf(team);
 const others = leaderOnly ? [] : team;
 const core = others.filter((person) => !['hlavni-vedouci', 'vedouci'].includes(person.funkce));
 const instructors = others.filter((person) => person.funkce === 'vedouci');

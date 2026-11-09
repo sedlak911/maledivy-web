@@ -5,10 +5,16 @@
  */
 import { mulberry32 } from '../../tools/lib/noise';
 import { formatDate, telHref } from '../lib/format';
-import { loadSite } from '../lib/load';
+import type { SiteData } from '../lib/schemas';
 import Paper from './materials/Paper.astro';
+import Organizer from './Organizer.astro';
 
-const site = await loadSite();
+interface Props {
+  /** handed down by Layout, which reads it once for the whole frame of the page */
+  site: SiteData;
+}
+
+const { site } = Astro.props;
 const { poradatel, kontakt } = site;
 const tel = telHref(kontakt.telefon);
 
@@ -53,13 +59,7 @@ function cutWave(seed: number, level: number, swell: number): string {
   <div class="site-footer__columns">
     <section>
       <h2 class="display-sm">Pořadatel</h2>
-      <p class="body-sm">
-        {poradatel.nazev}
-        <br />
-        IČO {poradatel.ico}
-        {poradatel.adresa && <br />}
-        {poradatel.adresa}
-      </p>
+      <Organizer poradatel={poradatel} class="body-sm" />
     </section>
     <section>
       <h2 class="display-sm">Kontakt</h2>
