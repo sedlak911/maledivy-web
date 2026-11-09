@@ -36,7 +36,6 @@ Tábor, jehož poslední den uplynul, přestane být hlavní akcí i bez změny 
 
 ## Pořadatel (`frontend/src/content/site.json`)
 
-- **Sídlo spolku** (`poradatel.adresa`) a rok vzniku (`poradatel.odRoku`): rejstřík ARES uvádí Nové sady 988/2, Staré Brno, 602 00 Brno a vznik 1. 3. 2022. Starý web je neuvádí, takže se nezobrazují, dokud je nepotvrdíš. Borač je adresa tábora pro dětskou poštu, proto je v bloku „Pošta pro děti“.
 - Text o ochraně osobních údajů (GDPR) do patičky: starý web ho spravuje pluginem a znění neznám. Patička zatím říká jen, že web nepoužívá cookies.
 
 ## Reference (`frontend/src/content/references.json`)

@@ -13,7 +13,9 @@
     },
     "poradatel": {
       "nazev": "Dětský tábor MaléDivy z. s.",
-      "ico": "14185946"
+      "ico": "14185946",
+      "adresa": "Nové sady 988/2, Staré Brno, 602 00 Brno",
+      "odRoku": 2022
     },
     "kontakt": {
       "jmeno": "Marek Holčák",

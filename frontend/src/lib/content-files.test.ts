@@ -42,6 +42,9 @@ describe('the real content', () => {
   it("the camp's post address is not passed off as the organiser's", () => {
     const site = siteSchema.parse(json('site').main);
     expect(site.poradatel.adresa ?? '').not.toContain('Borač');
+    // confirmed by the owner from the ARES register on 2026-11-09
+    expect(site.poradatel.adresa).toBe('Nové sady 988/2, Staré Brno, 602 00 Brno');
+    expect(site.poradatel.odRoku).toBe(2022);
     const landing = landingSchema.parse(json('landing').main);
     const posta = landing.proRodice.find((block) => block.id === 'posta')!;
     expect(posta.text.join(' ')).toContain('Borač, 592 61, pošta Doubravník');
