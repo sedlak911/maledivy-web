@@ -22,7 +22,7 @@
 - `../maledivy/2027/` je interní, nic se z něj nečte. Téma ročníku nesmí uniknout do metadat, OG obrázku ani strukturovaných dat.
 - Klientský JS jen GSAP pro hero (ADR 0002) a jeden inline skript v `<head>` (ADR 0005, 0008), jehož bajty se nemění a který musí zůstat první v `<head>`. Rozpočet JS na `/` ≤ 60 kB gzip, 0 kB jinde; CSS ≤ 25 kB gzip.
 - Barvy, stíny, poloměry a světlo jen přes tokeny. Text jen na `Paper`. Generované soubory se ručně neupravují.
-- Git jen lokálně, žádný push. Commity konvenční, s řádkem `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>` (`CLAUDE.md`). Komentáře a commit messages anglicky, próza v `.md` česky.
+- Git jen lokálně, žádný push. Commity konvenční, s řádkem `Co-Authored-By` se skutečným modelem, který commit udělal (`CLAUDE.md`). Komentáře a commit messages anglicky, próza v `.md` česky.
 - Dev server poslouchá na LAN: `vite.server.fs.allow` smí obsahovat jen `.` a `../media`, nikdy `..`, jinak by šel z telefonu číst kořen repa.
 - Před odkazem majiteli ověřit `curl http://127.0.0.1:4321/`, každý `astro build` umí dev server shodit.
 

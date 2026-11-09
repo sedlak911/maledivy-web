@@ -59,7 +59,7 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 - Česká sazba (nezlomitelné mezery za k/s/v/z/o/u/i/a a mezi číslem a jednotkou) se dělá **po buildu** integrací `frontend/integrations/czech-typography.ts` (`tools/nbsp.ts`), jen v textových uzlech. V kódu `&nbsp;` ručně nepiš; dev server ji nemá.
 - Obsah se nevymýšlí: citace, jména, čísla, data a ceny jen ze starého webu nebo od majitele. Co chybí, jde do `docs/obsah-chybi.md` a nezobrazí se; nepotvrzený text má `draft: true` (vidět jen s `LAB_ENABLED`, s poznámkou „Návrh, čeká na potvrzení“). Citace rodičů se nenavrhují nikdy.
 - `docker-compose.yaml` a `.env` jsou živé a v `.gitignore`; verzují se jen `*.dist`.
-- Commit messages konvenční (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), s řádkem `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
+- Commit messages konvenční (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), s řádkem `Co-Authored-By` se **skutečným modelem, který commit udělal** (třeba `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`). Podle tohoto řádku se vybírá, co projde review silnějším modelem.
 
 ## Jak pracovat
 
