@@ -25,12 +25,24 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 - [ ] **P16 · jaro.** Dnes má jaro barvy léta (`weather.ts`). **Rozhodnuto:** vlastní jaro, světlejší obloha a místo listí padají okvětní lístky.
 - [ ] **P17 · slunce a měsíc.** Přepnutí je málo plynulé: kus má trochu poskočit nahoru a jít po oblouku (sinusoida).
 - [ ] **P18 · jasno a mlha.** Jasno bez mraků (dnes vypadá jako polojasno). Mlha má jednu vrstvu navíc v popředí, přes palmy a stan.
-- [ ] **P19 · počasí pod hero.** Po scrollu dolů některé prvky přetrvají (déšť, sníh, mraky). **Rozhodnuto:** pokračují za listem s obsahem, po stole kolem něj, nikdy přes text.
+- [ ] **P19 · počasí pod hero.** Po scrollu dolů některé prvky přetrvají (déšť, sníh, mraky). ~~Rozhodnuto: pokračují za listem s obsahem, po stole kolem něj, nikdy přes text.~~ Padá s P36: pod hero je dětský stůl a počasí zůstává v hero.
 - [ ] **P20 · pomalé načítání.** Načítací stránka? **Rozhodnuto:** ne; scéna se ukáže hned, pohyb a počasí se přidají, až budou připravené.
 - [ ] **P21 · list blíž k hero.** Obsah pod hero může začínat výš.
 - [ ] **P22 · text pod hero** ze starého webu: „Dětský tábor Maledivy. Jsme 14 denní dětský tématický tábor pro děti ve věku 6-16 let. Našim cílem je zábavnou formou předat dětem znalosti spojené s tábořením, ať už se jedná o zálesáctví, zdravovědu, chování v přírodě a samostatnost.“ **Rozhodnuto:** opravit na „14denní“, „tematický“, „Naším cílem“, „6–16 let“.
 - [ ] **P23 · obsah hlavní stránky** podle výzkumu konverze (`research/landing-konverze.md`, hotový): pořadí sekcí v § 5.1, co chybí od majitele v § 5.2.
 - [ ] **P24 · tmavý papír** (noční pozadí) vypadá nepřirozeně, potřebuje lepší texturu (CC0).
+
+## Ze starého návrhu (`../maledivy/demo-frontend/app`): co se majiteli líbí
+
+Doplněno týž den večer, po proklikání starého návrhu. Patří ke kroku 3.
+
+- [ ] **P30 · úvodní obrazovka.** Při prvním otevření webu (i po reloadu, ne po prokliku) je menu schované a web se otevře jen se scénou a logem. Po pár vteřinách se ostatní prvky samy prolnou. **Otázka:** jak dlouho a co úvod přeruší.
+- [ ] **P31 · obloha.** Modrá textura pozadí za mořem a sluncem: sytější modrá, na které je vidět vlákno papíru.
+- [ ] **P32 · palmy ve větru.** Když fouká, listy palem vlají.
+- [ ] **P33 · mraky na klik.** Mraky se po kliknutí zakymácejí a rozjedou se každý jiným směrem pryč z obrazovky, palma se zatřese a shodí kokosy. Vrátit mezi nápady.
+- [ ] **P34 · web vyjede z vrstev** mezi pláží a mořem.
+- [ ] **P35 · barevné lístečky.** Obsah na lístečcích různých barev (žlutá, modrá, bílá, hnědá) přilepených páskou: silná inspirace.
+- [ ] **P36 · dětský stůl.** Varianta místo moře v pozadí: vyjede celá stránka a scénu zakryje. Kolem obsahu je pak dětský stůl ve školce: po stranách pohozené nůžky, propiska, pastelky, razítka s obrázky. U sekce o jídle (třeba na stránce Pro rodiče) ešus a příbor. **Rozhodnuto:** dětský stůl. Stránka vyjede celá a scénu zakryje, počasí zůstává v hero (P19 tím padá).
 
 ## Krok 4: stránka ročníku
 
