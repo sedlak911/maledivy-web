@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from './base';
 import { contrastRatio } from '../../tools/lib/contrast';
 
 /** Spec § 4.6: the drone and the GoPro read as real objects; every number is in cqi of the figure. */
@@ -529,7 +529,8 @@ test.describe('film', () => {
       brightness([0.975 + 1.4, 35 - 1.99]),
       'in a hole of the lower row',
     ).toBeGreaterThanOrEqual(180);
-    expect(brightness([4.75, 1.99]), 'between two holes').toBeLessThanOrEqual(40);
+    // the film's sheen follows --light-x, so dark is all this can promise
+    expect(brightness([4.75, 1.99]), 'between two holes').toBeLessThanOrEqual(60);
   });
 
   test('the rim marks sit clear of the photo above and the holes below', async ({ page }) => {

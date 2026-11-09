@@ -12,6 +12,7 @@ export type PaperColor =
   | 'sea'
   | 'lagoon'
   | 'logo'
+  | 'moon'
   | 'deep'
   | 'sun'
   | 'palm'

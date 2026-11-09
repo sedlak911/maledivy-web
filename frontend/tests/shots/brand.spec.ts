@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from './base';
 import { contrastRatio, relativeLuminance } from '../../tools/lib/contrast';
 
 const meta = JSON.parse(

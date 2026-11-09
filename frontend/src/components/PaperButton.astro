@@ -17,6 +17,8 @@ interface Props {
   popovertarget?: string;
   /** for a button with no words, only a picture */
   ariaLabel?: string;
+  /** the head script switches day and night on a click on it (ADR 0008) */
+  lightingToggle?: boolean;
   tiltSign?: 1 | -1;
   seed?: number;
   class?: string;
@@ -28,6 +30,7 @@ const {
   type = 'button',
   popovertarget,
   ariaLabel,
+  lightingToggle = false,
   seed = pageSeed(Astro),
   tiltSign = defaultTiltSign(seed),
   class: className,
@@ -36,6 +39,7 @@ const Tag = href ? 'a' : 'button';
 const attrs = {
   ...(href ? { href } : { type, popovertarget }),
   ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+  ...(lightingToggle ? { 'data-lighting-toggle': '' } : {}),
 };
 ---
 

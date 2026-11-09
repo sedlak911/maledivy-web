@@ -95,3 +95,17 @@ export function heroScene(seed: number): HeroScene {
   });
   return { clouds, palms: { left: palm(rand), right: palm(rand) } };
 }
+
+/** A tile of little four-pointed paper stars, cut by hand: the same year, the same sky. */
+export function starTile(seed: number): string {
+  const rand = mulberry32(seed + 5);
+  const stars = Array.from({ length: 26 }, () => {
+    const x = between(rand, 6, 634);
+    const y = between(rand, 6, 414);
+    const long = between(rand, 2.5, 6);
+    const short = long * 0.28;
+    const at = (dx: number, dy: number) => `${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}`;
+    return `M${at(0, -long)}L${at(short, -short)}L${at(long, 0)}L${at(short, short)}L${at(0, long)}L${at(-short, short)}L${at(-long, 0)}L${at(-short, -short)}Z`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420"><path d="${stars.join('')}"/></svg>`;
+}

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './base';
 
 async function open(page: Page, path: string) {
   await page.goto(path, { waitUntil: 'networkidle' });

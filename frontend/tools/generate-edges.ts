@@ -628,7 +628,7 @@ const SEA_WAVES = [
 
 /** the waterline in straight scissor runs; whole cycles per tile, so it closes on itself */
 /** the two tones of the hero's sea: the back one always shows between the sky and the front one */
-export const SEA_FRONT = { seed: 11, crest: 40, gain: 0.7 };
+export const SEA_FRONT = { seed: 11, crest: 40, gain: 0.5 };
 export const SEA_BACK = { seed: 23, crest: 36, gain: 0.6 };
 
 export function seaProfile(seed: number, crest: number, gain = 1): number[] {

@@ -11,6 +11,7 @@
     "ariaMain": "Hlavní menu"
   },
   "notice": { "label": "Oznámení", "close": "Zavřít oznámení" },
+  "lighting": { "toggle": "Přepnout světlý a tmavý režim" },
   "hero": {
     "proRodice": "Informace pro rodiče",
     "zastavit": "Zastavit animace",

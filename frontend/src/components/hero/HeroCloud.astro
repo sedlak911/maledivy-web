@@ -89,6 +89,15 @@ const style = [
       --paper-color: color-mix(in oklab, var(--paper-cream) 62%, var(--paper-sky));
     }
 
+    /* a cream sheet goes dark at night, a cloud only goes grey in the moonlight */
+    :global(html[data-lighting='night']) .hero-cloud > :global(.m > .m__lift > .m__paper) {
+      --paper-color: color-mix(in oklab, var(--paper-moon) 42%, var(--paper-sky));
+    }
+
+    :global(html[data-lighting='night']) .hero-cloud__shade :global(.m__paper) {
+      --paper-color: color-mix(in oklab, var(--paper-moon) 20%, var(--paper-sky));
+    }
+
     @media (max-width: 48rem) {
       .hero-cloud--no-phone {
         display: none;

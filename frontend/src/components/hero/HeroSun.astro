@@ -2,9 +2,14 @@
 /**
  * The sun: a paper disc over a pleated sunburst. The rays alternate lit and shaded folds, which is
  * why they only rock (DESIGN.md § Motion): turning all the way round would carry the shading off.
+ * It is also the switch between day and night (ADR 0008): the click belongs to the head script, the
+ * sun sinks behind the sea and the moon comes up from there, by nothing but transitions.
  */
 import { mulberry32 } from '../../../tools/lib/noise';
+import moon from '../../assets/hero/moon.svg?raw';
+import cs from '../../i18n/cs.json';
 import Paper from '../materials/Paper.astro';
+import { svgDataUri } from '../materials/shapes';
 
 interface Props {
   seed: number;
@@ -27,17 +32,29 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
 ---
 
 <div class="hero-sun">
-  <div class="hero-sun__glow"></div>
-  <div class="hero-sun__rays">
-    <svg viewBox="-100 -100 200 200">
-      {pleats.map(({ d, lit }) => (
-        <path d={d} class={lit ? 'hero-sun__lit' : 'hero-sun__fold'} />
-      ))}
-    </svg>
+  <div class="hero-sun__fall" aria-hidden="true">
+    <div class="hero-sun__glow"></div>
+    <div class="hero-sun__rays">
+      <svg viewBox="-100 -100 200 200">
+        {pleats.map(({ d, lit }) => (
+          <path d={d} class={lit ? 'hero-sun__lit' : 'hero-sun__fold'} />
+        ))}
+      </svg>
+    </div>
+    <div class="hero-sun__breathe">
+      <Paper shape="sun" color="sun" lift={1} seed={seed} />
+    </div>
   </div>
-  <div class="hero-sun__breathe">
-    <Paper shape="sun" color="sun" lift={1} seed={seed} />
+  <div class="hero-moon" aria-hidden="true">
+    <div class="hero-moon__glow"></div>
+    <Paper cutout={svgDataUri(moon)} color="moon" lift={1} seed={seed + 41} />
   </div>
+  <button
+    type="button"
+    class="hero-sun__toggle"
+    data-lighting-toggle
+    aria-label={cs.lighting.toggle}
+  ></button>
 </div>
 
 <style>
@@ -47,11 +64,83 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
       --hero-sun-halo: color-mix(in oklab, var(--paper-sun) 60%, transparent);
 
       position: absolute;
-      inset-block-start: calc(var(--hero-nav-block) + 15svh);
+      inset-block-start: calc(var(--hero-nav-block) + var(--hero-sun-y, 15svh));
       /* on the left: the shadows of the whole page fall to the right (DESIGN.md § Elevation) */
-      inset-inline-start: 9%;
+      inset-inline-start: var(--hero-sun-x, 9%);
       inline-size: 20vmin;
       aspect-ratio: 1;
+    }
+
+    /* low in the morning on the left, low in the evening on the right, see the light tokens */
+    :global(html[data-lighting='day'][data-phase='morning']) .hero-sun {
+      --hero-sun-x: 5%;
+      --hero-sun-y: 26svh;
+    }
+
+    :global(html[data-lighting='day'][data-phase='evening']) .hero-sun {
+      --hero-sun-x: calc(95% - 20vmin);
+      --hero-sun-y: 26svh;
+    }
+
+    .hero-sun__fall {
+      position: relative;
+      transition: translate var(--dur-land) var(--ease-in) var(--dur-base);
+    }
+
+    :global(html[data-lighting='night']) .hero-sun__fall {
+      translate: 0 130svh;
+      transition-delay: 0ms;
+    }
+
+    .hero-moon {
+      --hero-moon-halo: color-mix(in oklab, var(--paper-moon) 42%, transparent);
+
+      position: absolute;
+      inset: 0;
+      translate: 0 130svh;
+      transition: translate var(--dur-land) var(--ease-in);
+    }
+
+    :global(html[data-lighting='night']) .hero-moon {
+      translate: 0 0;
+      transition: translate var(--dur-land) var(--ease-flutter) var(--dur-base);
+    }
+
+    .hero-moon :global(.m) {
+      position: absolute;
+      inset: 0;
+    }
+
+    .hero-moon__glow {
+      position: absolute;
+      inset: -85%;
+      background-image: radial-gradient(closest-side, var(--hero-moon-halo), transparent);
+    }
+
+    /* a real button over the disc: the rest of the group lets every tap through */
+    .hero-sun__toggle {
+      position: absolute;
+      inset: 0;
+      padding: 0;
+      border: 0;
+      border-radius: var(--rounded-pill);
+      background: none;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    :global(html:not([data-season])) .hero-sun__toggle {
+      display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .hero-sun:has(.hero-sun__toggle:hover) :is(.hero-sun__fall, .hero-moon) {
+        scale: 1.03;
+      }
+    }
+
+    .hero-sun:has(.hero-sun__toggle:focus-visible) :is(.hero-sun__fall, .hero-moon) {
+      scale: 1.03;
     }
 
     /* a painted halo, not a blur: it costs nothing and it never has to move on its own */

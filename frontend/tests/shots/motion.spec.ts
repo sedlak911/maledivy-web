@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './base';
 import { animatedProps, settled } from './helpers';
 import { contrastRatio } from '../../tools/lib/contrast';
 

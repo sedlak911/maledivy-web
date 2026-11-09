@@ -138,6 +138,70 @@
     --light-length: 1;
   }
 
+  /* the time of day moves the sun, and every shadow on the page moves with it (ADR 0008) */
+  html[data-lighting='day'][data-phase='morning'] {
+    --light-x: 0.08;
+    --light-dx: 0.82;
+    --light-dy: 0.57;
+    --light-length: 1.5;
+  }
+
+  html[data-lighting='day'][data-phase='evening'] {
+    --light-x: 0.92;
+    --light-dx: -0.82;
+    --light-dy: 0.57;
+    --light-length: 1.5;
+  }
+
+  /* papers in the moonlight: the same names, so no component has to know about the night */
+  html[data-lighting='night'] {
+    --light-x: 0.2;
+    --light-y: 1;
+    --light-dx: 0.55;
+    --light-dy: 0.85;
+    --shadow-table-rgb: 5 8 14;
+    --shadow-rgb: var(--shadow-table-rgb);
+    --shadow-on-dark-rgb: 4 6 10;
+    --plastic-shade-rgb: 4 6 10;
+    --paper-brightness: 1;
+    --ambient-alpha: 1;
+    --light-rgb: 205 218 235;
+    --light-gloss: 0.5;
+    --light-length: 1.2;
+    --paper-cream: var(--color-night-paper-cream);
+    --paper-parchment: var(--color-night-paper-parchment);
+    --paper-sand: var(--color-night-paper-sand);
+    --paper-sky: var(--color-night-paper-sky);
+    --paper-sea: var(--color-night-paper-sea);
+    --paper-lagoon: var(--color-night-paper-lagoon);
+    --paper-deep: var(--color-night-paper-deep);
+    --paper-sun: var(--color-night-paper-sun);
+    --paper-palm: var(--color-night-paper-palm);
+    --paper-palm-dark: var(--color-night-paper-palm-dark);
+    --paper-coral: var(--color-night-paper-coral);
+    --paper-coral-text: var(--color-night-paper-coral-text);
+    --paper-wine: var(--color-night-paper-wine);
+    --paper-wood: var(--color-night-paper-wood);
+    --paper-rim: var(--color-night-paper-rim);
+    --paper-gloss: var(--color-night-paper-gloss);
+    --paper-kraft: var(--color-night-paper-kraft);
+    --paper-table: var(--color-night-paper-table);
+    --paper-logo: var(--color-night-on-dark);
+    --ink: var(--color-night-ink);
+    --ink-soft: var(--color-night-ink-soft);
+    --ink-navy: var(--color-night-ink-navy);
+    --ink-danger: var(--color-night-ink-danger);
+    --color-on-cta: var(--ink-on-cta);
+    --color-on-dark: var(--color-night-on-dark);
+    --color-focus-ring: var(--paper-sun);
+    --wave-1: var(--edge-underline-on-dark-1);
+    --wave-2: var(--edge-underline-on-dark-2);
+    --wave-3: var(--edge-underline-on-dark-3);
+    --hero-fire-glow-strength: 1;
+
+    color-scheme: dark;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :root {
       --dur-instant: 0.01ms;

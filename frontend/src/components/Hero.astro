@@ -6,7 +6,7 @@
  * assistive tech. Sits in Layout's .first-screen, which also holds the notice.
  */
 import cs from '../i18n/cs.json';
-import { heroScene } from '../lib/hero-scene';
+import { heroScene, starTile } from '../lib/hero-scene';
 import Logo from './brand/Logo.astro';
 import HeroBoat from './hero/HeroBoat.astro';
 import HeroCamp from './hero/HeroCamp.astro';
@@ -16,7 +16,7 @@ import HeroSea from './hero/HeroSea.astro';
 import HeroSun from './hero/HeroSun.astro';
 import Cardboard from './materials/Cardboard.astro';
 import Paper from './materials/Paper.astro';
-import { stretchedShapeDataUri } from './materials/shapes';
+import { stretchedShapeDataUri, svgDataUri } from './materials/shapes';
 import PaperButton from './PaperButton.astro';
 
 interface Props {
@@ -36,12 +36,14 @@ const scene = heroScene(seed);
 ---
 
 <section class="hero">
-  <div class="hero-group hero-group--back" aria-hidden="true">
-    <div class="hero-sky">
+  <div class="hero-group hero-group--back">
+    <div class="hero-sky" aria-hidden="true">
       <Paper color="sky" lift={0} seed={seed} />
+      <div class="hero-sky__tint"></div>
+      <div class="hero-stars" style={`--hero-stars: url("${svgDataUri(starTile(seed))}")`}></div>
     </div>
     <HeroSun seed={seed} />
-    <div class="hero-clouds hero-clouds--far">
+    <div class="hero-clouds hero-clouds--far" aria-hidden="true">
       {scene.clouds
         .filter((cloud) => !cloud.near)
         .map((cloud) => (
@@ -198,6 +200,37 @@ const scene = heroScene(seed);
 
     .hero-sky :global(.m) {
       block-size: 100%;
+    }
+
+    /* the low sun colours the sky towards the horizon, as a sheet of tissue over the paper */
+    .hero-sky__tint {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(to top, var(--hero-tint, transparent) 35%, transparent 80%);
+    }
+
+    :global(html[data-lighting='day'][data-phase='morning']) .hero-sky {
+      --hero-tint: var(--paper-dawn);
+    }
+
+    :global(html[data-lighting='day'][data-phase='evening']) .hero-sky {
+      --hero-tint: var(--paper-dusk);
+    }
+
+    /* little paper stars, out only at night */
+    .hero-stars {
+      position: absolute;
+      inset: 0;
+      background-color: var(--paper-moon);
+      mask-image: var(--hero-stars);
+      mask-size: 640px 420px;
+      mask-repeat: repeat;
+      opacity: 0;
+      transition: opacity var(--dur-land) var(--ease-out);
+    }
+
+    :global(html[data-lighting='night']) .hero-stars {
+      opacity: 1;
     }
 
     /* anchored from the fold and reaching past it, so a hiding address bar uncovers no hole */

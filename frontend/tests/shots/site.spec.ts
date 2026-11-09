@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './base';
 import { formatKc, formatTermin } from '../../src/lib/format';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { animatedProps, settled } from './helpers';
@@ -1332,7 +1332,7 @@ test.describe('the whole site', () => {
     const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
     expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(60_000);
     const inlineBytes = Buffer.byteLength(found.inline.join(''));
-    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(400);
+    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(1000);
   });
 
   test('three materials on a screen at most', async ({ page }) => {

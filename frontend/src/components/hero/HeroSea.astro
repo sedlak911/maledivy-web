@@ -14,7 +14,7 @@ interface Props {
 const { seed } = Astro.props;
 ---
 
-<div class="hero-sea">
+<div class="hero-sea" aria-hidden="true">
   <div class="hero-sea__bob">
     <div class="hero-sea__track hero-sea__track--back">
       <Paper cutout={seaTileDataUri('back')} color="deep" lift={2} seed={seed} />
@@ -32,7 +32,7 @@ const { seed } = Astro.props;
     .hero-sea {
       /* how far under the box's foot a hull has to reach to be below the lowest trough, see
          SEA_FRONT and the front track's height; hero-scene.spec.ts measures it */
-      --hero-sea-floor: 49%;
+      --hero-sea-floor: 51%;
 
       position: absolute;
       inset-inline: 0;

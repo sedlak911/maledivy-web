@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './base';
 import { SEA_BACK, SEA_FRONT, seaProfile, SEA_TILE } from '../../tools/generate-edges';
 
 /**

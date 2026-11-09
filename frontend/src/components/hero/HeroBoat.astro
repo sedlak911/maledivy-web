@@ -27,13 +27,20 @@ const { seed } = Astro.props;
       position: absolute;
       inset-block-end: var(--hero-sea-floor);
       inset-inline-start: calc(50% + 16rem);
-      inline-size: clamp(5.5rem, 8vw, 8rem);
+      inline-size: clamp(6rem, 9vw, 9rem);
       aspect-ratio: 1;
     }
 
     .hero-boat :global(.m) {
       position: absolute;
       inset: 0;
+    }
+
+    /* the sail catches the moon */
+    :global(html[data-lighting='night'])
+      .hero-boat
+      > :global(.m:last-child > .m__lift > .m__paper) {
+      --paper-color: color-mix(in oklab, var(--paper-moon) 55%, var(--paper-sky));
     }
 
     @media (max-width: 48rem) {

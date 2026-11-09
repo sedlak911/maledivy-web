@@ -8,6 +8,7 @@ import cs from '../i18n/cs.json';
 import { ctaFor, mainEvent, navItems } from '../lib/content';
 import { loadEvents, loadLanding } from '../lib/load';
 import Logo from './brand/Logo.astro';
+import LightingToggle from './LightingToggle.astro';
 import PaperButton from './PaperButton.astro';
 import PaperMenu from './PaperMenu.astro';
 
@@ -36,6 +37,7 @@ const items = navItems(Boolean(landing.den), Boolean(event));
         ))}
       </ul>
     </nav>
+    <LightingToggle class="site-nav__lighting" />
     <PaperButton class="site-nav__cta" href={cta.href} tiltSign={-1}>
       {cta.text}
     </PaperButton>
@@ -51,7 +53,9 @@ const items = navItems(Boolean(landing.den), Boolean(event));
       </svg>
     </PaperButton>
   </div>
-  <PaperMenu id="site-menu" label={cs.nav.ariaMain} items={items} />
+  <PaperMenu id="site-menu" label={cs.nav.ariaMain} items={items}>
+    <LightingToggle class="site-nav__lighting-menu" />
+  </PaperMenu>
 </header>
 
 <style>
@@ -156,9 +160,22 @@ const items = navItems(Boolean(landing.den), Boolean(event));
       }
     }
 
+    /* the switch is in the bar where there is room for it, otherwise in the menu */
+    .site-nav :global(.site-nav__lighting-menu) {
+      display: none;
+    }
+
     /* a phone has room for the three of them only if the logo and the button give way: the word
        on the button may take two lines, the logo stays one size down from its 46 px */
     @media (max-width: 30rem) {
+      .site-nav :global(.site-nav__lighting) {
+        display: none;
+      }
+
+      .site-nav :global(.site-nav__lighting-menu) {
+        display: inline-flex;
+      }
+
       .site-nav__bar {
         gap: var(--space-xs);
       }

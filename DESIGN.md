@@ -16,6 +16,10 @@ colors:
   paper-lagoon: "#4FA3BA"
   # logo v hero: vystřižené z černého papíru
   paper-logo: "#241812"
+  # měsíc a tónování oblohy ráno a večer
+  paper-moon: "#F4EFD9"
+  paper-dawn: "#F7D6C1"
+  paper-dusk: "#F0A67A"
   paper-deep: "#173F5F"
   paper-sun: "#F6C445"
   paper-palm: "#5FA05A"
@@ -42,6 +46,32 @@ colors:
   ink-soft: "#5A4636"
   ink-navy: "#12304A"
   ink-danger: "#85241C"
+  # slova na žlutém tlačítku jsou tmavá i v noci
+  ink-on-cta: "#2B1D14"
+  # noc: papíry v měsíčním světle, html[data-lighting="night"] v tokens.css je dosadí za denní
+  night-paper-cream: "#1E2937"
+  night-paper-parchment: "#283648"
+  night-paper-sand: "#57534A"
+  night-paper-sky: "#13243D"
+  night-paper-sea: "#2B5A74"
+  night-paper-lagoon: "#1D4A66"
+  night-paper-deep: "#0D2233"
+  night-paper-sun: "#EDBC40"
+  night-paper-palm: "#356B42"
+  night-paper-palm-dark: "#1E4A2C"
+  night-paper-coral: "#B8423A"
+  night-paper-coral-text: "#AD3A30"
+  night-paper-wine: "#651D37"
+  night-paper-wood: "#5B432E"
+  night-paper-rim: "#46546A"
+  night-paper-gloss: "#C8D3E2"
+  night-paper-kraft: "#7A6247"
+  night-paper-table: "#121B27"
+  night-ink: "#EEE7D8"
+  night-ink-soft: "#BFC3C6"
+  night-ink-navy: "#CFE3F3"
+  night-ink-danger: "#F3A99F"
+  night-on-dark: "#FBF3E0"
   # sémantické
   text: "{colors.ink}"
   text-muted: "{colors.ink-soft}"
@@ -395,6 +425,8 @@ Jediný zdroj světla **vlevo nahoře**, stín padá vpravo dolů. Výška papí
 - Hover zvedá o jeden lift (2 → 3) a posouvá ke světlu (`translate: var(--lift-shift)`). Stisk vrací na lift 1 a posouvá od světla (`--press-shift`). Nic jiného se při hoveru nemění (žádná změna barvy, žádný glow).
 - **Stín je relativní.** Kus, který leží na jiném kusu, vrhá stín jen o rozdíl výšek: `onLift` je lift podkladu a třída `cast-N` = lift − onLift vybírá stín (kus na vyšším podkladu, než je sám, je chyba buildu) (`--lift-N` / `--sheet-lift-N`); `lift-N` zůstává pro z-pořadí a `depth` hero parallaxu (fáze B; dnes z něj žádné CSS nečte). Přesahuje-li kus přes stůl víc než 25 % své plochy, platí Δ ke stolu (`onLift={0}`). Fotka (lift 3) na kartě (lift 2) má `onLift={2}` a vrhá stín liftu 1 (2 px); na stole by tatáž fotka vrhala plný lift 3. Štítek na kartonu (lift 4) s `onLift={4}` vrhá jen hranu liftu 0. Bez `onLift` vrhá kus na kartě stín jako na stole a plave nad ní.
 - Z-pásma: `hero-back 0`, `sheet 1`, `hero-front 2`, `hero-content 3`, `nav 10`, `dialog 20`. Uvnitř pásma rozhoduje lift.
+
+**Den a noc.** Režim je `html[data-lighting]` (`day`, `night`), fáze dne `html[data-phase]` (`morning`, `day`, `evening`, `night`), roční doba `html[data-season]`; před vykreslením je nastaví hlavní skript podle hodin a tabulky východů a západů (ADR 0008), počasí je pak zpřesní skutečnými časy z Borače. V noci je web tmavý, ve dne světlý; klik na slunce v hero nebo na přepínač v navigaci (na telefonu v menu) to změní, a volba platí do dalšího střídání dne a noci. Slunce zapadne za moře a měsíc z něj vyjde, obojí jen přechod `translate`. **Stíny drží se sluncem:** ve dne stojí slunce vlevo nahoře a stín padá doprava dolů; ráno je slunce nízko vlevo (`--light-dx 0.82`, delší stín), večer nízko vpravo a všechny stíny webu se otočí doleva (`--light-dx −0.82`). Ráno a večer tónuje oblohu `paper-dawn` a `paper-dusk`. V noci jsou všechny papíry `night-paper-*` (stejná jména tokenů, komponenty o noci nevědí), slova světlá (`night-ink*`, kontrast hlídá `tools/night-contrast.test.ts`), nadpisy bez dlaždice fixy, slova na žlutém tlačítku zůstávají tmavá (`ink-on-cta`), logo v hero je světlé, mraky šedé, na obloze hvězdy a oheň u stanu svítí.
 
 **Osvětlení jako vrstva (příprava na noc).** Vše, co souvisí se světlem, je oddělená skupina tokenů `--light-*` nastavená na `html[data-lighting="day"]`: `--light-x`, `--light-y` (poloha světla nad stránkou pro odlesky), `--light-dx`, `--light-dy` (směr vrhání stínu), `--light-rgb: 253 252 247` (barva světla = `paper-gloss`; žádný literál `255 255 255`), `--light-gloss: 1` (síla odlesků), `--light-length: 1` (násobí každé ambientní D; nízký měsíc nebo lampa stín prodlouží), `--shadow-rgb`, `--paper-brightness`, `--ambient-alpha`. Odvozené hodnoty se deklarují na `*, ::before, ::after` jako lift tokeny, aby je lokální přepis `--light-dx/dy` přepočítal u kusu: `--light-angle: atan2(dx, −dy)` (≈ 147°, směr spádů; nahradil každé `135deg`), `--light-angle-local` = `--light-angle` minus náklon kusu (odraz jednoho světla se s kusem neotáčí), `--spec-x/--spec-y` = střed − L × 22 % (odlesk na kopulích a drátech), `--lift-shift` = −2 px × L (hover posouvá kus ke světlu, ne nahoru), `--face-left-light`/`--face-bottom-light` = 0,78 ± 0,2·L (fazety kartonu). **Nic nečte světlo napevno** (`tools/light-audit.test.ts`); jedinou výjimkou jsou dlaždice zapečené pro denní světlo (reliéf stolu, pásy průtrhu), které by jiné světlo dostaly jako zrcadlenou sadu. Slunce v hero je slot `hero-light-source`, který může nést i měsíc; světlo je *za* sluncem, kartonové slunce je tedy samo osvětlené vlevo nahoře a vrhá stín jako každý papír. Tokeny světla se nikdy neanimují. **Lokální světlo (kontrakt `.lit-by`, zatím se nestaví):** třída `.lit-by` přepíše `--light-x/y/dx/dy/rgb/length` pro svůj podstrom, takže papírová lampička nad kartou osvětlí kartu a všechny odvozené tokeny se přepočítají samy; noc = jedna statická ztmavující vrstva přes stránku s dírami v masce v místech lamp + `.lit-by` na osvětlených kusech. Lab má fixture `#light-flip` s `--light-dx: −.55`, kde se musí obrátit každý stín, zkosení, odlesk i stínování páček (Playwright to měří). Na telefonu může pozdější fáze `--light-x`/`--light-y` posouvat podle `DeviceOrientation` (pár řádků JS, žádný 3D engine ani WebGL).
 

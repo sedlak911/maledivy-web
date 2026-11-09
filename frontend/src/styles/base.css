@@ -223,6 +223,19 @@
     color: var(--color-text);
   }
 
+  /* a change of day and night is a soft cross-fade of the whole page, under the sun's own move */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--dur-slow);
+  }
+
+  /* the night has no dark ink to spare for a baked underline, on any paper */
+  html[data-lighting='night'] .on-dark .m:not(.on-dark, .rip__under) {
+    --wave-1: var(--edge-underline-on-dark-1);
+    --wave-2: var(--edge-underline-on-dark-2);
+    --wave-3: var(--edge-underline-on-dark-3);
+  }
+
   /* typographic roles (DESIGN.md § Typography) */
   .display-hero,
   .display-lg,
@@ -264,7 +277,11 @@
    */
   @supports (background-clip: text) and (paint-order: stroke fill) {
     @media screen and (forced-colors: none) {
-      :is(.display-hero, .display-lg, .display-md, .display-sm):not(.flat-ink, .on-dark *) {
+      :is(.display-hero, .display-lg, .display-md, .display-sm):not(
+        .flat-ink,
+        .on-dark *,
+        html[data-lighting='night'] *
+      ) {
         /* diacritics and descenders stick out of a line-height of 1 and must not be clipped */
         padding: 0.25em 0.1em;
         margin: -0.25em -0.1em;

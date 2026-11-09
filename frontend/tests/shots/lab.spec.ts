@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { expect, test, type ConsoleMessage, type Page, type Response } from '@playwright/test';
+import { expect, test, type ConsoleMessage, type Page, type Response } from './base';
 import { labPages } from '../../src/lab/index';
 
 /**

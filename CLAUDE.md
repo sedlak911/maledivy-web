@@ -41,8 +41,8 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 ## Pravidla, která platí vždy
 
 - Próza v `.md` česky; identifikátory, komentáře v kódu a commit messages anglicky.
-- Astro `output: 'static'`, bez UI frameworků; klientský JS jen GSAP pro hero (ADR 0002) a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005).
-- `<html lang="cs" data-lighting="day">` na každé stránce.
+- Astro `output: 'static'`, bez UI frameworků; klientský JS jen GSAP pro hero (ADR 0002) a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005, 0008).
+- `<html lang="cs" data-lighting="day">` na každé stránce; hlavní skript před vykreslením nastaví skutečný režim, fázi dne a roční dobu (ADR 0008). Nové barvy mají i noční hodnotu `night-*` v `DESIGN.md`.
 - Fonty: Caveat Brush 400, Caveat 600, Nunito 400 + 700; subsety `latin` + `latin-ext`; self-hosted přes Astro Fonts API; `font-display: swap`; preload jen Caveat Brush.
 - Barvy jen přes `var(--…)`; `border-radius` jen přes `var(--rounded-*)`; nikdy `transition`/`animation` na `filter`, `mask*`, `clip-path`, `box-shadow`; blur nad 10 px jen na `.static`. Stylelint to kontroluje.
 - Stín je `rgb(60 38 20 / α)`, nikdy černý (dvě výjimky: `--shadow-on-dark-rgb` na tmavém papíru a přes tmavý průtrh, `--plastic-shade-rgb` jen na grafitu uvnitř přístroje), vždy dvě vrstvy (kontaktní + ambientní) z tokenů `--lift-N` / `--sheet-lift-N`; ambientní posun jde přes `--light-dx/--light-dy`. Vše o světle jde přes tokeny `--light-*`: **nic nečte světlo napevno** — úhly spádů přes `--light-angle` / `--light-angle-local` (nikdy `135deg`), odlesky přes `--spec-x`/`--spec-y`, zkosení přes `--light-dx/dy`, barva světla přes `--light-rgb` (nikdy `255 255 255`), jas fazet přes `--face-*-light`; test `tools/light-audit.test.ts` to hlídá. Jediná výjimka jsou dlaždice zapečené pro denní světlo (reliéf stolu, pásy průtrhu). Papír, karton a přístroje nesou stín na `.m__lift` (`drop-shadow`), rámeček instaxu `box-shadow`. Stín vybírá třída `cast-N` = `lift − onLift` (kus na kartě vrhá stín jen o rozdíl výšek); `lift-N` řídí z-pořadí a depth.

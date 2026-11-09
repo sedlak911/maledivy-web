@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './base';
 import sharp from 'sharp';
 
 /**
@@ -76,9 +76,20 @@ test.describe('the still collage', () => {
 
   test('the decoration is hidden from assistive tech', async ({ page }) => {
     await open(page);
-    for (const group of ['.hero-group--back', '.hero-group--front']) {
-      await expect(page.locator(group)).toHaveAttribute('aria-hidden', 'true');
-      await expect(page.locator(`${group} :is(a, button, input, [tabindex])`)).toHaveCount(0);
+    await expect(page.locator('.hero-group--front')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('.hero-group--front :is(a, button, input, [tabindex])')).toHaveCount(
+      0,
+    );
+    // the back group holds the sun's button, so each picture hides itself
+    for (const piece of [
+      '.hero-sky',
+      '.hero-sun__fall',
+      '.hero-moon',
+      '.hero-clouds--far',
+      '.hero-sea',
+    ]) {
+      await expect(page.locator(piece)).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator(`${piece} :is(a, button, input, [tabindex])`)).toHaveCount(0);
     }
     await expect(page.locator('h1')).toHaveCount(1);
   });
@@ -801,7 +812,7 @@ test.describe('the palm', () => {
     for (let i = 0; i < 25; i++) {
       await page.keyboard.press('Tab');
       const inDecoration = await page.evaluate(() =>
-        Boolean(document.activeElement?.closest('.hero-group')),
+        Boolean(document.activeElement?.closest('.hero-group:not(:has(.hero-sun__toggle:focus))')),
       );
       expect(inDecoration).toBe(false);
     }

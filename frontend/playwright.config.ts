@@ -11,6 +11,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
+    timezoneId: 'Europe/Prague',
     baseURL: `http://localhost:${PORT}`,
     locale: 'cs-CZ',
     colorScheme: 'light',
