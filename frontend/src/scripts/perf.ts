@@ -3,6 +3,7 @@
  * it says about itself, and how its frames really come. Neither is the visitor's choice, so nothing
  * here is remembered, and whatever the visitor chose wins (motion-toggle.ts).
  */
+import { note } from './diag';
 
 export interface BrowserSigns {
   deviceMemory?: number;
@@ -31,10 +32,14 @@ export function weakByNature({ deviceMemory, hardwareConcurrency, saveData }: Br
 }
 
 /** the median, so that a few long frames while the page was loading count for nothing */
-export function slowFrames(frames: number[]): boolean {
-  if (frames.length < ENOUGH_FRAMES) return false;
+export function frameMedian(frames: number[]): number | undefined {
+  if (frames.length < ENOUGH_FRAMES) return undefined;
   const sorted = [...frames].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)]! > SLOW_FRAME_MS;
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+export function slowFrames(frames: number[]): boolean {
+  return (frameMedian(frames) ?? 0) > SLOW_FRAME_MS;
 }
 
 export function browserSigns(): BrowserSigns {
@@ -49,7 +54,10 @@ export function browserSigns(): BrowserSigns {
   };
 }
 
-/** measures a short while after the page has loaded, and only says something if it was slow */
+/**
+ * Measures a short while after the page has loaded, and only says something if it was slow. The
+ * median stays on <html> as data-frame-ms, so a slow page can be told from a paused one.
+ */
 export function watchFrames(onSlow: () => void): void {
   const measure = () => {
     const frames: number[] = [];
@@ -59,8 +67,15 @@ export function watchFrames(onSlow: () => void): void {
       if (document.hidden) return;
       frames.push(now - last);
       last = now;
-      if (now < end) requestAnimationFrame(frame);
-      else if (slowFrames(frames)) onSlow();
+      if (now < end) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      const median = frameMedian(frames);
+      if (median !== undefined)
+        document.documentElement.dataset.frameMs = String(Math.round(median));
+      note('motion', 'frames', { median, count: frames.length });
+      if (slowFrames(frames)) onSlow();
     };
     if (!document.hidden) requestAnimationFrame(frame);
   };

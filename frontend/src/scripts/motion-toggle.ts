@@ -4,6 +4,7 @@
  * pause and the toggle stays hidden. A weak browser pauses by itself (perf.ts), which is marked
  * apart and not remembered; the visitor's choice, either way, is remembered and always wins.
  */
+import { note } from './diag';
 import { browserSigns, WEAK_EVENT, watchFrames, weakByNature } from './perf';
 
 const KEY = 'motion-paused';
@@ -53,9 +54,21 @@ if (wrapper && button) {
   const choice = remembered();
   let decided = choice !== null;
   show(choice ?? false);
+  if (choice !== null)
+    note('motion', choice ? 'paused: the visitor chose it' : 'runs: the visitor chose it');
+  else if (!motionAllowed.matches) note('motion', 'still: the system asks for reduced motion');
   if (!decided && motionAllowed.matches) {
-    if (weakByNature(browserSigns())) pauseAsWeak();
-    else watchFrames(() => decided || pauseAsWeak());
+    const signs = browserSigns();
+    if (weakByNature(signs)) {
+      note('motion', 'paused: the browser says it is weak', signs);
+      pauseAsWeak();
+    } else {
+      watchFrames(() => {
+        if (decided) return;
+        note('motion', 'paused: the frames came too slowly');
+        pauseAsWeak();
+      });
+    }
   }
 
   button.addEventListener('click', () => {

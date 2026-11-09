@@ -25,11 +25,12 @@ const sunOpacity = (page: Page) =>
   page.locator('.hero-sun__fall').evaluate((el) => Number(getComputedStyle(el).opacity));
 
 test.describe('without data', () => {
-  const broken: [string, (page: Page) => Promise<unknown>][] = [
-    ['no file', (page) => page.route('**/weather.json', (r) => r.fulfill({ status: 204 }))],
+  const broken: [string, (page: Page) => Promise<unknown>, string][] = [
+    ['no file', (page) => page.route('**/weather.json', (r) => r.fulfill({ status: 204 })), 'none'],
     [
       'a broken file',
       (page) => page.route('**/weather.json', (r) => r.fulfill({ status: 200, body: '{oops' })),
+      'bad',
     ],
     [
       'old data',
@@ -37,11 +38,12 @@ test.describe('without data', () => {
         page.route('**/weather.json', (r) =>
           r.fulfill({ status: 200, body: JSON.stringify({ ...CLEAR, cas: NOON - 4 * 3600 }) }),
         ),
+      'stale',
     ],
-    ['a failing server', (page) => page.route('**/weather.json', (r) => r.abort())],
+    ['a failing server', (page) => page.route('**/weather.json', (r) => r.abort()), 'error'],
   ];
-  for (const [what, set] of broken) {
-    test(`${what}: the collage stays as it is`, async ({ page }) => {
+  for (const [what, set, state] of broken) {
+    test(`${what}: the collage stays as it is, and the hero says ${state}`, async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -50,9 +52,52 @@ test.describe('without data', () => {
       expect(await visibleClouds(page)).toBe(8);
       expect(await sunOpacity(page)).toBe(1);
       await expect(label(page)).toBeHidden();
+      await expect(page.locator('.hero')).toHaveAttribute('data-weather-state', state);
       expect(errors).toEqual([]);
     });
   }
+});
+
+test.describe('a trace for whoever debugs it (code review K1)', () => {
+  const notes = (page: Page) => {
+    const seen: string[] = [];
+    page.on('console', (message) => seen.push(message.text()));
+    return seen;
+  };
+
+  test('good data leaves the hero saying ok', async ({ page }) => {
+    await openWith(page, CLEAR);
+    await expect(page.locator('.hero')).toHaveAttribute('data-weather-state', 'ok');
+  });
+
+  test('with ?debug the page notes what became of the weather', async ({ page }) => {
+    const seen = notes(page);
+    await openWith(page, { ...CLEAR, cas: NOON - 4 * 3600 }, '/?debug');
+    await expect
+      .poll(() => seen.some((text) => text.startsWith('[maledivy:weather] stale')))
+      .toBe(true);
+  });
+
+  test('without it the page says nothing', async ({ page }) => {
+    const seen = notes(page);
+    await openWith(page, CLEAR);
+    await expect(page.locator('.hero')).toHaveAttribute('data-weather-state', 'ok');
+    expect(seen.filter((text) => text.startsWith('[maledivy:'))).toEqual([]);
+  });
+
+  test('?debug holds for the tab, and ?debug=0 ends it', async ({ page }) => {
+    const seen = notes(page);
+    await openWith(page, CLEAR, '/?debug');
+    await page.goto('/o-nas/');
+    await page.goto('/');
+    await expect
+      .poll(() => seen.filter((text) => text.startsWith('[maledivy:weather]')).length)
+      .toBe(2);
+    await page.goto('/?debug=0');
+    await page.goto('/');
+    await expect(page.locator('.hero')).toHaveAttribute('data-weather-state', 'ok');
+    expect(seen.filter((text) => text.startsWith('[maledivy:weather]')).length).toBe(2);
+  });
 });
 
 test.describe('the sky', () => {

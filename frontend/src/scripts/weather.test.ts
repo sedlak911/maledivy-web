@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { labelOf, parseWeather, phaseOf, seasonOf, weatherScene, type Weather } from './weather';
+import {
+  labelOf,
+  parseWeather,
+  phaseOf,
+  readWeather,
+  seasonOf,
+  weatherScene,
+  type Weather,
+} from './weather';
 
 const NOW = new Date('2026-07-15T12:00:00+02:00');
 const cas = Math.floor(NOW.getTime() / 1000);
@@ -100,6 +108,14 @@ describe('what comes from the server', () => {
     expect(parsed).toEqual(good);
     expect(Object.keys(parsed ?? {})).not.toContain('vychod');
     expect(Object.keys(parsed ?? {})).not.toContain('zapad');
+  });
+
+  it('says what became of the data, for the hero to keep (code review K1)', () => {
+    expect(readWeather(good, NOW)).toEqual({ state: 'ok', weather: good });
+    expect(readWeather({ ...good, kod: 'x' }, NOW)).toEqual({ state: 'bad' });
+    expect(readWeather(null, NOW)).toEqual({ state: 'bad' });
+    expect(readWeather({ ...good, cas: cas - 4 * 3600 }, NOW)).toEqual({ state: 'stale' });
+    expect(readWeather({ ...good, cas: cas + 3600 }, NOW)).toEqual({ state: 'stale' });
   });
 
   it('takes data up to three hours old and five minutes ahead', () => {

@@ -26,6 +26,19 @@ test.describe('a weak browser', () => {
     await expect(page.locator('.hero__motion button')).toHaveText('Spustit animace');
   });
 
+  test('with ?debug the page notes why the loops stopped', async ({ page }) => {
+    const seen: string[] = [];
+    page.on('console', (message) => seen.push(message.text()));
+    await weakBrowser(page);
+    await page.goto('/?debug');
+    await expect(html(page)).toHaveAttribute('data-motion-auto', /.*/);
+    await expect
+      .poll(() =>
+        seen.some((text) => text.startsWith('[maledivy:motion] paused: the browser says')),
+      )
+      .toBe(true);
+  });
+
   test("the visitor's choice wins", async ({ page }) => {
     await weakBrowser(page, '0');
     await page.goto('/');
@@ -82,6 +95,8 @@ test.describe('frames that come too slowly', () => {
     await expect(html(page)).toHaveAttribute('data-motion-auto', /.*/, { timeout: 15_000 });
     await expect(html(page)).toHaveAttribute('data-motion', 'paused');
     expect(await page.evaluate(() => localStorage.getItem('motion-paused'))).toBeNull();
+    // what the frames measured stays, so a slow page can be told from a paused one (code review K1)
+    expect(Number(await html(page).getAttribute('data-frame-ms'))).toBeGreaterThan(40);
 
     // the timeline was built again: the fade still follows the page, the layers stand still
     await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));

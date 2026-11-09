@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { slowFrames, weakByNature } from './perf';
+import { frameMedian, slowFrames, weakByNature } from './perf';
 
 describe('what a browser says about itself', () => {
   it('little memory is weak', () => {
@@ -38,6 +38,11 @@ describe('what the frames say', () => {
 
   it('a few long frames do not count against a smooth run', () => {
     expect(slowFrames([...frames(16, 50), ...frames(400, 10)])).toBe(false);
+  });
+
+  it('the median is kept, so a slow page can be told from a paused one (code review K1)', () => {
+    expect(frameMedian([...frames(16, 50), ...frames(400, 10)])).toBe(16);
+    expect(frameMedian(frames(100, 5))).toBeUndefined();
   });
 
   it('too few frames say nothing: the tab was hidden, or it was only a moment', () => {

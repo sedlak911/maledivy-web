@@ -1,8 +1,10 @@
 /**
  * The real weather at Borač in the collage (ADR 0007). The server writes /weather.json every half
  * hour and the browser reads only that: no third party ever sees a visitor. Whatever is wrong with
- * the file, the collage simply stays as it was built.
+ * the file, the collage simply stays as it was built, and the hero says why (data-weather-state).
  */
+import { note } from './diag';
+
 export interface Weather {
   /** when it was measured, unix seconds */
   cas: number;
@@ -36,6 +38,7 @@ export interface WeatherScene {
 const CLOUDS = 8;
 const MAX_AGE_S = 3 * 3600;
 const MAX_AHEAD_S = 300;
+const FETCH_TIMEOUT_MS = 3000;
 const HALF_HOUR_S = 1800;
 const TWO_HOURS_S = 7200;
 
@@ -76,23 +79,30 @@ export function labelOf(w: Weather, scene: WeatherScene): string {
   return `V Borači teď: ${shown}\u00a0°C, ${scene.popis}`;
 }
 
-export function parseWeather(json: unknown, now: Date): Weather | undefined {
-  if (typeof json !== 'object' || json === null) return undefined;
+/** what became of the weather on this page, kept on the hero as data-weather-state */
+export type WeatherState = 'ok' | 'none' | 'stale' | 'bad' | 'error';
+
+export type WeatherReading = { state: 'ok'; weather: Weather } | { state: 'bad' | 'stale' };
+
+export function readWeather(json: unknown, now: Date): WeatherReading {
+  if (typeof json !== 'object' || json === null) return { state: 'bad' };
   const w = json as Record<string, unknown>;
-  const numbers = [w.cas, w.teplota, w.kod, w.oblacnost, w.vitr];
-  if (!numbers.every((value) => typeof value === 'number' && Number.isFinite(value))) {
-    return undefined;
-  }
-  if (typeof w.den !== 'boolean') return undefined;
-  const age = now.getTime() / 1000 - (w.cas as number);
-  if (age > MAX_AGE_S || age < -MAX_AHEAD_S) return undefined;
-  // phaseOf needs both sun times or neither: a null sunrise would make the whole day night
   const finite = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
-  if (finite(w.vychod) && finite(w.zapad)) return json as Weather;
+  if (![w.cas, w.teplota, w.kod, w.oblacnost, w.vitr].every(finite)) return { state: 'bad' };
+  if (typeof w.den !== 'boolean') return { state: 'bad' };
+  const age = now.getTime() / 1000 - (w.cas as number);
+  if (age > MAX_AGE_S || age < -MAX_AHEAD_S) return { state: 'stale' };
+  // phaseOf needs both sun times or neither: a null sunrise would make the whole day night
+  if (finite(w.vychod) && finite(w.zapad)) return { state: 'ok', weather: json as Weather };
   const rest = { ...w };
   delete rest.vychod;
   delete rest.zapad;
-  return rest as unknown as Weather;
+  return { state: 'ok', weather: rest as unknown as Weather };
+}
+
+export function parseWeather(json: unknown, now: Date): Weather | undefined {
+  const reading = readWeather(json, now);
+  return reading.state === 'ok' ? reading.weather : undefined;
 }
 
 /** morning from half an hour before sunrise for two hours and a half, evening the same round sunset */
@@ -151,12 +161,26 @@ export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): v
 export async function loadWeather(hero: HTMLElement): Promise<void> {
   const source = hero.dataset.weatherSource;
   if (!source) return;
+  const settle = (state: WeatherState, detail: unknown = '') => {
+    hero.dataset.weatherState = state;
+    note('weather', state, detail);
+  };
   try {
-    const response = await fetch(source);
-    if (response.status !== 200) return;
-    const weather = parseWeather(await response.json(), new Date());
-    if (weather) applyWeather(hero, weather);
-  } catch {
+    // a server that hangs leaves the collage as it is, rather than changing it half a minute later
+    const response = await fetch(source, { signal: AbortSignal.timeout?.(FETCH_TIMEOUT_MS) });
+    if (response.status !== 200) return settle('none', response.status);
+    let json: unknown;
+    try {
+      json = JSON.parse(await response.text());
+    } catch {
+      return settle('bad', 'not JSON');
+    }
+    const reading = readWeather(json, new Date());
+    if (reading.state !== 'ok') return settle(reading.state, json);
+    applyWeather(hero, reading.weather);
+    settle('ok', reading.weather);
+  } catch (error) {
     // no weather today: the collage is complete without it
+    settle('error', error);
   }
 }
