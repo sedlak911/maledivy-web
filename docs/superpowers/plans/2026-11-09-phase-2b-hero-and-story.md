@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Nahradit dočasný `LandingHero` papírovou koláží ostrova, která se při scrollu rozletí, moře v ní plyne, palma a mraky reagují na klepnutí, přidat přepínač pauzy, vyměnitelnou tematickou vrstvu a sekci Příběh v průtrhu stolu.
+**Goal:** Nahradit dočasný `LandingHero` papírovou koláží ostrova, která se při scrollu rozletí, moře v ní plyne, palma reaguje na klepnutí a počasí odpovídá skutečnosti v Borači, přidat přepínač pauzy, vyměnitelnou tematickou vrstvu a sekci Příběh v průtrhu stolu.
 
 **Architecture:** Koláž je bez JS kompletní a statická. Dvě skupiny dekorace (`.hero-group--back`, `--front`) leží v `.first-screen`; skript `scripts/hero.ts` je přepne na `position: fixed` třídou `html.hero-anim` a pustí jednu GSAP timeline. Smyčky jsou CSS `@keyframes` na samostatných vlastnostech `translate`/`rotate`/`scale`, GSAP píše jen `transform`, takže se nepřetahují. Téma ročníku je za jedním souborem `theme/current.ts` a jako `draft` se dostane jen do buildu s `LAB_ENABLED`.
 
@@ -10,11 +10,11 @@
 
 **Spec:** `DESIGN.md` (§ Motion, § Theme Layer, § Layout, § Materials, § Elevation, § Accessibility & Performance, § Build Rules), `PRODUCT.md` (§ Struktura landing page, řádky 3 a 8), `docs/adr/0002-gsap-hero-only.md`. Předloha pohybu: `../dt-maledivy-demo-frontend/app/src/components/Hero.jsx`.
 
-**Rozhodnutí majitele (2026-11-09):** moře plyne ve smyčce jako ve staré verzi, bere se i třesení palmy s padajícím kokosem a odlet mraků. Sídlo spolku z ARES je potvrzené a zapíše se první změnou. Kontrola na skutečném iPhonu přijde později.
+**Rozhodnutí majitele (2026-11-09):** moře plyne ve smyčce jako ve staré verzi, bere se i třesení palmy s padajícím kokosem. Odlet mraků byl v plánu, ale majitel ho za běhu zrušil a místo něj chce počasí z Borače (Task 9). Sídlo spolku z ARES je potvrzené a zapíše se první změnou. Kontrola na skutečném iPhonu přijde později.
 
 **Co je ve starém kódu a plán to bere jako fakt:**
 - Moře má ve starém kódu komentář „flows right“, ale `animate={{ x: '-100vw' }}` ho ve skutečnosti posouvá **doleva**, proti mrakům. Plán drží to, co majitel viděl: doleva. Má navíc houpání `y: [0, -6, 0, 6, 0]` za 8 s, to se také bere.
-- Třesení i kokos spouští klik na palmu (`x: [-2,2,-2,2,0]` na kmeni, `rotate: [-5,5,-5,5,0]` na koruně, 0,5 s; kokosy `y: 150vh, rotate: 180, opacity: 0`, 1,5 s `easeIn`, jen jednou). Odlet spouští klik na kterýkoli mrak a letí všechny (sudé `150vw`, liché `-50vw`, 0,8–1,3 s, `backIn`) a do načtení stránky se nevrátí.
+- Třesení i kokos spouští klik na palmu (`x: [-2,2,-2,2,0]` na kmeni, `rotate: [-5,5,-5,5,0]` na koruně, 0,5 s; kokosy `y: 150vh, rotate: 180, opacity: 0`, 1,5 s `easeIn`, jen jednou). Odlet mraků stará verze měla, ale nebere se.
 - `Math.random()` starého kódu se nepřebírá, vše je seedované při buildu.
 
 **Mimo tento plán:** `tools/bake-cutouts.mjs` (rastrové výřezy pro případ, že maska na iPhonu trhá) přijde až s kontrolou na iPhonu, pokud ji ta kontrola ukáže. „Drobnosti“ tematické vrstvy (odrážky, pečeť, papoušek) až se skutečným tématem. Skutečné téma a text Příběhu dodá majitel. Fotky, nasazení a sitemap jsou 2C.
@@ -93,7 +93,7 @@
 - Produces v `shapes.ts`: `export function seaTileDataUri(tone: 'front' | 'back'): string`.
 - Produces v `lib/hero-scene.ts`:
   ```ts
-  export interface HeroCloud { near: boolean; topPct: number; scale: number; delayS: number; flip: boolean; phone: boolean; direction: 1 | -1; flightS: number; seed: number }
+  export interface HeroCloud { near: boolean; topPct: number; scale: number; delayS: number; flip: boolean; phone: boolean; seed: number }
   export interface HeroLeaf { angleDeg: number; flip: boolean; delayS: number; color: 'palm' | 'palm-dark'; phone: boolean; seed: number }
   export interface HeroScene { clouds: HeroCloud[]; palms: { left: HeroLeaf[]; right: HeroLeaf[] } }
   export function heroScene(seed: number): HeroScene;
@@ -118,7 +118,6 @@
   - `three near and four far clouds, half of them on a phone`: počty 3 a 4; `phone: true` mají 2 blízké a 2 vzdálené.
   - `clouds keep their bands`: blízké `topPct` v `[-5, 5]`, vzdálené v `[20, 40]`.
   - `no cloud starts where the loop would jump`: blízké `delayS` v `(-70, 0]`, vzdálené v `(-120, 0]`.
-  - `clouds fly both ways`: sudý index `direction` `1`, lichý `-1`; `flightS` v `[0.8, 1.3]`.
   - `a palm has six leaves, three a side, five on a phone`: `flip` u tří, `phone: true` u pěti.
   - `leaves read as a palm`: `angleDeg` jsou per strana 20, −5 a −35 s odchylkou ± 3 a žádný není nad −40 (vějíř nahoru se čte jako konopný list, viz patička).
   - `every leaf has its own phase`: `delayS` jsou různé a v `(-3.5, 0]`.
@@ -309,34 +308,33 @@ Mraky nesmí mít kotvu na `left` závislou na scéně, startují vlevo a pozici
 
 ---
 
-### Task 6: Palma, kokos a mraky reagují na klepnutí
+### Task 6: Palma a kokos reagují na klepnutí
 
 **Files:**
-- Modify: `frontend/src/scripts/hero.ts`, `frontend/src/components/hero/HeroPalm.astro`, `frontend/src/components/hero/HeroCloud.astro`, `frontend/tests/shots/hero.spec.ts`
+- Modify: `frontend/src/scripts/hero.ts`, `frontend/src/components/hero/HeroPalm.astro`, `frontend/tests/shots/hero.spec.ts`
 
 **Interfaces:**
-- Consumes: `motionPaused()` (Task 5); `HeroCloud.direction`, `.flightS` jako `data-direction`, `data-flight` na `.hero-cloud` (Task 2).
+- Consumes: `motionPaused()` (Task 5).
 
-**Hodnoty:** kmen `x: [-2, 2, -2, 2, 0]`, koruna `rotation: [-5, 5, -5, 5, 0]`, obojí 0,5 s. Kokosy dané palmy jednou: `y: 1.5 × výška okna, rotation: 180, autoAlpha: 0`, 1,5 s, `power2.in`, rozestup `--stagger`. Mraky všechny: `x: direction × 1.5 × šířka okna`, `flightS`, `back.in(1.7)`, po doletu `display: none`, aby nezabíraly vrstvy; do načtení se nevrátí.
+**Hodnoty:** kmen `x: [-2, 2, -2, 2, 0]`, koruna `rotation: [-5, 5, -5, 5, 0]`, obojí 0,5 s. Kokosy dané palmy jednou: `y: 1.5 × výška okna, rotation: 180, autoAlpha: 0`, 1,5 s, `power2.in`, rozestup `--stagger`.
 
 - [ ] **Step 1: Napiš padající testy** v `hero.spec.ts`, `describe('the reactions')`:
   - `tapping a palm shakes it`: `page.mouse.click` na kmen (na `mobile-390` `page.touchscreen.tap`): v rAF vzorkováno maximum `|tx|` kmene v `(0, 2.5]` a úhel koruny v `(0, 5.5]`; po 0,8 s identita.
   - `its coconuts fall once, the other palm keeps its own`: po 1,8 s jsou kokosy té palmy `visibility: hidden`, druhé palmy viditelné; druhé klepnutí palmou třese a kokosy nevrací.
-  - `tapping a cloud sends every cloud away, both ways`: klik přes `page.mouse.click` na střed mraku, kde `elementFromPoint` je ten mrak (Playwright `locator.click` by na stálost pomalu letícího prvku čekal marně); po 1,5 s jsou všechny skryté; krajní hodnota `tx` vzorkovaná v rAF je u sudých indexů kladná, u lichých záporná (`back.in` nejdřív couvne, proto krajní, ne první). Po reloadu jsou zpět.
-  - `the flight adds to the drift`: během letu má tentýž prvek běžící CSS animaci `translate` a zároveň neidentickou matici `transform`.
   - `paused, nothing reacts`: po zastavení přepínačem klepnutí nezmění matici ani kokosy. `reduced motion, nothing reacts`: totéž s `emulateMedia`.
   - `decoration is never focused`: Tab přes celou hlavičku nikdy neskončí v `.hero-group`.
   - `the words win over the palm`: na 320×568 klik na tlačítka `.hero__actions` trefí tlačítko, ne palmu.
   - `a wheel over a palm still scrolls`: `page.mouse.wheel` nad palmou změní `scrollY`; posluchač nevolá `preventDefault`.
-  - `a pointer shows only where a mouse is`: `cursor: pointer` na palmě a mraku jen pod `(hover: hover)`.
+  - `clouds let every tap through`: `.hero-cloud` má `pointer-events: none`.
+  - `a pointer shows only where a mouse is`: `cursor: pointer` na palmě jen pod `(hover: hover)`.
 
 - [ ] **Step 2: Spusť.** Expected: FAIL.
 
-- [ ] **Step 3: Implementuj.** Jeden `click` posluchač na `.hero-group--front` s delegací přes `closest()`, uvnitř větve matchMedia a s návratem, když `motionPaused()`. Skupina má `pointer-events: none`, `.hero-palm` a `.hero-cloud` `auto`. Hodnoty z tabulky jako `keyframes` GSAP. Třesení přeruší předchozí (`overwrite: 'auto'`), kokosy nese `WeakSet` použitých palem. GSAP píše do `transform`, CSS smyčka do `translate`/`rotate`: skládají se samy.
+- [ ] **Step 3: Implementuj.** Jeden `click` posluchač na `.hero-group--front` s delegací přes `closest()`, uvnitř větve matchMedia a s návratem, když `motionPaused()`. Skupina má `pointer-events: none`, jen `.hero-palm` `auto`. Hodnoty z tabulky jako `keyframes` GSAP. Třesení přeruší předchozí (`overwrite: 'auto'`), kokosy nese `WeakSet` použitých palem. GSAP píše do `transform`, CSS smyčka do `translate`/`rotate`: skládají se samy.
 
 - [ ] **Step 4: Spusť** `npx playwright test tests/shots/hero.spec.ts`. Expected: PASS na všech projektech. Zkontroluj rozpočet JS (`site.spec.ts`, `the landing page keeps its budget`).
 
-- [ ] **Step 5: Lint, vitest, commit** `feat: shake the palm, drop the coconut and scare the clouds`.
+- [ ] **Step 5: Lint, vitest, commit** `feat: shake the palm and drop its coconuts`.
 
 ---
 
@@ -415,3 +413,83 @@ Mraky nesmí mít kotvu na `left` závislou na scéně, startují vlevo a pozici
   - `CHANGELOG.md` `[Unreleased]`: co přibylo. `docs/obsah-chybi.md`: nová část **Téma ročníku** (název, slovo do hero, text Příběhu, 6–10 prvků; bez nich web téma neukazuje). `src/styles/README.md`: `--hero-*`, `--z-hero-content`.
 
 - [ ] **Step 7: Commit** `feat: tell the year's story in a rip in the table`.
+
+---
+
+### Task 9: Počasí z Borače v koláži
+
+Přidáno za běhu na přání majitele (2026-11-09). Open-Meteo: zdarma pro neziskové weby bez reklamy a předplatného, licence CC BY 4.0. Borač: `49.40082, 16.36111`.
+
+**Files:**
+- Create: `frontend/tools/fetch-weather.mjs`, `frontend/tools/fetch-weather.test.ts`, `frontend/src/scripts/weather.ts`, `frontend/src/scripts/weather.test.ts`, `frontend/src/components/hero/HeroWeather.astro`, `frontend/tests/shots/weather.spec.ts`, `docs/adr/0007-weather-from-borac.md`
+- Modify: `frontend/src/lib/hero-scene.ts`, `frontend/src/components/Hero.astro`, `frontend/src/components/SiteFooter.astro`, `frontend/src/lab/hero.astro`, `frontend/src/pages/index.astro`, `frontend/src/styles/tokens.css`, `frontend/tools/serve-dist.mjs`, `ops/nginx/nginx.conf`, `Makefile`, `.gitignore`, `DESIGN.md`, `PRODUCT.md`, `CHANGELOG.md`, `docs/ops/deploy.md`, `docs/ops/security.md`
+
+**Interfaces:**
+- Consumes: `.first-screen`, `.hero-cloud`, `.hero-sky`, `.hero-sun`, `--hero-play` (Tasky 3 a 5); `svgDataUri` (Task 7).
+- Produces:
+  ```ts
+  // scripts/weather.ts
+  export interface Weather { cas: string; teplota: number; kod: number; oblacnost: number; vitr: number; den: boolean }
+  export type Srazky = 'dest' | 'snih' | 'bourka' | 'mlha';
+  export interface WeatherScene { mraky: number; zatazeno: boolean; srazky?: Srazky; noc: boolean; vitr: number; popis: string }
+  export function parseWeather(json: unknown, now: Date): Weather | undefined; // malformed, older than 3 h or newer than now + 5 min → undefined
+  export function weatherScene(w: Weather): WeatherScene;
+  export function applyWeather(first: HTMLElement, w: Weather): void;
+  export function loadWeather(first: HTMLElement): Promise<void>; // reads first.dataset.weatherSource, does nothing without it
+  ```
+  ```js
+  // tools/fetch-weather.mjs, no dependencies, the VPS timer in plan 2C runs it
+  export async function fetchWeather(fetchFn = fetch) // → Weather, throws on HTTP error or bad data
+  export async function writeWeather(out, fetchFn = fetch) // temp file + rename, a failure leaves the old file
+  ```
+- `Hero.astro` prop `weatherSource?: string`; `index.astro` předá `/weather.json`, `lab/hero` nic a nasazuje vzorky sám přes `/lab/hero/?pocasi=<název>`.
+
+**Tok dat:** prohlížeč nikdy nevolá třetí stranu. Časovač na VPS (2C) každých 30 minut zapíše `weather.json`, nginx ho podává ze stejného původu s `Cache-Control: max-age=300`. Když soubor ještě není, nginx vrátí 204 (žádný 404 v konzoli) a `serve-dist.mjs` to napodobí. `connect-src 'self'` ani hash v `<head>` se nemění.
+
+**Mapování** (`oblacnost` je `cloud_cover`, `kod` je WMO `weather_code`):
+
+| Vstup | Výstup |
+|---|---|
+| `oblacnost` | `mraky = round(oblacnost / 100 × 7)`; popis `< 20` jasno, `< 70` polojasno, `< 90` oblačno, jinak zataženo; `zatazeno` od 90 |
+| `kod` 45, 48 | `srazky: 'mlha'`, popis „mlha“ |
+| `kod` 51–67, 80–82 | `srazky: 'dest'`, popis „déšť“, `zatazeno` |
+| `kod` 71–77, 85, 86 | `srazky: 'snih'`, popis „sníh“, `zatazeno` |
+| `kod` 95–99 | `srazky: 'bourka'`, popis „bouřka“, `zatazeno` |
+| `den: false` | `noc: true` |
+| `vitr` (km/h) | `vitr = clamp(0.6 + vitr / 20, 0.6, 2.5)` jako `playbackRate` smyček mraků a listů |
+
+**Co se v koláži změní:** skryté jsou mraky od indexu `mraky` dál (`hidden`; v `heroScene` jdou první ty s `phone: true`). Při `zatazeno` tmavší obloha a schované slunce. `.hero-rain` a `.hero-snow` jsou po jedné vrstvě (na desktopu dvou) s dlaždicí `Paper cutout={svgDataUri(weatherTile(kind, seed))}`, smyčka `translate` o přesně jednu výšku dlaždice, `animation-play-state: var(--hero-play)`. Bouřka je déšť a jeden statický papírový blesk `sun`, **žádné blikání** (WCAG 2.3.1). Mlha je statický průsvitný pruh papíru nad mořem. Noc jen v hero, ne celá stránka: obloha `deep`, měsíc místo slunce, statické hvězdy, `--color-focus-ring: var(--paper-sun)` na `.first-screen`. Štítek `Paper` vlevo dole: „V Borači teď: 18 °C, polojasno“, absolutně, takže nic neposune. Bez platných dat zůstává koláž, jak je, a štítek skrytý.
+
+- [ ] **Step 1: Napiš padající testy** `fetch-weather.test.ts` s podstrčeným `fetch`:
+  - `it asks for Borač`: URL obsahuje `latitude=49.40082`, `longitude=16.36111`, `current=` s `temperature_2m,weather_code,cloud_cover,wind_speed_10m,is_day`, `timeformat=unixtime`.
+  - `it keeps only what the page needs`: literálová odpověď se zvláštními poli dá přesně `{ cas, teplota, kod, oblacnost, vitr, den }`.
+  - `a bad answer writes nothing`: HTTP 500 i `weather_code: "x"` vyhodí chybu a dřívější soubor zůstane beze změny.
+
+- [ ] **Step 2: Napiš padající testy** `weather.test.ts`: každý řádek tabulky jako literál (`kod 0, oblacnost 0` → `mraky 0`, „jasno“; `kod 2, oblacnost 50` → `mraky 4`, „polojasno“; `kod 3, oblacnost 100` → `mraky 7`, `zatazeno`; `kod 61` → `dest`; `kod 66` → `dest`; `kod 71` → `snih`; `kod 95` → `bourka`; `kod 45` → `mlha`; neznámý `kod 42` bez `srazky`; `den false` → `noc`; `vitr 0` → 0,6, `vitr 20` → 1,6, `vitr 100` → 2,5). `parseWeather`: platný vstup projde; chybějící pole, `kod` jako text, `oblacnost 140`, `cas` starý 3 h 1 min a `cas` z budoucnosti o 6 min dají `undefined`. Do `hero-scene.test.ts`: `the clouds a phone shows come first`.
+
+- [ ] **Step 3: Spusť** `npx vitest run tools/fetch-weather.test.ts src/scripts/weather.test.ts src/lib/hero-scene.test.ts`. Expected: FAIL. **Implementuj** obě pure části a znovu spusť. Expected: PASS.
+
+- [ ] **Step 4: Napiš padající testy** `weather.spec.ts`, data přes `page.route('**/weather.json', …)` s `cas` podle aktuálního času:
+  - `without data the collage stays as it is`: 204, poškozený JSON a data staré 4 h: 7 mraků na 1440, slunce vidět, štítek skrytý, žádná chyba v konzoli.
+  - `a clear sky has no clouds`, `an overcast sky has all seven and no sun`.
+  - `half the sky is half the clouds on a phone too`: `oblacnost 50` na 390 nikdy víc než 4 viditelné.
+  - `rain falls, and stops with the toggle`: `.hero-rain` viditelná a běží `translate` o výšku dlaždice; po pauze `paused`; `the rain tile has no seam` jako u moře.
+  - `reduced motion keeps the weather but stills it`: déšť vidět, žádná animace.
+  - `snow`, `fog`, `a storm has a bolt and never flashes`: žádný klíč `opacity` ve smyčkách ani přepínání viditelnosti.
+  - `the night sky`: `den false`: obloha `deep`, měsíc vidět, slunce ne; fokus na tlačítku má obrys `--paper-sun`; štítek i tlačítka čitelné, jsou na papíru.
+  - `the label says what the data says`: „V Borači teď: 18 °C, polojasno“, nepřekrývá tlačítka ani přepínač (≥ 12 px) na 320, 390, 844×390, 1440.
+  - `wind speeds the clouds and the leaves`: `playbackRate` odpovídá tabulce; moře a slunce zůstávají na 1.
+  - `the browser never asks a third party`: `page.on('request')` za celé načtení jen stejný původ a žádné porušení CSP.
+  - `weather moves nothing`: součet `layout-shift` ≤ 0,05 při příchodu dat.
+  - `at most 25 moving layers in rain on a phone`.
+  - `the source of the weather is credited`: odkaz na `https://open-meteo.com/` v patičce.
+
+- [ ] **Step 5: Spusť.** Expected: FAIL. **Implementuj** `HeroWeather`, `weatherTile`, měsíc, blesk, štítek, `applyWeather`, `loadWeather`, 204 v `serve-dist.mjs` a v `nginx.conf`. `Hero.astro` skript importuje `../scripts/weather` ve stejném tagu. `lab/hero` má odkazy na všechny stavy pro oko majitele.
+
+- [ ] **Step 6: Spusť** `npx playwright test tests/shots/weather.spec.ts tests/shots/hero.spec.ts tests/shots/site.spec.ts`. Expected: PASS, rozpočet JS a CSS drží.
+
+- [ ] **Step 7: Podívej se** na všechny stavy na `lab/hero` na 390 a 1440 a jednou zkus skutečná data: `make weather` (zapíše gitignorovaný `frontend/public/weather.json`).
+
+- [ ] **Step 8: Dokumentace.** ADR 0007 (proč server a ne prohlížeč, 204, 3 hodiny, noc jen v hero). `DESIGN.md`: odstavec o počasí v § Motion a hero prvcích v § Shapes. `docs/ops/deploy.md`: časovač pro 2C. `docs/ops/security.md`: odchozí volání z VPS, whitelisting polí. `PRODUCT.md`, `CHANGELOG.md`, `Makefile` (`make weather`).
+
+- [ ] **Step 9: Spusť** celou sadu (`npm run -s lint`, `npx vitest run`, `npm run -s shots`, `npx @google/design.md lint ../DESIGN.md`). Expected: vše zelené. **Commit** `feat: show the real weather at Borač in the collage`.
