@@ -8,6 +8,7 @@
  */
 import cs from '../i18n/cs.json';
 import { isNavGroup, type NavEntry, type NavLink } from '../lib/content';
+import InfoMenu from './InfoMenu.astro';
 import Logo from './brand/Logo.astro';
 import LightingToggle from './LightingToggle.astro';
 import PaperButton from './PaperButton.astro';
@@ -20,8 +21,6 @@ interface Props {
 }
 
 const { entries, cta } = Astro.props;
-// until the bar gets its Info on cartons, the group lies flat among the other links
-const items = entries.flatMap((entry) => (isNavGroup(entry) ? entry.items : [entry]));
 ---
 
 <header class="site-nav">
@@ -37,11 +36,15 @@ const items = entries.flatMap((entry) => (isNavGroup(entry) ? entry.items : [ent
     </a>
     <nav class="site-nav__items" aria-label={cs.nav.ariaMain}>
       <ul>
-        {items.map(({ text, href }) => (
+        {entries.map((entry) => (
           <li>
-            <a class="ui-link" {href}>
-              {text}
-            </a>
+            {isNavGroup(entry) ? (
+              <InfoMenu id="info-menu" group={entry} />
+            ) : (
+              <a class="ui-link" href={entry.href}>
+                {entry.text}
+              </a>
+            )}
           </li>
         ))}
       </ul>
@@ -62,7 +65,7 @@ const items = entries.flatMap((entry) => (isNavGroup(entry) ? entry.items : [ent
       </svg>
     </PaperButton>
   </div>
-  <PaperMenu id="site-menu" label={cs.nav.ariaMain} items={items}>
+  <PaperMenu id="site-menu" label={cs.nav.ariaMain} items={entries}>
     <LightingToggle class="site-nav__lighting-menu" />
   </PaperMenu>
 </header>
@@ -207,6 +210,15 @@ const items = entries.flatMap((entry) => (isNavGroup(entry) ? entry.items : [ent
       }
     }
 
+    /* without popover the cartons of Info lie under the bar (InfoMenu.astro): room for them */
+    @supports not selector(:popover-open) {
+      @media (min-width: 75rem) {
+        .site-nav {
+          padding-block-end: 6.5rem;
+        }
+      }
+    }
+
     @media (min-width: 75rem) {
       .site-nav__items {
         display: block;
@@ -249,6 +261,22 @@ const items = entries.flatMap((entry) => (isNavGroup(entry) ? entry.items : [ent
         font-size: 0.9375rem;
         line-height: 1.15;
         text-align: center;
+      }
+    }
+
+    /* at 320 px a word of one piece (Přihlášení) cannot give way as three words did: the edges, the
+       logo and the button's padding give the room instead */
+    @media (max-width: 21rem) {
+      .site-nav__bar {
+        padding-inline: var(--space-s);
+      }
+
+      .site-nav__home :global(.logo--nav img) {
+        block-size: 28px;
+      }
+
+      .site-nav :global(.site-nav__cta) {
+        padding-inline: 8px;
       }
     }
   }

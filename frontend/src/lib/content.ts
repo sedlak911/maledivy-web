@@ -129,7 +129,7 @@ export function chromeOf(site: SiteData, events: EventData[], today: string): Pa
   const event = mainEvent(events, today);
   return {
     nav: navEntries(campYear(events, today)),
-    cta: ctaFor(event),
+    cta: NAV_CTA,
     notice: noticeNow(site, today, event),
     site,
   };

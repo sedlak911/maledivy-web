@@ -1,0 +1,260 @@
+---
+/**
+ * Info in the bar (DESIGN.md § Navigace): a button that drops three cartons, each on a string of
+ * its own length, each with a paper tag and its link. A native popover placed under the button by
+ * CSS anchor positioning: Esc, a click outside and the focus coming back need no script, the
+ * browser itself tells assistive technology whether it is open, and a link inside closes it
+ * through the head script (ADR 0005). Without popover the cartons lie under the bar.
+ *
+ * The cartons hang one under another, not side by side: a row starting at the button would run
+ * out of a 1200 px window. Each string runs behind the cartons above it.
+ */
+import type { NavGroup } from '../lib/content';
+import Cardboard from './materials/Cardboard.astro';
+import Paper from './materials/Paper.astro';
+
+interface Props {
+  id: string;
+  group: NavGroup;
+}
+
+const { id, group } = Astro.props;
+---
+
+<div class="info-menu">
+  <button type="button" class="ui-link info-menu__button" popovertarget={id}>
+    {group.text}
+    <svg class="info-menu__arrow" viewBox="0 0 12 8" aria-hidden="true">
+      <path d="M1 1.2 11 .8 6.3 7.4Z"></path>
+    </svg>
+  </button>
+  <div {id} popover class="info-menu__panel">
+    <ul class="info-menu__list">
+      {group.items.map(({ text, href }, i) => (
+        <li class="info-menu__row" style={`--stagger-index: ${i}; --swing-sign: ${i % 2 ? -1 : 1}`}>
+          <svg
+            class="info-menu__string"
+            viewBox="0 0 4 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path class="info-menu__string-shade" d="M2 0V100" vector-effect="non-scaling-stroke" />
+            <path d="M2 0V100" vector-effect="non-scaling-stroke" />
+          </svg>
+          <div class="info-menu__tag">
+            <Cardboard lift={2} static={false} tiltSign={i % 2 ? 1 : -1} class="info-menu__carton">
+              <Paper color="sand" lift={3} onLift={2} tiltSign={i % 2 ? -1 : 1}>
+                <a class="ui-link" {href}>
+                  {text}
+                </a>
+              </Paper>
+            </Cardboard>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .info-menu {
+      display: flex;
+    }
+
+    .info-menu__button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+      padding: 0 0 6px;
+      border: 0;
+      background: none;
+      /* a button among links: the same ink as they have */
+      color: var(--color-link);
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      anchor-name: --ui-info-anchor;
+    }
+
+    /* a small paper arrow, cut by hand */
+    .info-menu__arrow {
+      inline-size: 0.7em;
+      fill: var(--paper-wood);
+    }
+
+    /*
+     * The panel only moves and fades, like the menu of a phone (PaperMenu.astro); the shadows sit on
+     * the static parts of each carton. It hangs from the bar's lower edge, its left edge under the
+     * button.
+     */
+    .info-menu__panel {
+      --space-info-row: 3.5rem;
+      --space-info-gap: 0.75rem;
+      --space-info-drop: 0.9rem;
+
+      position: fixed;
+      inset: 72px auto auto anchor(--ui-info-anchor left);
+      display: none;
+      margin: 0;
+      padding: var(--space-info-drop) var(--space-s) var(--space-s) 0;
+      border: 0;
+      background: none;
+      color: var(--color-text);
+      overflow: visible;
+      translate: 0 -8px;
+      opacity: 0;
+      transition:
+        translate var(--dur-base) var(--ease-out),
+        opacity var(--dur-base) var(--ease-out),
+        display var(--dur-base) allow-discrete,
+        overlay var(--dur-base) allow-discrete;
+    }
+
+    .info-menu__panel:popover-open {
+      display: block;
+      translate: 0 0;
+      opacity: 1;
+
+      @starting-style {
+        translate: 0 -8px;
+        opacity: 0;
+      }
+    }
+
+    /* without anchor positioning the panel hangs under the right end of the bar */
+    @supports not (anchor-name: --ui-info-anchor) {
+      .info-menu__panel {
+        inset-inline: auto
+          max(var(--sheet-pad-inline), (100vw - 90rem) / 2 + var(--sheet-pad-inline));
+      }
+    }
+
+    .info-menu__list {
+      display: grid;
+      gap: var(--space-info-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .info-menu__row {
+      position: relative;
+      block-size: var(--space-info-row);
+      /* each carton a little to the right of the one above, so its string shows beside it */
+      padding-inline-start: calc(var(--stagger-index) * 1.1rem);
+    }
+
+    /* the string runs from the bar's edge to its carton, behind the cartons above; it never moves */
+    .info-menu__string {
+      position: absolute;
+      inset-block-end: calc(100% - 0.6rem);
+      inset-inline-start: calc(var(--stagger-index) * 1.1rem + 1.6rem);
+      inline-size: 4px;
+      block-size: calc(
+        var(--space-info-drop) + 0.6rem + var(--stagger-index) *
+          (var(--space-info-row) + var(--space-info-gap))
+      );
+      overflow: visible;
+      fill: none;
+      stroke: var(--paper-wood);
+      stroke-width: 1.5;
+    }
+
+    .info-menu__string-shade {
+      stroke: rgb(var(--shadow-rgb) / 0.22);
+      translate: calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px);
+    }
+
+    /* the carton swings once round the point where it hangs, the next a stagger later */
+    .info-menu__tag {
+      position: relative;
+      z-index: 1;
+      inline-size: fit-content;
+      border-radius: var(--rounded-soft);
+      transform-origin: 1.6rem 0;
+      rotate: 0deg;
+      transition:
+        rotate var(--dur-swing) var(--ease-swing) calc(var(--stagger-index) * var(--stagger)),
+        translate var(--dur-fast) var(--ease-out);
+
+      @starting-style {
+        rotate: calc(var(--swing-delta) * var(--swing-sign));
+      }
+    }
+
+    .info-menu :global(.info-menu__carton > .m__lift > .m__paper) {
+      padding: 6px 8px 8px;
+    }
+
+    .info-menu :global(.info-menu__carton .m-paper > .m__lift > .m__paper) {
+      padding: 0.5rem 0.85rem 0.35rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* the ring goes round the whole carton, which nothing masks; the keyboard lifts it as the
+       mouse does, toward the light */
+    .info-menu__tag:has(:focus-visible) {
+      outline: var(--focus-width) solid var(--color-focus-ring);
+      outline-offset: 2px;
+      translate: var(--lift-shift);
+    }
+
+    .info-menu__tag:has(:focus-visible) :global(.info-menu__carton > .m__lift) {
+      filter: var(--lift-3);
+    }
+
+    .info-menu__tag :global(.ui-link:focus-visible) {
+      outline: none;
+    }
+
+    .info-menu__tag :global(.ui-link::before) {
+      inset: -0.9rem -1.3rem -0.7rem;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .info-menu__tag:hover {
+        translate: var(--lift-shift);
+      }
+
+      .info-menu__tag:hover :global(.info-menu__carton > .m__lift) {
+        filter: var(--lift-3);
+      }
+    }
+
+    /* without popover the button does nothing, so the cartons lie in a row under the right end of
+       the bar, each at its own height (SiteNav.astro makes the room for them) */
+    @supports not selector(:popover-open) {
+      .info-menu__panel {
+        position: absolute;
+        inset: 72px var(--sheet-pad-inline) auto auto;
+        display: block;
+        translate: none;
+        opacity: 1;
+      }
+
+      .info-menu__list {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-s);
+      }
+
+      .info-menu__row {
+        block-size: auto;
+        padding-block-start: calc(var(--stagger-index) * 0.5rem);
+        padding-inline-start: 0;
+      }
+
+      .info-menu__string {
+        inset-block: calc(-1 * var(--space-info-drop)) auto;
+        inset-inline-start: 1.6rem;
+        block-size: calc(var(--space-info-drop) + 0.6rem + var(--stagger-index) * 0.5rem);
+      }
+
+      .info-menu__button {
+        display: none;
+      }
+    }
+  }
+</style>

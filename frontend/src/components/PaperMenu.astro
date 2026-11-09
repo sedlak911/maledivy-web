@@ -2,53 +2,74 @@
 /**
  * The menu of a phone: a torn sheet dropping from under the navigation, each item a tag pegged to
  * its own string. A native popover: Esc, a click outside and the focus coming back to the button
- * need no script; a link inside it closes it through the head script (ADR 0005).
+ * need no script; a link inside it closes it through the head script (ADR 0005). A group (Info) is
+ * a note on the sheet with its links as rows under it; the rows count on through it.
  */
+import { isNavGroup, type NavEntry } from '../lib/content';
+
 interface Props {
   id: string;
   label: string;
-  items: { text: string; href: string }[];
+  items: NavEntry[];
 }
 
 const { id, label, items } = Astro.props;
 
 /** no two strings hang alike */
 const STRINGS = ['M0 2 Q50 6 100 3', 'M0 3 Q50 8 100 2', 'M0 2 Q50 5 100 4'];
+
+type Row =
+  { kind: 'link'; text: string; href: string; i: number } | { kind: 'group'; text: string };
+let next = 0;
+const rows: Row[] = items.flatMap((entry): Row[] =>
+  isNavGroup(entry)
+    ? [
+        { kind: 'group', text: entry.text },
+        ...entry.items.map((link) => ({ kind: 'link' as const, ...link, i: next++ })),
+      ]
+    : [{ kind: 'link', ...entry, i: next++ }],
+);
 ---
 
 <nav {id} popover class="paper-menu" aria-label={label}>
   <div class="paper-menu__lift">
     <div class="paper-menu__sheet">
       <ul class="paper-menu__list">
-        {items.map(({ text, href }, i) => (
-          <li class="paper-menu__row">
-            <svg
-              class="paper-menu__string"
-              viewBox="0 0 100 8"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                class="paper-menu__string-shade"
-                d={STRINGS[i % STRINGS.length]}
-                vector-effect="non-scaling-stroke"
-              />
-              <path d={STRINGS[i % STRINGS.length]} vector-effect="non-scaling-stroke" />
-            </svg>
-            <div
-              class="paper-menu__item"
-              style={`--stagger-index: ${i}; --swing-sign: ${i % 2 ? -1 : 1}`}
-            >
-              <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
-                <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z" />
-                <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15" />
+        {rows.map((row) =>
+          row.kind === 'group' ? (
+            <li class="paper-menu__heading">
+              <p class="note paper-menu__group">{row.text}</p>
+            </li>
+          ) : (
+            <li class="paper-menu__row">
+              <svg
+                class="paper-menu__string"
+                viewBox="0 0 100 8"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  class="paper-menu__string-shade"
+                  d={STRINGS[row.i % STRINGS.length]}
+                  vector-effect="non-scaling-stroke"
+                />
+                <path d={STRINGS[row.i % STRINGS.length]} vector-effect="non-scaling-stroke" />
               </svg>
-              <a class="ui-link" {href}>
-                {text}
-              </a>
-            </div>
-          </li>
-        ))}
+              <div
+                class="paper-menu__item"
+                style={`--stagger-index: ${row.i}; --swing-sign: ${row.i % 2 ? -1 : 1}`}
+              >
+                <svg class="paper-menu__peg" viewBox="0 0 24 60" aria-hidden="true">
+                  <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z" />
+                  <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15" />
+                </svg>
+                <a class="ui-link" href={row.href}>
+                  {row.text}
+                </a>
+              </div>
+            </li>
+          ),
+        )}
       </ul>
       <slot />
     </div>
@@ -141,6 +162,15 @@ const STRINGS = ['M0 2 Q50 6 100 3', 'M0 3 Q50 8 100 2', 'M0 2 Q50 5 100 4'];
       position: relative;
       display: flow-root;
       block-size: 4rem;
+    }
+
+    /* the name of a group, written on the sheet: no string, no tag, nothing to tap */
+    .paper-menu__heading {
+      padding-block: var(--space-xs) 0;
+    }
+
+    .paper-menu__group {
+      margin: 0;
     }
 
     /* each row has its own string, with its own sag and slope, running off both edges of the sheet;

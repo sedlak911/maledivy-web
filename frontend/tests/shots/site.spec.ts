@@ -43,6 +43,20 @@ async function open(page: Page, path = '/') {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/** whether the browser tells assistive technology that a button's popover is open */
+async function expanded(page: Page, selector: string): Promise<boolean> {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  const { nodes } = await cdp.send('Accessibility.getPartialAXTree', {
+    nodeId,
+    fetchRelatives: false,
+  });
+  const state = nodes[0]?.properties?.find((p) => p.name === 'expanded')?.value.value;
+  await cdp.detach();
+  return state === true;
+}
+
 /** the integration puts no-break spaces into text, which a parent cannot tell from spaces */
 const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ');
 
@@ -78,28 +92,33 @@ test.describe('the navigation', () => {
   const parts = ['.site-nav__home', '.site-nav__cta', '.site-nav__toggle'];
 
   for (const [width, height] of [
+    [320, 568],
     [360, 740],
     [390, 844],
     [768, 900],
+    [1200, 800],
   ]) {
     test(`it stays in one piece at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await open(page);
+      // from 1200 the items stand in the bar where the menu button was
+      const order =
+        width >= 1200 ? ['.site-nav__home', '.site-nav__items', '.site-nav__cta'] : parts;
       const rects = await page.evaluate(
         (sels) =>
           sels.map((sel) => {
             const r = document.querySelector(sel)!.getBoundingClientRect();
             return { left: r.left, right: r.right, width: r.width, height: r.height };
           }),
-        parts,
+        order,
       );
       for (const r of rects) {
         expect(r.left).toBeGreaterThanOrEqual(0);
         expect(r.right).toBeLessThanOrEqual(width);
       }
-      expect(rects[0].right, 'logo and button').toBeLessThanOrEqual(rects[1].left);
-      expect(rects[1].right, 'button and menu').toBeLessThanOrEqual(rects[2].left);
-      for (const r of rects.slice(1)) {
+      expect(rects[0].right, 'logo and the next part').toBeLessThanOrEqual(rects[1].left);
+      expect(rects[1].right, 'the next two parts').toBeLessThanOrEqual(rects[2].left);
+      for (const r of width >= 1200 ? [rects[2]] : rects.slice(1)) {
         expect(r.width).toBeGreaterThanOrEqual(44);
         expect(r.height).toBeGreaterThanOrEqual(44);
       }
@@ -116,9 +135,16 @@ test.describe('the navigation', () => {
     await expect(page.locator('.site-nav__items')).toBeVisible();
     await expect(page.locator('.site-nav__toggle')).toBeHidden();
     const row = await page.evaluate(() => {
-      const tops = [...document.querySelectorAll('.site-nav__items a')].map(
-        (a) => a.getBoundingClientRect().top,
-      );
+      // the words, not their boxes: the button of Info is a box of another height
+      const tops = [
+        ...document.querySelectorAll(
+          '.site-nav__items > ul > li > a, .site-nav__items > ul > li > .info-menu > button',
+        ),
+      ].map((item) => {
+        const words = document.createRange();
+        words.selectNodeContents(item);
+        return Math.round(words.getBoundingClientRect().top);
+      });
       return new Set(tops).size;
     });
     expect(row, 'the items do not wrap').toBe(1);
@@ -170,9 +196,153 @@ test.describe('the navigation', () => {
     await open(page);
     const hrefs = (sel: string) =>
       page.locator(sel).evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+    // the bar's Info is a button: its links are on the cartons
     const bar = await hrefs('.site-nav__items a');
     expect(bar).toEqual(await hrefs('#site-menu a'));
-    expect(bar).toEqual(expect.arrayContaining(['/pro-rodice/', '/galerie/', '/kontakty/']));
+    expect(bar).toEqual(
+      expect.arrayContaining(['/pro-rodice/', '/galerie/', '/kontakty/', '/dokumenty/']),
+    );
+  });
+
+  test('the bar: five items and Přihlášení, the logo leads home', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await open(page);
+    const items = page.locator(
+      '.site-nav__items > ul > li > a, .site-nav__items > ul > li > .info-menu > button',
+    );
+    await expect(items).toHaveText(['Tábor 2027', 'Aktuality', 'Fotogalerie', 'O nás', 'Info']);
+    const info = page.locator('.site-nav__items .info-menu > button');
+    await expect(info).toHaveAttribute('popovertarget', /.+/);
+    expect(await expanded(page, '.site-nav__items .info-menu > button')).toBe(false);
+    await info.click();
+    expect(await expanded(page, '.site-nav__items .info-menu > button')).toBe(true);
+    const cta = page.locator('.site-nav__cta');
+    await expect(cta).toHaveText('Přihlášení');
+    await expect(cta).toHaveAttribute('href', '/prihlaska/');
+    await expect(page.locator('.site-nav__home')).toHaveAttribute('href', '/');
+  });
+
+  test('Info drops three cartons on strings under it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const info = page.locator('.site-nav__items .info-menu > button');
+    await info.click();
+    const panel = page.locator('.info-menu__panel');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('a')).toHaveText(['Kontakty', 'Dokumenty', 'Info pro rodiče']);
+    await settled(page, '.info-menu');
+    const button = (await info.boundingBox())!;
+    const box = (await panel.boundingBox())!;
+    expect(Math.abs(box.x - button.x), 'under the button').toBeLessThanOrEqual(48);
+    expect(box.y, 'under the bar').toBeGreaterThanOrEqual(72);
+    expect(box.x + box.width, 'all of it in the window').toBeLessThanOrEqual(1440);
+    const onPaperOnCarton = await panel
+      .locator('a')
+      .evaluateAll((links) =>
+        links.map((a) => Boolean(a.closest('.m-paper')?.parentElement?.closest('.m-cardboard'))),
+      );
+    expect(onPaperOnCarton).toEqual([true, true, true]);
+    await expect(panel.locator('.info-menu__string')).toHaveCount(3);
+  });
+
+  test('Info works from the keyboard and closes after a link', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const info = page.locator('.site-nav__items .info-menu > button');
+    await info.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.info-menu__panel')).toBeVisible();
+    for (const name of ['Kontakty', 'Dokumenty', 'Info pro rodiče']) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(':focus')).toHaveText(name);
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.info-menu__panel')).toBeHidden();
+    await expect(info).toBeFocused();
+    await info.click();
+    await page.locator('.info-menu__panel a', { hasText: 'Kontakty' }).click();
+    await expect(page).toHaveURL(/\/kontakty\/$/);
+    await expect(page.locator('.info-menu__panel')).toBeHidden();
+  });
+
+  test('a link on a carton closes the panel by itself, before the page goes', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.locator('.site-nav__items .info-menu > button').click();
+    // the head script closes a popover whose link was clicked (ADR 0005)
+    const closed = await page.evaluate(() => {
+      const link = document.querySelector<HTMLAnchorElement>('.info-menu__panel a')!;
+      link.addEventListener('click', (e) => e.preventDefault(), { once: true });
+      link.click();
+      return !document.querySelector('.info-menu__panel')!.matches(':popover-open');
+    });
+    expect(closed).toBe(true);
+  });
+
+  test('the focus ring of a carton link is whole', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.locator('.site-nav__items .info-menu > button').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    const m = await page.evaluate(() => {
+      const link = document.activeElement!;
+      // the ring goes round the whole tag, which nothing masks (DESIGN.md § Navigace)
+      const ring = link.closest('.info-menu__tag')!;
+      const css = getComputedStyle(ring);
+      const reach = parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset);
+      const r = ring.getBoundingClientRect();
+      const cut: string[] = [];
+      for (let el = ring.parentElement; el && el !== document.body; el = el.parentElement) {
+        const c = getComputedStyle(el);
+        if (c.overflow !== 'visible' || c.clipPath !== 'none' || c.maskImage !== 'none') {
+          cut.push(el.className);
+        }
+      }
+      return {
+        style: css.outlineStyle,
+        cut,
+        inside:
+          r.left - reach >= 0 &&
+          r.top - reach >= 0 &&
+          r.right + reach <= innerWidth &&
+          r.bottom + reach <= innerHeight,
+      };
+    });
+    expect(m).toEqual({ style: 'solid', cut: [], inside: true });
+  });
+
+  test('the cartons move only by translate, rotate and opacity', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.addStyleTag({ content: ':root { --dur-base: 2s; --dur-swing: 4s; }' });
+    await page.locator('.site-nav__items .info-menu > button').click();
+    const props = await animatedProps(page, '.info-menu');
+    expect(props).toContain('rotate');
+    expect(
+      props.filter((p) => !['translate', 'rotate', 'opacity', 'display', 'overlay'].includes(p)),
+    ).toEqual([]);
+  });
+
+  test('on a phone the menu holds four pages, then Info with its three links', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await expect(page.locator('.site-nav__cta')).toBeVisible();
+    await expect(page.locator('.site-nav__cta')).toHaveText('Přihlášení');
+    await page.locator('.site-nav__toggle').click();
+    const rows = page.locator('#site-menu :is(.paper-menu__item a, .paper-menu__group)');
+    await expect(rows).toHaveText([
+      'Tábor 2027',
+      'Aktuality',
+      'Fotogalerie',
+      'O nás',
+      'Info',
+      'Kontakty',
+      'Dokumenty',
+      'Info pro rodiče',
+    ]);
+    await expect(page.locator('#site-menu .paper-menu__group a')).toHaveCount(0);
+    await expect(page.locator('#site-menu .paper-menu__item a')).toHaveCount(7);
   });
 });
 
@@ -748,11 +918,12 @@ test.describe('the top of the page', () => {
     test.skip(!preparing, 'the camp is past its preparation; ctaFor has the other states');
     await open(page);
     await expect(page.locator('#termin')).toContainText('Termín upřesníme');
-    for (const cta of ['#prihlaska .paper-button', '.site-nav__cta']) {
-      const button = page.locator(cta);
-      await expect(button).toHaveText('Zeptat se na termín');
-      await expect(button).toHaveAttribute('href', '/kontakty/');
-    }
+    const card = page.locator('#prihlaska .paper-button');
+    await expect(card).toHaveText('Zeptat se na termín');
+    await expect(card).toHaveAttribute('href', '/kontakty/');
+    // the bar always leads to the application page, which says the state itself
+    await expect(page.locator('.site-nav__cta')).toHaveText('Přihlášení');
+    await expect(page.locator('.site-nav__cta')).toHaveAttribute('href', '/prihlaska/');
     const links = await page.evaluate(() =>
       [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),
     );
@@ -1831,7 +2002,9 @@ test.describe('a browser without popover', () => {
       const style = document.createElement('style');
       style.textContent = `@layer components { ${rules.join('\n')} }`;
       document.head.append(style);
-      document.getElementById('site-menu')!.removeAttribute('popover');
+      for (const popover of document.querySelectorAll('[popover]')) {
+        popover.removeAttribute('popover');
+      }
       return rules.length;
     });
 
@@ -1852,6 +2025,24 @@ test.describe('a browser without popover', () => {
     await open(page);
     await withoutPopover(page);
     await expect(page.locator('#site-menu')).toBeHidden();
+  });
+
+  test('on a desktop the Info links are still in reach', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/o-nas/');
+    await withoutPopover(page);
+    const links = page.locator('.info-menu__panel a');
+    await expect(links).toHaveText(['Kontakty', 'Dokumenty', 'Info pro rodiče']);
+    for (const link of await links.all()) await expect(link).toBeVisible();
+    const top = await page
+      .locator('.info-menu__panel')
+      .evaluate((el) => el.getBoundingClientRect().top);
+    expect(top, 'under the bar').toBeGreaterThanOrEqual(72);
+    const firstText = await page.locator('main').evaluate((el) => el.getBoundingClientRect().top);
+    const bottom = await page
+      .locator('.info-menu__panel')
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom, 'nothing of the page under it').toBeLessThanOrEqual(firstText);
   });
 });
 
