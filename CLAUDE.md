@@ -16,7 +16,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/` | Astro 7, statický výstup. Viz `frontend/src/styles/README.md` pro pořadí vrstev CSS. |
 | `frontend/src/content/` | Obsah webu: kolekce (schémata v `frontend/src/lib/schemas.ts`). |
 | `frontend/src/lib/` | Načtení obsahu a pravidla zobrazení (`load.ts`, `content.ts`), formátování (`format.ts`), fotky, RSS. |
-| `frontend/src/components/sections/` | Sekce stránek; jejich pořadí je v `frontend/src/pages/index.astro`. |
+| `frontend/src/components/sections/` | Sekce stránek. Které sekce leží na které stránce, říká `PRODUCT.md` § Struktura webu; stránky jsou v `frontend/src/pages/` (`/`, `/tabor/<rok>/`, `/aktuality/`, `/galerie/`, `/o-nas/`, `/kontakty/`, `/dokumenty/`, `/pro-rodice/`, `/prihlaska/`). |
 | `frontend/src/components/hero/` | Kusy koláže v hero: slunce a měsíc, mraky, moře, palmy, tábor, loďka, počasí. Choreografie je `frontend/src/scripts/hero.ts`, slabý prohlížeč `frontend/src/scripts/perf.ts`. |
 | `frontend/src/dev/` | Panel Scéna ve vývojové liště Astra (`integrations/dev-panel.ts`): světlo, fáze dne, roční doba, počasí, slabý prohlížeč. Jen na `astro dev`, do sestavení se nedostane. |
 | `frontend/src/theme/` | Tematická vrstva ročníku. Výměna tématu je `theme/current.ts`; dokud `draft`, web téma neukazuje. |

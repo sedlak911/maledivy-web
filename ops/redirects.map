@@ -1,12 +1,6 @@
-# old dt-maledivy.cz (WordPress) URL → new path. Only the main pages (PRODUCT.md § Provoz);
-# everything else lands on the paper 404. Format: "<old uri>" "<new path>";
-"/prihlaska/"   "/#prihlaska";
-"/prihlaska"    "/#prihlaska";
-"/o-nas/"       "/#o-tabore";
-"/o-nas"        "/#o-tabore";
-"/kontakty/"    "/kontakt/";
-"/kontakty"     "/kontakt/";
-"/aktuality/"   "/clanky/";
-"/aktuality"    "/clanky/";
+# old dt-maledivy.cz (WordPress) URL → new path. The main pages of the old site (/prihlaska/,
+# /o-nas/, /kontakty/, /aktuality/, /pro-rodice/) are pages of the new one under the same address,
+# so only what has no page of its own is here; everything else lands on the paper 404.
+# Format: "<old uri>" "<new path>";
 "/feed/"        "/rss.xml";
 "/feed"         "/rss.xml";

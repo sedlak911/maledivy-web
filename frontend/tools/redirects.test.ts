@@ -10,7 +10,7 @@ const entries = [
 
 describe('ops/redirects.map', () => {
   it('reads the map', () => {
-    expect(entries.length).toBeGreaterThan(5);
+    expect(entries.length).toBeGreaterThanOrEqual(2);
   });
 
   it('no target sends a page back to itself, which would be a redirect loop', () => {
@@ -31,9 +31,10 @@ describe('ops/redirects.map', () => {
     }
   });
 
-  it('the old contact page has its own address, /kontakty/, not /kontakt/', () => {
-    const sources = entries.map((e) => e.from);
-    expect(sources).toContain('/kontakty/');
-    expect(sources).toContain('/kontakty');
+  it('the main addresses of the old site are pages now, not redirects', () => {
+    const sources = new Set(entries.map((e) => normalizePath(e.from)));
+    for (const page of ['/prihlaska/', '/o-nas/', '/kontakty/', '/aktuality/', '/pro-rodice/']) {
+      expect(sources.has(normalizePath(page)), page).toBe(false);
+    }
   });
 });
