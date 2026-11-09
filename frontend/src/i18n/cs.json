@@ -1,17 +1,29 @@
 {
   "nav": {
-    "oTabore": "O táboře",
-    "program": "Program",
-    "termin": "Termín a cena",
-    "proRodice": "Pro rodiče",
-    "galerie": "Galerie",
-    "clanky": "Články",
-    "kontakt": "Kontakt",
+    "tabor": "Tábor",
+    "aktuality": "Aktuality",
+    "fotogalerie": "Fotogalerie",
+    "oNas": "O nás",
+    "info": "Info",
+    "kontakty": "Kontakty",
+    "dokumenty": "Dokumenty",
+    "proRodice": "Info pro rodiče",
+    "prihlaseni": "Přihlášení",
     "openMenu": "Otevřít menu",
     "ariaMain": "Hlavní menu"
   },
-  "notice": { "label": "Oznámení", "close": "Zavřít oznámení" },
-  "lighting": { "toggle": "Přepnout světlý a tmavý režim" },
+  "news": {
+    "fotky": "Fotky",
+    "akce": "Akce",
+    "clanek": "Článek"
+  },
+  "notice": {
+    "label": "Oznámení",
+    "close": "Zavřít oznámení"
+  },
+  "lighting": {
+    "toggle": "Přepnout světlý a tmavý režim"
+  },
   "hero": {
     "proRodice": "Informace pro rodiče",
     "zastavit": "Zastavit animace",

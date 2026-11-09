@@ -84,10 +84,17 @@ export const faqSchema = z
   })
   .strict();
 
+/** what a piece of news is about, shown as its label (PRODUCT.md § Stránky, Aktuality) */
+export const stitekSchema = z.enum(['fotky', 'akce', 'clanek']);
+export type Stitek = z.infer<typeof stitekSchema>;
+
 export const articleSchema = z
   .object({
     titulek: z.string().min(1),
     datum: isoDate,
+    stitek: stitekSchema,
+    /** the day of an event to come: until then the news stays on top */
+    konani: isoDate.optional(),
     autor: z.string().optional(),
     nahled: z.string().optional(),
     draft,

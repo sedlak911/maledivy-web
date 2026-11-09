@@ -2,18 +2,21 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  contentConflicts,
+  campYear,
   ctaFor,
   currentDocuments,
   eventsWithPage,
   linesOf,
   mainEvent,
-  navItems,
+  NAV_CTA,
+  navEntries,
+  newsOrder,
   noticeNow,
   otherEvents,
   published,
   publishedGallery,
   publishedLanding,
+  yearPages,
   yearsWithContent,
 } from './content';
 import { eventSchema, type EventData, type SiteData, teamSchema } from './schemas';
@@ -40,9 +43,9 @@ const site = (notice?: SiteData['notice']): SiteData => ({
 
 describe('ctaFor: the button says what will happen', () => {
   const url = 'https://example.cz/prihlaska';
-  it('open registration', () => {
+  it('open registration leads to the application page, not straight to a form', () => {
     const e = event({ stav: 'prihlasky-otevreny', ...dates, prihlaskaUrl: url });
-    expect(ctaFor(e)).toEqual({ text: 'Přihlásit dítě', href: url });
+    expect(ctaFor(e)).toEqual({ text: 'Přihlásit dítě', href: '/prihlaska/' });
   });
   it('full: the waiting list', () => {
     expect(ctaFor(event({ stav: 'plno', ...dates, prihlaskaUrl: url }))).toEqual({
@@ -51,11 +54,11 @@ describe('ctaFor: the button says what will happen', () => {
     });
     expect(ctaFor(event({ stav: 'plno', ...dates }))).toEqual({
       text: 'Zapsat do pořadníku',
-      href: '/kontakt/',
+      href: '/kontakty/',
     });
   });
   it('in preparation it never leads to a form, nor does no event at all', () => {
-    const asking = { text: 'Zeptat se na termín', href: '/kontakt/' };
+    const asking = { text: 'Zeptat se na termín', href: '/kontakty/' };
     expect(ctaFor(event())).toEqual(asking);
     expect(ctaFor(event({ prihlaskaUrl: url }))).toEqual(asking);
     expect(ctaFor(undefined)).toEqual(asking);
@@ -206,22 +209,6 @@ describe('linesOf', () => {
   });
 });
 
-describe('contentConflicts: prose that a change to the event would make untrue', () => {
-  const landing = (text: string[]) => [{ id: 'cena', nadpis: 'Cena', text }];
-  const priced = event({ cena: { castka: 5500, rok: 2027 } });
-  it('a price of the camp year ends the promise to publish one', () => {
-    expect(contentConflicts(priced, landing(['Cenu zveřejníme spolu s termínem.']))).toHaveLength(
-      1,
-    );
-    expect(contentConflicts(priced, landing(['Cena je na kartě.']))).toEqual([]);
-  });
-  it('an older price leaves it standing', () => {
-    const old = event({ cena: { castka: 5000, rok: 2026 } });
-    expect(contentConflicts(old, landing(['Cenu zveřejníme spolu s termínem.']))).toEqual([]);
-    expect(contentConflicts(undefined, landing(['Cenu zveřejníme.']))).toEqual([]);
-  });
-});
-
 describe('the schema refuses what would mislead a parent', () => {
   const ok = (over: Partial<EventData>) => eventSchema.safeParse(event(over)).success;
   it('accepts a camp in preparation without a date', () => {
@@ -266,24 +253,68 @@ describe('content is read only through lib/load', () => {
   });
 });
 
-describe('navItems', () => {
-  const hrefs = (hasDay: boolean, hasEvent: boolean) =>
-    navItems(hasDay, hasEvent).map((item) => item.href);
-
-  it('links to a section only when the section has data', () => {
-    expect(hrefs(false, true)).not.toContain('/#den');
-    expect(hrefs(true, false)).not.toContain('/#termin');
-    expect(hrefs(true, true)).toEqual(expect.arrayContaining(['/#den', '/#termin']));
+describe('the menu', () => {
+  it('four pages, Info with three, the year in the first item', () => {
+    expect(navEntries(2027)).toEqual([
+      { text: 'Tábor 2027', href: '/tabor/2027/' },
+      { text: 'Aktuality', href: '/aktuality/' },
+      { text: 'Fotogalerie', href: '/galerie/' },
+      { text: 'O nás', href: '/o-nas/' },
+      {
+        text: 'Info',
+        items: [
+          { text: 'Kontakty', href: '/kontakty/' },
+          { text: 'Dokumenty', href: '/dokumenty/' },
+          { text: 'Info pro rodiče', href: '/pro-rodice/' },
+        ],
+      },
+    ]);
   });
 
-  it('always has the pages that exist anyway', () => {
-    expect(hrefs(false, false)).toEqual([
-      '/#o-tabore',
-      '/pro-rodice/',
-      '/galerie/',
-      '/clanky/',
-      '/kontakt/',
+  it('the yellow button always leads to the application page', () => {
+    expect(NAV_CTA).toEqual({ text: 'Přihlášení', href: '/prihlaska/' });
+  });
+});
+
+describe('the year of the camp', () => {
+  const t26 = event({ rok: 2026, stav: 'probehlo' });
+  const t27 = event({ od: '2027-07-04', do: '2027-07-17' });
+
+  it('is the coming camp, and the next one once it is over', () => {
+    expect(campYear([t27], '2026-11-09')).toBe(2027);
+    expect(campYear([t27], '2027-07-17')).toBe(2027);
+    expect(campYear([t27], '2027-07-18')).toBe(2028);
+    expect(campYear([], '2026-11-09')).toBe(2026);
+  });
+
+  it('a weekend away is no camp', () => {
+    const weekend = event({ typ: 'vikendovka', rok: 2028, od: '2028-04-01', do: '2028-04-02' });
+    expect(campYear([t27, weekend], '2027-08-01')).toBe(2028);
+    expect(campYear([weekend], '2026-11-09')).toBe(2026);
+  });
+
+  it('has a page for every camp since 2027 and for the coming year', () => {
+    expect(yearPages([t26, t27], '2026-11-09').map((page) => page.rok)).toEqual([2027]);
+    expect(yearPages([t26, t27], '2027-08-01').map((page) => [page.rok, page.event?.rok])).toEqual([
+      [2027, 2027],
+      [2028, undefined],
     ]);
+  });
+});
+
+describe('newsOrder', () => {
+  const a = { stitek: 'clanek', datum: '2026-10-01' } as const;
+  const b = { stitek: 'akce', datum: '2026-09-01', konani: '2026-11-20' } as const;
+  const c = { stitek: 'fotky', datum: '2026-10-05' } as const;
+
+  it('a coming event stays on top until its day, the rest newest first', () => {
+    expect(newsOrder([a, b, c], '2026-11-20')).toEqual([b, c, a]);
+    expect(newsOrder([a, b, c], '2026-11-21')).toEqual([c, a, b]);
+  });
+
+  it('two coming events: the nearer one first', () => {
+    const d = { stitek: 'akce', datum: '2026-10-10', konani: '2026-12-05' } as const;
+    expect(newsOrder([d, b, a], '2026-11-09')).toEqual([b, d, a]);
   });
 });
 

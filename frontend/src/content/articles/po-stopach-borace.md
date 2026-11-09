@@ -1,6 +1,7 @@
 ---
 titulek: 'Po stopách borače'
 datum: '2022-10-20'
+stitek: 'akce'
 ---
 
 Ahoj táborníci!

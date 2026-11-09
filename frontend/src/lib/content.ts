@@ -1,7 +1,14 @@
 import cs from '../i18n/cs.json';
 import { pragueDay } from './format';
 import { isLabEnabled } from './lab-flag';
-import type { DocumentData, EventData, GalleryData, LandingData, SiteData } from './schemas';
+import type {
+  DocumentData,
+  EventData,
+  GalleryData,
+  LandingData,
+  SiteData,
+  Stitek,
+} from './schemas';
 
 /**
  * The rules of what a visitor gets to see. Pure, so they can be tested; lib/load.ts applies them
@@ -74,31 +81,18 @@ export function linesOf<T>(items: T[], perLine: number): T[][] {
 }
 
 /**
- * Prose that a change to the event has made untrue. It cannot rewrite itself, so a test holds
- * the content to this and says what to change.
- */
-export function contentConflicts(
-  event: EventData | undefined,
-  bloky: { id: string; text: string[] }[],
-): string[] {
-  const cena = bloky.find((block) => block.id === 'cena')?.text.join(' ') ?? '';
-  return event?.cena?.rok === event?.rok && event?.cena && /zveřejníme/.test(cena)
-    ? ['landing.json, proRodice, cena: slibuje cenu, která už je na kartě']
-    : [];
-}
-
-/**
  * The main button says what will happen. While registration is not open it must not point at a
- * form: the only one around would be last year's.
+ * form: the only one around would be last year's. Open, it leads to the application page, which
+ * holds the form of the year (PRODUCT.md § Stránky).
  */
 export function ctaFor(event: EventData | undefined): { text: string; href: string } {
   if (event?.stav === 'prihlasky-otevreny' && event.prihlaskaUrl) {
-    return { text: 'Přihlásit dítě', href: event.prihlaskaUrl };
+    return { text: 'Přihlásit dítě', href: '/prihlaska/' };
   }
   if (event?.stav === 'plno') {
-    return { text: 'Zapsat do pořadníku', href: event.prihlaskaUrl ?? '/kontakt/' };
+    return { text: 'Zapsat do pořadníku', href: event.prihlaskaUrl ?? '/kontakty/' };
   }
-  return { text: 'Zeptat se na termín', href: '/kontakt/' };
+  return { text: 'Zeptat se na termín', href: '/kontakty/' };
 }
 
 /** A document without a valid year does not show (DESIGN.md § Dokumenty). */
@@ -119,15 +113,87 @@ export function noticeNow(site: SiteData, today: string, event?: EventData): Sit
   return notice;
 }
 
-/** The menu: a section without data has no item here, so no link ever leads nowhere. */
-export function navItems(hasDay: boolean, hasEvent: boolean): { text: string; href: string }[] {
+export interface NavLink {
+  text: string;
+  href: string;
+}
+
+/** a heading that opens its links, not a page of its own (Info) */
+export interface NavGroup {
+  text: string;
+  items: NavLink[];
+}
+
+export type NavEntry = NavLink | NavGroup;
+
+export function isNavGroup(entry: NavEntry): entry is NavGroup {
+  return 'items' in entry;
+}
+
+/** The menu of PRODUCT.md § Menu. The year is that of the coming camp (campYear). */
+export function navEntries(year: number): NavEntry[] {
   return [
-    { text: cs.nav.oTabore, href: '/#o-tabore' },
-    ...(hasDay ? [{ text: cs.nav.program, href: '/#den' }] : []),
-    ...(hasEvent ? [{ text: cs.nav.termin, href: '/#termin' }] : []),
-    { text: cs.nav.proRodice, href: '/pro-rodice/' },
-    { text: cs.nav.galerie, href: '/galerie/' },
-    { text: cs.nav.clanky, href: '/clanky/' },
-    { text: cs.nav.kontakt, href: '/kontakt/' },
+    { text: `${cs.nav.tabor} ${year}`, href: `/tabor/${year}/` },
+    { text: cs.nav.aktuality, href: '/aktuality/' },
+    { text: cs.nav.fotogalerie, href: '/galerie/' },
+    { text: cs.nav.oNas, href: '/o-nas/' },
+    {
+      text: cs.nav.info,
+      items: [
+        { text: cs.nav.kontakty, href: '/kontakty/' },
+        { text: cs.nav.dokumenty, href: '/dokumenty/' },
+        { text: cs.nav.proRodice, href: '/pro-rodice/' },
+      ],
+    },
   ];
+}
+
+/** the yellow button: always the application page, whatever the state of the camp */
+export const NAV_CTA: NavLink = { text: cs.nav.prihlaseni, href: '/prihlaska/' };
+
+/** The pages of past years start here; nothing older has a theme page (PRODUCT.md). */
+export const FIRST_YEAR_PAGE = 2027;
+
+const camps = <T extends EventData>(events: T[]) => events.filter((e) => e.typ === 'tabor');
+
+/**
+ * The year the menu and /tabor/ are about: the coming camp, and once its last day is over the
+ * next one, entered or not. With no camp at all, the year of the build.
+ */
+export function campYear<T extends EventData>(events: T[], today = pragueDay()): number {
+  const coming = mainEvent(events, today);
+  if (coming) return coming.rok;
+  const years = camps(events).map((e) => e.rok);
+  return years.length > 0 ? Math.max(...years) + 1 : Number(today.slice(0, 4));
+}
+
+/** A page for every camp since FIRST_YEAR_PAGE, and for the coming year even before it is entered. */
+export function yearPages<T extends EventData>(
+  events: T[],
+  today = pragueDay(),
+): { rok: number; event?: T }[] {
+  const byYear = new Map(camps(events).map((e) => [e.rok, e]));
+  const years = new Set([...byYear.keys()].filter((rok) => rok >= FIRST_YEAR_PAGE));
+  years.add(campYear(events, today));
+  return [...years]
+    .sort((a, b) => a - b)
+    .map((rok) => {
+      const event = byYear.get(rok);
+      return event ? { rok, event } : { rok };
+    });
+}
+
+/**
+ * The news: an event still to come stays on top until its day, the nearest first; everything else
+ * newest first. `today` is the day of the build, like everywhere else.
+ */
+export function newsOrder<T extends { stitek: Stitek; datum: string; konani?: string }>(
+  items: T[],
+  today = pragueDay(),
+): T[] {
+  const pinned = (item: T) =>
+    item.stitek === 'akce' && Boolean(item.konani && item.konani >= today);
+  const coming = items.filter(pinned).sort((a, b) => a.konani!.localeCompare(b.konani!));
+  const rest = items.filter((item) => !pinned(item)).sort((a, b) => b.datum.localeCompare(a.datum));
+  return [...coming, ...rest];
 }

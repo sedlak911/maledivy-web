@@ -28,7 +28,7 @@ Stav v `events/tabor-2027.json` řídí tlačítka, kartu i pruh se zprávou, pr
 
 1. V `events/tabor-2027.json` doplň `od`, `do`, `cena` s rokem 2027, `prihlaskaUrl` a změň `stav` na `prihlasky-otevreny`. Pruh „připravujeme“ tím zmizí sám.
 2. V `site.json` napiš novou zprávu do `notice`, nebo ji smaž.
-3. V `landing.json`, `proRodice`: blok `cena` už nesmí slibovat cenu (test `contentConflicts` na to upozorní), `doprava`, `storno` a účet přepiš na nový rok.
+3. V `landing.json`, `proRodice`: v blocích `platba`, `doprava` a `storno` přepiš rok a účet na nový ročník. Cena je jen na kartě tábora, v Info pro rodiče ji nepiš.
 4. V `faq.json` totéž u `doprava`.
 5. Web se musí znovu sestavit, ať se změna projeví.
 

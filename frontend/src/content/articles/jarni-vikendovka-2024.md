@@ -1,6 +1,7 @@
 ---
 titulek: 'Jarní Víkendovka 2024'
 datum: '2024-04-09'
+stitek: 'akce'
 ---
 
 Rok se s rokem sešel a MaléDivy jedou opět na víkendovku! 🌴💜 Potkáme se na stejném místě jako loni, tedy v Rakvicích na Kačenárně. S sebou spacák s karimatkou a dobrou náladu. 😇

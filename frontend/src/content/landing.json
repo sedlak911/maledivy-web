@@ -57,10 +57,9 @@
     },
     "proRodice": [
       {
-        "id": "cena",
-        "nadpis": "Cena a platba",
+        "id": "platba",
+        "nadpis": "Platba",
         "text": [
-          "V roce 2026 stál tábor 5 000 Kč. Cenu na rok 2027 zveřejníme spolu s termínem.",
           "V roce 2026 se platilo na účet 2402166539/2010 do konce května. Jako variabilní symbol se uvádělo rodné číslo dítěte a do poznámky jeho jméno."
         ]
       },

@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contentConflicts } from './content';
 import {
   articleSchema,
   documentSchema,
@@ -56,12 +55,6 @@ describe('the real content', () => {
     expect(faq.kde!.odpoved.join(' ')).not.toContain('Tábořištěm protéká');
     expect(faq.doprava!.odpoved.join(' ')).toContain('V roce 2026');
     expect(JSON.stringify(json('landing'))).not.toContain('rychle najde');
-  });
-
-  it("the parents' text does not contradict the card", () => {
-    const camp = eventSchema.parse(json('events/tabor-2027'));
-    const landing = landingSchema.parse(json('landing').main);
-    expect(contentConflicts(camp, landing.proRodice)).toEqual([]);
   });
 
   it('the organiser and the people a parent looks for', () => {

@@ -1,6 +1,7 @@
 ---
 titulek: 'Kokosy'
 datum: '2022-04-30'
+stitek: 'clanek'
 ---
 
 Co jsou to kokosy?
