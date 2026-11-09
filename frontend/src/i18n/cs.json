@@ -11,7 +11,11 @@
     "ariaMain": "Hlavní menu"
   },
   "notice": { "label": "Oznámení", "close": "Zavřít oznámení" },
-  "hero": { "proRodice": "Informace pro rodiče" },
+  "hero": {
+    "proRodice": "Informace pro rodiče",
+    "zastavit": "Zastavit animace",
+    "spustit": "Spustit animace"
+  },
   "event": {
     "kdy": "Kdy",
     "delka": "Délka",

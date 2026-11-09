@@ -141,6 +141,23 @@ const COCONUTS = [
       rotate: var(--hero-leaf-angle);
     }
 
+    @keyframes hero-leaf-sway {
+      0%,
+      100% {
+        rotate: calc(var(--hero-leaf-angle) - var(--sway-amp));
+      }
+
+      50% {
+        rotate: calc(var(--hero-leaf-angle) + var(--sway-amp));
+      }
+    }
+
+    :global(html.hero-anim) .hero-leaf {
+      animation: hero-leaf-sway var(--loop-sway) var(--ease-sway) infinite;
+      animation-delay: var(--hero-leaf-delay);
+      animation-play-state: var(--hero-play, running);
+    }
+
     .hero-leaf--flip {
       inset-inline: auto 0;
       transform-origin: 100% 50%;

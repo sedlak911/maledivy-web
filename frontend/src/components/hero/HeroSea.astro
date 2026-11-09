@@ -57,6 +57,37 @@ const { seed } = Astro.props;
       block-size: 76%;
     }
 
+    @keyframes hero-sea-flow {
+      to {
+        translate: calc(-1 * var(--hero-sea-period)) 0;
+      }
+    }
+
+    @keyframes hero-sea-bob {
+      25% {
+        translate: 0 -6px;
+      }
+
+      75% {
+        translate: 0 6px;
+      }
+    }
+
+    :global(html.hero-anim) .hero-sea__bob {
+      animation: hero-sea-bob var(--loop-bob) var(--ease-sway) infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    :global(html.hero-anim) .hero-sea__track--back {
+      animation: hero-sea-flow var(--loop-sea-back) linear infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    :global(html.hero-anim) .hero-sea__track--front {
+      animation: hero-sea-flow var(--loop-sea-front) linear infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
     .hero-sea__track :global(.m) {
       block-size: 100%;
     }

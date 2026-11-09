@@ -30,11 +30,14 @@ if (first?.querySelector('.hero')) {
     root.classList.add('hero-anim');
 
     const scrub = parseFloat(getComputedStyle(root).getPropertyValue('--hero-scrub'));
-    /** the top edge of the sheet reaches the top of the window */
+    /** the top edge of the sheet reaches the top of the window; whole pixels, or a scroll position
+        could never get there and the loops would run on behind the sheet */
     const trackEnd = () =>
-      first.getBoundingClientRect().bottom +
-      window.scrollY +
-      parseFloat(getComputedStyle(first).marginBlockEnd);
+      Math.floor(
+        first.getBoundingClientRect().bottom +
+          window.scrollY +
+          parseFloat(getComputedStyle(first).marginBlockEnd),
+      );
     const markDone = (self: ScrollTrigger) =>
       first.toggleAttribute('data-hero-done', self.progress >= 1);
 
@@ -47,7 +50,6 @@ if (first?.querySelector('.hero')) {
         invalidateOnRefresh: true,
         onUpdate: markDone,
         onRefresh: (self) => {
-          // the browser jumps to an anchor or back to its old position only after this script ran
           timeline.progress(self.progress);
           markDone(self);
         },
@@ -59,19 +61,38 @@ if (first?.querySelector('.hero')) {
     timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.06 }, 0.86);
 
     const trigger = timeline.scrollTrigger!;
-    timeline.progress(trigger.progress);
+
+    /** where the page is right now: ScrollTrigger measures later and updates on the next tick */
+    const settle = () => {
+      const progress = gsap.utils.clamp(0, 1, window.scrollY / trackEnd());
+      trigger.getTween()?.progress(1);
+      timeline.progress(progress);
+      first.toggleAttribute('data-hero-done', progress >= 1);
+    };
+    // the browser may already be down at an anchor: the hero must not show over it for one frame
+    settle();
 
     /** no smoothing when the page is past the hero or has jumped: nothing may fly over the content */
-    const settle = () => {
-      trigger.getTween()?.progress(1);
-      timeline.progress(trigger.progress);
-    };
     let lastY = window.scrollY;
     const onScroll = () => {
       const jumped = Math.abs(window.scrollY - lastY) > window.innerHeight;
       lastY = window.scrollY;
-      if (jumped || window.scrollY >= trigger.end) settle();
+      const past = window.scrollY >= (trigger.end || trackEnd()) && timeline.progress() < 1;
+      if (jumped || past) settle();
     };
+    // the browser jumps to an anchor or back to its old position when it pleases and says so only
+    // frames later: until the page has settled, look in every frame, before it is painted
+    let watching = true;
+    const watch = () => {
+      if (!watching) return;
+      onScroll();
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+    const stopWatching = () => window.setTimeout(() => (watching = false), 1000);
+    if (document.readyState === 'complete') stopWatching();
+    else window.addEventListener('load', stopWatching, { once: true });
+
     /** a link reached with Tab must not stay behind the beach (WCAG 2.4.11) */
     const onFocus = (event: FocusEvent) => {
       const target = event.target;
@@ -79,13 +100,13 @@ if (first?.querySelector('.hero')) {
       if (!target.matches(':focus-visible') || window.scrollY >= trigger.end) return;
       window.scrollTo({ top: trigger.end, behavior: 'instant' });
       target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      trigger.update();
       settle();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('focusin', onFocus);
 
     return () => {
+      watching = false;
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('focusin', onFocus);
       root.classList.remove('hero-anim');

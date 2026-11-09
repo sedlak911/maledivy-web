@@ -52,6 +52,26 @@ const style = [
       inline-size: calc(clamp(7rem, 16vmin, 14rem) * var(--hero-cloud-scale));
     }
 
+    @keyframes hero-cloud-drift {
+      from {
+        translate: -100% 0;
+      }
+
+      to {
+        translate: 100vw 0;
+      }
+    }
+
+    :global(html.hero-anim) .hero-cloud {
+      animation: hero-cloud-drift var(--loop-drift-far) linear infinite;
+      animation-delay: var(--hero-cloud-delay);
+      animation-play-state: var(--hero-play, running);
+    }
+
+    :global(html.hero-anim) .hero-cloud--near {
+      animation-duration: var(--loop-drift-near);
+    }
+
     .hero-cloud--flip :global(.m__paper) {
       scale: -1 1;
     }

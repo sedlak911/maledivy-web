@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import sharp from 'sharp';
 
 /**
  * The first screen of the landing page. What the content says is in site.spec.ts; here is the
@@ -132,6 +133,11 @@ test.describe('the still collage', () => {
   test('nothing moves', async ({ page }) => {
     await open(page);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+
+  test('no script, no pause toggle', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.hero__motion')).toBeHidden();
   });
 });
 
@@ -377,15 +383,23 @@ test.describe('the scroll', () => {
       await page.addInitScript(() => {
         const seen = ((window as unknown as { seen: number[] }).seen = []) as number[];
         const tick = () => {
-          const front = document.querySelector('.hero-group--front');
-          if (
-            front &&
-            document.documentElement.classList.contains('hero-anim') &&
-            window.scrollY >= innerHeight * 1.25 &&
-            getComputedStyle(front).visibility !== 'hidden'
-          ) {
-            seen.push(window.scrollY);
-          }
+          const y = window.scrollY;
+          // looked at after this frame's callbacks, so it is what gets painted, whichever callback
+          // of the page came first; a jump in between belongs to the next frame
+          const channel = new MessageChannel();
+          channel.port1.onmessage = () => {
+            const front = document.querySelector('.hero-group--front');
+            if (
+              front &&
+              document.documentElement.classList.contains('hero-anim') &&
+              window.scrollY === y &&
+              y >= innerHeight * 1.25 &&
+              getComputedStyle(front).visibility !== 'hidden'
+            ) {
+              seen.push(y);
+            }
+          };
+          channel.port2.postMessage(0);
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
@@ -505,5 +519,259 @@ test.describe('the scroll', () => {
     await open(page);
     await expect(page.locator('html')).toHaveClass(/hero-anim/);
     expect(errors).toEqual([]);
+  });
+});
+
+interface Loop {
+  name: string;
+  durationS: number;
+  delayS: number;
+  state: string;
+  properties: string[];
+}
+
+/** the endless animations of the first screen, one row each */
+const loops = (page: Page): Promise<Loop[]> =>
+  page.evaluate(() =>
+    document
+      .querySelector('.first-screen')!
+      .getAnimations({ subtree: true })
+      .filter((a) => a.effect!.getComputedTiming().iterations === Infinity)
+      .map((a) => {
+        const effect = a.effect as KeyframeEffect;
+        const timing = effect.getComputedTiming();
+        return {
+          name: (effect.target as Element).classList[0]!,
+          durationS: Number(timing.duration) / 1000,
+          delayS: Number(timing.delay) / 1000,
+          state: a.playState,
+          properties: effect
+            .getKeyframes()
+            .flatMap((frame) => Object.keys(frame))
+            .filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)),
+        };
+      }),
+  );
+
+/** stops every loop and puts the one on `selector` at `time` ms from its start; returns its length */
+const seek = (page: Page, selector: string, time: 'start' | 'end') =>
+  page.evaluate(
+    ({ selector, time }) => {
+      for (const a of document.getAnimations()) a.pause();
+      const a = document.querySelector(selector)!.getAnimations()[0]!;
+      const duration = Number(a.effect!.getComputedTiming().duration);
+      a.currentTime = time === 'start' ? 0 : duration - 1;
+      return duration;
+    },
+    { selector, time },
+  );
+
+const gap = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) =>
+  Math.max(
+    a.x - (b.x + b.width),
+    b.x - (a.x + a.width),
+    a.y - (b.y + b.height),
+    b.y - (a.y + a.height),
+  );
+
+test.describe('the idle loops', () => {
+  test('everything named in DESIGN.md loops at its speed', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const all = await loops(page);
+    const count = (name: string, durationS: number) =>
+      all.filter((loop) => loop.name === name && loop.durationS === durationS).length;
+    expect(count('hero-cloud', 70)).toBe(3);
+    expect(count('hero-cloud', 120)).toBe(4);
+    expect(count('hero-sea__track', 70)).toBe(1);
+    expect(count('hero-sea__track', 120)).toBe(1);
+    expect(count('hero-sea__bob', 8)).toBe(1);
+    expect(count('hero-leaf', 3.5)).toBe(12);
+    expect(count('hero-sun__breathe', 6)).toBe(1);
+    expect(count('hero-sun__rays', 12)).toBe(1);
+    expect(all).toHaveLength(24);
+  });
+
+  test('the loops move only what the compositor can', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    for (const loop of await loops(page)) {
+      for (const property of loop.properties) {
+        expect(['translate', 'rotate', 'scale'], loop.name).toContain(property);
+      }
+    }
+  });
+
+  test('every leaf has its own phase', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const delays = (await loops(page))
+      .filter((loop) => loop.name === 'hero-leaf')
+      .map((loop) => loop.delayS);
+    // two palms may share a value by chance; on one palm they are set apart by design
+    expect(new Set(delays).size).toBeGreaterThanOrEqual(6);
+  });
+
+  test('the sea flows left and the clouds go the other way', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const left = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().left);
+    for (const track of ['.hero-sea__track--front', '.hero-sea__track--back']) {
+      await seek(page, track, 'start');
+      const before = await left(track);
+      await seek(page, track, 'end');
+      expect(Math.abs((await left(track)) - before + 1024), track).toBeLessThanOrEqual(1);
+    }
+    const cloud = '.hero-cloud--near';
+    const delta = await page
+      .locator(cloud)
+      .first()
+      .evaluate((el) => {
+        const a = el.getAnimations()[0]!;
+        a.pause();
+        a.currentTime = 1000;
+        const before = el.getBoundingClientRect().left;
+        a.currentTime = 11000;
+        return el.getBoundingClientRect().left - before;
+      });
+    expect(delta).toBeGreaterThan(0);
+  });
+
+  test('one tile of the mask is exactly one step of the loop', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const mask = await page
+      .locator('.hero-sea__track--front .m__paper')
+      .evaluate((el) => getComputedStyle(el).maskSize);
+    expect(mask.startsWith('1024px')).toBe(true);
+  });
+
+  for (const track of ['front', 'back']) {
+    test(`the ${track} sea has no seam`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await open(page);
+      const selector = `.hero-sea__track--${track}`;
+      const pixels = async () => {
+        const box = (await page.locator('.hero-sea').boundingBox())!;
+        const clip = { x: 0, y: box.y, width: 1440, height: 900 - box.y };
+        return sharp(await page.screenshot({ clip }))
+          .removeAlpha()
+          .raw()
+          .toBuffer();
+      };
+      await seek(page, selector, 'start');
+      const start = await pixels();
+      await seek(page, selector, 'end');
+      const end = await pixels();
+      let difference = 0;
+      for (let i = 0; i < start.length; i++) difference += Math.abs(start[i]! - end[i]!);
+      expect(difference / start.length).toBeLessThanOrEqual(1.5);
+    });
+  }
+
+  test('at most 25 moving layers on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const layers = await page.evaluate(() => {
+      const moving = new Set<Element>();
+      const first = document.querySelector('.first-screen')!;
+      for (const a of first.getAnimations({ subtree: true })) {
+        moving.add((a.effect as KeyframeEffect).target as Element);
+      }
+      for (const el of first.querySelectorAll('*')) {
+        if (getComputedStyle(el).willChange.includes('transform')) moving.add(el);
+      }
+      return moving.size;
+    });
+    expect(layers).toBeLessThanOrEqual(25);
+  });
+
+  test('the loops stop when the hero has left', async ({ page }) => {
+    await open(page);
+    const running = async () =>
+      (await loops(page)).filter((loop) => loop.state === 'running').length;
+    expect(await running()).toBeGreaterThan(0);
+    await scrollTrack(page, 1);
+    await expect.poll(running).toBe(0);
+    await scrollTrack(page, 0);
+    await expect.poll(running).toBeGreaterThan(0);
+  });
+
+  test('the toggle stops and resumes the loops', async ({ page }) => {
+    await open(page);
+    const button = page.locator('.hero__motion button');
+    await expect(button).toHaveText('Zastavit animace');
+    await button.click();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+    await expect(button).toHaveText('Spustit animace');
+    expect((await loops(page)).every((loop) => loop.state === 'paused')).toBe(true);
+    await button.click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
+    await expect(button).toHaveText('Zastavit animace');
+    expect((await loops(page)).some((loop) => loop.state === 'running')).toBe(true);
+  });
+
+  test('a pause survives a reload and a trip down the page', async ({ page }) => {
+    await open(page);
+    await page.locator('.hero__motion button').click();
+    await open(page);
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+    await expect(page.locator('.hero__motion button')).toHaveText('Spustit animace');
+    const allPaused = async () => (await loops(page)).every((loop) => loop.state === 'paused');
+    expect(await allPaused()).toBe(true);
+    await scrollTrack(page, 1);
+    await page.waitForTimeout(800);
+    await scrollTrack(page, 0);
+    await page.waitForTimeout(800);
+    expect(await allPaused()).toBe(true);
+  });
+
+  test('the toggle works where the browser keeps nothing', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      const refuse = () => {
+        throw new Error('storage is off');
+      };
+      Storage.prototype.getItem = refuse;
+      Storage.prototype.setItem = refuse;
+      Storage.prototype.removeItem = refuse;
+    });
+    await open(page);
+    await page.locator('.hero__motion button').click();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+    await page.locator('.hero__motion button').click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
+    expect(errors).toEqual([]);
+  });
+
+  for (const [width, height] of SCREENS) {
+    test(`the toggle is a real target out of the way at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      const toggle = page.locator('.hero__motion button');
+      const box = (await toggle.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      for (const selector of ['.hero__slogan', '.hero__actions']) {
+        const other = (await page.locator(selector).boundingBox())!;
+        expect(gap(box, other), selector).toBeGreaterThanOrEqual(12);
+      }
+      await toggle.click({ trial: true, timeout: 3000 });
+    });
+  }
+
+  test('reduced motion: no toggle and no loops', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await expect(page.locator('.hero__motion')).toBeHidden();
+    expect(await loops(page)).toEqual([]);
   });
 });

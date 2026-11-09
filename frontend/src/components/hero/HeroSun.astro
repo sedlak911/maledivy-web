@@ -74,5 +74,34 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
     .hero-sun__breathe {
       position: relative;
     }
+
+    @keyframes hero-sun-breathe {
+      to {
+        scale: var(--breathe-amp);
+      }
+    }
+
+    @keyframes hero-sun-rays {
+      from {
+        rotate: calc(-1 * var(--sway-amp-rays));
+      }
+
+      to {
+        rotate: var(--sway-amp-rays);
+      }
+    }
+
+    :global(html.hero-anim) .hero-sun__breathe {
+      animation: hero-sun-breathe var(--loop-breathe) var(--ease-sway) infinite alternate;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    /* the phone's budget of layers has no room for the rays */
+    @media (min-width: 48.0625rem) {
+      :global(html.hero-anim) .hero-sun__rays {
+        animation: hero-sun-rays var(--loop-rays) var(--ease-sway) infinite alternate;
+        animation-play-state: var(--hero-play, running);
+      }
+    }
   }
 </style>

@@ -74,10 +74,17 @@ const scene = heroScene(seed);
       </PaperButton>
     </div>
   </div>
+  <div class="hero__motion" data-pause={cs.hero.zastavit} data-resume={cs.hero.spustit} hidden>
+    <PaperButton variant="secondary" tiltSign={1}>
+      {cs.hero.zastavit}
+    </PaperButton>
+  </div>
 </section>
 
 <script>
-  // one tag: a small one of its own could end up inline, and the CSP would stop it
+  // one tag: a small one of its own could end up inline, and the CSP would stop it. The toggle goes
+  // first, so a pause is on before any loop can start
+  import '../scripts/motion-toggle';
   import '../scripts/hero';
 </script>
 
@@ -154,6 +161,12 @@ const scene = heroScene(seed);
       inset: 0;
     }
 
+    /* pause and the end of the track stop every loop where it is (WCAG 2.2.2) */
+    :global(html[data-motion='paused'] .first-screen),
+    :global(.first-screen[data-hero-done]) {
+      --hero-play: paused;
+    }
+
     .hero-sky {
       position: absolute;
       inset: -10%;
@@ -193,6 +206,32 @@ const scene = heroScene(seed);
 
     .hero__content :global(:is(a, button, .hero__slogan)) {
       pointer-events: auto;
+    }
+
+    /* below, for the time the page is on a phone on its side and there is no corner to spare */
+    .hero__motion {
+      position: relative;
+      z-index: var(--z-hero-content);
+      justify-self: center;
+      padding-block-end: var(--space-s);
+    }
+
+    .hero__motion[hidden] {
+      display: none;
+    }
+
+    @media (min-height: 30rem) {
+      .hero__motion {
+        position: absolute;
+        inset-block-end: var(--space-s);
+        inset-inline-end: var(--space-s);
+        padding-block-end: 0;
+      }
+
+      /* the buttons never come down to the toggle */
+      .hero__content {
+        padding-block-end: calc(44px + 2 * var(--space-m));
+      }
     }
 
     .hero__title {
