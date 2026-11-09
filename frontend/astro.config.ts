@@ -1,5 +1,6 @@
 import { defineConfig, fontProviders } from 'astro/config';
 import czechTypography from './integrations/czech-typography';
+import pruneImages from './integrations/prune-images';
 import siteCheck from './integrations/site-check';
 
 const czech = ['latin', 'latin-ext'] as const;
@@ -7,7 +8,7 @@ const czech = ['latin', 'latin-ext'] as const;
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
-  integrations: [czechTypography(), siteCheck()],
+  integrations: [czechTypography(), pruneImages(), siteCheck()],
   site: 'https://dt-maledivy.cz',
   trailingSlash: 'always',
   i18n: {
@@ -21,6 +22,8 @@ export default defineConfig({
   },
   vite: {
     css: { transformer: 'lightningcss' },
+    // real photos live outside the frontend; the dev server listens on the LAN, so never just '..'
+    server: { fs: { allow: ['.', '../media'] } },
   },
   // Self-hosted by Astro at build time; Czech glyph coverage verified in research/typography-color-motifs.md.
   fonts: [

@@ -1,23 +1,61 @@
 /**
  * Astro integration: a production build with a draft, a sample picture, a way into the lab or a
- * dead link in it fails (tools/site-check.ts). A build with the lab on has all of these on purpose.
+ * dead link in it fails (tools/site-check.ts). A build with the lab on has all of these on purpose,
+ * but no build at all may hand out a photo's EXIF or an original from media/.
  * The flag is read from the process, not from a `.env` file, so a `.env` that turns drafts on in a
  * production build fails here rather than publishing them.
  */
 import type { AstroIntegration } from 'astro';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { isLabEnabled } from '../src/lib/lab-flag';
-import { checkBuiltSite, type BuiltPage } from '../tools/site-check';
+import {
+  type BuiltImage,
+  type BuiltPage,
+  checkBuiltImages,
+  checkBuiltSite,
+} from '../tools/site-check';
+
+const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
+
+const imagesIn = (dir: string) =>
+  existsSync(dir)
+    ? readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && IMAGE.test(entry.name))
+        .map((entry) => join(entry.parentPath, entry.name))
+    : [];
+
+const hashOf = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
+
+function fail(problems: string[]) {
+  if (problems.length > 0) {
+    throw new Error(`The production build must not go out:\n${problems.join('\n')}`);
+  }
+}
 
 export default function siteCheck(): AstroIntegration {
+  let media = '';
   return {
     name: 'site-check',
     hooks: {
-      'astro:build:done': ({ dir, pages, logger }) => {
-        if (isLabEnabled(process.env.LAB_ENABLED)) return;
+      'astro:config:done': ({ config }) => {
+        media = fileURLToPath(new URL('../media/', config.root));
+      },
+      'astro:build:done': async ({ dir, pages, logger }) => {
         const root = fileURLToPath(dir);
+        const images: BuiltImage[] = await Promise.all(
+          imagesIn(root).map(async (file) => ({
+            path: `/${file.slice(root.length)}`,
+            hash: hashOf(file),
+            hasExif: (await sharp(file).metadata()).exif !== undefined,
+          })),
+        );
+        fail(checkBuiltImages(images, new Set(imagesIn(media).map(hashOf))));
+
+        if (isLabEnabled(process.env.LAB_ENABLED)) return;
         const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
         const built: BuiltPage[] = pages.flatMap(({ pathname }) => {
           const direct = join(root, pathname);
@@ -28,11 +66,8 @@ export default function siteCheck(): AstroIntegration {
           const path = pathname === '' ? '/' : `/${pathname.replace(/^\/+/, '')}`;
           return [{ path, html: readFileSync(file, 'utf8') }];
         });
-        const problems = checkBuiltSite(built, (path) => isFile(join(root, path)));
-        if (problems.length > 0) {
-          throw new Error(`The production build must not go out:\n${problems.join('\n')}`);
-        }
-        logger.info(`${built.length} page(s) checked`);
+        fail(checkBuiltSite(built, (path) => isFile(join(root, path))));
+        logger.info(`${built.length} page(s) and ${images.length} image(s) checked`);
       },
     },
   };

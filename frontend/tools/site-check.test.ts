@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkBuiltSite } from './site-check';
+import { checkBuiltImages, checkBuiltSite } from './site-check';
 
 const page = (path: string, html: string) => ({ path, html });
 const nothingElse = () => false;
@@ -70,5 +70,25 @@ describe('checkBuiltSite: what must never reach a visitor', () => {
   it('a clean site passes', () => {
     const pages = [page('/', '<a href="/#a">x</a><i id="a"></i>')];
     expect(checkBuiltSite(pages, nothingElse)).toEqual([]);
+  });
+});
+
+describe('checkBuiltImages: what a photo must not carry to a visitor', () => {
+  const image = (path: string, hash: string, hasExif = false) => ({ path, hash, hasExif });
+
+  it('passes a clean image', () => {
+    expect(checkBuiltImages([image('/_astro/a.webp', 'small')], new Set(['big']))).toEqual([]);
+  });
+
+  it('flags an image that keeps its EXIF: a phone writes where the child was', () => {
+    expect(checkBuiltImages([image('/_astro/a.jpg', 'small', true)], new Set())).toEqual([
+      '/_astro/a.jpg: keeps its EXIF',
+    ]);
+  });
+
+  it('flags a copy of an original', () => {
+    expect(checkBuiltImages([image('/_astro/a.jpg', 'big')], new Set(['big']))).toEqual([
+      '/_astro/a.jpg: a copy of an original from media/',
+    ]);
   });
 });

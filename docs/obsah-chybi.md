@@ -74,6 +74,16 @@ Po potvrzení stačí `draft: true` smazat.
 
 - Dokumenty na rok 2027: posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, přihláška. Zobrazí se jen dokument s ročníkem 2027, dnes tedy žádný.
 
+## Jak přidat fotku
+
+Vybíráš ty, nic jiného se na web nedostane. Originál zůstává jen u tebe: na web jdou zmenšeniny ze sestavení bez EXIF a GPS a sestavení se zastaví, kdyby je některý obrázek ještě nesl. Fotka ve složce, kterou nikde nezapíšeš, se na web nedostane.
+
+1. Fotku dej do `media/<rok>/`, u týmu do `media/tym/`. Složka `media/` je vedle `frontend/` a není v gitu, takže **si ji zálohuj**.
+2. Zapiš ji do `frontend/src/content/gallery.json` jako `2026/nazev.jpg`, u týmu do `team.json`. Fotka v galerii potřebuje `ramecek` a `alt`.
+3. Pořadí určuje JSON: prvních šest instaxů visí na šňůrách, ostatní fotky leží pod nimi ve stejném pořadí.
+
+Formáty: `.jpg`, `.jpeg`, `.png`, `.webp`, i velkými písmeny. HEIC z iPhonu převeď na `.jpg`, sestavení ti to řekne. Zapsaná fotka, která ve složce není, sestavení zastaví a zpráva řekne, kam patří.
+
 ## Články a galerie
 
 - **Fotogalerie 2023** se nepřevedla: je to 241 obrázků v úložišti WordPressu, bez textu a bez alba na Rajčeti. Než se WordPress vypne, je potřeba je odtamhle zachránit.

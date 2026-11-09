@@ -8,6 +8,24 @@ export interface BuiltPage {
   html: string;
 }
 
+/** An image as it lies in the finished build. */
+export interface BuiltImage {
+  path: string;
+  hash: string;
+  hasExif: boolean;
+}
+
+/**
+ * Photos of children: EXIF says where and when they were taken, and an original is far more than a
+ * page needs. Holds for a lab build as well, drafts are shown on purpose there but this never is.
+ */
+export function checkBuiltImages(images: BuiltImage[], originals: Set<string>): string[] {
+  return images.flatMap(({ path, hash, hasExif }) => [
+    ...(hasExif ? [`${path}: keeps its EXIF`] : []),
+    ...(originals.has(hash) ? [`${path}: a copy of an original from media/`] : []),
+  ]);
+}
+
 const attribute = (html: string, name: string) =>
   [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((m) => m[1]!);
 
@@ -21,7 +39,7 @@ export function checkBuiltSite(
 
   for (const { path, html } of pages) {
     if (html.includes('Návrh, čeká na potvrzení')) problems.push(`${path}: unconfirmed text`);
-    if (/sample-(instax|drone|gopro)/.test(html)) problems.push(`${path}: sample picture`);
+    if (/sample-(instax|drone|gopro|phone)/.test(html)) problems.push(`${path}: sample picture`);
     if (html.includes('data-theme-sample')) problems.push(`${path}: sample theme`);
 
     for (const href of new Set(attribute(html, 'href'))) {

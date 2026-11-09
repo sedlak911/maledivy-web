@@ -25,3 +25,23 @@ for (const [name, svg] of Object.entries(scenes)) {
     .toFile(`${outDir}/sample-${name}.jpg`);
   console.log(`wrote sample-${name}.jpg`);
 }
+
+/**
+ * What a phone hands over: an upper-case extension, the picture stored on its side and turned by a
+ * tag, and the place it was taken at (here 0, 0). The site-check integration fails a build in which
+ * any of that reaches `dist/`.
+ */
+const phone = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="600" height="900" fill="#7fb7c9"/><rect x="600" width="600" height="900" fill="#e3c98f"/></svg>`;
+await sharp(Buffer.from(phone))
+  .jpeg({ quality: 78, mozjpeg: true })
+  .withExif({
+    IFD3: {
+      GPSLatitudeRef: 'N',
+      GPSLatitude: '0/1 0/1 0/1',
+      GPSLongitudeRef: 'E',
+      GPSLongitude: '0/1 0/1 0/1',
+    },
+  })
+  .withMetadata({ orientation: 6 })
+  .toFile(`${outDir}/sample-phone.JPG`);
+console.log('wrote sample-phone.JPG');

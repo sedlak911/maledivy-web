@@ -2124,3 +2124,21 @@ test.describe('how the page reads', () => {
     await expect(page.locator('#do-tymu .hw-pin')).toHaveCount(1);
   });
 });
+
+test.describe('photos', () => {
+  // the sample is stored on its side, with an upper-case extension and a place in its EXIF
+  test("a phone's photo stands upright", async ({ page }) => {
+    await page.goto('/lab/sections/', { waitUntil: 'networkidle' });
+    const photo = page.locator('[data-phone-photo] img');
+    await photo.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+    const { drawn, declared } = await photo.evaluate((img: HTMLImageElement) => ({
+      drawn: img.naturalWidth / img.naturalHeight,
+      declared: Number(img.getAttribute('width')) / Number(img.getAttribute('height')),
+    }));
+    expect(drawn).toBeLessThan(1);
+    expect(declared).toBeCloseTo(drawn, 1);
+  });
+});
