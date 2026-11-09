@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { checkBuiltSite } from './site-check';
+
+const page = (path: string, html: string) => ({ path, html });
+const nothingElse = () => false;
+
+describe('checkBuiltSite: what must never reach a visitor', () => {
+  it('finds the note on an unconfirmed text', () => {
+    const found = checkBuiltSite(
+      [page('/', '<p class="draft-note">Návrh, čeká na potvrzení</p>')],
+      nothingElse,
+    );
+    expect(found).toEqual(['/: unconfirmed text']);
+  });
+
+  it('finds a sample picture', () => {
+    const found = checkBuiltSite(
+      [page('/', '<img src="/_astro/sample-drone.abc.jpg" alt="x">')],
+      () => true,
+    );
+    expect(found).toEqual(['/: sample picture']);
+  });
+
+  it('finds a link into the lab', () => {
+    const found = checkBuiltSite([page('/', '<a href="/lab/paper/">x</a>')], nothingElse);
+    expect(found).toContain('/: link into the lab');
+  });
+
+  it('finds a link to a page that was not built', () => {
+    const pages = [
+      page('/', '<a href="/kontakt/">x</a><a href="/clanky/">y</a>'),
+      page('/clanky/', ''),
+    ];
+    expect(checkBuiltSite(pages, nothingElse)).toEqual(['/: dead link /kontakt/']);
+  });
+
+  it('finds an anchor to nothing, on the same page and on another', () => {
+    const pages = [
+      page(
+        '/',
+        '<a href="#den">x</a><a href="/kontakt/#mapa">y</a><section id="o-tabore"></section>',
+      ),
+      page('/kontakt/', '<a href="/#o-tabore">z</a>'),
+    ];
+    expect(checkBuiltSite(pages, nothingElse)).toEqual([
+      '/: dead anchor /#den',
+      '/: dead anchor /kontakt/#mapa',
+    ]);
+  });
+
+  it('a file on disk is a target, and the outside world is none of its business', () => {
+    const html =
+      '<a href="/rss.xml">x</a><a href="https://example.org/a">y</a>' +
+      '<a href="tel:+420">z</a><a href="mailto:a@b.cz">e</a><link href="/_astro/a.css">';
+    const onDisk = (path: string) => path === '/rss.xml' || path === '/_astro/a.css';
+    expect(checkBuiltSite([page('/', html)], onDisk)).toEqual([]);
+  });
+
+  it('a file that is not there is reported too', () => {
+    expect(checkBuiltSite([page('/', '<a href="/rss.xml">x</a>')], nothingElse)).toEqual([
+      '/: dead link /rss.xml',
+    ]);
+  });
+
+  it('a clean site passes', () => {
+    const pages = [page('/', '<a href="/#a">x</a><i id="a"></i>')];
+    expect(checkBuiltSite(pages, nothingElse)).toEqual([]);
+  });
+});

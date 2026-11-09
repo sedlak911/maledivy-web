@@ -17,12 +17,13 @@ export default defineConfig({
   },
   webServer: {
     // Astro 7 auto-backgrounds dev/preview when it detects an AI agent, which Playwright reports
-    // as "exited early"; build the lab and serve dist/ with our own foreground static server.
-    command: `npx astro build && node tools/serve-dist.mjs ${PORT} dist`,
+    // as "exited early"; build the lab and serve dist/ with our own foreground static server. The
+    // production build goes first and is thrown away: its integration fails the run on a leak.
+    command: `LAB_ENABLED= npx astro build --outDir node_modules/.cache/dist-prod && npx astro build && node tools/serve-dist.mjs ${PORT} dist`,
     url: `http://localhost:${PORT}/lab/paper`,
     reuseExistingServer: false,
     env: { ...process.env, LAB_ENABLED: '1' },
-    timeout: 60_000,
+    timeout: 180_000,
   },
   projects: [
     {

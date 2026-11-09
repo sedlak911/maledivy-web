@@ -3,8 +3,9 @@ import { Font } from 'astro:assets';
 import NoticeBar from '../components/NoticeBar.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteNav from '../components/SiteNav.astro';
-import { noticeNow } from '../lib/content';
-import { loadSite } from '../lib/load';
+import { mainEvent, noticeNow } from '../lib/content';
+import { pragueDay } from '../lib/format';
+import { loadEvents, loadSite } from '../lib/load';
 import headScript from '../scripts/head.inline.js?raw';
 import '../styles/tokens.generated.css';
 import '../styles/edges.generated.css';
@@ -30,7 +31,7 @@ const {
 
 // a static site: the notice is what was valid on the day of the build
 const notice = chrome
-  ? noticeNow(await loadSite(), new Date().toISOString().slice(0, 10))
+  ? noticeNow(await loadSite(), pragueDay(), mainEvent(await loadEvents()))
   : undefined;
 ---
 

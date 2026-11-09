@@ -6,8 +6,18 @@ import {
   formatKc,
   formatMista,
   formatTermin,
+  pragueDay,
   telHref,
 } from './format';
+
+describe('pragueDay', () => {
+  it('turns over with Prague, not with the build server', () => {
+    expect(pragueDay(new Date('2026-12-31T22:59:00Z'))).toBe('2026-12-31');
+    expect(pragueDay(new Date('2026-12-31T23:01:00Z'))).toBe('2027-01-01');
+    expect(pragueDay(new Date('2026-07-01T21:59:00Z'))).toBe('2026-07-01');
+    expect(pragueDay(new Date('2026-07-01T22:01:00Z'))).toBe('2026-07-02');
+  });
+});
 
 describe('formatTermin', () => {
   it('one month: the month once', () => {

@@ -1,3 +1,11 @@
+/**
+ * Today where the camp is, as YYYY-MM-DD. The one place that asks the clock: a build server's time
+ * zone must not decide when a notice ends or a camp is over.
+ */
+export function pragueDay(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' }).format(now);
+}
+
 /** Czech dates and sums, without Date: nothing here may shift with the build's time zone. */
 const parts = (iso: string) => {
   const [year, month, day] = iso.split('-').map(Number);

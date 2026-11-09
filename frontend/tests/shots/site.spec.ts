@@ -144,7 +144,7 @@ test.describe('the footer', () => {
   test('it names the organiser and a person to call', async ({ page }) => {
     await open(page);
     const text = plain(await page.locator('.site-footer').textContent());
-    for (const part of ['Dětský tábor MaléDivy z.s.', '14185946', 'Borač', '736 210 687']) {
+    for (const part of ['Dětský tábor MaléDivy z. s.', '14185946', '736 210 687']) {
       expect(text).toContain(part);
     }
     await expect(page.locator('.site-footer a[href="tel:+420736210687"]')).toHaveCount(1);

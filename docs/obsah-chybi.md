@@ -22,8 +22,21 @@ Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se 
 - Doba, kdy volat (`site.json`, `kontakt.doba`).
 - Od kterého roku spolek funguje (`site.json`, `poradatel.odRoku`).
 
+## Když se otevřou přihlášky
+
+Stav v `events/tabor-2027.json` řídí tlačítka, kartu i pruh se zprávou, próza se ale sama nepřepíše:
+
+1. V `events/tabor-2027.json` doplň `od`, `do`, `cena` s rokem 2027, `prihlaskaUrl` a změň `stav` na `prihlasky-otevreny`. Pruh „připravujeme“ tím zmizí sám.
+2. V `site.json` napiš novou zprávu do `notice`, nebo ji smaž.
+3. V `landing.json`, `proRodice`: blok `cena` už nesmí slibovat cenu (test `contentConflicts` na to upozorní), `doprava`, `storno` a účet přepiš na nový rok.
+4. V `faq.json` totéž u `doprava`.
+5. Web se musí znovu sestavit, ať se změna projeví.
+
+Tábor, jehož poslední den uplynul, přestane být hlavní akcí i bez změny stavu, ale až po dalším sestavení.
+
 ## Pořadatel (`frontend/src/content/site.json`)
 
+- **Sídlo spolku** (`poradatel.adresa`) a rok vzniku (`poradatel.odRoku`): rejstřík ARES uvádí Nové sady 988/2, Staré Brno, 602 00 Brno a vznik 1. 3. 2022. Starý web je neuvádí, takže se nezobrazují, dokud je nepotvrdíš. Borač je adresa tábora pro dětskou poštu, proto je v bloku „Pošta pro děti“.
 - Text o ochraně osobních údajů (GDPR) do patičky: starý web ho spravuje pluginem a znění neznám. Patička zatím říká jen, že web nepoužívá cookies.
 
 ## Reference (`frontend/src/content/references.json`)
@@ -47,7 +60,7 @@ Po potvrzení stačí `draft: true` smazat.
 
 - Storno, účet a platba v `landing.json`, `proRodice`. Texty uvádějí rok 2026.
 - Variabilní symbol je rodné číslo dítěte. Přebral jsem to ze starého webu; zvaž, jestli to tak má zůstat, rodné číslo je citlivý údaj.
-- Záloha a její splatnost, pojištění, pošta pro děti, pokyny k odjezdu a seznam věcí starý web neuvádí (PRODUCT.md je chce v sekci Pro rodiče).
+- Záloha a její splatnost, pojištění, pokyny k odjezdu a seznam věcí starý web neuvádí (PRODUCT.md je chce v sekci Pro rodiče).
 
 ## Dokumenty (`frontend/src/content/documents.json`)
 

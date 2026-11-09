@@ -1,4 +1,5 @@
 import cs from '../i18n/cs.json';
+import { pragueDay } from './format';
 import { isLabEnabled } from './lab-flag';
 import type { DocumentData, EventData, GalleryData, LandingData, SiteData } from './schemas';
 
@@ -48,17 +49,35 @@ export function publishedGallery(
 const byTime = (a: EventData, b: EventData) =>
   (a.od ?? `${a.rok}`).localeCompare(b.od ?? `${b.rok}`);
 
+/** Over by its state or, if nobody got round to changing that, by its last day. */
+const isOver = (e: EventData, today: string) =>
+  e.stav === 'probehlo' || Boolean(e.do && e.do < today);
+
 /** The camp the whole page is about: the nearest one that has not happened yet. */
-export function mainEvent<T extends EventData>(events: T[]): T | undefined {
-  return events.filter((e) => e.typ === 'tabor' && e.stav !== 'probehlo').sort(byTime)[0];
+export function mainEvent<T extends EventData>(events: T[], today = pragueDay()): T | undefined {
+  return events.filter((e) => e.typ === 'tabor' && !isOver(e, today)).sort(byTime)[0];
 }
 
-export function otherEvents<T extends EventData>(events: T[]): T[] {
-  return events.filter((e) => e.typ === 'vikendovka' && e.stav !== 'probehlo').sort(byTime);
+export function otherEvents<T extends EventData>(events: T[], today = pragueDay()): T[] {
+  return events.filter((e) => e.typ === 'vikendovka' && !isOver(e, today)).sort(byTime);
 }
 
-export function eventsWithPage<T extends EventData>(events: T[]): T[] {
-  return events.filter((e) => e.stav !== 'probehlo');
+export function eventsWithPage<T extends EventData>(events: T[], today = pragueDay()): T[] {
+  return events.filter((e) => !isOver(e, today));
+}
+
+/**
+ * Prose that a change to the event has made untrue. It cannot rewrite itself, so a test holds
+ * the content to this and says what to change.
+ */
+export function contentConflicts(
+  event: EventData | undefined,
+  bloky: { id: string; text: string[] }[],
+): string[] {
+  const cena = bloky.find((block) => block.id === 'cena')?.text.join(' ') ?? '';
+  return event?.cena?.rok === event?.rok && event?.cena && /zveřejníme/.test(cena)
+    ? ['landing.json, proRodice, cena: slibuje cenu, která už je na kartě']
+    : [];
 }
 
 /**
@@ -80,10 +99,14 @@ export function currentDocuments<T extends DocumentData>(docs: T[], event?: Even
   return event ? docs.filter((doc) => doc.rocnik === event.rok) : [];
 }
 
-/** `today` is the day of the build: a static page learns the date when it is rebuilt. */
-export function noticeNow(site: SiteData, today: string): SiteData['notice'] {
+/**
+ * `today` is the day of the build: a static page learns the date when it is rebuilt. A notice about
+ * a state of the camp goes with that state, so it never argues with the card below it.
+ */
+export function noticeNow(site: SiteData, today: string, event?: EventData): SiteData['notice'] {
   const notice = site.notice;
   if (!notice) return undefined;
+  if (notice.kdyzStav && event?.stav !== notice.kdyzStav) return undefined;
   if (notice.od && today < notice.od) return undefined;
   if (notice.do && today > notice.do) return undefined;
   return notice;

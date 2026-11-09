@@ -10,12 +10,14 @@ const draft = z.boolean().optional();
 const paragraphs = z.array(z.string().min(1)).min(1);
 const link = z.object({ text: z.string().min(1), href: z.string().min(1) }).strict();
 
+const eventStates = z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probehlo']);
+
 export const eventSchema = z
   .object({
     typ: z.enum(['tabor', 'vikendovka']),
     nazev: z.string().min(1),
     rok: z.number().int(),
-    stav: z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probehlo']),
+    stav: eventStates,
     od: isoDate.optional(),
     do: isoDate.optional(),
     delkaDni: z.number().int().positive().optional(),
@@ -133,6 +135,8 @@ export const siteSchema = z
         odkaz: link.optional(),
         od: isoDate.optional(),
         do: isoDate.optional(),
+        /** shown only while the main camp is in this state */
+        kdyzStav: eventStates.optional(),
       })
       .strict()
       .optional(),

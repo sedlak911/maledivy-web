@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { contentConflicts } from './content';
 import {
   articleSchema,
   documentSchema,
@@ -41,6 +42,28 @@ describe('the real content', () => {
     expect(camp.misto).toBe('Borač u Doubravníku');
     expect(camp.vek).toEqual({ od: 6, do: 16 });
     expect(camp.cena).toEqual({ castka: 5000, rok: 2026 });
+  });
+
+  it("the camp's post address is not passed off as the organiser's", () => {
+    const site = siteSchema.parse(json('site').main);
+    expect(site.poradatel.adresa ?? '').not.toContain('Borač');
+    const landing = landingSchema.parse(json('landing').main);
+    const posta = landing.proRodice.find((block) => block.id === 'posta')!;
+    expect(posta.text.join(' ')).toContain('Borač, 592 61, pošta Doubravník');
+    expect(posta.draft).toBeUndefined();
+  });
+
+  it('nothing published says more than the old site did', () => {
+    const faq = json('faq') as Record<string, { odpoved: string[] }>;
+    expect(faq.kde!.odpoved.join(' ')).not.toContain('Tábořištěm protéká');
+    expect(faq.doprava!.odpoved.join(' ')).toContain('V roce 2026');
+    expect(JSON.stringify(json('landing'))).not.toContain('rychle najde');
+  });
+
+  it("the parents' text does not contradict the card", () => {
+    const camp = eventSchema.parse(json('events/tabor-2027'));
+    const landing = landingSchema.parse(json('landing').main);
+    expect(contentConflicts(camp, landing.proRodice)).toEqual([]);
   });
 
   it('the organiser and the people a parent looks for', () => {

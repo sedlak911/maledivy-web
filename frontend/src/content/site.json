@@ -5,15 +5,15 @@
       "id": "prihlasky-2027",
       "text": "Přihlášky na tábor 2027 připravujeme.",
       "typ": "info",
+      "kdyzStav": "pripravujeme",
       "odkaz": {
-        "text": "Zeptat se na termín",
-        "href": "/kontakt/"
+        "text": "Co už víme",
+        "href": "/#termin"
       }
     },
     "poradatel": {
-      "nazev": "Dětský tábor MaléDivy z.s.",
-      "ico": "14185946",
-      "adresa": "Borač, 592 61, pošta Doubravník"
+      "nazev": "Dětský tábor MaléDivy z. s.",
+      "ico": "14185946"
     },
     "kontakt": {
       "jmeno": "Marek Holčák",
@@ -30,6 +30,6 @@
         "url": "https://www.instagram.com/dtmaledivy/"
       }
     ],
-    "aktualizovano": "2026-11-08"
+    "aktualizovano": "2026-11-09"
   }
 }

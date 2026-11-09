@@ -13,7 +13,7 @@
         },
         {
           "nadpis": "Malý rodinný kolektiv",
-          "text": ["Na táboře je 40 až 60 dětí, takže si tu každé rychle najde nové kamarády."]
+          "text": ["Na táboře je 40 až 60 dětí. Chceme, aby si tu našly nové kamarády."]
         },
         {
           "nadpis": "Bez telefonů",
@@ -108,6 +108,13 @@
           "Děti se na táboře odpoutají od mobilních telefonů. V naléhavém případě volejte hlavnímu vedoucímu Marku Holčákovi na 736 210 687."
         ],
         "draft": true
+      },
+      {
+        "id": "posta",
+        "nadpis": "Pošta pro děti",
+        "text": [
+          "Adresa na tábor: jméno a příjmení dítěte, Dětský tábor MaléDivy, Borač, 592 61, pošta Doubravník."
+        ]
       }
     ],
     "doTymu": {

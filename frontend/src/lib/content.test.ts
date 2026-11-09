@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  contentConflicts,
   ctaFor,
   currentDocuments,
   eventsWithPage,
@@ -105,27 +106,44 @@ describe('published: a draft stays out of production', () => {
 });
 
 describe('which events show', () => {
+  const today = '2026-11-09';
   const past = event({ rok: 2026, stav: 'probehlo', od: '2026-08-01', do: '2026-08-14' });
   const weekend = event({ typ: 'vikendovka', nazev: 'Víkendovka', stav: 'plno', ...dates });
   it('mainEvent skips what has passed and weekends', () => {
     const open = event({ rok: 2027 });
-    expect(mainEvent([past, weekend, open])).toBe(open);
-    expect(mainEvent([past, weekend])).toBeUndefined();
-    expect(mainEvent([])).toBeUndefined();
+    expect(mainEvent([past, weekend, open], today)).toBe(open);
+    expect(mainEvent([past, weekend], today)).toBeUndefined();
+    expect(mainEvent([], today)).toBeUndefined();
   });
   it('mainEvent takes the nearest camp', () => {
     const later = event({ rok: 2028 });
     const sooner = event({ rok: 2027 });
-    expect(mainEvent([later, sooner])).toBe(sooner);
+    expect(mainEvent([later, sooner], today)).toBe(sooner);
+  });
+  it('a camp whose last day has gone is over, whatever its state still says', () => {
+    const open = (over: Partial<EventData> = {}) =>
+      event({
+        rok: 2026,
+        stav: 'prihlasky-otevreny',
+        od: '2026-08-01',
+        do: '2026-08-14',
+        prihlaskaUrl: 'https://example.org/form.pdf',
+        ...over,
+      });
+    expect(mainEvent([open()], '2026-08-14'), 'the last day still counts').toEqual(open());
+    expect(mainEvent([open()], '2026-08-15')).toBeUndefined();
+    const gone = open({ typ: 'vikendovka' });
+    expect(otherEvents([gone], '2026-08-15')).toEqual([]);
+    expect(eventsWithPage([gone], '2026-08-15')).toEqual([]);
   });
   it('otherEvents are coming weekends, in order of date', () => {
     const a = event({ typ: 'vikendovka', stav: 'plno', od: '2027-05-01', do: '2027-05-02' });
     const b = event({ typ: 'vikendovka', stav: 'plno', od: '2027-03-01', do: '2027-03-02' });
     const gone = event({ typ: 'vikendovka', stav: 'probehlo', od: '2026-03-01', do: '2026-03-02' });
-    expect(otherEvents([a, gone, b, event()])).toEqual([b, a]);
+    expect(otherEvents([a, gone, b, event()], today)).toEqual([b, a]);
   });
   it('eventsWithPage leaves out what has passed', () => {
-    expect(eventsWithPage([past, weekend])).toEqual([weekend]);
+    expect(eventsWithPage([past, weekend], today)).toEqual([weekend]);
   });
 });
 
@@ -158,10 +176,40 @@ describe('noticeNow', () => {
     expect(noticeNow(site(notice), '2026-10-31')).toBeUndefined();
     expect(noticeNow(site(notice), '2026-12-01')).toBeUndefined();
   });
+  it('a notice about a state of the camp goes when the camp leaves that state', () => {
+    const preparing = {
+      id: 'x',
+      text: 'x',
+      typ: 'info' as const,
+      kdyzStav: 'pripravujeme' as const,
+    };
+    const today = '2026-11-08';
+    expect(noticeNow(site(preparing), today, event())).toBe(preparing);
+    expect(
+      noticeNow(site(preparing), today, event({ stav: 'prihlasky-otevreny' })),
+    ).toBeUndefined();
+    expect(noticeNow(site(preparing), today), 'no camp at all').toBeUndefined();
+  });
   it('without dates it always holds, and without a notice there is none', () => {
     const open = { id: 'x', text: 'x', typ: 'info' as const };
     expect(noticeNow(site(open), '2026-11-08')).toBe(open);
     expect(noticeNow(site(), '2026-11-08')).toBeUndefined();
+  });
+});
+
+describe('contentConflicts: prose that a change to the event would make untrue', () => {
+  const landing = (text: string[]) => [{ id: 'cena', nadpis: 'Cena', text }];
+  const priced = event({ cena: { castka: 5500, rok: 2027 } });
+  it('a price of the camp year ends the promise to publish one', () => {
+    expect(contentConflicts(priced, landing(['Cenu zveřejníme spolu s termínem.']))).toHaveLength(
+      1,
+    );
+    expect(contentConflicts(priced, landing(['Cena je na kartě.']))).toEqual([]);
+  });
+  it('an older price leaves it standing', () => {
+    const old = event({ cena: { castka: 5000, rok: 2026 } });
+    expect(contentConflicts(old, landing(['Cenu zveřejníme spolu s termínem.']))).toEqual([]);
+    expect(contentConflicts(undefined, landing(['Cenu zveřejníme.']))).toEqual([]);
   });
 });
 

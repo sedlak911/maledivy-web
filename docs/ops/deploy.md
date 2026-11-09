@@ -32,6 +32,10 @@ Build image: `docker compose build web` používá kontext repa (`context: .`, `
 
 TLS a doména: před `web` stojí reverzní proxy VPS (TODO: Caddy nebo Traefik podle serverového projektu), která terminuje TLS a předává na `WEB_PORT`.
 
+## Noční sestavení
+
+Web je statický, takže o datu se dozví jen při sestavení: zpráva v pruhu podle `od`/`do` a tábor, kterému uplynul poslední den, se změní až novým buildem. Na VPS proto běží každou noc po půlnoci (Europe/Prague) `docker compose up -d --build web`, cron vedle záloh. Bez toho zůstane prošlá zpráva viset do dalšího nasazení. Přidá se s nasazením ve fázi 2C.
+
 ## Build bez Dockeru
 
 `make install && make build` → `frontend/dist/` je čistá statika, jde nahrát kamkoliv.
