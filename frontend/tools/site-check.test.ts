@@ -13,12 +13,18 @@ const page = (path: string, html: string) => ({ path, html });
 const nothingElse = () => false;
 
 describe('checkBuiltSite: what must never reach a visitor', () => {
-  it('finds the note on an unconfirmed text', () => {
+  it('finds an unconfirmed text by its mark, whatever its note says (code review S4)', () => {
     const found = checkBuiltSite(
-      [page('/', '<p class="draft-note">Návrh, čeká na potvrzení</p>')],
+      [page('/', '<p class="note draft-note" data-draft>Cokoli</p>')],
       nothingElse,
     );
     expect(found).toEqual(['/: unconfirmed text']);
+  });
+
+  it('a text that only talks about the mark is no draft', () => {
+    expect(checkBuiltSite([page('/', '<p>data-draft is an attribute</p>')], nothingElse)).toEqual(
+      [],
+    );
   });
 
   it('finds a sample picture', () => {

@@ -1,4 +1,5 @@
 ---
+import DraftNote from '../../components/DraftNote.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
@@ -34,7 +35,7 @@ const groups = [
         <section class="article-year">
           <h2 class="display-sm">{nadpis}</h2>
           <ul class="article-list">
-            {items.map(({ id, titulek, datum, stitek }) => (
+            {items.map(({ id, titulek, datum, stitek, draft }) => (
               <li>
                 <span class="article-list__meta">
                   <time class="body-sm" datetime={datum}>
@@ -45,6 +46,7 @@ const groups = [
                 <a class="body tap-link article-list__title" href={routes.article(id)}>
                   {titulek}
                 </a>
+                {draft && <DraftNote />}
               </li>
             ))}
           </ul>

@@ -6,6 +6,7 @@
 import { photoFor } from '../../lib/photos';
 import type { TeamData } from '../../lib/schemas';
 import Instax from '../materials/Instax.astro';
+import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
 
 interface Props {
@@ -36,6 +37,7 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
   )}
   {role && <p class="body-sm team-card__role">{role}</p>}
   {big && person.text && <p class="body team-card__text">{person.text}</p>}
+  {person.draft && <DraftNote />}
 </div>
 
 <style>

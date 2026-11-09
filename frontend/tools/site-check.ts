@@ -71,7 +71,8 @@ export function checkBuiltSite(
   const idsOf = new Map(pages.map((page) => [page.path, new Set(attribute(page.html, 'id'))]));
 
   for (const { path, html } of pages) {
-    if (html.includes('Návrh, čeká na potvrzení')) problems.push(`${path}: unconfirmed text`);
+    // the mark of DraftNote, not its words: a reworded note must not switch this off
+    if (/<[a-z][^>]*\sdata-draft[\s>=]/.test(html)) problems.push(`${path}: unconfirmed text`);
     if (/sample-(instax|drone|gopro|phone)/.test(html)) problems.push(`${path}: sample picture`);
     if (html.includes('data-theme-sample')) problems.push(`${path}: sample theme`);
 

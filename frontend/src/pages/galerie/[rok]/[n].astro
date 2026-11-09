@@ -4,6 +4,7 @@
  * print lies on lift 5 only here: the transition morphs a bitmap, so the 22 px blur is never redrawn
  * while it moves.
  */
+import DraftNote from '../../../components/DraftNote.astro';
 import PaperButton from '../../../components/PaperButton.astro';
 import PhotoFrame from '../../../components/PhotoFrame.astro';
 import Sheet from '../../../components/Sheet.astro';
@@ -34,6 +35,7 @@ const page = (at: number) => routes.photo(rok, at);
     <div class="photo-page__frame">
       <PhotoFrame foto={foto} transitionName={`foto-${rok}-${n}`} lift={5} />
     </div>
+    {foto.draft && <DraftNote />}
     <nav class="photo-page__nav" aria-label="Další fotky">
       {n > 1 && (
         <PaperButton href={page(n - 1)} variant="secondary" tiltSign={-1}>

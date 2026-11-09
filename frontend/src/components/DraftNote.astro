@@ -1,12 +1,15 @@
 ---
 /**
  * Marks text the owner has not confirmed yet. A draft reaches a page only under LAB_ENABLED (see
- * published() in lib/content.ts), so a production build never renders this.
+ * published() in lib/content.ts), so a production build never renders this; if one ever does,
+ * data-draft fails it (tools/site-check.ts). Every piece that can show a draft carries this note.
  */
 import cs from '../i18n/cs.json';
 ---
 
-<p class="note draft-note">{cs.draft}</p>
+<p class="note draft-note" data-draft>
+  {cs.draft}
+</p>
 
 <style>
   @layer components {

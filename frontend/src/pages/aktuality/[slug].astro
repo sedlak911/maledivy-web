@@ -1,4 +1,5 @@
 ---
+import DraftNote from '../../components/DraftNote.astro';
 import Sheet from '../../components/Sheet.astro';
 import Layout from '../../layouts/Layout.astro';
 import { formatDate } from '../../lib/format';
@@ -11,7 +12,7 @@ export async function getStaticPaths() {
   return articles.map(({ id }) => ({ params: { slug: id } }));
 }
 
-const { titulek, datum, autor, body, Content } = await renderArticle(Astro.params.slug);
+const { titulek, datum, autor, body, draft, Content } = await renderArticle(Astro.params.slug);
 ---
 
 <Layout title={`${titulek} — DT Maledivy`} description={excerpt(body) || titulek}>
@@ -22,6 +23,7 @@ const { titulek, datum, autor, body, Content } = await renderArticle(Astro.param
         <time datetime={datum}>{formatDate(datum)}</time>
         {autor && `, ${autor}`}
       </p>
+      {draft && <DraftNote />}
     </header>
     <div class="body measure article__body">
       <Content />
