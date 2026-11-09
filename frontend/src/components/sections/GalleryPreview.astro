@@ -50,7 +50,7 @@ const album = years.find((y) => y.externi)?.externi;
           ))}
         </Clothesline>
         <p>
-          <a href={`/galerie/${year.rok}/`}>
+          <a class="tap-link" href={`/galerie/${year.rok}/`}>
             {cs.gallery.vse} {year.rok}
           </a>
         </p>
@@ -58,7 +58,9 @@ const album = years.find((y) => y.externi)?.externi;
     )}
     {!year && album && (
       <p>
-        <a href={album}>{cs.gallery.rajce}</a>
+        <a class="tap-link" href={album}>
+          {cs.gallery.rajce}
+        </a>
       </p>
     )}
   </section>

@@ -10,6 +10,7 @@ import DocumentEnvelope from '../DocumentEnvelope.astro';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
 import Stamp from '../Stamp.astro';
+import TextWithPhone from '../TextWithPhone.astro';
 
 interface Props {
   bloky: LandingData['proRodice'];
@@ -39,7 +40,9 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
           )}
           <Sub class="body parents__title">{nadpis}</Sub>
           {text.map((paragraph) => (
-            <p class="body">{paragraph}</p>
+            <p class="body">
+              <TextWithPhone text={paragraph} telefon={kontakt.telefon} />
+            </p>
           ))}
         </Paper>
       </div>
@@ -52,10 +55,21 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
           {poradatel.adresa && `, ${poradatel.adresa}`}
         </p>
         <p class="body">
-          {kontakt.jmeno}, <a href={telHref(kontakt.telefon)}>{kontakt.telefon}</a>,{' '}
-          <a href={`mailto:${kontakt.email}`}>{kontakt.email}</a>
+          {kontakt.jmeno}
           {kontakt.doba && ` (${kontakt.doba})`}
         </p>
+        <ul class="body parents__contact">
+          <li>
+            <a class="tap-link" href={telHref(kontakt.telefon)}>
+              {kontakt.telefon}
+            </a>
+          </li>
+          <li>
+            <a class="tap-link" href={`mailto:${kontakt.email}`}>
+              {kontakt.email}
+            </a>
+          </li>
+        </ul>
       </Paper>
     </div>
   </div>
@@ -88,6 +102,12 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
 
     .parents__block p + p {
       margin-block-start: var(--space-xs);
+    }
+
+    .parents__contact {
+      margin: var(--space-3xs) 0 0;
+      padding: 0;
+      list-style: none;
     }
 
     /* the words flow around it, so it covers nothing and the cut does not take its corner */

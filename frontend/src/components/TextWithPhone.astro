@@ -1,0 +1,22 @@
+---
+/**
+ * A sentence from the content with the camp's number in it: on a phone a number you cannot tap is
+ * a number you have to copy by hand.
+ */
+import { telHref } from '../lib/format';
+
+interface Props {
+  text: string;
+  telefon: string;
+}
+
+const { text, telefon } = Astro.props;
+const parts = text.split(telefon);
+---
+
+{parts.map((part, i) => (
+  <>
+    {i > 0 && <a href={telHref(telefon)}>{telefon}</a>}
+    {part}
+  </>
+))}

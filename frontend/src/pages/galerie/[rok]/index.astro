@@ -21,7 +21,9 @@ const { year } = Astro.props;
     </h1>
     <YearGallery year={year} />
     <p>
-      <a href="/galerie/">{cs.gallery.vsechnyRoky}</a>
+      <a class="tap-link" href="/galerie/">
+        {cs.gallery.vsechnyRoky}
+      </a>
     </p>
   </Sheet>
 </Layout>

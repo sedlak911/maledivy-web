@@ -49,19 +49,29 @@ const tel = telHref(kontakt.telefon);
       <h2 class="display-sm">Kontakt</h2>
       <p class="body-sm">
         {kontakt.jmeno}
-        <br />
-        <a href={tel}>{kontakt.telefon}</a>
         {kontakt.doba && ` (${kontakt.doba})`}
-        <br />
-        <a href={`mailto:${kontakt.email}`}>{kontakt.email}</a>
       </p>
+      <ul class="body-sm">
+        <li>
+          <a class="tap-link" href={tel}>
+            {kontakt.telefon}
+          </a>
+        </li>
+        <li>
+          <a class="tap-link" href={`mailto:${kontakt.email}`}>
+            {kontakt.email}
+          </a>
+        </li>
+      </ul>
     </section>
     <section>
       <h2 class="display-sm">Sledujte nás</h2>
       <ul class="body-sm">
         {site.socialni.map(({ nazev, url }) => (
           <li>
-            <a href={url}>{nazev}</a>
+            <a class="tap-link" href={url}>
+              {nazev}
+            </a>
           </li>
         ))}
       </ul>
@@ -151,7 +161,7 @@ const tel = telHref(kontakt.telefon);
     }
 
     .site-footer ul {
-      margin: var(--space-xs) 0 0;
+      margin: var(--space-3xs) 0 0;
       padding: 0;
       list-style: none;
     }

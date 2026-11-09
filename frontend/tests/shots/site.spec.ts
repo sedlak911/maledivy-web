@@ -359,13 +359,21 @@ test.describe('the notice bar', () => {
     const m = await page.evaluate((sel) => {
       const root = document.querySelector(sel)!;
       const board = root.querySelector('.m-cardboard')!.getBoundingClientRect();
-      const text = root.querySelector('p')!;
       const paper = root.querySelector('.notice-bar__label .m__paper')!;
+      const paperBottom = paper.getBoundingClientRect().bottom;
+      // the words themselves: the link's box is taller than its line on purpose, for a thumb
+      const lines: DOMRect[] = [];
+      const walker = document.createTreeWalker(root.querySelector('p')!, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        lines.push(...range.getClientRects());
+      }
       return {
         board: board.height,
-        paperBottom: paper.getBoundingClientRect().bottom,
+        paperBottom,
         boardBottom: board.bottom,
-        textFits: text.scrollHeight <= text.clientHeight + 1,
+        textFits: lines.length > 0 && lines.every((line) => line.bottom <= paperBottom),
       };
     }, bar('dlouha'));
     expect(m.board).toBeGreaterThan(56);
@@ -988,7 +996,7 @@ test.describe('pages of their own', () => {
       const main = page.locator('main');
       await expect(main, path).toContainText('14185946');
       await expect(main, path).toContainText('736 210 687');
-      await expect(main.locator('a[href="tel:+420736210687"]'), path).toHaveCount(1);
+      expect(await main.locator('a[href="tel:+420736210687"]').count(), path).toBeGreaterThan(0);
       await expect(main.locator('a[href="mailto:dtmaledivy@gmail.com"]'), path).toHaveCount(1);
     }
     await open(page, '/pro-rodice/');
@@ -1311,5 +1319,166 @@ test.describe('the whole site', () => {
       return out;
     });
     expect(crowded).toEqual([]);
+  });
+});
+
+test.describe('tapping on a phone', () => {
+  for (const path of [
+    '/',
+    '/kontakt/',
+    '/clanky/',
+    '/clanky/kokosy/',
+    '/pro-rodice/',
+    '/galerie/',
+    '/galerie/2026/',
+    '/galerie/2026/2/',
+  ]) {
+    test(`a link on a line of its own is big enough for a thumb: ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await open(page, path);
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll('main a, footer a, .notice-bar a, .event-card__leader a')]
+          .filter((a) => {
+            if (a.matches('.m__link, .paper-button')) return false;
+            const named = a.matches('.notice-bar a, .event-card__leader a');
+            const alone = a.parentElement!.textContent!.trim() === a.textContent!.trim();
+            return (named || alone) && a.getBoundingClientRect().height < 44;
+          })
+          .map((a) => `${a.textContent!.trim()}: ${Math.round(a.getBoundingClientRect().height)}`),
+      );
+      expect(small).toEqual([]);
+    });
+  }
+
+  test('an e-mail address stays whole', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/pro-rodice/');
+    const lines = await page.locator('main a[href^="mailto:"]').evaluateAll((links) =>
+      links.map((a) => {
+        const range = document.createRange();
+        range.selectNodeContents(a);
+        return {
+          rows: new Set([...range.getClientRects()].map((r) => r.top)).size,
+          hyphens: getComputedStyle(a).hyphens,
+        };
+      }),
+    );
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      expect(line.rows).toBe(1);
+      expect(line.hyphens).not.toBe('auto');
+    }
+  });
+
+  test('the number in a sentence can be called too', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const block = page.locator('[data-block="telefony"]');
+    if ((await block.textContent())?.replace(/\u00a0/g, ' ').includes('736 210 687')) {
+      await expect(block.locator('a[href="tel:+420736210687"]')).toHaveCount(1);
+    }
+  });
+
+  test('a peg in the menu does not bite into the label', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await page.locator('.site-nav__toggle').click();
+    await expect(page.locator('#site-menu')).toBeVisible();
+    await settled(page);
+    const overlaps = await page.locator('.paper-menu__item').evaluateAll((items) =>
+      items.map((item) => {
+        const peg = item.querySelector('.paper-menu__peg')!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(item.querySelector('a')!);
+        const size = parseFloat(getComputedStyle(item).fontSize);
+        const { top, height } = range.getBoundingClientRect();
+        // the box of the line is taller than its letters: the caps start about where it is centred
+        const letters = top + height / 2 - size * 0.36;
+        return peg.bottom - letters;
+      }),
+    );
+    expect(overlaps.length).toBeGreaterThan(0);
+    for (const overlap of overlaps) expect(overlap).toBeLessThanOrEqual(0);
+  });
+
+  test('on the narrowest phone the hero stays inside the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await open(page);
+    const edges = await page.evaluate(() =>
+      [
+        '.landing-hero__title',
+        '.landing-hero__title img',
+        '.landing-hero__slogan',
+        '.landing-hero__actions',
+      ].map((selector) => {
+        const r = document.querySelector(selector)!.getBoundingClientRect();
+        return { selector, left: r.left, right: r.right };
+      }),
+    );
+    for (const { selector, left, right } of edges) {
+      expect(left, selector).toBeGreaterThanOrEqual(0);
+      expect(right, selector).toBeLessThanOrEqual(320);
+    }
+  });
+});
+
+test.describe('the questions, once more', () => {
+  test('a tapped question stays where it is and the others stay as they were', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const questions = page.locator('#faq details');
+    await questions.nth(4).locator('summary').click();
+    // the unfolding above must be over, or it would move the question being measured
+    await page.waitForTimeout(700);
+    await questions.nth(5).evaluate((el) => {
+      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 120, behavior: 'instant' });
+    });
+    const before = await questions.nth(5).evaluate((el) => el.getBoundingClientRect().top);
+    await questions.nth(5).locator('summary').click();
+    await page.waitForTimeout(700);
+    const after = await questions.nth(5).evaluate((el) => el.getBoundingClientRect().top);
+    expect(Math.abs(after - before)).toBeLessThan(2);
+    await expect(questions.nth(4)).toHaveAttribute('open');
+  });
+});
+
+test.describe('a browser without popover', () => {
+  /** Chromium has popover, so give it what the others get. */
+  const withoutPopover = (page: Page) =>
+    page.evaluate(() => {
+      const rules: string[] = [];
+      const walk = (list: CSSRuleList) => {
+        for (const rule of list) {
+          if (rule instanceof CSSSupportsRule && /not.*popover-open/.test(rule.conditionText)) {
+            rules.push(...[...rule.cssRules].map((inner) => inner.cssText));
+          } else if ('cssRules' in rule) {
+            walk((rule as CSSGroupingRule).cssRules);
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) walk(sheet.cssRules);
+      const style = document.createElement('style');
+      style.textContent = `@layer components { ${rules.join('\n')} }`;
+      document.head.append(style);
+      document.getElementById('site-menu')!.removeAttribute('popover');
+      return rules.length;
+    });
+
+  test('on a phone the menu lies in the page and scrolls away with it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    expect(await withoutPopover(page)).toBeGreaterThan(0);
+    const menu = page.locator('#site-menu');
+    await expect(menu).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 1600, behavior: 'instant' }));
+    const bottom = await menu.evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom, 'the text under it can be read').toBeLessThanOrEqual(0);
+    await expect(page.locator('.site-nav__toggle'), 'it would do nothing').toBeHidden();
+  });
+
+  test('on a desktop the menu in the bar is enough', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await withoutPopover(page);
+    await expect(page.locator('#site-menu')).toBeHidden();
   });
 });

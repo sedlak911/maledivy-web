@@ -25,13 +25,17 @@ const articles = Astro.props.articles.slice(0, SHOWN);
             {formatDate(datum)}
           </time>
           <h3 class="body articles__title">
-            <a href={`/clanky/${id}/`}>{titulek}</a>
+            <a class="tap-link" href={`/clanky/${id}/`}>
+              {titulek}
+            </a>
           </h3>
         </li>
       ))}
     </ul>
     <p>
-      <a href="/clanky/">Všechny články</a>
+      <a class="tap-link" href="/clanky/">
+        Všechny články
+      </a>
     </p>
   </section>
 )}

@@ -65,8 +65,10 @@ const sticker =
       <div class="event-card__who">
         {vedouci && (
           <p class="event-card__leader">
-            {t.vede} {vedouci.jmeno}, {t.tel}{' '}
-            <a href={telHref(vedouci.telefon)}>{vedouci.telefon}</a>
+            {t.vede} {vedouci.jmeno},{' '}
+            <span class="event-card__tel">
+              {t.tel} <a href={telHref(vedouci.telefon)}>{vedouci.telefon}</a>
+            </span>
           </p>
         )}
         {event.nastup && (
@@ -143,6 +145,18 @@ const sticker =
 
     .event-card__leader {
       font-weight: 700;
+    }
+
+    /* "tel." stays with its number, and the number is tall enough for a thumb */
+    .event-card__tel {
+      display: inline-block;
+    }
+
+    .event-card__tel a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+      margin-block: -10px;
     }
 
     .event-card__life-title {

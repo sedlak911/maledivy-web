@@ -1,17 +1,20 @@
 ---
 /**
- * The questions parents ask, in the order of the data. A list of real <details>: one open at a time,
- * and none of it needs a script. Without questions, no section.
+ * The questions parents ask, in the order of the data. A list of real <details>, each opening on its
+ * own (closing the one above would pull the tapped question off the screen), and none of it needs
+ * a script. Without questions, no section.
  */
 import type { FaqData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Faq from '../Faq.astro';
+import TextWithPhone from '../TextWithPhone.astro';
 
 interface Props {
   faq: FaqData[];
+  telefon: string;
 }
 
-const { faq } = Astro.props;
+const { faq, telefon } = Astro.props;
 ---
 
 {faq.length > 0 && (
@@ -19,10 +22,12 @@ const { faq } = Astro.props;
     <h2 class="display-md">Časté otázky</h2>
     <div class="faq-list__items">
       {faq.map(({ otazka, odpoved, draft }) => (
-        <Faq otazka={otazka} name="faq">
+        <Faq otazka={otazka}>
           {draft && <DraftNote />}
           {odpoved.map((paragraph) => (
-            <p class="body">{paragraph}</p>
+            <p class="body">
+              <TextWithPhone text={paragraph} {telefon} />
+            </p>
           ))}
         </Faq>
       ))}

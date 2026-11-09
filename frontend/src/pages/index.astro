@@ -70,7 +70,7 @@ const reference = references[0];
         poradatel={site.poradatel}
         kontakt={site.kontakt}
       />
-      <FaqList faq={faq} />
+      <FaqList faq={faq} telefon={site.kontakt.telefon} />
       <LatestArticles articles={articles} />
       <JoinTeam doTymu={landing.doTymu} />
     </div>

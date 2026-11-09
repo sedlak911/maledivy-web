@@ -314,6 +314,19 @@
     line-height: var(--leading-note);
   }
 
+  /* a link on a line of its own: a thumb needs 44 px, whatever the words need (DESIGN.md) */
+  .tap-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+
+  /* a broken address gets copied by hand with the hyphen in it */
+  a[href^='mailto:'] {
+    hyphens: none;
+    overflow-wrap: anywhere;
+  }
+
   /* only body copy hyphenates (Czech words are long); headings and notes never get a ladder */
   .body,
   .body-sm {

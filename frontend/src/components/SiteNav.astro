@@ -130,6 +130,22 @@ const items = navItems(Boolean(landing.den), Boolean(event));
       padding: 10px 12px;
     }
 
+    /* the list lies in the page (PaperMenu.astro): a sticky bar would hold it over the text */
+    @supports not selector(:popover-open) {
+      .site-nav {
+        position: static;
+        block-size: auto;
+      }
+
+      .site-nav__bar {
+        block-size: 72px;
+      }
+
+      .site-nav :global(.site-nav__toggle) {
+        display: none;
+      }
+    }
+
     @media (min-width: 75rem) {
       .site-nav__items {
         display: block;

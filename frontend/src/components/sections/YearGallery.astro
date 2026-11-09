@@ -60,7 +60,9 @@ const lines = Array.from({ length: Math.ceil(hung.length / ON_A_LINE) }, (_, i) 
   )}
   {externi && (
     <p>
-      <a href={externi}>{cs.gallery.album}</a>
+      <a class="tap-link" href={externi}>
+        {cs.gallery.album}
+      </a>
     </p>
   )}
 </div>

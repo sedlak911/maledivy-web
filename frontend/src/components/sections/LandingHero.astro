@@ -40,6 +40,7 @@ const { slogan, termin, cta } = Astro.props;
   @layer components {
     .landing-hero {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       align-content: center;
       justify-items: center;
       gap: var(--space-l);
