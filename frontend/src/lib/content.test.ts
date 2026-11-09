@@ -19,6 +19,7 @@ import {
   yearPages,
   yearsWithContent,
   teamProblems,
+  applicationActions,
   chromeOf,
   leaderOf,
   leaderPhone,
@@ -289,13 +290,21 @@ describe('the year of the camp', () => {
     expect(campYear([t27], '2026-11-09')).toBe(2027);
     expect(campYear([t27], '2027-07-17')).toBe(2027);
     expect(campYear([t27], '2027-07-18')).toBe(2028);
-    expect(campYear([], '2026-11-09')).toBe(2026);
+  });
+
+  it('without a camp it is this summer, the next once September has come, never before 2027', () => {
+    // the only camp in draft must not put "Tábor 2026" in the menu in November 2026
+    expect(campYear([], '2026-11-09')).toBe(2027);
+    expect(campYear([], '2026-03-01')).toBe(2027);
+    expect(campYear([], '2028-03-01')).toBe(2028);
+    expect(campYear([], '2028-08-31')).toBe(2028);
+    expect(campYear([], '2028-09-01')).toBe(2029);
   });
 
   it('a weekend away is no camp', () => {
     const weekend = event({ typ: 'vikendovka', rok: 2028, od: '2028-04-01', do: '2028-04-02' });
     expect(campYear([t27, weekend], '2027-08-01')).toBe(2028);
-    expect(campYear([weekend], '2026-11-09')).toBe(2026);
+    expect(campYear([weekend], '2026-11-09')).toBe(2027);
   });
 
   it('has a page for every camp since 2027 and for the coming year', () => {
@@ -377,5 +386,53 @@ describe('one rule for what several pages derive (code review A2)', () => {
     expect(frame.notice).toBe(notice);
     expect(frame.site.notice).toBe(notice);
     expect(chromeOf(site(notice), [], '2026-12-01').notice).toBeUndefined();
+  });
+});
+
+describe('the application page: what a parent can do there (ADR 0010)', () => {
+  const doc = (id: string, rocnik: number) => ({
+    id,
+    nazev: `Dokument ${rocnik}`,
+    soubor: `/${id}.pdf`,
+    rocnik,
+    velikost: '236 kB',
+  });
+  const docs = [
+    doc('prihlaska-2026', 2026),
+    doc('posudek-2027', 2027),
+    doc('prihlaska-2027', 2027),
+  ];
+  const form = 'https://forms.example/tabor-2027';
+
+  it('open: where to apply, and the application of the year to download', () => {
+    const open = event({ stav: 'prihlasky-otevreny', prihlaskaUrl: form });
+    expect(applicationActions(open, docs)).toEqual([
+      { text: 'Přihlásit dítě', href: form, primary: true },
+      { text: 'Stáhnout přihlášku (236 kB)', href: '/prihlaska-2027.pdf', primary: false },
+    ]);
+  });
+
+  it('full: the waiting list, and the application still to download', () => {
+    const full = event({ stav: 'plno', prihlaskaUrl: form });
+    expect(applicationActions(full, docs).map((action) => action.text)).toEqual([
+      'Zapsat do pořadníku',
+      'Stáhnout přihlášku (236 kB)',
+    ]);
+  });
+
+  it('a link that is the document itself is offered once', () => {
+    const open = event({ stav: 'prihlasky-otevreny', prihlaskaUrl: '/prihlaska-2027.pdf' });
+    expect(applicationActions(open, docs)).toEqual([
+      { text: 'Přihlásit dítě', href: '/prihlaska-2027.pdf', primary: true },
+    ]);
+  });
+
+  it('in preparation: no application of another year, only a way to ask', () => {
+    expect(applicationActions(event({}), docs)).toEqual([
+      { text: 'Zeptat se na termín', href: '/kontakty/', primary: true },
+    ]);
+    expect(applicationActions(undefined, docs)).toEqual([
+      { text: 'Zeptat se na termín', href: '/kontakty/', primary: true },
+    ]);
   });
 });

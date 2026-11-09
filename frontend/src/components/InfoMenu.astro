@@ -86,7 +86,9 @@ const { id, group } = Astro.props;
     /*
      * The panel only moves and fades, like the menu of a phone (PaperMenu.astro); the shadows sit on
      * the static parts of each carton. It hangs from the bar's lower edge, its left edge under the
-     * button.
+     * button; a browser without anchor positioning hangs it under the right end of the bar. The
+     * anchor has a block of its own: a shorthand with anchor() in it would be dropped whole there,
+     * and the panel would land on top of the bar.
      */
     .info-menu__panel {
       --space-info-row: 3.5rem;
@@ -94,7 +96,8 @@ const { id, group } = Astro.props;
       --space-info-drop: 0.9rem;
 
       position: fixed;
-      inset: 72px auto auto anchor(--ui-info-anchor left);
+      inset: 72px max(var(--sheet-pad-inline), (100vw - 90rem) / 2 + var(--sheet-pad-inline)) auto
+        auto;
       display: none;
       margin: 0;
       padding: var(--space-info-drop) var(--space-s) var(--space-s) 0;
@@ -111,6 +114,12 @@ const { id, group } = Astro.props;
         overlay var(--dur-base) allow-discrete;
     }
 
+    @supports (anchor-name: --ui-info-anchor) {
+      .info-menu__panel {
+        inset-inline: anchor(--ui-info-anchor left) auto;
+      }
+    }
+
     .info-menu__panel:popover-open {
       display: block;
       translate: 0 0;
@@ -119,14 +128,6 @@ const { id, group } = Astro.props;
       @starting-style {
         translate: 0 -8px;
         opacity: 0;
-      }
-    }
-
-    /* without anchor positioning the panel hangs under the right end of the bar */
-    @supports not (anchor-name: --ui-info-anchor) {
-      .info-menu__panel {
-        inset-inline: auto
-          max(var(--sheet-pad-inline), (100vw - 90rem) / 2 + var(--sheet-pad-inline));
       }
     }
 

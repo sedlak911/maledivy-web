@@ -27,10 +27,11 @@ Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se 
 Stav v `events/tabor-2027.json` řídí tlačítka, kartu i pruh se zprávou, próza se ale sama nepřepíše:
 
 1. V `events/tabor-2027.json` doplň `od`, `do`, `cena` s rokem 2027, `prihlaskaUrl` a změň `stav` na `prihlasky-otevreny`. Pruh „připravujeme“ tím zmizí sám.
-2. V `site.json` napiš novou zprávu do `notice`, nebo ji smaž.
-3. V `landing.json`, `proRodice`: v blocích `platba`, `doprava` a `storno` přepiš rok a účet na nový ročník. Cena je jen na kartě tábora, v Info pro rodiče ji nepiš.
-4. V `faq.json` totéž u `doprava`.
-5. Web se musí znovu sestavit, ať se změna projeví.
+2. Do `documents.json` přidej přihlášku roku pod klíčem `prihlaska-2027` (`rocnik: 2027`, `velikost`). Stránka `/prihlaska/` ji pak nabídne ke stažení vedle odkazu; přihlášku jiného roku nikdy.
+3. V `site.json` napiš novou zprávu do `notice`, nebo ji smaž.
+4. V `landing.json`, `proRodice`: v blocích `platba`, `doprava` a `storno` přepiš rok a účet na nový ročník. Cena je jen na kartě tábora, v Info pro rodiče ji nepiš.
+5. V `faq.json` totéž u `doprava`.
+6. Web se musí znovu sestavit, ať se změna projeví.
 
 Tábor, jehož poslední den uplynul, přestane být hlavní akcí i bez změny stavu, ale až po dalším sestavení.
 

@@ -245,6 +245,44 @@ test.describe('the navigation', () => {
     await expect(panel.locator('.info-menu__string')).toHaveCount(3);
   });
 
+  test('without anchor positioning the panel still hangs under the bar', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    // what such a browser gets: no @supports (anchor-name) block, no declaration with anchor() in
+    // it (a shorthand goes whole), and the @supports not (anchor-name) blocks
+    await page.evaluate(() => {
+      const fallback: string[] = [];
+      const walk = (list: CSSRuleList, parent: CSSStyleSheet | CSSGroupingRule) => {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const rule = list[i]!;
+          if (rule instanceof CSSSupportsRule && /anchor-name/.test(rule.conditionText)) {
+            if (/^\s*not\b/.test(rule.conditionText)) {
+              fallback.push(...[...rule.cssRules].map((inner) => inner.cssText));
+            }
+            parent.deleteRule(i);
+          } else if (rule instanceof CSSStyleRule) {
+            for (const m of rule.style.cssText.matchAll(/([a-z-]+)\s*:[^;]*anchor\(/g)) {
+              rule.style.removeProperty(m[1]!);
+            }
+            walk(rule.cssRules, rule);
+          } else if ('cssRules' in rule) {
+            walk((rule as CSSGroupingRule).cssRules, rule as CSSGroupingRule);
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) walk(sheet.cssRules, sheet);
+      const style = document.createElement('style');
+      style.textContent = `@layer components { ${fallback.join('\n')} }`;
+      document.head.append(style);
+    });
+    await page.locator('.site-nav__items .info-menu > button').click();
+    await settled(page, '.info-menu');
+    const box = (await page.locator('.info-menu__panel').boundingBox())!;
+    expect(box.y, 'under the bar, not over it').toBeGreaterThanOrEqual(72);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(1440);
+  });
+
   test('Info works from the keyboard and closes after a link', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);

@@ -3,25 +3,20 @@ import PaperButton from '../../components/PaperButton.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { campYear, ctaFor, mainEvent } from '../../lib/content';
-import { loadEvents } from '../../lib/load';
+import { applicationActions, campYear, mainEvent } from '../../lib/content';
+import { loadDocuments, loadEvents } from '../../lib/load';
 
 /**
- * Where the yellow button leads (PRODUCT.md § Stránky). In 0.1 the form is a document or a link of
- * the year, shown only while registration is open or full; until then, a way to ask. What to have
- * ready and what comes next are missing (docs/obsah-chybi.md) and do not show.
+ * Where the yellow button leads (PRODUCT.md § Stránky). In 0.1 the form is a link of the year and
+ * its application to download (ADR 0010), shown only while registration is open or full; until
+ * then, a way to ask (applicationActions). What to have ready and what comes next are missing
+ * (docs/obsah-chybi.md) and do not show.
  */
 const events = await loadEvents();
 const event = mainEvent(events);
 const year = campYear(events);
 const state = event?.stav ?? 'pripravujeme';
-const form =
-  event?.prihlaskaUrl && (state === 'prihlasky-otevreny' || state === 'plno')
-    ? {
-        text: state === 'plno' ? 'Zapsat do pořadníku' : 'Přihlásit dítě',
-        href: event.prihlaskaUrl,
-      }
-    : ctaFor(event);
+const actions = applicationActions(event, await loadDocuments());
 ---
 
 <Layout
@@ -32,10 +27,12 @@ const form =
     <div class="application">
       <h1 class="display-lg">Přihláška na tábor {year}</h1>
       <p class="body measure">{cs.event.stav[state]}</p>
-      <p>
-        <PaperButton href={form.href} tiltSign={-1}>
-          {form.text}
-        </PaperButton>
+      <p class="application__actions">
+        {actions.map(({ text, href, primary }, i) => (
+          <PaperButton {href} variant={primary ? 'primary' : 'secondary'} tiltSign={i % 2 ? 1 : -1}>
+            {text}
+          </PaperButton>
+        ))}
       </p>
     </div>
   </Sheet>
@@ -47,6 +44,13 @@ const form =
       display: grid;
       gap: var(--space-l);
       justify-items: start;
+    }
+
+    .application__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-m);
+      margin: 0;
     }
   }
 </style>

@@ -154,6 +154,42 @@ export function assertContent(problems: string[]): void {
   }
 }
 
+/** a button on a page: what it says, where it leads, and whether it is the yellow one */
+export interface PageAction extends NavLink {
+  primary: boolean;
+}
+
+/** the application of a year among the documents (src/content/documents.json) */
+const applicationDocumentId = (rok: number) => `prihlaska-${rok}`;
+
+/**
+ * What a parent can do on the application page. In 0.1 the form is a link or a document of the
+ * year (ADR 0010): open or full, where to apply and the application of that year to download,
+ * unless the link is the document itself. Before that, only a way to ask, never the application of
+ * another year (PRODUCT.md § Stránky).
+ */
+export function applicationActions(
+  event: EventData | undefined,
+  docs: (DocumentData & { id: string })[],
+): PageAction[] {
+  if (!event || (event.stav !== 'prihlasky-otevreny' && event.stav !== 'plno')) {
+    return [{ ...ctaFor(event), primary: true }];
+  }
+  const apply: PageAction = event.prihlaskaUrl
+    ? {
+        text: event.stav === 'plno' ? 'Zapsat do pořadníku' : 'Přihlásit dítě',
+        href: event.prihlaskaUrl,
+        primary: true,
+      }
+    : { ...ctaFor(event), primary: true };
+  const doc = docs.find((d) => d.id === applicationDocumentId(event.rok) && d.rocnik === event.rok);
+  if (!doc || doc.soubor === apply.href) return [apply];
+  return [
+    apply,
+    { text: `Stáhnout přihlášku (${doc.velikost})`, href: doc.soubor, primary: false },
+  ];
+}
+
 /** A document without a valid year does not show (DESIGN.md § Dokumenty). */
 export function currentDocuments<T extends DocumentData>(docs: T[], event?: EventData): T[] {
   return event ? docs.filter((doc) => doc.rocnik === event.rok) : [];
@@ -215,15 +251,23 @@ export const FIRST_YEAR_PAGE = 2027;
 
 const camps = <T extends EventData>(events: T[]) => events.filter((e) => e.typ === 'tabor');
 
+/** a camp is in summer: from September on, the next one is next year's */
+const NEXT_SEASON_MONTH = 9;
+
 /**
  * The year the menu and /tabor/ are about: the coming camp, and once its last day is over the
- * next one, entered or not. With no camp at all, the year of the build.
+ * next one, entered or not. With no camp published (the only one in draft), this summer's, the
+ * next once September has come, and never one before FIRST_YEAR_PAGE: a menu in November 2026
+ * must not offer "Tábor 2026".
  */
 export function campYear<T extends EventData>(events: T[], today = pragueDay()): number {
   const coming = mainEvent(events, today);
   if (coming) return coming.rok;
   const years = camps(events).map((e) => e.rok);
-  return years.length > 0 ? Math.max(...years) + 1 : Number(today.slice(0, 4));
+  if (years.length > 0) return Math.max(...years) + 1;
+  const year = Number(today.slice(0, 4));
+  const season = Number(today.slice(5, 7)) >= NEXT_SEASON_MONTH ? year + 1 : year;
+  return Math.max(season, FIRST_YEAR_PAGE);
 }
 
 /** A page for every camp since FIRST_YEAR_PAGE, and for the coming year even before it is entered. */

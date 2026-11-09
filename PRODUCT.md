@@ -23,8 +23,8 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
 
 ### Pořadí prací na 0.1
 
-1. Testovací panel ve vývojové liště Astra (jen na vývojovém serveru): den a noc, fáze dne, roční doba, počasí, slabý prohlížeč.
-2. Menu a přesun obsahu na nové stránky.
+1. Testovací panel ve vývojové liště Astra (jen na vývojovém serveru): den a noc, fáze dne, roční doba, počasí, slabý prohlížeč. Hotovo.
+2. Menu a přesun obsahu na nové stránky. Hotovo.
 3. Hlavní stránka a stav během tábora.
 4. Stránka ročníku.
 5. Fotogalerie: police, album, rychlý prohlížeč, kino.
