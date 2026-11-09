@@ -60,3 +60,50 @@ export function checkBuiltSite(
   }
   return problems;
 }
+
+const NOT_FOUND = /^\/404\/?$/;
+
+/**
+ * What a shared link and a search engine read of each page. Nothing but noindex is asked of the 404,
+ * which is no address of its own. `sitemap` lists the paths in sitemap.xml.
+ */
+export function checkPageHeads(pages: BuiltPage[], site: string, sitemap: string[]): string[] {
+  const problems: string[] = [];
+  const titles = new Map<string, string>();
+
+  for (const { path, html } of pages) {
+    const noindex = /<meta name="robots" content="noindex/.test(html);
+    const listed = sitemap.includes(path);
+    if (listed && noindex) problems.push(`${path}: in the sitemap with noindex`);
+    if (!listed && !noindex) problems.push(`${path}: neither in the sitemap nor noindex`);
+    if (NOT_FOUND.test(path)) continue;
+
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    if (!canonical) problems.push(`${path}: no canonical address`);
+    else if (canonical !== new URL(path, site).href) {
+      problems.push(`${path}: canonical address of another page`);
+    }
+    if (!/<meta name="description" content="[^"]+"/.test(html)) {
+      problems.push(`${path}: no description`);
+    }
+    if (!/<meta property="og:image" content="https:\/\//.test(html)) {
+      problems.push(`${path}: no absolute og:image`);
+    }
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+    if (title) {
+      const other = titles.get(title);
+      if (other) problems.push(`${path}: the same title as ${other}`);
+      else titles.set(title, path);
+    }
+  }
+  return problems;
+}
+
+/** The targets of `ops/redirects.map` as links of a page, so checkBuiltSite follows them too. */
+export function redirectsPage(map: string): BuiltPage {
+  const targets = [...map.matchAll(/^"[^"]+"\s+"([^"]+)";/gm)].map((match) => match[1]!);
+  return {
+    path: 'ops/redirects.map',
+    html: [...new Set(targets)].map((target) => `<a href="${target}"></a>`).join(''),
+  };
+}

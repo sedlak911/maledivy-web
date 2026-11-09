@@ -1,0 +1,39 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { indexable, sitemapPaths, sitemapXml } from './sitemap';
+
+const SITE = 'https://dt-maledivy.cz';
+
+describe('indexable', () => {
+  it('leaves out the lab, the 404 and each photo of a child on its own page', () => {
+    expect(indexable('/lab/paper/')).toBe(false);
+    expect(indexable('/404/')).toBe(false);
+    expect(indexable('/404')).toBe(false);
+    expect(indexable('/galerie/2026/3/')).toBe(false);
+  });
+
+  it('takes a page nothing links to, and the year of a gallery', () => {
+    expect(indexable('/clanky/stary-clanek/')).toBe(true);
+    expect(indexable('/galerie/2026/')).toBe(true);
+    expect(indexable('/')).toBe(true);
+  });
+});
+
+describe('sitemapXml', () => {
+  it('lists each page once as an absolute address with a slash', () => {
+    const xml = sitemapXml(['/', '/kontakt/', '/kontakt/', '/lab/paper/'], SITE);
+    expect(sitemapPaths(xml)).toEqual(['/', '/kontakt/']);
+    expect(xml).toContain('<loc>https://dt-maledivy.cz/kontakt/</loc>');
+  });
+
+  it('escapes XML', () => {
+    expect(sitemapXml(['/a&b/'], SITE)).toContain('/a&amp;b/</loc>');
+  });
+});
+
+describe('robots.txt', () => {
+  it('names the sitemap', () => {
+    const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
+    expect(robots).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+  });
+});

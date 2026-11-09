@@ -17,7 +17,10 @@ import {
   type BuiltPage,
   checkBuiltImages,
   checkBuiltSite,
+  checkPageHeads,
+  redirectsPage,
 } from '../tools/site-check';
+import { sitemapPaths } from '../tools/sitemap';
 
 const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
 
@@ -38,11 +41,15 @@ function fail(problems: string[]) {
 
 export default function siteCheck(): AstroIntegration {
   let media = '';
+  let redirects = '';
+  let site = '';
   return {
     name: 'site-check',
     hooks: {
       'astro:config:done': ({ config }) => {
         media = fileURLToPath(new URL('../media/', config.root));
+        redirects = fileURLToPath(new URL('../ops/redirects.map', config.root));
+        site = config.site ?? '';
       },
       'astro:build:done': async ({ dir, pages, logger }) => {
         const root = fileURLToPath(dir);
@@ -66,7 +73,13 @@ export default function siteCheck(): AstroIntegration {
           const path = pathname === '' ? '/' : `/${pathname.replace(/^\/+/, '')}`;
           return [{ path, html: readFileSync(file, 'utf8') }];
         });
-        fail(checkBuiltSite(built, (path) => isFile(join(root, path))));
+        // the image of the Dockerfile's build stage has only frontend/
+        const moved = existsSync(redirects) ? [redirectsPage(readFileSync(redirects, 'utf8'))] : [];
+        const sitemap = sitemapPaths(readFileSync(join(root, 'sitemap.xml'), 'utf8'));
+        fail([
+          ...checkBuiltSite([...built, ...moved], (path) => isFile(join(root, path))),
+          ...checkPageHeads(built, site, sitemap),
+        ]);
         logger.info(`${built.length} page(s) and ${images.length} image(s) checked`);
       },
     },

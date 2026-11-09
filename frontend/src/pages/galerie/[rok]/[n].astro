@@ -25,7 +25,7 @@ const { rok, foto, n, total } = Astro.props;
 const page = (at: number) => `/galerie/${rok}/${at}/`;
 ---
 
-<Layout title={`Fotka ${n} z ${total}, ${rok} — DT Maledivy`} description={foto.alt}>
+<Layout title={`Fotka ${n} z ${total}, ${rok} — DT Maledivy`} description={foto.alt} noindex>
   <Sheet>
     <h1 class="display-md">
       Fotka {n} z {total}, rok {rok}

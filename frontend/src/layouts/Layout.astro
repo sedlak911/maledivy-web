@@ -21,14 +21,15 @@ interface Props {
   lab?: boolean;
   /** the navigation and the footer; lab pages and the 404 go without */
   chrome?: boolean;
+  /** a page search engines should leave alone; the lab and the 404 are that anyway */
+  noindex?: boolean;
 }
 
-const {
-  title,
-  description = 'Letní dětský tábor DT Maledivy',
-  lab = false,
-  chrome = !lab,
-} = Astro.props;
+const { title, description, lab = false, chrome = !lab, noindex = false } = Astro.props;
+
+/** the lab and the 404 are no addresses of their own: nothing to share or to list */
+const address = chrome && !lab ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const shareImage = new URL('/brand/og.jpg', Astro.site).href;
 
 /** with a hero the notice belongs to the first screen, which ends on the fold */
 const hasHero = Astro.slots.has('hero');
@@ -50,9 +51,32 @@ const notice = chrome
     </style>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <meta name="description" content={description} />
-    {lab && <meta name="robots" content="noindex, nofollow" />}
+    {description && <meta name="description" content={description} />}
+    {(lab || !chrome || noindex) && <meta name="robots" content="noindex, nofollow" />}
+    {address && (
+      <>
+        <link rel="canonical" href={address} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="DT Maledivy" />
+        <meta property="og:locale" content="cs_CZ" />
+        <meta property="og:url" content={address} />
+        <meta property="og:title" content={title} />
+        {description && <meta property="og:description" content={description} />}
+        <meta property="og:image" content={shareImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Papírová koláž ostrova s logem DT Maledivy" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Články DT Maledivy"
+          href="/rss.xml"
+        />
+      </>
+    )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <slot name="head" />
     <Font cssVariable="--font-face-display" preload />
     <Font cssVariable="--font-face-note" />
     <Font cssVariable="--font-face-body" />

@@ -2,13 +2,14 @@ import { defineConfig, fontProviders } from 'astro/config';
 import czechTypography from './integrations/czech-typography';
 import pruneImages from './integrations/prune-images';
 import siteCheck from './integrations/site-check';
+import sitemap from './integrations/sitemap';
 
 const czech = ['latin', 'latin-ext'] as const;
 
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
-  integrations: [czechTypography(), pruneImages(), siteCheck()],
+  integrations: [czechTypography(), pruneImages(), sitemap(), siteCheck()],
   site: 'https://dt-maledivy.cz',
   trailingSlash: 'always',
   i18n: {

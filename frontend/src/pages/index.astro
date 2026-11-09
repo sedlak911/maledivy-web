@@ -12,6 +12,7 @@ import Team from '../components/sections/Team.astro';
 import Layout from '../layouts/Layout.astro';
 import { ctaFor, mainEvent } from '../lib/content';
 import { formatTermin } from '../lib/format';
+import { jsonLd, structuredData } from '../lib/structured-data';
 import {
   loadArticles,
   loadEvents,
@@ -39,9 +40,15 @@ const vedouci = leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon
 const reference = references[0];
 const showTheme = themeShown();
 const hasDay = (landing.den?.polozky.length ?? 0) > 0;
+const structured = jsonLd(structuredData(site, Astro.site!.href, event));
 ---
 
-<Layout title="DT Maledivy — letní dětský tábor">
+<Layout
+  title="DT Maledivy — letní dětský tábor"
+  description="Neziskový letní dětský tábor v Borači u Doubravníku pro děti od 6 do 16 let. Čtrnáct dní v malém, rodinném kolektivu."
+>
+  {/* data, not a script: no CSP exception, see docs/ops/security.md */}
+  <script slot="head" is:inline type="application/ld+json" set:html={structured} />
   <Hero
     slot="hero"
     seed={event?.rok ?? 2027}

@@ -1580,9 +1580,10 @@ test.describe('the whole site', () => {
       external: [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(
         (script) => script.src,
       ),
-      inline: [...document.querySelectorAll('script:not([src])')].map(
-        (script) => script.textContent ?? '',
-      ),
+      // the structured data are a data block, nothing runs them
+      inline: [
+        ...document.querySelectorAll('script:not([src]):not([type="application/ld+json"])'),
+      ].map((script) => script.textContent ?? ''),
     }));
     const linked = await Promise.all(
       found.links.map(async (href) => (await page.request.get(href)).text()),
@@ -2140,5 +2141,30 @@ test.describe('photos', () => {
     }));
     expect(drawn).toBeLessThan(1);
     expect(declared).toBeCloseTo(drawn, 1);
+  });
+});
+
+test.describe('what a search engine reads', () => {
+  test('structured data parse under the production policy and name no theme', async ({ page }) => {
+    const refused: string[] = [];
+    page.on('console', (message) => {
+      if (/Content Security Policy|Refused to/.test(message.text())) refused.push(message.text());
+    });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const text = await page.locator('script[type="application/ld+json"]').textContent();
+    const data = JSON.parse(text!) as { '@type': string }[];
+    expect(data[0]!['@type']).toBe('Organization');
+    expect(text).not.toMatch(/pirát|perla|koruna/i);
+    expect(refused).toEqual([]);
+  });
+
+  test("a photo's own page stays out of search, the year of a gallery does not", async ({
+    page,
+  }) => {
+    const robots = page.locator('meta[name="robots"]');
+    await page.goto('/galerie/2026/1/');
+    await expect(robots).toHaveAttribute('content', /noindex/);
+    await page.goto('/galerie/2026/');
+    await expect(robots).toHaveCount(0);
   });
 });

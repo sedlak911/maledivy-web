@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkBuiltImages, checkBuiltSite } from './site-check';
+import { checkBuiltImages, checkBuiltSite, checkPageHeads, redirectsPage } from './site-check';
 
 const page = (path: string, html: string) => ({ path, html });
 const nothingElse = () => false;
@@ -90,5 +90,86 @@ describe('checkBuiltImages: what a photo must not carry to a visitor', () => {
     expect(checkBuiltImages([image('/_astro/a.jpg', 'big')], new Set(['big']))).toEqual([
       '/_astro/a.jpg: a copy of an original from media/',
     ]);
+  });
+});
+
+describe('checkPageHeads: what a shared link and a search engine read', () => {
+  const SITE = 'https://dt-maledivy.cz';
+  const head = (path: string, title = path, extra = '') => ({
+    path,
+    html: `<title>${title}</title><meta name="description" content="x">
+      <link rel="canonical" href="${SITE}${path}">
+      <meta property="og:image" content="${SITE}/brand/og.jpg">${extra}`,
+  });
+  const NOINDEX = '<meta name="robots" content="noindex, nofollow">';
+
+  it('passes a clean page', () => {
+    expect(checkPageHeads([head('/kontakt/')], SITE, ['/kontakt/'])).toEqual([]);
+  });
+
+  it('flags a page without a canonical address', () => {
+    const page = { path: '/a/', html: head('/a/').html.replace(/<link[^>]*>/, '') };
+    expect(checkPageHeads([page], SITE, ['/a/'])).toEqual(['/a/: no canonical address']);
+  });
+
+  it('flags a canonical address of another page', () => {
+    const page = { path: '/a/', html: head('/b/', '/a/').html };
+    expect(checkPageHeads([page], SITE, ['/a/'])).toEqual([
+      '/a/: canonical address of another page',
+    ]);
+  });
+
+  it('flags a page without an absolute og:image', () => {
+    const page = { path: '/a/', html: head('/a/').html.replace(`${SITE}/brand`, '/brand') };
+    expect(checkPageHeads([page], SITE, ['/a/'])).toEqual(['/a/: no absolute og:image']);
+  });
+
+  it('flags two pages with one title', () => {
+    const pages = [head('/a/', 'Stejný'), head('/b/', 'Stejný')];
+    expect(checkPageHeads(pages, SITE, ['/a/', '/b/'])).toEqual(['/b/: the same title as /a/']);
+  });
+
+  it('flags a page without a description', () => {
+    const page = {
+      path: '/a/',
+      html: head('/a/').html.replace(/<meta name="description"[^>]*>/, ''),
+    };
+    expect(checkPageHeads([page], SITE, ['/a/'])).toEqual(['/a/: no description']);
+  });
+
+  it('flags a page in the sitemap with noindex', () => {
+    expect(checkPageHeads([head('/a/', '/a/', NOINDEX)], SITE, ['/a/'])).toEqual([
+      '/a/: in the sitemap with noindex',
+    ]);
+  });
+
+  it('flags a page neither in the sitemap nor noindex', () => {
+    expect(checkPageHeads([head('/a/')], SITE, [])).toEqual([
+      '/a/: neither in the sitemap nor noindex',
+    ]);
+  });
+
+  it('asks nothing of the 404 but noindex', () => {
+    expect(checkPageHeads([{ path: '/404', html: NOINDEX }], SITE, [])).toEqual([]);
+    expect(checkPageHeads([{ path: '/404/', html: '<title>x</title>' }], SITE, [])).toEqual([
+      '/404/: neither in the sitemap nor noindex',
+    ]);
+  });
+});
+
+describe('redirectsPage', () => {
+  const map = '# comment\n"/o-nas/"   "/#o-tabore";\n"/old/"   "/nikde/";\n';
+
+  it('flags a redirect to a page or anchor that is not there', () => {
+    const found = checkBuiltSite([page('/', ''), redirectsPage(map)], nothingElse);
+    expect(found).toEqual([
+      'ops/redirects.map: dead anchor /#o-tabore',
+      'ops/redirects.map: dead link /nikde/',
+    ]);
+  });
+
+  it('passes a redirect to what is there', () => {
+    const pages = [page('/', '<i id="o-tabore"></i>'), page('/nikde/', '')];
+    expect(checkBuiltSite([...pages, redirectsPage(map)], nothingElse)).toEqual([]);
   });
 });
