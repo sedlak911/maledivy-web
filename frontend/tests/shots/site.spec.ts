@@ -421,6 +421,32 @@ test.describe('the navigation', () => {
 });
 
 test.describe('the footer', () => {
+  test('it carries the logo, which leads home', async ({ page }) => {
+    // owner's review P6
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, '/o-nas/');
+      const home = page.locator('.site-footer a.site-footer__home');
+      await expect(home).toHaveAttribute('href', '/');
+      await expect(home.locator('.logo--nav')).toHaveCount(1);
+      await home.scrollIntoViewIfNeeded();
+      await expect(home).toBeVisible();
+      const [logo, palm, footer] = await page.evaluate(() =>
+        ['.site-footer__home', '.site-footer__palm', '.site-footer'].map((sel) => {
+          const r = document.querySelector(sel)!.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        }),
+      );
+      expect(logo!.top, `inside the footer at ${width}`).toBeGreaterThanOrEqual(footer!.top);
+      const apart =
+        logo!.right <= palm!.left ||
+        logo!.left >= palm!.right ||
+        logo!.bottom <= palm!.top ||
+        logo!.top >= palm!.bottom;
+      expect(apart, `clear of the palm at ${width}`).toBe(true);
+    }
+  });
+
   test('it names the organiser and a person to call', async ({ page }) => {
     await open(page);
     const text = plain(await page.locator('.site-footer').textContent());

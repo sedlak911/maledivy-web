@@ -1,11 +1,14 @@
 ---
 /**
- * Deep paper under a wave (DESIGN.md § Patička): who runs the camp, a person to call, when the page
- * last changed and who made it. One palm, on the right, is its only decoration.
+ * Deep paper under a wave (DESIGN.md § Patička): the logo, leading home, then who runs the camp, a
+ * person to call, when the page last changed and who made it. One palm, on the right, is its only
+ * decoration.
  */
 import { mulberry32 } from '../../tools/lib/noise';
 import { formatDate, telHref } from '../lib/format';
+import { routes } from '../lib/routes';
 import type { SiteData } from '../lib/schemas';
+import Logo from './brand/Logo.astro';
 import Paper from './materials/Paper.astro';
 import Organizer from './Organizer.astro';
 
@@ -55,6 +58,11 @@ function cutWave(seed: number, level: number, swell: number): string {
         class={`site-footer__leaf site-footer__leaf--${leaf}`}
       />
     ))}
+  </div>
+  <div class="site-footer__brand">
+    <a class="site-footer__home" href={routes.home}>
+      <Logo variant="nav" />
+    </a>
   </div>
   <div class="site-footer__columns">
     <section>
@@ -211,6 +219,17 @@ function cutWave(seed: number, level: number, swell: number): string {
     .site-footer__palm :global(.site-footer__leaf--6) {
       rotate: 128deg;
       inline-size: 4.5rem;
+    }
+
+    .site-footer__brand {
+      position: relative;
+      max-inline-size: 72rem;
+      margin: 0 auto var(--space-l);
+    }
+
+    .site-footer .site-footer__home {
+      display: inline-block;
+      text-decoration: none;
     }
 
     .site-footer__columns {
