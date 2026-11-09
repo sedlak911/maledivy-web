@@ -1,5 +1,6 @@
 ---
 import { Font } from 'astro:assets';
+import Desk from '../components/Desk.astro';
 import NoticeBar from '../components/NoticeBar.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteNav from '../components/SiteNav.astro';
@@ -96,7 +97,9 @@ const notice = frame?.notice;
           <slot name="hero" />
         </div>
       )}
-      <slot />
+      <Desk>
+        <slot />
+      </Desk>
     </main>
     {frame && <SiteFooter site={frame.site} />}
   </body>

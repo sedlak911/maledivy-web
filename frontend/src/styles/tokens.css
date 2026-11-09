@@ -30,7 +30,18 @@
        Opacities are calibrated in tools/generate-relief.test.ts (SD ≈ 2.5 levels, peaks ±5.5) */
     --tex-formation: url('/textures/formation-1024.avif');
     --tex-formation-size: 701px; /* coprime with the 512 px relief: the repeat disappears */
-    --tex-strength-table: 0.15; /* with the relief at SD 2.5 the table lands at ≈ 2.8 overall */
+    /* the desk (ADR 0012): birch plywood, one swappable tile. Back to the paper table with these
+       four lines and paper-table "#FCF6E5" in DESIGN.md:
+         --tex-table: var(--tex-formation);
+         --tex-table-size: var(--tex-formation-size);
+         --tex-strength-table: 0.15;  (with the relief at SD 2.5 the table lands at ≈ 2.8)
+         --table-relief: 1; */
+    --tex-table: url('/textures/wood-1024.webp');
+    --tex-table-size: 512px;
+    /* hard-light at 0.15 left no grain to see on wood; at 0.5 it darkens the light wood by ≈ 2 levels
+       on average (hard-light on a light colour darkens more than it lightens) */
+    --tex-strength-table: 0.5;
+    --table-relief: 0; /* the paper relief below is the fallback's, wood has its own grain */
     --tex-relief-shade: url('/textures/relief-shade-1024.webp');
     --tex-relief-light: url('/textures/relief-light-1024.webp');
     --relief-shade-alpha: 0.02;
@@ -204,6 +215,8 @@
     --wave-2: var(--edge-underline-on-dark-2);
     --wave-3: var(--edge-underline-on-dark-3);
     --hero-fire-glow-strength: 1;
+    /* the desk lamp over the table at night (DESIGN.md § Lampička): a warm bulb */
+    --lamp-rgb: 255 214 160;
 
     color-scheme: dark;
   }

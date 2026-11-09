@@ -25,12 +25,12 @@
     }
   }
 
-  body {
-    margin: 0;
-    min-height: 100svh;
-    color: var(--color-text);
-    /* the table (DESIGN.md § Paper & Texture, Reliéf stolu): paper-table under the light falloff
-       and the slow formation of a real paper; the relief sits on the two pseudos below */
+  /* the table (DESIGN.md § Paper & Texture, Deska stolu): paper-table under the light falloff and
+     the desk's tile (birch plywood, or the paper's formation in the fallback); the relief sits on
+     the two pseudos below. The desk around the content shares all of it: on the page with a hero
+     it slides over the scene and has to be the same table */
+  body,
+  .desk {
     background-color: var(--paper-table);
     /* the light falls off from --light-x/--light-y across the table: cream sheets separate
        from the table by the table darkening, not by the paper getting a tint */
@@ -48,9 +48,15 @@
           )
           0 0
       ),
-      var(--tex-formation);
-    background-size: auto, auto, var(--tex-formation-size);
+      var(--tex-table);
+    background-size: auto, auto, var(--tex-table-size);
     background-blend-mode: normal, normal, var(--tex-blend);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    color: var(--color-text);
     font-family: var(--font-face-body, var(--font-body)), system-ui, sans-serif;
     font-size: var(--text-body);
     font-weight: var(--font-weight-body);
@@ -61,10 +67,13 @@
     isolation: isolate;
   }
 
-  /* relief of the table: shaded flanks (multiply) and lit flanks (screen) of real paper bumps,
-     baked for the day light (the one exception to the light contract, see DESIGN.md) */
+  /* relief of the paper table, the desk's fallback: shaded flanks (multiply) and lit flanks
+     (screen) of real paper bumps, baked for the day light (the one exception to the light
+     contract, see DESIGN.md). Off on wood: --table-relief 0 */
   body::before,
-  body::after {
+  body::after,
+  .desk::before,
+  .desk::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -73,16 +82,18 @@
     pointer-events: none;
   }
 
-  body::before {
+  body::before,
+  .desk::before {
     background-image: var(--tex-relief-shade);
     mix-blend-mode: multiply;
-    opacity: var(--relief-shade-alpha);
+    opacity: calc(var(--relief-shade-alpha) * var(--table-relief));
   }
 
-  body::after {
+  body::after,
+  .desk::after {
     background-image: var(--tex-relief-light);
     mix-blend-mode: screen;
-    opacity: var(--relief-light-alpha);
+    opacity: calc(var(--relief-light-alpha) * var(--table-relief));
   }
 
   h1,

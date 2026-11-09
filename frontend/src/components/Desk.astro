@@ -1,0 +1,57 @@
+---
+/**
+ * The kids' table under the content of every page (ADR 0012, DESIGN.md § Paper & Texture, Deska
+ * stolu). It carries the same table as the body (base.css shares the declarations), so on the page
+ * with a hero it can slide over the scene and still be the table the page lies on. At night a desk
+ * lamp stands where the light is (§ Lampička).
+ */
+---
+
+<div class="desk">
+  <div class="desk__lamp" aria-hidden="true"></div>
+  <slot />
+</div>
+
+<style>
+  @layer components {
+    /* overflow: clip keeps the lamp's lower half off the footer once the desk ends, and unlike
+       hidden it starts no scroll container, so the lamp still sticks to the window */
+    .desk {
+      position: relative;
+      isolation: isolate;
+      overflow: clip;
+    }
+
+    .desk__lamp {
+      display: none;
+    }
+
+    /*
+     * A window-sized layer that sticks to the top of the window while the desk is there. Its
+     * negative margin gives the room back, so it moves nothing; sticky never lifts it above the
+     * desk's own top edge, so it never lights the sky over a desk still sliding up. Under the
+     * content (z-index −1 inside the isolated desk): it lights the wood, the papers keep their
+     * night colours.
+     */
+    :global(html[data-lighting='night']) .desk__lamp {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: -1;
+      display: block;
+      block-size: 100lvh;
+      margin-block-end: -100lvh;
+      pointer-events: none;
+      background-image:
+        radial-gradient(
+          at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
+          rgb(var(--lamp-rgb) / 0.2),
+          rgb(var(--lamp-rgb) / 0) 55%
+        ),
+        radial-gradient(
+          at calc(var(--light-x) * 100%) calc((1 - var(--light-y)) * 100%),
+          rgb(var(--shadow-rgb) / 0) 50%,
+          rgb(var(--shadow-rgb) / 0.35)
+        );
+    }
+  }
+</style>
