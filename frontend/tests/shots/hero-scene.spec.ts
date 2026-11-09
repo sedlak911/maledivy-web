@@ -227,6 +227,28 @@ test.describe('after the graphic review', () => {
     expect(bolt).toBe(sun);
   });
 
+  test('a sample of the sky keeps the time of day the page has', async ({ page }) => {
+    // the sample reading says is_day; a sky is not a time of day (code review K10)
+    await page.route('**/weather.json', (route) => route.fulfill({ status: 204 }));
+    await page.clock.setFixedTime(new Date('2026-07-15T23:30:00+02:00'));
+    await open(page, '/lab/hero/?pocasi=snih');
+    await expect(page.locator('.hero')).toHaveAttribute('data-weather', 'snih');
+    await expect(page.locator('html')).toHaveAttribute('data-phase', 'night');
+    await expect(page.locator('html')).toHaveAttribute('data-lighting', 'night');
+  });
+
+  test('the address chooses the light and a weak browser too, as the scene panel does', async ({
+    page,
+  }) => {
+    await page.route('**/weather.json', (route) => route.fulfill({ status: 204 }));
+    await open(page, '/lab/hero/?faze=evening&svetlo=night&slaby=1');
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-phase', 'evening');
+    await expect(html).toHaveAttribute('data-lighting', 'night');
+    await expect(html).toHaveAttribute('data-motion', 'paused');
+    await expect(html).toHaveAttribute('data-motion-auto', /.*/);
+  });
+
   test('fog lies thick over the water, and the sky goes with it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/lab/hero/?pocasi=mlha');

@@ -5,9 +5,10 @@
  * Going back to "auto" reloads the page, so that the head script and the real weather decide again.
  */
 import { defineToolbarApp } from 'astro/toolbar';
+import { parseScene, type Scene } from '../scripts/scene';
+import { applyScene } from '../scripts/scene-dom';
 import type { WeatherSample } from '../scripts/weather-samples';
-import { type DevScene, parseScene, SCENE_KEY } from './scene';
-import { applyScene } from './scene-dom';
+import { readScene, SCENE_KEY } from './scene';
 
 const SKY: Record<WeatherSample, string> = {
   jasno: 'jasno',
@@ -58,15 +59,15 @@ const FIELDS: {
   { name: 'weather', label: 'Počasí', none: 'skutečné', options: Object.entries(SKY) },
 ];
 
-function load(): DevScene {
+function load(): Scene {
   try {
-    return parseScene(sessionStorage.getItem(SCENE_KEY));
+    return readScene(sessionStorage.getItem(SCENE_KEY));
   } catch {
     return {};
   }
 }
 
-function save(scene: DevScene): void {
+function save(scene: Scene): void {
   try {
     if (Object.keys(scene).length > 0) sessionStorage.setItem(SCENE_KEY, JSON.stringify(scene));
     else sessionStorage.removeItem(SCENE_KEY);
@@ -107,7 +108,7 @@ export default defineToolbarApp({
           location.reload();
           return;
         }
-        save(parseScene(JSON.stringify({ ...next, [field.name]: select.value })));
+        save(parseScene({ ...next, [field.name]: select.value }));
         applyScene(load());
       });
       label.append(select);

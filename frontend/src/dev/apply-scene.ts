@@ -4,12 +4,12 @@
  * Only what the scene holds is watched; applyScene changes nothing that is already right, so the
  * watching ends as soon as the page agrees with the scene.
  */
-import { parseScene, SCENE_KEY } from './scene';
-import { applyScene } from './scene-dom';
+import { applyScene } from '../scripts/scene-dom';
+import { readScene, SCENE_KEY } from './scene';
 
 function chosen() {
   try {
-    return parseScene(sessionStorage.getItem(SCENE_KEY));
+    return readScene(sessionStorage.getItem(SCENE_KEY));
   } catch {
     return {};
   }
