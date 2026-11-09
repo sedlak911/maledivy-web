@@ -4,12 +4,12 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 
 ## Hned: dodělávka kroku 2 (menu)
 
-- [ ] **P1 · chyba: lišta při scrollu.** V určité fázi scrollu je pod lištou vidět rovný spodek i utržený okraj zvlášť, mezi nimi předěl.
-- [ ] **P2 · kartony Informací.** Visí nepřirozeně, gravitace by je srovnala. Vycentrovat pod tlačítko, každý karton na dvou provázcích, po otevření spadnou dolů jeden po druhém, rychle.
-- [ ] **P3 · názvy.** „Info“ → „Informace“. „Info pro rodiče“ → „Pro rodiče“, nebo „Informace pro rodiče“. **Rozhodnuto:** v liště „Informace“, pod ní „Kontakty“, „Ke stažení“, „Pro rodiče“. „Aktuality“ se jmenují „Nástěnka“ (adresa `/aktuality/` zůstává, je to hlavní adresa starého webu).
-- [ ] **P4 · Ke stažení.** Do Informací přidat „Ke stažení“: loga, bannery, podklady na trička, tapety, dokumenty, všechno na jedné stránce, dokumenty nahoře. Stránka sama je krok 6. **Rozhodnuto:** nahradí Dokumenty, jedna stránka `/ke-stazeni/` s dokumenty nahoře, `/dokumenty/` na ni přesměruje, kartony zůstanou tři.
-- [ ] **P5 · O nás bez náboru.** Sekci „Chceš k nám do týmu?“ zrušit, na příští rok je vedoucích dost.
-- [ ] **P6 · logo v patičce.**
+- [x] **P1 · chyba: lišta při scrollu.** V určité fázi scrollu je pod lištou vidět rovný spodek i utržený okraj zvlášť, mezi nimi předěl. Hotovo v `65f8866`.
+- [x] **P2 · kartony Informací.** Visí nepřirozeně, gravitace by je srovnala. Vycentrovat pod tlačítko, každý karton na dvou provázcích, po otevření spadnou dolů jeden po druhém, rychle. Hotovo v `a8e4c0d`.
+- [x] **P3 · názvy.** „Info“ → „Informace“. „Info pro rodiče“ → „Pro rodiče“, nebo „Informace pro rodiče“. **Rozhodnuto:** v liště „Informace“, pod ní „Kontakty“, „Ke stažení“, „Pro rodiče“. „Aktuality“ se jmenují „Nástěnka“ (adresa `/aktuality/` zůstává, je to hlavní adresa starého webu). Hotovo v `81c639c`.
+- [ ] **P4 · Ke stažení.** Do Informací přidat „Ke stažení“: loga, bannery, podklady na trička, tapety, dokumenty, všechno na jedné stránce, dokumenty nahoře. Stránka sama je krok 6. **Rozhodnuto:** nahradí Dokumenty, jedna stránka `/ke-stazeni/` s dokumenty nahoře, `/dokumenty/` na ni přesměruje, kartony zůstanou tři. Menu a stránka s dokumenty hotové v `81c639c` (`/dokumenty/` nebyla na starém webu ani venku, takže bez přesměrování); loga, bannery a tapety jsou krok 6.
+- [x] **P5 · O nás bez náboru.** Sekci „Chceš k nám do týmu?“ zrušit, na příští rok je vedoucích dost. Hotovo v `66b7a3e`.
+- [x] **P6 · logo v patičce.** Hotovo v `c0cc97b`.
 
 ## Krok 3: hlavní stránka a hero
 
@@ -29,7 +29,7 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 - [ ] **P20 · pomalé načítání.** Načítací stránka? **Rozhodnuto:** ne; scéna se ukáže hned, pohyb a počasí se přidají, až budou připravené.
 - [ ] **P21 · list blíž k hero.** Obsah pod hero může začínat výš.
 - [ ] **P22 · text pod hero** ze starého webu: „Dětský tábor Maledivy. Jsme 14 denní dětský tématický tábor pro děti ve věku 6-16 let. Našim cílem je zábavnou formou předat dětem znalosti spojené s tábořením, ať už se jedná o zálesáctví, zdravovědu, chování v přírodě a samostatnost.“ **Rozhodnuto:** opravit na „14denní“, „tematický“, „Naším cílem“, „6–16 let“.
-- [ ] **P23 · obsah hlavní stránky** podle výzkumu konverze (`research/landing-konverze.md`).
+- [ ] **P23 · obsah hlavní stránky** podle výzkumu konverze (`research/landing-konverze.md`, hotový): pořadí sekcí v § 5.1, co chybí od majitele v § 5.2.
 - [ ] **P24 · tmavý papír** (noční pozadí) vypadá nepřirozeně, potřebuje lepší texturu (CC0).
 
 ## Krok 4: stránka ročníku
