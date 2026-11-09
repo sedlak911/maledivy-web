@@ -23,7 +23,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `docs/obsah-chybi.md` | Co musí dodat nebo potvrdit majitel. |
 | `backend/` | FastAPI, až ve verzi 0.2 (ADR 0010). Do té doby jen README a kontrakt. |
 | `ops/` | nginx, redirecty, otel collector (rclone zálohy přijdou ve fázi 2, viz `docs/ops/backup.md`). |
-| `media/` | Fotky mimo git (volume na VPS, lokálně rsync). |
+| `media/` | Originály fotek mimo git, jen u majitele; na server nejdou (ADR 0010), web dostane výběr zmenšený při sestavení. |
 
 ## Příkazy
 

@@ -191,7 +191,7 @@ Fotky: originály **mimo git** v `media/` u majitele, na server nejdou. Na web j
 - **Hosting:** VPS ON od Wedosu, Docker, statický web servíruje nginx s bezpečnostními hlavičkami. Co dalšího na server patří, se rozhodne s nasazením (1.0): původní návrh s ClickStack a Umami se na plánovaný server (1 GB RAM) nevejde.
 - **Prostředí** (nápad majitele, řeší se s 1.0): `dev.dt-maledivy.cz` pro vývoj, `test.dt-maledivy.cz` pro ukázku vedoucím před vydáním, produkce; vydání ze soukromého repa na GitHubu podle větve a tagů. Oba náhledy s heslem a bez indexování.
 - **Bezpečnost:** CSP s hashi, HSTS, frame-ancestors, referrer a permissions policy; specifika v `docs/ops/security.md`. Údaje rodičů a dětí se nesmí ztratit ani uniknout: před 0.2 ověřit, jak je zabezpečený VPS ON.
-- **Zálohy:** `media/` a databázové dumpy denně šifrovaně přes rclone do S3‑kompatibilního úložiště (Cloudflare R2). Obnova v `docs/ops/backup.md`.
+- **Zálohy:** databázové dumpy denně šifrovaně přes rclone do S3‑kompatibilního úložiště (Cloudflare R2). Originály fotek jsou mimo server u majitele (ADR 0010). Obnova v `docs/ops/backup.md`.
 - **Měření:** bez cookies; návštěvnost a cesty po webu ze serveru, hledané výrazy z Google Search Console, kampaně přes parametry v odkazech (ADR 0011).
 - **Cookies:** web žádné nesbírá. Při první návštěvě to jednou řekne kartonový banner s lampičkou (ADR 0011). Scéna se souhlasem přes celou obrazovku je připravená jen v labu pro případ, že by cookies někdy byly potřeba.
 - **Přesměrování:** hlavní adresy starého webu (`/prihlaska/`, `/o-nas/`, `/kontakty/`, `/aktuality/`) má nový web stejné; `/feed/` vede na RSS, ostatní na papírovou 404.

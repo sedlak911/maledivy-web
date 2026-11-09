@@ -17,12 +17,13 @@ Cíl: VPS ON od Wedosu, Docker. Nastavení serveru samotného (uživatelé, fire
 
 1. `cp docker-compose.yaml.dist docker-compose.yaml && cp .env.dist .env`, vyplnit `.env`.
 2. `make up` (sestaví image `web` z `frontend/Dockerfile`, multi-stage: node:24-alpine build → nginx:1.27-alpine).
-3. Ověření (ověřeno 2026-11-08 s `WEB_PORT=8090`):
+3. Ověření (ověřeno 2026-11-08 s `WEB_PORT=8090`, redirecty, `/media/` a `/lab/` znovu 2026-11-09 na `nginx:1.27-alpine`):
    - `curl -sI http://localhost:8090/` → `200`, `Strict-Transport-Security`, `Content-Security-Policy`, `Cache-Control: no-cache`
-   - `curl -sI http://localhost:8090/lab/paper/` → `404` (laboratoř není v produkčním buildu)
-   - `curl -sI http://localhost:8090/prihlaska/` → `301 Location: /#prihlaska` (relativní, `absolute_redirect off`)
+   - `curl -sI http://localhost:8090/lab/paper/` → `404` (laboratoř není v produkčním buildu a nginx ji nepustí, ani kdyby byla)
+   - `curl -sI http://localhost:8090/feed/` → `301 Location: /rss.xml` (relativní, `absolute_redirect off`)
    - `curl -sI http://localhost:8090/pro-rodice` → `301 Location: /pro-rodice/` (adresa stránky vždy končí lomítkem)
-   - `curl -sI http://localhost:8090/kontakty/` → `301 Location: /kontakt/`
+   - `curl -sI --path-as-is 'http://localhost:8090/%5Cevil%E3%80%82com'` → `404`, bez `Location` (prohlížeč by `/\` četl jako `//` a poslal rodiče jinam)
+   - `curl -sI http://localhost:8090/media/x.jpg` → `404` (fotky z volume se ve 0.1 neservírují)
    - `curl -s http://localhost:8090/nonexistent/` → papírová 404 „Tady ostrov není“
    - `/_astro/*` → `Cache-Control: public, max-age=31536000, immutable`; `/textures/*` → 7 dní
 
@@ -46,7 +47,7 @@ Web je statický, takže o datu se dozví jen při sestavení: zpráva v pruhu p
 
 ## Build bez Dockeru
 
-`make install && make build` → `frontend/dist/` je čistá statika, jde nahrát kamkoliv.
+`make install && make build` → `frontend/dist/` je čistá statika, jde nahrát kamkoliv. `make build` vynuluje `LAB_ENABLED`, takže laboratoř a koncepty se do ní nedostanou ani z shellu, který příznak exportuje.
 
 ## Přechod z WordPressu
 

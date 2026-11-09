@@ -1,0 +1,68 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+const conf = read('ops/nginx/nginx.conf');
+
+/** nginx matches a rewrite against the decoded path, so the cases below are decoded too */
+function slashRewrite(): RegExp {
+  const m = /^\s*rewrite\s+(\S+)\s+\$1\/\s+permanent;/m.exec(conf);
+  if (!m) throw new Error('ops/nginx/nginx.conf has no `rewrite <pattern> $1/ permanent;`');
+  return new RegExp(m[1]);
+}
+
+/** the body of `location ^~ <path> { … }`, or undefined */
+function prefixLocation(path: string): string | undefined {
+  const escaped = path.replace(/[/.]/g, '\\$&');
+  return new RegExp(`location \\^~ ${escaped} \\{([^}]*)\\}`).exec(conf)?.[1];
+}
+
+describe('ops/nginx/nginx.conf', () => {
+  it('a page address without its slash gets one', () => {
+    const rewrite = slashRewrite();
+    for (const path of ['/tabor', '/tabor/2027', '/o-nas', '/galerie/2026/12', '/pro_rodice']) {
+      expect(rewrite.test(path), path).toBe(true);
+    }
+  });
+
+  it('a slash is never added to something a browser reads as another server', () => {
+    const rewrite = slashRewrite();
+    // a browser reads /\ as //, and 。 as a dot: /\evil。com/ leaves the camp's domain
+    for (const path of [
+      '/\\3232235777',
+      '/\\evil。com',
+      '//evil',
+      '/ěvil',
+      '/a b',
+      '/rss.xml',
+      '/tabor/',
+    ]) {
+      expect(rewrite.test(path), path).toBe(false);
+    }
+  });
+
+  it('photos on the media path are not served until 0.2', () => {
+    // originals never reach the server (ADR 0010); 0.2 decides what the volume may hold
+    expect(prefixLocation('/media/')).toMatch(/^\s*return 404;\s*$/);
+    expect(conf).not.toMatch(/alias \/var\/www\/media/);
+  });
+
+  it('the lab is never served, even from a build that carries it', () => {
+    expect(prefixLocation('/lab/')).toMatch(/^\s*return 404;\s*$/);
+  });
+});
+
+describe('docker-compose.yaml.dist', () => {
+  it('the web container mounts no photo volume', () => {
+    const web = /^ {2}web:\n((?: {4}.*\n|\n)+)/m.exec(read('docker-compose.yaml.dist'))?.[1] ?? '';
+    expect(web, 'the web service').toContain('image: maledivy-web:local');
+    expect(web).not.toMatch(/media/);
+  });
+});
+
+describe('Makefile', () => {
+  it('the production build never carries the lab, whatever the shell exported', () => {
+    const recipe = /^build:.*\n((?:\t.*\n)+)/m.exec(read('Makefile'))?.[1] ?? '';
+    expect(recipe).toMatch(/^\tLAB_ENABLED= /m);
+  });
+});

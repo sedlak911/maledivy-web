@@ -16,8 +16,8 @@ weather: ## the weather at Borač from Open-Meteo into frontend/public/weather.j
 dev: ## astro dev server with lab pages, reachable from phones on the LAN
 	CLAUDECODE= LAB_ENABLED=1 $(FRONTEND) dev -- --host 0.0.0.0
 
-build: ## production build (no lab pages)
-	$(FRONTEND) build
+build: ## production build (no lab pages, even when the shell exported LAB_ENABLED)
+	LAB_ENABLED= $(FRONTEND) build
 
 preview: ## preview the production build
 	$(FRONTEND) preview -- --host 0.0.0.0
