@@ -472,7 +472,7 @@ git add frontend DESIGN.md && git commit -m "fix(materials): phase A leftovers: 
 
 ### Závěr
 
-- [ ] **Revize:** Opus code review celé větve od `267d11b` a samostatná Opus vizuální revize očima náročného grafika (dron a GoPro vedle `research/refs/`, hardware na 390 a 1440 px, rampa stínů, lem průtrhu). Critical a Important jdou do jedné opravné vlny, každá oprava RED→GREEN. Minor do ledgeru.
+- [ ] **Revize:** Opus code review celé větve od `ab6c4cb` a samostatná Opus vizuální revize očima náročného grafika (dron a GoPro vedle `research/refs/`, hardware na 390 a 1440 px, rampa stínů, lem průtrhu). Critical a Important jdou do jedné opravné vlny, každá oprava RED→GREEN. Minor do ledgeru.
 - [ ] **Sloučení:** po zelených sadách `git checkout main && git merge --ff-only feat/foundation && git checkout feat/foundation`.
 - [ ] **Závěrečná zpráva:** rozhodnutí, odložené drobnosti, odkaz `http://localhost:4321/lab/hardware`, další krok fáze D.
 
