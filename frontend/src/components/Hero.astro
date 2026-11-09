@@ -1,0 +1,187 @@
+---
+/**
+ * The first screen of the landing page: the paper island. Without a script it is a complete still
+ * collage; scripts/hero.ts only adds movement (DESIGN.md § Motion). The words and the buttons are
+ * real text in the flow, the two groups of decoration lie around them and are hidden from
+ * assistive tech. Sits in Layout's .first-screen, which also holds the notice.
+ */
+import cs from '../i18n/cs.json';
+import { heroScene } from '../lib/hero-scene';
+import Logo from './brand/Logo.astro';
+import HeroCloud from './hero/HeroCloud.astro';
+import HeroPalm from './hero/HeroPalm.astro';
+import HeroSea from './hero/HeroSea.astro';
+import HeroSun from './hero/HeroSun.astro';
+import Cardboard from './materials/Cardboard.astro';
+import Paper from './materials/Paper.astro';
+import { stretchedShapeDataUri } from './materials/shapes';
+import PaperButton from './PaperButton.astro';
+
+interface Props {
+  slogan: string;
+  termin?: string | undefined;
+  cta: { text: string; href: string };
+  /** the year: the same year always shows the same island */
+  seed: number;
+}
+
+const { slogan, termin, cta, seed } = Astro.props;
+const scene = heroScene(seed);
+---
+
+<section class="hero">
+  <div class="hero-group hero-group--back" aria-hidden="true">
+    <div class="hero-sky">
+      <Paper color="sky" lift={0} seed={seed} />
+    </div>
+    <HeroSun seed={seed} />
+    <HeroSea seed={seed}>
+      <slot name="prop" />
+    </HeroSea>
+  </div>
+  <div class="hero-group hero-group--front" aria-hidden="true">
+    <div class="hero-clouds">
+      {scene.clouds.map((cloud) => (
+        <HeroCloud cloud={cloud} />
+      ))}
+    </div>
+    <div class="hero-beach">
+      <Cardboard
+        cutout={stretchedShapeDataUri('beach', seed)}
+        color="sand"
+        lift={3}
+        static={false}
+        seed={seed}
+      />
+    </div>
+    <HeroPalm side="left" leaves={scene.palms.left} seed={seed} />
+    <HeroPalm side="right" leaves={scene.palms.right} seed={seed + 7} />
+  </div>
+  <div class="hero__content">
+    <h1 class="hero__title">
+      <Logo variant="hero" priority />
+    </h1>
+    <Paper color="cream" lift={2} tilt="xs" tiltSign={-1} class="hero__slogan">
+      <p class="display-sm flat-ink">{slogan}</p>
+      {termin && <p class="body hero__date">{termin}</p>}
+    </Paper>
+    <div class="hero__actions">
+      <PaperButton href={cta.href} tiltSign={1}>
+        {cta.text}
+      </PaperButton>
+      <PaperButton href="/#pro-rodice" variant="secondary" tiltSign={-1}>
+        {cs.hero.proRodice}
+      </PaperButton>
+    </div>
+  </div>
+</section>
+
+<style>
+  @layer components {
+    :global(html:has(.site-nav)) {
+      --hero-nav-block: 72px;
+    }
+
+    /* navigation, notice and hero together end on the fold, whether the notice is there or not */
+    :global(.first-screen:has(.hero)) {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-block-size: calc(100svh - var(--hero-nav-block));
+    }
+
+    /* the sheet's torn edge lies over the beach (DESIGN.md § Reduced motion) */
+    :global(.first-screen:has(.hero) + .sheet) {
+      margin-block-start: calc(-1 * var(--space-l));
+    }
+
+    .hero {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+    }
+
+    /* up under the navigation: at the top of the page this box is the window, so going fixed later
+       moves nothing */
+    .hero-group {
+      position: absolute;
+      inset: calc(-1 * var(--hero-nav-block)) 0 0;
+      overflow: clip;
+      z-index: var(--z-hero-back);
+      pointer-events: none;
+    }
+
+    .hero-sky {
+      position: absolute;
+      inset: -10%;
+    }
+
+    .hero-sky :global(.m) {
+      block-size: 100%;
+    }
+
+    /* anchored from the fold and reaching past it, so a hiding address bar uncovers no hole */
+    .hero-beach {
+      position: absolute;
+      inset-inline: -1%;
+      inset-block-start: 50svh;
+      block-size: calc(50svh + 100lvh - 100svh + var(--space-l));
+      transform-origin: 50% 100%;
+    }
+
+    .hero-beach :global(.m) {
+      block-size: 100%;
+    }
+
+    .hero-beach :global(.m-cardboard--cutout > .m__lift > :is(.m__paper, .m__edge)) {
+      mask-size: 100% 100%;
+    }
+
+    .hero__content {
+      position: relative;
+      z-index: var(--z-hero-content);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      gap: var(--space-l);
+      padding: var(--space-xl) var(--sheet-pad-inline);
+      pointer-events: none;
+    }
+
+    .hero__content :global(:is(a, button, .hero__slogan)) {
+      pointer-events: auto;
+    }
+
+    .hero__title {
+      margin: 0;
+    }
+
+    /* the island has to stay visible around the plate: on a laptop the height decides */
+    .hero :global(.logo--hero) {
+      inline-size: clamp(18.75rem, min(62vw, 70svh), 46rem);
+    }
+
+    .hero :global(.hero__slogan) {
+      max-inline-size: 28rem;
+      text-align: center;
+    }
+
+    .hero__actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-s) var(--space-m);
+    }
+
+    @media print {
+      .hero-group {
+        display: none;
+      }
+
+      :global(.first-screen:has(.hero)) {
+        min-block-size: 0;
+      }
+    }
+  }
+</style>

@@ -1,11 +1,11 @@
 ---
+import Hero from '../components/Hero.astro';
 import AboutCamp from '../components/sections/AboutCamp.astro';
 import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import FaqList from '../components/sections/FaqList.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
 import JoinTeam from '../components/sections/JoinTeam.astro';
-import LandingHero from '../components/sections/LandingHero.astro';
 import LatestArticles from '../components/sections/LatestArticles.astro';
 import OtherEvents from '../components/sections/OtherEvents.astro';
 import ParentsInfo from '../components/sections/ParentsInfo.astro';
@@ -48,7 +48,9 @@ const reference = references[0];
 ---
 
 <Layout title="DT Maledivy — letní dětský tábor">
-  <LandingHero
+  <Hero
+    slot="hero"
+    seed={event?.rok ?? 2027}
     slogan={site.slogan}
     termin={event?.od ? formatTermin(event.od, event.do) : undefined}
     cta={cta}

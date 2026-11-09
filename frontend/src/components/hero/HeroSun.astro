@@ -1,0 +1,78 @@
+---
+/**
+ * The sun: a paper disc over a pleated sunburst. The rays alternate lit and shaded folds, which is
+ * why they only rock (DESIGN.md § Motion): turning all the way round would carry the shading off.
+ */
+import { mulberry32 } from '../../../tools/lib/noise';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  seed: number;
+}
+
+const { seed } = Astro.props;
+const PLEATS = 24;
+const rand = mulberry32(seed);
+const point = (angle: number, radius: number) =>
+  `${(Math.cos(angle) * radius).toFixed(1)} ${(Math.sin(angle) * radius).toFixed(1)}`;
+const pleats = Array.from({ length: PLEATS }, (_, i) => {
+  const step = (Math.PI * 2) / PLEATS;
+  const start = i * step;
+  const radius = 94 + rand() * 6;
+  return {
+    d: `M0 0 L${point(start, radius)} L${point(start + step, radius)} Z`,
+    lit: i % 2 === 0,
+  };
+});
+---
+
+<div class="hero-sun">
+  <div class="hero-sun__rays">
+    <svg viewBox="-100 -100 200 200">
+      {pleats.map(({ d, lit }) => (
+        <path d={d} class={lit ? 'hero-sun__lit' : 'hero-sun__fold'} />
+      ))}
+    </svg>
+  </div>
+  <div class="hero-sun__breathe">
+    <Paper shape="sun" color="sun" lift={1} seed={seed} />
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .hero-sun {
+      --hero-sun-fold: color-mix(in oklab, var(--paper-sun) 80%, rgb(var(--shadow-rgb)));
+
+      position: absolute;
+      inset-block-start: calc(var(--hero-nav-block) + 12svh);
+      inset-inline-end: 7%;
+      inline-size: 20vmin;
+      aspect-ratio: 1;
+    }
+
+    .hero-sun__rays {
+      position: absolute;
+      inset: -30%;
+    }
+
+    .hero-sun__rays svg {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      filter: var(--lift-1);
+    }
+
+    .hero-sun__lit {
+      fill: var(--paper-sun);
+    }
+
+    .hero-sun__fold {
+      fill: var(--hero-sun-fold);
+    }
+
+    .hero-sun__breathe {
+      position: relative;
+    }
+  }
+</style>

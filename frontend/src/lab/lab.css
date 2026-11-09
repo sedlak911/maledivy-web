@@ -364,3 +364,13 @@
     gap: var(--space-l);
   }
 }
+
+@layer lab {
+  /* lab/hero: enough sheet to scroll the whole track and past it */
+  .lab-hero__tall {
+    display: grid;
+    gap: var(--space-m);
+    align-content: start;
+    min-block-size: 200svh;
+  }
+}

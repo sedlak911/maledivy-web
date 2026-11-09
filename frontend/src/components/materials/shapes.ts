@@ -64,6 +64,16 @@ export function shapeRimDataUri(name: ShapeName): string {
   return toDataUri(shapeRimSvg(name));
 }
 
+/** for a shape laid out of proportion, such as a beach as wide as the window */
+export function stretchedShapeDataUri(name: ShapeName, seed = 0): string {
+  return toDataUri(
+    shapeSvg(name, 'cut', seed).replace(
+      /preserveAspectRatio="[^"]*"/,
+      'preserveAspectRatio="none"',
+    ),
+  );
+}
+
 /** one period of the hero's sea, laid with repeat-x (tools/generate-edges.ts, SEA_TILE) */
 export function seaTileDataUri(tone: 'front' | 'back'): string {
   const key = Object.keys(files).find((k) => k.endsWith(`/sea-tile-${tone}.svg`));

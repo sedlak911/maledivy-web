@@ -1,0 +1,75 @@
+---
+/**
+ * A cloud in two tones. Without a script it lies where its phase says, which is also where its
+ * drift starts from, so the sky does not jump when the loop begins (DESIGN.md § Motion).
+ */
+import type { HeroCloud } from '../../lib/hero-scene';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  cloud: HeroCloud;
+}
+
+const { cloud } = Astro.props;
+const loop = cloud.near ? 70 : 120;
+const style = [
+  `--hero-cloud-top: ${cloud.topPct.toFixed(1)}svh`,
+  `--hero-cloud-scale: ${cloud.scale.toFixed(2)}`,
+  `--hero-cloud-delay: ${cloud.delayS.toFixed(1)}s`,
+  `--hero-cloud-phase: ${(-cloud.delayS / loop).toFixed(3)}`,
+].join('; ');
+---
+
+<div
+  class:list={[
+    'hero-cloud',
+    cloud.near ? 'hero-cloud--near' : 'hero-cloud--far',
+    { 'hero-cloud--flip': cloud.flip, 'hero-cloud--no-phone': !cloud.phone },
+  ]}
+  style={style}
+>
+  <div class="hero-cloud__shade">
+    <Paper shape="cloud" color="sky" lift={1} seed={cloud.seed + 1} />
+  </div>
+  <Paper shape="cloud" color="cream" lift={3} static={false} seed={cloud.seed} />
+</div>
+
+<style>
+  @layer components {
+    .hero-cloud {
+      position: absolute;
+      /* the scene's bands count from under the navigation and the notice */
+      inset-block-start: calc(var(--hero-nav-block) + 8svh + var(--hero-cloud-top));
+      inset-inline-start: 0;
+      translate: calc(-100% + var(--hero-cloud-phase) * (100vw + 100%)) 0;
+    }
+
+    .hero-cloud--near {
+      inline-size: calc(clamp(14rem, 34vmin, 31rem) * var(--hero-cloud-scale));
+    }
+
+    .hero-cloud--far {
+      inline-size: calc(clamp(7rem, 16vmin, 14rem) * var(--hero-cloud-scale));
+    }
+
+    .hero-cloud--flip :global(.m__paper) {
+      scale: -1 1;
+    }
+
+    /* the second tone: the cream's belly in the shade of the sky */
+    .hero-cloud__shade {
+      position: absolute;
+      inset: 5% -2% -5% 2%;
+    }
+
+    .hero-cloud__shade :global(.m__paper) {
+      --paper-color: color-mix(in oklab, var(--paper-cream) 62%, var(--paper-sky));
+    }
+
+    @media (max-width: 48rem) {
+      .hero-cloud--no-phone {
+        display: none;
+      }
+    }
+  }
+</style>

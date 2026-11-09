@@ -1,0 +1,27 @@
+---
+/**
+ * lab/hero — the island without the page around it, with a long sheet below to scroll through
+ * (DESIGN.md § Motion). Screenshots land in lab-shots/ (npm run shots).
+ */
+import Hero from '../components/Hero.astro';
+import Sheet from '../components/Sheet.astro';
+import './lab.css';
+---
+
+<div class="first-screen">
+  <Hero
+    slogan="Pro zážitky na celý život"
+    termin="12.–26. 7. 2027"
+    cta={{ text: 'Přihlásit dítě', href: '#list' }}
+    seed={2027}
+  />
+</div>
+<Sheet>
+  <div class="lab-hero__tall" id="list">
+    <h2 class="display-md">List vyjíždí zpoza pláže</h2>
+    <p class="body">Ukázkový text, aby se hero mělo kam odscrollovat.</p>
+    <a class="tap-link" href="#list">
+      Odkaz na listu
+    </a>
+  </div>
+</Sheet>

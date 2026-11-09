@@ -416,12 +416,14 @@ test.describe('the notice bar', () => {
     page,
   }) => {
     test.skip(!noticeShown, noNotice);
-    await open(page);
+    await open(page, '/kontakt/');
     const order = await page.evaluate(() =>
       [...document.body.children].map((el) => el.tagName.toLowerCase()),
     );
     expect(order.indexOf('aside')).toBeGreaterThan(order.indexOf('header'));
     expect(order.indexOf('aside')).toBeLessThan(order.indexOf('main'));
+    await open(page);
+    await expect(page.locator('.first-screen > .notice-bar')).toHaveCount(1);
     expect(plain(await page.locator('.notice-bar').textContent())).toContain(
       'Přihlášky na tábor 2027 připravujeme.',
     );
@@ -493,8 +495,8 @@ test.describe('the top of the page', () => {
       await page.setViewportSize({ width, height });
       await open(page);
       await page.evaluate(() => {
-        const bottom = document.querySelector('.landing-hero')!.getBoundingClientRect().bottom;
-        window.scrollTo({ top: bottom + window.scrollY, behavior: 'instant' });
+        const top = document.querySelector('.sheet')!.getBoundingClientRect().top;
+        window.scrollTo({ top: top + window.scrollY, behavior: 'instant' });
       });
       for (const text of [
         plain(formatTermin(camp.od, camp.do)),
@@ -523,28 +525,14 @@ test.describe('the top of the page', () => {
     await open(page);
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('h1 img')).toHaveAttribute('alt', 'Dětský tábor Maledivy');
-    expect(plain(await page.locator('.landing-hero').textContent())).toContain(
+    expect(plain(await page.locator('.hero__content').textContent())).toContain(
       'Pro zážitky na celý život nemusíte na konec světa.',
     );
-    const buttons = page.locator('.landing-hero .paper-button');
+    const buttons = page.locator('.hero__content .paper-button');
     await expect(buttons).toHaveCount(2);
     if (preparing) await expect(buttons.nth(0)).toHaveAttribute('href', '/kontakt/');
     await expect(buttons.nth(1)).toHaveAttribute('href', '/#pro-rodice');
     await expect(buttons.nth(1)).toHaveText('Informace pro rodiče');
-  });
-
-  test('the hero fills at least 70 % of a screen and nothing in it moves', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
-    const m = await page.evaluate(() => {
-      const hero = document.querySelector('.landing-hero')!;
-      return {
-        height: hero.getBoundingClientRect().height,
-        moving: hero.getAnimations({ subtree: true }).length,
-      };
-    });
-    expect(m.height).toBeGreaterThanOrEqual(630);
-    expect(m.moving).toBe(0);
   });
 
   test('the anchor #prihlaska exists', async ({ page }) => {
@@ -601,10 +589,10 @@ test.describe('the top of the page', () => {
     await open(page);
     const signs = await page.evaluate(() =>
       [
-        '.landing-hero .logo',
-        '.landing-hero__slogan',
-        '.landing-hero .paper-button:first-child',
-        '.landing-hero .paper-button:last-child',
+        '.hero__content .logo',
+        '.hero__slogan',
+        '.hero__content .paper-button:first-child',
+        '.hero__content .paper-button:last-child',
       ].map((sel) =>
         getComputedStyle(document.querySelector(sel)!).getPropertyValue('--tilt-sign'),
       ),
@@ -616,7 +604,7 @@ test.describe('the top of the page', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     const m = await page.evaluate(() => {
-      const label = document.querySelector('.landing-hero__slogan')!;
+      const label = document.querySelector('.hero__slogan')!;
       const range = document.createRange();
       range.selectNodeContents(label.querySelector('p')!);
       return {
@@ -1451,12 +1439,7 @@ test.describe('tapping on a phone', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page);
     const edges = await page.evaluate(() =>
-      [
-        '.landing-hero__title',
-        '.landing-hero__title img',
-        '.landing-hero__slogan',
-        '.landing-hero__actions',
-      ].map((selector) => {
+      ['.hero__title', '.hero__title img', '.hero__slogan', '.hero__actions'].map((selector) => {
         const r = document.querySelector(selector)!.getBoundingClientRect();
         return { selector, left: r.left, right: r.right };
       }),

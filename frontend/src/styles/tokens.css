@@ -92,6 +92,13 @@
     --breathe-amp: 1.04;
     --hero-scroll: 120svh;
     --hero-scrub: 0.6;
+    --hero-nav-block: 0px;
+    --hero-sea-period: calc(var(--tex-size) * 2);
+    --loop-sea-front: 70s;
+    --loop-sea-back: 120s;
+    --loop-bob: 8s;
+    --loop-rays: 12s;
+    --sway-amp-rays: 3deg;
     --reveal-shift: 12px;
     --reveal-tilt: 1deg;
 
@@ -99,6 +106,7 @@
     --z-hero-back: 0;
     --z-sheet: 1;
     --z-hero-front: 2;
+    --z-hero-content: 3;
     --z-nav: 10;
     --z-dialog: 20;
 

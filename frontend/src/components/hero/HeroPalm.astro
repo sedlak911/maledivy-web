@@ -1,0 +1,153 @@
+---
+/**
+ * A palm: a thick cardboard trunk, two coconuts and a drooping crown of paper leaves. A fan of
+ * leaves on a thin stem does not read as a palm (see the footer's). Every leaf moves on its own, so
+ * the shadow and the mask stand still inside each one (rule R1); mirroring happens on the paper
+ * inside the shadow, or the light would turn round with it.
+ */
+import type { HeroLeaf } from '../../lib/hero-scene';
+import Cardboard from '../materials/Cardboard.astro';
+import Paper from '../materials/Paper.astro';
+import { stretchedShapeDataUri } from '../materials/shapes';
+
+interface Props {
+  side: 'left' | 'right';
+  leaves: HeroLeaf[];
+  seed: number;
+}
+
+const { side, leaves, seed } = Astro.props;
+const COCONUTS = [
+  { top: 32, left: 32, width: 20 },
+  { top: 33, left: 46, width: 18 },
+];
+---
+
+<div class:list={['hero-palm', `hero-palm--${side}`]}>
+  <div class="hero-palm__trunk">
+    <Cardboard
+      cutout={stretchedShapeDataUri('palm-tree-trunk', seed)}
+      color="wood"
+      lift={3}
+      static={false}
+      seed={seed}
+    />
+  </div>
+  {COCONUTS.map((coconut, i) => (
+    <div
+      class="hero-palm__coconut"
+      style={`--hero-coconut-top: ${coconut.top}%; --hero-coconut-left: ${coconut.left}%; --hero-coconut-width: ${coconut.width}%`}
+    >
+      <Paper shape="coconut" color="wood" lift={3} static={false} seed={seed + i} />
+    </div>
+  ))}
+  <div class="hero-palm__crown">
+    {leaves.map((leaf) => (
+      <div
+        class:list={[
+          'hero-leaf',
+          { 'hero-leaf--flip': leaf.flip, 'hero-leaf--no-phone': !leaf.phone },
+        ]}
+        style={`--hero-leaf-angle: ${(leaf.flip ? -leaf.angleDeg : leaf.angleDeg).toFixed(1)}deg; --hero-leaf-delay: ${leaf.delayS.toFixed(2)}s`}
+      >
+        <Paper shape="palm-leaf" color={leaf.color} lift={3} static={false} seed={leaf.seed} />
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .hero-palm {
+      --hero-palm-block: clamp(22rem, 58svh, 34rem);
+
+      position: absolute;
+      inset-block-start: calc(100svh - var(--hero-palm-block) + 8svh);
+      inline-size: calc(var(--hero-palm-block) * 0.56);
+      block-size: var(--hero-palm-block);
+    }
+
+    .hero-palm--left {
+      inset-inline-start: 2%;
+      transform-origin: 0% 100%;
+    }
+
+    .hero-palm--right {
+      inset-inline-end: 2%;
+      transform-origin: 100% 100%;
+    }
+
+    @media (max-width: 48rem) {
+      .hero-palm {
+        --hero-palm-block: clamp(18rem, 46svh, 34rem);
+      }
+
+      .hero-palm--left {
+        inset-inline-start: -18%;
+      }
+
+      .hero-palm--right {
+        inset-inline-end: -18%;
+      }
+
+      .hero-leaf--no-phone {
+        display: none;
+      }
+    }
+
+    .hero-palm__trunk {
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-start: 18%;
+      inline-size: 64%;
+      block-size: 69%;
+    }
+
+    .hero-palm__trunk :global(.m) {
+      block-size: 100%;
+    }
+
+    .hero-palm__trunk :global(.m-cardboard--cutout > .m__lift > :is(.m__paper, .m__edge)) {
+      mask-size: 100% 100%;
+    }
+
+    .hero-palm--right .hero-palm__trunk :global(:is(.m__paper, .m__edge)) {
+      scale: -1 1;
+    }
+
+    .hero-palm__coconut {
+      position: absolute;
+      inset-block-start: var(--hero-coconut-top);
+      inset-inline-start: var(--hero-coconut-left);
+      inline-size: var(--hero-coconut-width);
+    }
+
+    /* the point the leaves grow from */
+    .hero-palm__crown {
+      position: absolute;
+      inset-block-start: 28%;
+      inset-inline-start: 50%;
+      inline-size: 0;
+      block-size: 0;
+    }
+
+    .hero-leaf {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      inline-size: calc(var(--hero-palm-block) * 0.56 * 0.62);
+      translate: 0 -50%;
+      transform-origin: 0% 50%;
+      rotate: var(--hero-leaf-angle);
+    }
+
+    .hero-leaf--flip {
+      inset-inline: auto 0;
+      transform-origin: 100% 50%;
+    }
+
+    .hero-leaf--flip :global(.m__paper) {
+      scale: -1 1;
+    }
+  }
+</style>

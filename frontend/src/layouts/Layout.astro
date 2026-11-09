@@ -29,6 +29,8 @@ const {
   chrome = !lab,
 } = Astro.props;
 
+/** with a hero the notice belongs to the first screen, which ends on the fold */
+const hasHero = Astro.slots.has('hero');
 // a static site: the notice is what was valid on the day of the build
 const notice = chrome
   ? noticeNow(await loadSite(), pragueDay(), mainEvent(await loadEvents()))
@@ -56,8 +58,14 @@ const notice = chrome
   </head>
   <body>
     {chrome && <SiteNav />}
-    {notice && <NoticeBar notice={notice} />}
+    {notice && !hasHero && <NoticeBar notice={notice} />}
     <main>
+      {hasHero && (
+        <div class="first-screen">
+          {notice && <NoticeBar notice={notice} />}
+          <slot name="hero" />
+        </div>
+      )}
       <slot />
     </main>
     {chrome && <SiteFooter />}

@@ -1,0 +1,70 @@
+---
+/**
+ * Two tones of sea, the lighter in front (DESIGN.md § Colors). Each is one long strip whose mask
+ * repeats one tile of waterline; what moves is the track, the shadow and the mask stand still
+ * inside it (rule R1). The year's prop, if any, floats between the two tones.
+ */
+import { seaTileDataUri } from '../materials/shapes';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  seed: number;
+}
+
+const { seed } = Astro.props;
+---
+
+<div class="hero-sea">
+  <div class="hero-sea__bob">
+    <div class="hero-sea__track hero-sea__track--back">
+      <Paper cutout={seaTileDataUri('back')} color="deep" lift={2} seed={seed} />
+    </div>
+    <slot />
+    <div class="hero-sea__track hero-sea__track--front">
+      <Paper cutout={seaTileDataUri('front')} color="sea" lift={2} seed={seed + 1} />
+    </div>
+  </div>
+</div>
+
+<style>
+  @layer components {
+    /* anchored from the fold and reaching past it: a hiding address bar uncovers more sea, no hole */
+    .hero-sea {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 56svh;
+      block-size: calc(44svh + 100lvh - 100svh + var(--space-l));
+      transform-origin: 50% 100%;
+    }
+
+    .hero-sea__bob {
+      position: absolute;
+      inset: 0;
+    }
+
+    .hero-sea__track {
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-start: 0;
+      inline-size: calc(100% + var(--hero-sea-period));
+    }
+
+    .hero-sea__track--back {
+      block-size: 100%;
+    }
+
+    .hero-sea__track--front {
+      block-size: 76%;
+    }
+
+    .hero-sea__track :global(.m) {
+      block-size: 100%;
+    }
+
+    .hero-sea__track :global(.m-paper--cutout > .m__lift > .m__paper) {
+      mask-size: var(--hero-sea-period) 100%;
+      mask-repeat: repeat-x;
+      mask-position: left top;
+    }
+  }
+</style>
