@@ -32,7 +32,7 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
 7. Zbytek plánu 2C: přístupnost, výkon, dokumentace.
 8. Review všech commitů od Opusu silnějším modelem.
 
-Před každým krokem projdi `docs/review/2026-11-09-code-review.md` § Podle kroků roadmapy: nálezy z code review, které ke kroku patří, se opravují v rámci něj. Položky označené „hned“ (bezpečnost nginx, `make check`) nečekají na žádný krok.
+Před každým krokem projdi `docs/review/`: `2026-11-09-code-review.md` § Podle kroků roadmapy a připomínky majitele v `2026-11-09-uzivatelske-review.md`. Co ke kroku patří, se opravuje v rámci něj. Položky označené „hned“ nečekají na žádný krok.
 
 ## Pro koho web je
 
