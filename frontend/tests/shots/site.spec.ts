@@ -233,7 +233,14 @@ test.describe('the navigation', () => {
     await settled(page, '.info-menu');
     const button = (await info.boundingBox())!;
     const box = (await panel.boundingBox())!;
-    expect(Math.abs(box.x - button.x), 'under the button').toBeLessThanOrEqual(48);
+    const middle = (b: { x: number; width: number }) => b.x + b.width / 2;
+    // gravity lines them up: centred under the button, one axis for all three (owner's review P2)
+    expect(Math.abs(middle(box) - middle(button)), 'centred under the button').toBeLessThanOrEqual(
+      2,
+    );
+    for (const tag of await panel.locator('.info-menu__tag').all()) {
+      expect(Math.abs(middle((await tag.boundingBox())!) - middle(button))).toBeLessThanOrEqual(2);
+    }
     expect(box.y, 'under the bar').toBeGreaterThanOrEqual(72);
     expect(box.x + box.width, 'all of it in the window').toBeLessThanOrEqual(1440);
     const onPaperOnCarton = await panel
@@ -242,20 +249,48 @@ test.describe('the navigation', () => {
         links.map((a) => Boolean(a.closest('.m-paper')?.parentElement?.closest('.m-cardboard'))),
       );
     expect(onPaperOnCarton).toEqual([true, true, true]);
-    await expect(panel.locator('.info-menu__string')).toHaveCount(3);
+    for (const row of await panel.locator('.info-menu__row').all()) {
+      await expect(row.locator('.info-menu__string'), 'two strings to each carton').toHaveCount(2);
+    }
+  });
+
+  test('the cartons fall one after another, and quickly', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.locator('.site-nav__items .info-menu > button').click();
+    const falls = await page.locator('.info-menu__fall').evaluateAll((pieces) =>
+      pieces.map((piece) => {
+        const css = getComputedStyle(piece);
+        const props = css.transitionProperty.split(',').map((p) => p.trim());
+        const at = props.indexOf('translate');
+        const ms = (list: string) => {
+          const value = list.split(',')[at]!.trim();
+          return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+        };
+        return { delay: ms(css.transitionDelay), duration: ms(css.transitionDuration) };
+      }),
+    );
+    expect(falls).toHaveLength(3);
+    for (let i = 1; i < falls.length; i++) {
+      expect(falls[i]!.delay, 'each a little after the one above').toBeGreaterThan(
+        falls[i - 1]!.delay,
+      );
+    }
+    const last = falls.at(-1)!;
+    expect(last.delay + last.duration, 'all down within half a second').toBeLessThanOrEqual(500);
   });
 
   test('without anchor positioning the panel still hangs under the bar', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
-    // what such a browser gets: no @supports (anchor-name) block, no declaration with anchor() in
-    // it (a shorthand goes whole), and the @supports not (anchor-name) blocks
+    // what such a browser gets: no @supports block about anchors, no declaration with anchor() in
+    // it (a shorthand goes whole), and the @supports not blocks about anchors
     await page.evaluate(() => {
       const fallback: string[] = [];
       const walk = (list: CSSRuleList, parent: CSSStyleSheet | CSSGroupingRule) => {
         for (let i = list.length - 1; i >= 0; i--) {
           const rule = list[i]!;
-          if (rule instanceof CSSSupportsRule && /anchor-name/.test(rule.conditionText)) {
+          if (rule instanceof CSSSupportsRule && /anchor/.test(rule.conditionText)) {
             if (/^\s*not\b/.test(rule.conditionText)) {
               fallback.push(...[...rule.cssRules].map((inner) => inner.cssText));
             }
@@ -350,15 +385,16 @@ test.describe('the navigation', () => {
     expect(m).toEqual({ style: 'solid', cut: [], inside: true });
   });
 
-  test('the cartons move only by translate, rotate and opacity', async ({ page }) => {
+  test('the cartons move only by translate and opacity', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     await page.addStyleTag({ content: ':root { --dur-base: 2s; --dur-swing: 4s; }' });
     await page.locator('.site-nav__items .info-menu > button').click();
     const props = await animatedProps(page, '.info-menu');
-    expect(props).toContain('rotate');
+    expect(props).toContain('translate');
+    // two strings hold a carton level: it falls, it does not swing
     expect(
-      props.filter((p) => !['translate', 'rotate', 'opacity', 'display', 'overlay'].includes(p)),
+      props.filter((p) => !['translate', 'opacity', 'display', 'overlay'].includes(p)),
     ).toEqual([]);
   });
 
@@ -2098,12 +2134,12 @@ test.describe('a browser without popover', () => {
     await expect(page.locator('#site-menu')).toBeHidden();
   });
 
-  test('on a desktop the Info links are still in reach', async ({ page }) => {
+  test('on a desktop the links of Informace are still in reach', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/o-nas/');
     await withoutPopover(page);
     const links = page.locator('.info-menu__panel a');
-    await expect(links).toHaveText(['Kontakty', 'Dokumenty', 'Info pro rodiče']);
+    await expect(links).toHaveText(['Kontakty', 'Ke stažení', 'Pro rodiče']);
     for (const link of await links.all()) await expect(link).toBeVisible();
     const top = await page
       .locator('.info-menu__panel')

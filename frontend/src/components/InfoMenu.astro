@@ -1,13 +1,14 @@
 ---
 /**
- * Info in the bar (DESIGN.md § Navigace): a button that drops three cartons, each on a string of
- * its own length, each with a paper tag and its link. A native popover placed under the button by
- * CSS anchor positioning: Esc, a click outside and the focus coming back need no script, the
- * browser itself tells assistive technology whether it is open, and a link inside closes it
- * through the head script (ADR 0005). Without popover the cartons lie under the bar.
+ * Informace in the bar (DESIGN.md § Navigace): a button that drops three cartons, each with a paper
+ * tag and its link. A native popover centred under the button by CSS anchor positioning: Esc, a
+ * click outside and the focus coming back need no script, the browser itself tells assistive
+ * technology whether it is open, and a link inside closes it through the head script (ADR 0005).
+ * Without popover the cartons lie under the bar.
  *
- * The cartons hang one under another, not side by side: a row starting at the button would run
- * out of a 1200 px window. Each string runs behind the cartons above it.
+ * The cartons hang one under another on one axis, as gravity would have them: the first on two
+ * strings from the bar, each next on two strings from the one above. On opening they fall into
+ * place one after another, quickly; two strings hold a carton level, so it does not swing.
  */
 import type { NavGroup } from '../lib/content';
 import Cardboard from './materials/Cardboard.astro';
@@ -19,6 +20,7 @@ interface Props {
 }
 
 const { id, group } = Astro.props;
+const SIDES = ['start', 'end'] as const;
 ---
 
 <div class="info-menu">
@@ -31,24 +33,37 @@ const { id, group } = Astro.props;
   <div {id} popover class="info-menu__panel">
     <ul class="info-menu__list">
       {group.items.map(({ text, href }, i) => (
-        <li class="info-menu__row" style={`--stagger-index: ${i}; --swing-sign: ${i % 2 ? -1 : 1}`}>
-          <svg
-            class="info-menu__string"
-            viewBox="0 0 4 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path class="info-menu__string-shade" d="M2 0V100" vector-effect="non-scaling-stroke" />
-            <path d="M2 0V100" vector-effect="non-scaling-stroke" />
-          </svg>
-          <div class="info-menu__tag">
-            <Cardboard lift={2} static={false} tiltSign={i % 2 ? 1 : -1} class="info-menu__carton">
-              <Paper color="sand" lift={3} onLift={2} tiltSign={i % 2 ? -1 : 1}>
-                <a class="ui-link" {href}>
-                  {text}
-                </a>
-              </Paper>
-            </Cardboard>
+        <li class="info-menu__row" style={`--stagger-index: ${i}`}>
+          <div class="info-menu__fall">
+            {SIDES.map((side) => (
+              <svg
+                class={`info-menu__string info-menu__string--${side}`}
+                viewBox="0 0 4 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  class="info-menu__string-shade"
+                  d="M2 0V100"
+                  vector-effect="non-scaling-stroke"
+                />
+                <path d="M2 0V100" vector-effect="non-scaling-stroke" />
+              </svg>
+            ))}
+            <div class="info-menu__tag">
+              <Cardboard
+                lift={2}
+                static={false}
+                tiltSign={i % 2 ? 1 : -1}
+                class="info-menu__carton"
+              >
+                <Paper color="sand" lift={3} onLift={2} tiltSign={i % 2 ? -1 : 1}>
+                  <a class="ui-link" {href}>
+                    {text}
+                  </a>
+                </Paper>
+              </Cardboard>
+            </div>
           </div>
         </li>
       ))}
@@ -84,82 +99,107 @@ const { id, group } = Astro.props;
     }
 
     /*
-     * The panel only moves and fades, like the menu of a phone (PaperMenu.astro); the shadows sit on
-     * the static parts of each carton. It hangs from the bar's lower edge, its left edge under the
-     * button; a browser without anchor positioning hangs it under the right end of the bar. The
-     * anchor has a block of its own: a shorthand with anchor() in it would be dropped whole there,
-     * and the panel would land on top of the bar.
+     * The panel only fades; each carton falls on its own (.info-menu__fall), and the shadows sit on
+     * the static parts of each carton. It hangs from the bar's lower edge, centred under the button;
+     * a browser without anchor positioning hangs it under the right end of the bar. The anchor has a
+     * block of its own: a shorthand with anchor() in it would be dropped whole there, and the panel
+     * would land on top of the bar.
      */
     .info-menu__panel {
-      --space-info-row: 3.5rem;
       --space-info-gap: 0.75rem;
       --space-info-drop: 0.9rem;
+      /* how far apart the two strings of a carton are from its middle */
+      --space-info-span: 2.4rem;
+      /* how far a carton falls into place */
+      --space-info-fall: 1.25rem;
 
       position: fixed;
       inset: 72px max(var(--sheet-pad-inline), (100vw - 90rem) / 2 + var(--sheet-pad-inline)) auto
         auto;
       display: none;
       margin: 0;
-      padding: var(--space-info-drop) var(--space-s) var(--space-s) 0;
+      padding: var(--space-info-drop) var(--space-s) var(--space-s);
       border: 0;
       background: none;
       color: var(--color-text);
       overflow: visible;
-      translate: 0 -8px;
       opacity: 0;
       transition:
-        translate var(--dur-base) var(--ease-out),
-        opacity var(--dur-base) var(--ease-out),
-        display var(--dur-base) allow-discrete,
-        overlay var(--dur-base) allow-discrete;
+        opacity var(--dur-fast) var(--ease-out),
+        display var(--dur-fast) allow-discrete,
+        overlay var(--dur-fast) allow-discrete;
     }
 
-    @supports (anchor-name: --ui-info-anchor) {
+    @supports (justify-self: anchor-center) {
       .info-menu__panel {
-        inset-inline: anchor(--ui-info-anchor left) auto;
+        position-anchor: --ui-info-anchor;
+        inset-inline: auto;
+        justify-self: anchor-center;
       }
     }
 
     .info-menu__panel:popover-open {
       display: block;
-      translate: 0 0;
       opacity: 1;
 
       @starting-style {
-        translate: 0 -8px;
         opacity: 0;
       }
     }
 
     .info-menu__list {
       display: grid;
+      justify-items: center;
       gap: var(--space-info-gap);
       margin: 0;
       padding: 0;
       list-style: none;
     }
 
+    /* a carton in front of the strings of the one under it */
     .info-menu__row {
       position: relative;
-      block-size: var(--space-info-row);
-      /* each carton a little to the right of the one above, so its string shows beside it */
-      padding-inline-start: calc(var(--stagger-index) * 1.1rem);
+      z-index: calc(3 - var(--stagger-index));
     }
 
-    /* the string runs from the bar's edge to its carton, behind the cartons above; it never moves */
+    /* the carton and its strings fall together, the next a stagger later */
+    .info-menu__fall {
+      position: relative;
+      translate: 0 0;
+      opacity: 1;
+      transition:
+        translate var(--dur-base) var(--ease-out) calc(var(--stagger-index) * var(--stagger)),
+        opacity var(--dur-fast) var(--ease-out) calc(var(--stagger-index) * var(--stagger));
+
+      @starting-style {
+        translate: 0 calc(-1 * var(--space-info-fall));
+        opacity: 0;
+      }
+    }
+
+    /* two strings from the bar to the first carton, and from each carton to the next; their ends
+       go behind the cartons, which never move apart from them */
     .info-menu__string {
       position: absolute;
       inset-block-end: calc(100% - 0.6rem);
-      inset-inline-start: calc(var(--stagger-index) * 1.1rem + 1.6rem);
       inline-size: 4px;
-      block-size: calc(
-        var(--space-info-drop) + 0.6rem + var(--stagger-index) *
-          (var(--space-info-row) + var(--space-info-gap))
-      );
+      block-size: calc(var(--space-info-gap) + 0.6rem + 0.4rem);
       overflow: visible;
       fill: none;
       stroke: var(--paper-wood);
       stroke-width: 1.5;
+    }
+
+    .info-menu__row:first-child .info-menu__string {
+      block-size: calc(var(--space-info-drop) + 0.6rem);
+    }
+
+    .info-menu__string--start {
+      inset-inline-start: calc(50% - var(--space-info-span) - 2px);
+    }
+
+    .info-menu__string--end {
+      inset-inline-start: calc(50% + var(--space-info-span) - 2px);
     }
 
     .info-menu__string-shade {
@@ -167,21 +207,12 @@ const { id, group } = Astro.props;
       translate: calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px);
     }
 
-    /* the carton swings once round the point where it hangs, the next a stagger later */
     .info-menu__tag {
       position: relative;
       z-index: 1;
       inline-size: fit-content;
       border-radius: var(--rounded-soft);
-      transform-origin: 1.6rem 0;
-      rotate: 0deg;
-      transition:
-        rotate var(--dur-swing) var(--ease-swing) calc(var(--stagger-index) * var(--stagger)),
-        translate var(--dur-fast) var(--ease-out);
-
-      @starting-style {
-        rotate: calc(var(--swing-delta) * var(--swing-sign));
-      }
+      transition: translate var(--dur-fast) var(--ease-out);
     }
 
     .info-menu :global(.info-menu__carton > .m__lift > .m__paper) {
@@ -225,13 +256,12 @@ const { id, group } = Astro.props;
     }
 
     /* without popover the button does nothing, so the cartons lie in a row under the right end of
-       the bar, each at its own height (SiteNav.astro makes the room for them) */
+       the bar, each at its own height on two strings from the bar (SiteNav.astro makes the room) */
     @supports not selector(:popover-open) {
       .info-menu__panel {
         position: absolute;
         inset: 72px var(--sheet-pad-inline) auto auto;
         display: block;
-        translate: none;
         opacity: 1;
       }
 
@@ -242,14 +272,15 @@ const { id, group } = Astro.props;
       }
 
       .info-menu__row {
-        block-size: auto;
         padding-block-start: calc(var(--stagger-index) * 0.5rem);
-        padding-inline-start: 0;
       }
 
-      .info-menu__string {
-        inset-block: calc(-1 * var(--space-info-drop)) auto;
-        inset-inline-start: 1.6rem;
+      .info-menu__fall {
+        transition: none;
+      }
+
+      .info-menu__row .info-menu__string,
+      .info-menu__row:first-child .info-menu__string {
         block-size: calc(var(--space-info-drop) + 0.6rem + var(--stagger-index) * 0.5rem);
       }
 
