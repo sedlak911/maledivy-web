@@ -99,11 +99,22 @@ if (first?.querySelector('.hero')) {
       if (document.readyState === 'complete') stopWatching();
       else window.addEventListener('load', stopWatching, { once: true });
 
+      /** the sun's switch lies in the fixed scene, behind the sheet once that has come up: a key
+        reaching it takes the page back up to it (WCAG 2.4.11) */
+      const onFocus = (event: FocusEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element) || !target.closest('.hero-group')) return;
+        if (!target.matches(':focus-visible') || window.scrollY === 0) return;
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        settle();
+      };
       window.addEventListener('scroll', onScroll, { passive: true });
+      document.addEventListener('focusin', onFocus);
 
       return () => {
         watching = false;
         window.removeEventListener('scroll', onScroll);
+        document.removeEventListener('focusin', onFocus);
         root.classList.remove('hero-anim');
         first.removeAttribute('data-hero-done');
       };

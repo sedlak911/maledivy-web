@@ -16,6 +16,7 @@ Majitel chce tmavý režim, který se přepíná kliknutím na slunce: slunce sp
 
 ## Důsledky
 
-- Tichá tabulka v hlavním skriptu se může od skutečnosti lišit o desítky minut. Počasí (ADR 0007) ji zpřesní skutečnými časy.
+- Tichá tabulka v hlavním skriptu je po měsících a nezná změnu času, takže se od skutečnosti může lišit až o hodinu a půl (konec října). Počasí (ADR 0007) ji na hlavní stránce zpřesní skutečnými časy; podstránky zůstávají u tabulky.
+- Volba kliknutím má platnost nejvýš do další změny dne a noci a nejdéle 16,7 hodiny, takže nezůstane viset, když mezitím stránku nikdo nenavštíví ve druhé půlce dne.
 - Změna skriptu mění hash v CSP (`ops/nginx/security-headers.conf`), `tools/csp.test.ts` hlídá shodu.
 - Dlaždice zapečené pro denní světlo (reliéf stolu, pásy průtrhu, podtržení) v noci nemění úhel, je to jediná výjimka.

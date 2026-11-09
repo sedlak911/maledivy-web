@@ -171,6 +171,11 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
       display: none;
     }
 
+    /* the sheet has covered it: no key may land on it there, the switch in the bar is at hand */
+    :global(.first-screen[data-hero-done]) .hero-sun__toggle {
+      visibility: hidden;
+    }
+
     @media (hover: hover) and (pointer: fine) {
       .hero-sun:has(.hero-sun__toggle:hover) :is(.hero-sun__fall, .hero-moon) {
         scale: 1.03;

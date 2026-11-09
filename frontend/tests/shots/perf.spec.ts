@@ -64,6 +64,45 @@ test.describe('a weak browser', () => {
   });
 });
 
+test.describe('frames that come too slowly', () => {
+  test.use({ fixedClock: false });
+
+  test('stop the loops and the parallax while the page is already running', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(() => {
+      localStorage.removeItem('motion-paused');
+      const frame = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (callback) => {
+        window.setTimeout(() => frame(callback), 50);
+        return 0;
+      };
+    });
+    await page.goto('/');
+    await expect(html(page)).not.toHaveAttribute('data-motion-auto', /.*/);
+    await expect(html(page)).toHaveAttribute('data-motion-auto', /.*/, { timeout: 15_000 });
+    await expect(html(page)).toHaveAttribute('data-motion', 'paused');
+    expect(await page.evaluate(() => localStorage.getItem('motion-paused'))).toBeNull();
+
+    // the timeline was built again: the fade still follows the page, the layers stand still
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => +getComputedStyle(document.querySelector('.hero-group--front')!).opacity,
+        ),
+      )
+      .toBeLessThan(0.9);
+    const palm = await page.evaluate(
+      () => getComputedStyle(document.querySelector('.hero-palm--left')!).transform,
+    );
+    expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(palm);
+
+    // and the end of the track is still the end of the track
+    await page.evaluate(() => window.scrollTo({ top: 2500, behavior: 'instant' }));
+    await expect.poll(() => page.locator('.first-screen').getAttribute('data-hero-done')).toBe('');
+  });
+});
+
 test.describe('a strong browser', () => {
   test('runs the loops', async ({ page }) => {
     await page.goto('/');

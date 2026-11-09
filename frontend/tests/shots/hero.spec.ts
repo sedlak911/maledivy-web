@@ -388,44 +388,74 @@ test.describe('the scroll', () => {
     expect((await matrix(page, '.hero-beach')).scale).toBe(1);
   });
 
-  // Review Focus 1
-  for (const [label, path] of [
-    ['the team', '/#tym'],
-    ['the gallery', '/#galerie'],
+  // Review Focus 1, on the real clock: a fixed one replaces requestAnimationFrame as well, and what
+  // is seen here would no longer be what gets painted
+  for (const [label, path, arrive] of [
+    ['the team', '/#tym', 'open'],
+    ['the gallery', '/#galerie', 'open'],
+    ['the team, reloading', '/#tym', 'reload'],
+    ['the team, coming back', '/#tym', 'back'],
   ] as const) {
-    test(`opening at ${label} never shows the hero over it`, async ({ page }) => {
-      await page.addInitScript(() => {
-        const seen = ((window as unknown as { seen: number[] }).seen = []) as number[];
-        const tick = () => {
-          const y = window.scrollY;
-          // looked at after this frame's callbacks, so it is what gets painted, whichever callback
-          // of the page came first; a jump in between belongs to the next frame
-          const channel = new MessageChannel();
-          channel.port1.onmessage = () => {
-            const front = document.querySelector('.hero-group--front');
-            if (
-              front &&
-              document.documentElement.classList.contains('hero-anim') &&
-              window.scrollY === y &&
-              y >= innerHeight * 1.25 &&
-              getComputedStyle(front).visibility !== 'hidden'
-            ) {
-              seen.push(y);
-            }
+    test.describe(() => {
+      test.use({ fixedClock: false });
+
+      test(`opening at ${label} never shows the hero over it`, async ({ page }) => {
+        await page.addInitScript(() => {
+          const seen = ((window as unknown as { seen: number[] }).seen = []) as number[];
+          const tick = () => {
+            const y = window.scrollY;
+            // looked at after this frame's callbacks, so it is what gets painted, whichever callback
+            // of the page came first; a jump in between belongs to the next frame
+            const channel = new MessageChannel();
+            channel.port1.onmessage = () => {
+              const front = document.querySelector('.hero-group--front');
+              if (
+                front &&
+                document.documentElement.classList.contains('hero-anim') &&
+                window.scrollY === y &&
+                y >= innerHeight * 1.25 &&
+                getComputedStyle(front).visibility !== 'hidden'
+              ) {
+                seen.push(y);
+              }
+            };
+            channel.port2.postMessage(0);
+            requestAnimationFrame(tick);
           };
-          channel.port2.postMessage(0);
           requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
+        });
+        await open(page, path);
+        if (arrive === 'reload') await page.reload({ waitUntil: 'networkidle' });
+        if (arrive === 'back') {
+          await page.goto('/kontakt/', { waitUntil: 'networkidle' });
+          await page.goBack({ waitUntil: 'networkidle' });
+        }
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+        await page.waitForTimeout(800);
+        expect(await visibility(page, '.hero-group--front')).toBe('hidden');
+        const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+        expect(seen).toEqual([]);
       });
-      await open(page, path);
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-      await page.waitForTimeout(800);
-      expect(await visibility(page, '.hero-group--front')).toBe('hidden');
-      const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
-      expect(seen).toEqual([]);
     });
   }
+
+  // Review Focus 2, for what lies in the fixed scene and not in the sheet
+  test('deep down the sun takes no focus: it lies behind the sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }));
+    await expect.poll(() => page.locator('.first-screen').getAttribute('data-hero-done')).toBe('');
+    await expect(page.locator('.hero-sun__toggle')).toHaveCSS('visibility', 'hidden');
+  });
+
+  test('tabbing to the sun on the way down takes the page back up to it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+    await page.keyboard.press('Tab');
+    await page.locator('.hero-sun__toggle').focus();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
 
   // Review Focus 2
   for (const [width, height] of [

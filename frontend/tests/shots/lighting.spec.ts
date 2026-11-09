@@ -157,6 +157,25 @@ test.describe('the sun as a switch', () => {
     await expect.poll(() => lighting(page), 'it does not stick for ever').toBe('day');
   });
 
+  test('a choice is forgotten the next day, even if nobody came by at night', async ({ page }) => {
+    await openAt(page, NOON);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('night');
+    await page.clock.setFixedTime(new Date(NEXT_DAY));
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect.poll(() => lighting(page)).toBe('day');
+  });
+
+  test('the first click answers even when the weather has moved the lighting', async ({ page }) => {
+    await openAt(page, NOON);
+    // the real sunset came before the table's, and the weather has already said so
+    await page.evaluate(() => {
+      document.documentElement.dataset.lighting = 'night';
+    });
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('day');
+  });
+
   test('works where the browser keeps nothing', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {
