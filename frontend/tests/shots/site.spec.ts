@@ -42,6 +42,9 @@ async function open(page: Page, path = '/') {
 /** the integration puts no-break spaces into text, which a parent cannot tell from spaces */
 const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ');
 
+const rgb = (hex: string) =>
+  `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+
 test.describe('the sheet', () => {
   test('the sheet carries no filter, mask or clip-path', async ({ page }) => {
     await open(page);
@@ -240,14 +243,97 @@ test('the note in the footer lines up with its columns', async ({ page }) => {
   expect(left[1]).toBe(left[0]);
 });
 
+test.describe('the bar on top', () => {
+  const edges = (page: Page) =>
+    page.evaluate(() => ({
+      plate: document.querySelector('.site-nav__plate')!.getBoundingClientRect().bottom,
+      strip: document.querySelector('.site-nav__strip')!.getBoundingClientRect().bottom,
+    }));
+
+  test('a page too short to scroll keeps the straight edge', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 3000 });
+    await open(page, '/kontakt/');
+    const top = await edges(page);
+    expect(top.strip).toBeLessThanOrEqual(top.plate);
+  });
+
+  test('the top of the page has a straight edge, a scrolled page a torn one', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const top = await edges(page);
+    await expect
+      .poll(async () => (await edges(page)).strip, 'the torn edge is pulled in behind the plate')
+      .toBeLessThanOrEqual(top.plate);
+    await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
+    await expect.poll(async () => (await edges(page)).strip).toBeGreaterThan(top.plate + 2);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(async () => (await edges(page)).strip).toBeLessThanOrEqual(top.plate);
+  });
+
+  test('tearing moves only what the compositor can', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const properties = await page.locator('.site-nav__strip').evaluate((strip) =>
+      strip
+        .getAnimations()
+        .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes())
+        .flatMap((frame) => Object.keys(frame))
+        .filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)),
+    );
+    expect(new Set(properties)).toEqual(new Set(['translate']));
+  });
+
+  test('the notice continues the bar: no board, the same paper, no gap', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    await expect(page.locator('.notice-bar .m-cardboard')).toHaveCount(0);
+    const info = page.locator('[data-notice="ukazka-info"]');
+    await expect(info).toHaveCount(1);
+    const [paper, cream] = await page.evaluate(() => [
+      getComputedStyle(
+        document.querySelector(
+          '[data-notice="ukazka-info"] .notice-bar__label > .m__lift > .m__paper',
+        )!,
+      ).backgroundColor,
+      getComputedStyle(document.documentElement).getPropertyValue('--paper-cream').trim(),
+    ]);
+    expect(paper).toBe(rgb(cream));
+  });
+
+  test('on a real page the notice starts under the bar, with nothing between', async ({ page }) => {
+    test.skip(!noticeShown, noNotice);
+    await open(page);
+    const [bar, notice] = await page.evaluate(() => [
+      document.querySelector('.site-nav')!.getBoundingClientRect().bottom,
+      document.querySelector('.notice-bar')!.getBoundingClientRect().top,
+    ]);
+    expect(notice!).toBeLessThanOrEqual(bar!);
+  });
+});
+
+test.describe('the foot of the page', () => {
+  test('the palm stands on the right, where there is room', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const palm = (await page.locator('.site-footer__palm').boundingBox())!;
+    expect(palm.x + palm.width / 2).toBeGreaterThan(720);
+  });
+
+  test('names the author of the site, and leaves the credit to Claude to the source', async ({
+    page,
+  }) => {
+    await open(page);
+    const footer = page.locator('.site-footer');
+    expect(plain(await footer.textContent())).toContain('Web vytvořil Dominik Sedlák');
+    expect(await footer.textContent()).not.toContain('Claude');
+    const html = await page.content();
+    expect(html).toMatch(/<!--[^>]*Claude[^>]*-->/);
+  });
+});
+
 test.describe('the notice bar', () => {
   const bar = (name: string) => `[data-notice="ukazka-${name}"]`;
   const info = bar('info');
   const close = `${info} [data-notice-close]`;
   const display = (page: Page, selector: string) =>
     page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).display, selector);
-  const rgb = (hex: string) =>
-    `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 
   test('a closed notice stays closed after a reload, and a new one shows', async ({ page }) => {
     await open(page, '/lab/sections/');
@@ -311,10 +397,10 @@ test.describe('the notice bar', () => {
     expect(contrastRatio(tokens.cream, tokens.coral)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test('the bar is cardboard with its text on paper', async ({ page }) => {
+  test('the text of the bar lies on its paper', async ({ page }) => {
     await open(page, '/lab/sections/');
     for (const typ of ['info', 'prihlasky', 'plno']) {
-      const text = page.locator(`${bar(typ)} .m-cardboard .m-paper p`);
+      const text = page.locator(`${bar(typ)} .m-paper p`);
       await expect(text).toHaveCount(1);
       await expect(text).not.toBeEmpty();
     }
@@ -338,7 +424,7 @@ test.describe('the notice bar', () => {
       const css = getComputedStyle(button);
       const reach = parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset);
       const r = button.getBoundingClientRect();
-      const board = document.querySelector('.notice-bar .m-cardboard')!.getBoundingClientRect();
+      const board = document.querySelector('.notice-bar__label')!.getBoundingClientRect();
       return {
         style: css.outlineStyle,
         top: r.top - reach - board.top,
@@ -366,11 +452,13 @@ test.describe('the notice bar', () => {
       await page.setViewportSize({ width, height: 800 });
       await open(page);
       const m = await page.evaluate(() => {
-        const bar = document.querySelector('.notice-bar .m-cardboard')!;
+        const bar = document.querySelector('.notice-bar__label')!;
+        const nav = document.querySelector('.site-nav')!;
         const close = document.querySelector('.notice-bar [data-notice-close]')!;
         const link = document.querySelector('.notice-bar a')!;
         return {
-          height: bar.getBoundingClientRect().height,
+          // what shows below the navigation: its top edge lies under the bar
+          height: bar.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom,
           right: close.getBoundingClientRect().right,
           linkRight: link.getBoundingClientRect().right,
           page: document.documentElement.scrollWidth,
@@ -389,7 +477,6 @@ test.describe('the notice bar', () => {
     await open(page, '/lab/sections/');
     const m = await page.evaluate((sel) => {
       const root = document.querySelector(sel)!;
-      const board = root.querySelector('.m-cardboard')!.getBoundingClientRect();
       const paper = root.querySelector('.notice-bar__label .m__paper')!;
       const paperBottom = paper.getBoundingClientRect().bottom;
       // the words themselves: the link's box is taller than its line on purpose, for a thumb
@@ -401,14 +488,11 @@ test.describe('the notice bar', () => {
         lines.push(...range.getClientRects());
       }
       return {
-        board: board.height,
-        paperBottom,
-        boardBottom: board.bottom,
+        height: paper.getBoundingClientRect().height,
         textFits: lines.length > 0 && lines.every((line) => line.bottom <= paperBottom),
       };
     }, bar('dlouha'));
-    expect(m.board).toBeGreaterThan(56);
-    expect(m.paperBottom).toBeLessThanOrEqual(m.boardBottom);
+    expect(m.height).toBeGreaterThan(56);
     expect(m.textFits).toBe(true);
   });
 
@@ -1789,11 +1873,27 @@ test.describe('how the page reads', () => {
       const m = await page.evaluate(() => {
         const footer = document.querySelector('.site-footer')!.getBoundingClientRect();
         const palm = document.querySelector('.site-footer__palm')!.getBoundingClientRect();
-        const note = document.querySelector('.site-footer__note')!.getBoundingClientRect();
-        return { foot: footer.bottom, bottom: palm.bottom, top: palm.top, words: note.bottom };
+        const lines: DOMRect[] = [];
+        const walker = document.createTreeWalker(
+          document.querySelector('.site-footer')!,
+          NodeFilter.SHOW_TEXT,
+        );
+        while (walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(walker.currentNode);
+          lines.push(...range.getClientRects());
+        }
+        return {
+          foot: footer.bottom,
+          bottom: palm.bottom,
+          // the nearest word to the palm, above it or to its left
+          air: Math.min(
+            ...lines.map((line) => Math.max(palm.top - line.bottom, palm.left - line.right)),
+          ),
+        };
       });
       expect(Math.abs(m.foot - m.bottom)).toBeLessThanOrEqual(1);
-      expect(m.top - m.words).toBeGreaterThanOrEqual(24);
+      expect(m.air).toBeGreaterThanOrEqual(24);
     });
   }
 

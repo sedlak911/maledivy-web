@@ -1,8 +1,10 @@
 ---
 /**
  * The bar on top of every page (DESIGN.md § Navigace). The sticky header has no effects of its own:
- * the torn strip with its shadow is a sibling behind the bar, so nothing gets in the way of the
- * popover or of position: sticky (rule R7). A section without data has no item here.
+ * the strip with its shadow is a sibling behind the bar, so nothing gets in the way of the popover
+ * or of position: sticky (rule R7). At the top of the page the bar has a straight edge, and the
+ * notice under it runs on as the same paper; scrolling slides a torn strip out from behind the
+ * plate, as if the bar had been torn off the page. A section without data has no item here.
  */
 import cs from '../i18n/cs.json';
 import { ctaFor, mainEvent, navItems } from '../lib/content';
@@ -21,6 +23,7 @@ const items = navItems(Boolean(landing.den), Boolean(event));
 <header class="site-nav">
   <div class="site-nav__lift" aria-hidden="true">
     <div class="site-nav__strip"></div>
+    <div class="site-nav__plate"></div>
   </div>
   <div class="site-nav__bar">
     <a class="site-nav__home" href="/">
@@ -85,6 +88,38 @@ const items = navItems(Boolean(landing.den), Boolean(event));
         0 0,
         0 100%;
       mask-repeat: no-repeat, repeat-x;
+    }
+
+    .site-nav__plate {
+      position: absolute;
+      inset: 0 0 auto;
+      block-size: 72px;
+      background-color: var(--paper-cream);
+    }
+
+    /* without this the bar simply stays torn; bound to the scroll, so a script is not needed */
+    @supports (animation-timeline: scroll()) {
+      @keyframes site-nav-tear {
+        from {
+          translate: 0 calc(-1 * var(--edge-torn-depth));
+        }
+
+        to {
+          translate: 0 0;
+        }
+      }
+
+      /* longhands on purpose: the minifier folds a shorthand and a timeline into one declaration,
+         and the shorthand cannot carry a timeline, so the browser would drop all of it */
+      .site-nav__strip {
+        /* a page too short to scroll has no timeline, and stays as neat as the top of any page */
+        translate: 0 calc(-1 * var(--edge-torn-depth));
+        animation-name: site-nav-tear;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root);
+        animation-range: 0 96px;
+      }
     }
 
     .site-nav__bar {

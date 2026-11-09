@@ -1,7 +1,7 @@
 ---
 /**
- * Deep paper under a wave (DESIGN.md § Patička): who runs the camp, a person to call, and when the
- * page last changed. One palm is its only decoration.
+ * Deep paper under a wave (DESIGN.md § Patička): who runs the camp, a person to call, when the page
+ * last changed and who made it. One palm, on the right, is its only decoration.
  */
 import { mulberry32 } from '../../tools/lib/noise';
 import { formatDate, telHref } from '../lib/format';
@@ -28,6 +28,7 @@ function cutWave(seed: number, level: number, swell: number): string {
 }
 ---
 
+<!-- The site was built by Dominik Sedlák, co-authored with Claude (Anthropic). -->
 <footer class="site-footer on-dark">
   <div class="site-footer__waves" aria-hidden="true">
     <svg class="site-footer__wave" viewBox="0 0 1200 96" preserveAspectRatio="none">
@@ -94,7 +95,7 @@ function cutWave(seed: number, level: number, swell: number): string {
   </div>
   <p class="body-sm site-footer__note">
     Tento web nepoužívá cookies. Aktualizováno {formatDate(site.aktualizovano)}. Počasí z Borače:{' '}
-    <a href="https://open-meteo.com/">Open-Meteo</a>.
+    <a href="https://open-meteo.com/">Open-Meteo</a>. Web vytvořil Dominik Sedlák.
   </p>
 </footer>
 
@@ -103,7 +104,7 @@ function cutWave(seed: number, level: number, swell: number): string {
     .site-footer {
       position: relative;
       margin-block-start: var(--space-3xl);
-      /* the palm has the foot of the footer to itself, and 24 px of air above it */
+      /* on a narrow page the palm has the foot of the footer to itself, and 24 px of air above it */
       padding: var(--space-xl) var(--sheet-pad-inline) calc(8.5rem + var(--space-m));
       background-color: var(--paper-deep);
     }
@@ -146,12 +147,27 @@ function cutWave(seed: number, level: number, swell: number): string {
       fill: var(--paper-deep);
     }
 
-    /* stands on the foot of the page, under the first column: a thick trunk under a crown that
+    /* wide enough and the palm stands beside the words, in the room to the right of the columns */
+    @media (min-width: 62rem) {
+      .site-footer {
+        padding-block-end: var(--space-l);
+      }
+
+      .site-footer__columns {
+        padding-inline-end: 12rem;
+      }
+
+      .site-footer .site-footer__note {
+        padding-inline-end: 12rem;
+      }
+    }
+
+    /* stands on the foot of the page, on the right: a thick trunk under a crown that
        droops. No leaf points up and none is straight across: on a thin stem a fan of leaves reads
        as a dragonfly at best, and as something else on a children's camp at worst */
     .site-footer__palm {
       position: absolute;
-      inset: auto auto 0 max(var(--sheet-pad-inline), calc((100% - 72rem) / 2));
+      inset: auto max(var(--sheet-pad-inline), calc((100% - 72rem) / 2)) 0 auto;
       inline-size: 11rem;
       block-size: 8.5rem;
       overflow: clip; /* the trunk goes on below the foot of the page and must not lengthen it */
