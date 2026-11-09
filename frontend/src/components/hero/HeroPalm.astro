@@ -141,6 +141,19 @@ const COCONUTS = [
       rotate: var(--hero-leaf-angle);
     }
 
+    /* only what the eye takes for a palm answers a tap; words and buttons lie above it */
+    :global(html.hero-anim:not([data-motion='paused']))
+      :is(.hero-palm__trunk, .hero-palm__coconut, .hero-leaf) {
+      pointer-events: auto;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      :global(html.hero-anim:not([data-motion='paused']))
+        :is(.hero-palm__trunk, .hero-palm__coconut, .hero-leaf) {
+        cursor: pointer;
+      }
+    }
+
     @keyframes hero-leaf-sway {
       0%,
       100% {

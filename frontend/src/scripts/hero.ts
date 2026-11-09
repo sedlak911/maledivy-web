@@ -6,6 +6,7 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motionPaused } from './motion-toggle';
 
 /** where each layer ends, from the table in DESIGN.md */
 const LAYERS: [string, gsap.TweenVars][] = [
@@ -105,10 +106,41 @@ if (first?.querySelector('.hero')) {
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('focusin', onFocus);
 
+    /** a tap on a palm shakes it; its coconuts fall the first time only (ADR 0006) */
+    const stagger = parseFloat(getComputedStyle(root).getPropertyValue('--stagger')) / 1000;
+    const shaken = new WeakSet<Element>();
+    const onTap = (event: Event) => {
+      const palm = event.target instanceof Element ? event.target.closest('.hero-palm') : null;
+      if (!palm || motionPaused()) return;
+      gsap.to(palm.querySelector('.hero-palm__trunk'), {
+        keyframes: { x: [-2, 2, -2, 2, 0] },
+        duration: 0.5,
+        overwrite: 'auto',
+      });
+      gsap.to(palm.querySelector('.hero-palm__crown'), {
+        keyframes: { rotation: [-5, 5, -5, 5, 0] },
+        duration: 0.5,
+        overwrite: 'auto',
+      });
+      if (shaken.has(palm)) return;
+      shaken.add(palm);
+      gsap.to(palm.querySelectorAll('.hero-palm__coconut'), {
+        y: () => window.innerHeight * 1.5,
+        rotation: 180,
+        autoAlpha: 0,
+        duration: 1.5,
+        ease: 'power2.in',
+        stagger,
+      });
+    };
+    const front = document.querySelector('.hero-group--front');
+    front?.addEventListener('click', onTap);
+
     return () => {
       watching = false;
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('focusin', onFocus);
+      front?.removeEventListener('click', onTap);
       root.classList.remove('hero-anim');
       first.removeAttribute('data-hero-done');
     };

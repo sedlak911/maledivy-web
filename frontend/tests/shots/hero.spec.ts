@@ -775,3 +775,168 @@ test.describe('the idle loops', () => {
     expect(await loops(page)).toEqual([]);
   });
 });
+
+test.describe('the palm', () => {
+  /** a point on the left trunk: the toggle lies near the right one */
+  const onTrunk = (page: Page) =>
+    page.locator('.hero-palm--left .hero-palm__trunk').evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      // the trunk stands past the fold; the middle of what is on screen
+      const y = (box.top + Math.min(box.bottom, window.innerHeight)) / 2;
+      return { x: Math.max(box.left + box.width / 2, 8), y };
+    });
+
+  async function tapPalm(page: Page, hasTouch: boolean | undefined) {
+    const { x, y } = await onTrunk(page);
+    if (hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  }
+
+  /** what `selector` does over the next second, frame by frame */
+  const recorded = (page: Page, selector: string) =>
+    page.evaluate((sel) => {
+      const el = document.querySelector(sel)!;
+      const samples: { tx: number; angle: number }[] = [];
+      const start = performance.now();
+      return new Promise<{ tx: number; angle: number }[]>((done) => {
+        const tick = () => {
+          const m = new DOMMatrix(getComputedStyle(el).transform);
+          samples.push({ tx: m.e, angle: (Math.atan2(m.b, m.a) * 180) / Math.PI });
+          if (performance.now() - start < 1000) requestAnimationFrame(tick);
+          else done(samples);
+        };
+        requestAnimationFrame(tick);
+      });
+    }, selector);
+
+  const coconuts = (page: Page, side: string) =>
+    page.locator(`.hero-palm--${side} .hero-palm__coconut`);
+
+  test('tapping a palm shakes it, a little, and it comes back', async ({ page, hasTouch }) => {
+    await open(page);
+    const trunk = recorded(page, '.hero-palm--left .hero-palm__trunk');
+    const crown = recorded(page, '.hero-palm--left .hero-palm__crown');
+    await tapPalm(page, hasTouch);
+    const [trunkMoves, crownMoves] = await Promise.all([trunk, crown]);
+    const reach = Math.max(...trunkMoves.map((sample) => Math.abs(sample.tx)));
+    const swing = Math.max(...crownMoves.map((sample) => Math.abs(sample.angle)));
+    expect(reach).toBeGreaterThan(0);
+    expect(reach).toBeLessThanOrEqual(2.5);
+    expect(swing).toBeGreaterThan(0);
+    expect(swing).toBeLessThanOrEqual(5.5);
+    expect(trunkMoves.at(-1)!.tx).toBe(0);
+    expect(crownMoves.at(-1)!.angle).toBe(0);
+  });
+
+  test('its coconuts fall once, the other palm keeps its own', async ({ page, hasTouch }) => {
+    await open(page);
+    await expect(coconuts(page, 'left').first()).toBeVisible();
+    await tapPalm(page, hasTouch);
+    await expect(coconuts(page, 'left').first()).toBeHidden({ timeout: 3000 });
+    await expect(coconuts(page, 'left').last()).toBeHidden({ timeout: 3000 });
+    await expect(coconuts(page, 'right').first()).toBeVisible();
+
+    const trunk = recorded(page, '.hero-palm--left .hero-palm__trunk');
+    await tapPalm(page, hasTouch);
+    const moves = await trunk;
+    expect(Math.max(...moves.map((sample) => Math.abs(sample.tx)))).toBeGreaterThan(0);
+    await expect(coconuts(page, 'left').first()).toBeHidden();
+  });
+
+  test('a coconut falls past the bottom of the window', async ({ page, hasTouch }) => {
+    await open(page);
+    const coconut = '.hero-palm--left .hero-palm__coconut';
+    const falling = page
+      .locator(coconut)
+      .first()
+      .evaluate((el) => {
+        const start = performance.now();
+        let lowest = 0;
+        return new Promise<number>((done) => {
+          const tick = () => {
+            lowest = Math.max(lowest, el.getBoundingClientRect().top);
+            if (performance.now() - start < 2000) requestAnimationFrame(tick);
+            else done(lowest);
+          };
+          requestAnimationFrame(tick);
+        });
+      });
+    await tapPalm(page, hasTouch);
+    const height = page.viewportSize()!.height;
+    expect(await falling).toBeGreaterThan(height);
+  });
+
+  test('paused, the palm stands still', async ({ page, hasTouch }) => {
+    await open(page);
+    await page.locator('.hero__motion button').click();
+    const trunk = recorded(page, '.hero-palm--left .hero-palm__trunk');
+    await tapPalm(page, hasTouch);
+    expect((await trunk).every((sample) => sample.tx === 0)).toBe(true);
+    await expect(coconuts(page, 'left').first()).toBeVisible();
+  });
+
+  test('reduced motion, the palm stands still', async ({ page, hasTouch }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const trunk = recorded(page, '.hero-palm--left .hero-palm__trunk');
+    await tapPalm(page, hasTouch);
+    expect((await trunk).every((sample) => sample.tx === 0)).toBe(true);
+    await expect(coconuts(page, 'left').first()).toBeVisible();
+  });
+
+  test('clouds let every tap through', async ({ page }) => {
+    await open(page);
+    const events = await page
+      .locator('.hero-cloud')
+      .evaluateAll((clouds) => clouds.map((cloud) => getComputedStyle(cloud).pointerEvents));
+    expect(new Set(events)).toEqual(new Set(['none']));
+  });
+
+  test('decoration is never focused', async ({ page }) => {
+    await open(page);
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press('Tab');
+      const inDecoration = await page.evaluate(() =>
+        Boolean(document.activeElement?.closest('.hero-group')),
+      );
+      expect(inDecoration).toBe(false);
+    }
+  });
+
+  for (const [width, height] of SCREENS) {
+    test(`the words win over the palm at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      const wins = await page
+        .locator('.hero__actions .paper-button, .hero__motion button')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            button.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const box = button.getBoundingClientRect();
+            const hit = document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            );
+            return button.contains(hit);
+          }),
+        );
+      expect(wins).toEqual([true, true, true]);
+    });
+  }
+
+  test('a wheel over a palm still scrolls', async ({ page }) => {
+    await open(page);
+    const { x, y } = await onTrunk(page);
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  });
+
+  test('a pointer shows only where a mouse is', async ({ page, hasTouch }) => {
+    await open(page);
+    const cursor = await page
+      .locator('.hero-palm--left .hero-palm__trunk')
+      .evaluate((el) => getComputedStyle(el).cursor);
+    expect(cursor).toBe(hasTouch ? 'auto' : 'pointer');
+  });
+});
