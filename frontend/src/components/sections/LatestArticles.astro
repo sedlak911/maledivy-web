@@ -21,7 +21,7 @@ const articles = Astro.props.articles.slice(0, SHOWN);
     <ul class="articles__list">
       {articles.map(({ id, titulek, datum }) => (
         <li class="articles__item">
-          <time class="note" datetime={datum}>
+          <time class="body-sm" datetime={datum}>
             {formatDate(datum)}
           </time>
           <h3 class="body articles__title">

@@ -5,6 +5,7 @@
  * six prints hang. A device has no peg at all. A year without photos has only its album.
  */
 import cs from '../../i18n/cs.json';
+import { linesOf } from '../../lib/content';
 import { photoFor } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
 import '../../styles/view-transitions.css';
@@ -13,7 +14,7 @@ import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
 import PhotoFrame from '../PhotoFrame.astro';
 
-const ON_A_LINE = 3;
+const ON_A_LINE = 2;
 const PEGS = 6;
 
 interface Props {
@@ -28,29 +29,31 @@ const photos = fotky.map((foto, i) => ({
 }));
 const hung = photos.filter(({ foto }) => foto.ramecek === 'instax').slice(0, PEGS);
 const lying = photos.filter((photo) => !hung.includes(photo));
-const lines = Array.from({ length: Math.ceil(hung.length / ON_A_LINE) }, (_, i) =>
-  hung.slice(i * ON_A_LINE, (i + 1) * ON_A_LINE),
-);
+const lines = linesOf(hung, ON_A_LINE);
 ---
 
 <div class="year-gallery">
   {fotky.some((foto) => foto.draft) && <DraftNote />}
-  {lines.map((line) => (
-    <Clothesline single={line.length === 1}>
-      {line.map(({ foto, href, name }, i) => (
-        <Instax
-          src={photoFor(foto.soubor)}
-          alt={foto.alt}
-          caption={foto.popisek}
-          fastener="peg"
-          href={href}
-          transitionName={name}
-          tilt="sm"
-          tiltSign={i % 2 ? 1 : -1}
-        />
+  {lines.length > 0 && (
+    <div class="clotheslines">
+      {lines.map((line) => (
+        <Clothesline single={line.length === 1} two={line.length === ON_A_LINE}>
+          {line.map(({ foto, href, name }, i) => (
+            <Instax
+              src={photoFor(foto.soubor)}
+              alt={foto.alt}
+              caption={foto.popisek}
+              fastener="peg"
+              href={href}
+              transitionName={name}
+              tilt="sm"
+              tiltSign={i % 2 ? 1 : -1}
+            />
+          ))}
+        </Clothesline>
       ))}
-    </Clothesline>
-  ))}
+    </div>
+  )}
   {lying.length > 0 && (
     <div class="year-gallery__rest">
       {lying.map(({ foto, href, name }) => (
@@ -85,6 +88,18 @@ const lines = Array.from({ length: Math.ceil(hung.length / ON_A_LINE) }, (_, i) 
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
       gap: var(--space-xl) var(--space-l);
       align-items: start;
+    }
+
+    /* a lying print full across a phone would be half as big again as those hanging above it */
+    @media (max-width: 30rem) {
+      .year-gallery__rest {
+        justify-items: center;
+      }
+
+      .year-gallery__rest > :global(*) {
+        inline-size: 100%;
+        max-inline-size: 16.25rem;
+      }
     }
   }
 </style>

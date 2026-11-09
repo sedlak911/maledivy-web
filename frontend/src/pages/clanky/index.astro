@@ -5,6 +5,11 @@ import { formatDate } from '../../lib/format';
 import { loadArticles } from '../../lib/load';
 
 const articles = await loadArticles();
+// newest first, so the years come out in order too
+const years = [...new Set(articles.map(({ datum }) => datum.slice(0, 4)))].map((rok) => ({
+  rok,
+  items: articles.filter(({ datum }) => datum.startsWith(rok)),
+}));
 ---
 
 <Layout
@@ -13,27 +18,45 @@ const articles = await loadArticles();
 >
   <Sheet>
     <h1 class="display-lg">Články</h1>
-    <ul class="article-list">
-      {articles.map(({ id, titulek, datum }) => (
-        <li>
-          <time class="note" datetime={datum}>
-            {formatDate(datum)}
-          </time>
-          <a class="body tap-link article-list__title" href={`/clanky/${id}/`}>
-            {titulek}
-          </a>
-        </li>
+    <div class="article-years">
+      {years.map(({ rok, items }) => (
+        <section class="article-year">
+          <h2 class="display-sm">{rok}</h2>
+          <ul class="article-list">
+            {items.map(({ id, titulek, datum }) => (
+              <li>
+                <time class="body-sm" datetime={datum}>
+                  {formatDate(datum)}
+                </time>
+                <a class="body tap-link article-list__title" href={`/clanky/${id}/`}>
+                  {titulek}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   </Sheet>
 </Layout>
 
 <style>
   @layer components {
+    /* years in columns: a list of short titles down the left would leave most of the sheet bare */
+    .article-years {
+      columns: 3 16rem;
+      column-gap: var(--space-xl);
+    }
+
+    .article-year {
+      margin-block-end: var(--space-l);
+      break-inside: avoid;
+    }
+
     .article-list {
       display: grid;
-      gap: var(--space-m);
-      margin: 0;
+      gap: var(--space-xs);
+      margin: var(--space-xs) 0 0;
       padding: 0;
       list-style: none;
     }

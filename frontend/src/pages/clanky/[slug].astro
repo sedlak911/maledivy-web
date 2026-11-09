@@ -20,7 +20,7 @@ const { Content } = await render(entry);
   <Sheet as="article">
     <header class="article__head">
       <h1 class="display-lg">{titulek}</h1>
-      <p class="note article__meta">
+      <p class="body-sm article__meta">
         <time datetime={datum}>{formatDate(datum)}</time>
         {autor && `, ${autor}`}
       </p>

@@ -500,7 +500,7 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 **List** (`.sheet`): cream, grain ≤ 0,15, horní okraj `torn` s lemem, `box-shadow sheet-lift-2` směrem nahoru (list je nad pláží). Veškerý obsah pod hero je v něm.
 
-**Karta turnusu**: `card-parchment` nebo cream s okrajem `cut`, `rounded.soft`, lift 2, náklon `tilt-xs`. Čtyři až šest faktů v řadě, číslo v Caveat Brush display-sm, popisek Nunito body-sm. Štítek „zbývá X míst“ jako `badge-sticker` přes roh. CTA pod kartou.
+**Karta turnusu**: `card-parchment` nebo cream s okrajem `cut`, `rounded.soft`, lift 2, náklon `tilt-xs`. Čtyři až šest faktů v mřížce o čtyřech sloupcích (na telefonu dvou): termín a místo přes dva, dolní polovina začíná tam, kde místo. Číslo v Caveat Brush display-sm, popisek Nunito body-sm. Štítek „zbývá X míst“ jako `badge-sticker` přes roh. CTA pod kartou.
 
 **Citace**: Caveat note na parchment útržku (`torn` ze dvou stran), jméno a rok Nunito body-sm, páska v rohu. Nikdy uvozovky jako dekorativní glyf 200 px.
 
@@ -514,9 +514,11 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 **Časová osa dne**: svislá tečkovaná trasa (jako na mapě), na ní papírové zastávky s časem v Caveat Brush a popisem v Nunito. Číslování není potřeba, čas je pořadí.
 
+**Šňůra**: dvě fotky na jedné šňůře, na telefonu by tři byly moc malé; víc šňůr leží na širší obrazovce vedle sebe, na telefonu pod sebou.
+
 **Tým**: polaroidy s křestním jménem v Caveat; hlavní vedoucí větší, s dopisem rodičům na parchment listu s `deckle` okrajem a podpisem v Caveat.
 
-**Pro rodiče**: cream karty s okrajem `cut`, bez náklonu, Nunito. Nejklidnější část webu. Razítko „Důležité“ (coral-text) jen u storna.
+**Pro rodiče**: cream karty s okrajem `cut`, bez náklonu, Nunito. Nejklidnější část webu. Karty leží na parchment podložce (cream na cream listu by splynuly), s nadpisem o stupeň větším než text, na desktopu ve dvou sloupcích kolem 480 px. Čísla, která rodič hledá, jsou v řádcích, ne ve větě (storno). Razítko „Důležité“ (coral-text) jen u storna.
 
 **Formulář**: inputy jako linky na papíře (linka 2 px `ink-soft`, bez rámečku), výška 48 px s 18 px nad textem, takže psaný text sedí na lince, popisky Nunito 700 nad polem, placeholder se nepoužívá jako popisek. Fokus nakreslí přes linku tah pera zleva (3 px `ink-navy`, `scale: 0 1 → 1 1`, `--dur-base`), linka pod ním zůstává; obrys je vypnutý jen mimo `forced-colors`, kde se obrys vrací a linka i tah pera drží barvu přes `forced-color-adjust: none` (`CanvasText`, `Highlight`), jinak by s pozadím zmizely. Písmo pole aspoň 16 px, aby iOS stránku nezvětšoval. Chyby: `danger` (ink-danger) přes `:user-invalid`, naráz a bez třesení, text pod polem, říká co opravit („Zadejte e-mail ve tvaru jmeno@domena.cz“). Odeslání je `button-primary` „Odeslat přihlášku“. Pod tlačítkem box **Co bude dál** jako parchment útržek s tečkovanou trasou 4 kroků. Úspěch: pečeť (wine) a stejná formulace („Přihláška odeslána“).
 
@@ -524,7 +526,7 @@ Upevnění a drobnosti na stole (špendlík, sponka, washi, kolíček) popisuje 
 
 **Štítky a razítka**: `badge-sticker` (sun, pill, bílý obrys, `tilt-md`) pro stavy; `stamp` (kulatý coral-text obrys, Amatic SC nebo Caveat Brush, 15° náklon, nedotisk přes grain) pro „2027“, „Přihláška“, „Důležité“. Maximálně dva na obrazovku.
 
-**Patička**: `paper-deep` s horním okrajem vln (sea → deep), cream text, žluté odkazy jen na hover. Pořadatel, IČO, kontakt s dobou, datum aktualizace. Palmové silhouety vlevo dole jako jediná dekorace.
+**Patička**: `paper-deep` s horním okrajem vln (sea → deep), cream text, žluté odkazy jen na hover. Pořadatel, IČO, kontakt s dobou, datum aktualizace. Je to papír jako všechno ostatní: vlny jsou vystřižené rovnými střihy a vrhají stín, plocha má grain. Palma vlevo dole stojí na spodním okraji a je jedinou dekorací: silný kmen a převislá koruna, žádný list nahoru. Vějíř listů na tenkém stonku se nesmí vrátit, nečte se jako palma.
 
 **Pauza animací**: malý papírový přepínač „Zastavit animace“ v rohu hero (WCAG 2.2.2), nastaví `html[data-motion="paused"]`, uloží do `localStorage`.
 

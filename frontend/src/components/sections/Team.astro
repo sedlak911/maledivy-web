@@ -81,17 +81,31 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
     .team__core,
     .team__instructors {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
       gap: var(--space-m);
     }
 
     /* the labels with a role take more room than a nickname */
     .team__core {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     }
 
     .team__core :global(.team-card) {
-      max-inline-size: 13rem;
+      max-inline-size: 15rem;
+    }
+
+    /* an even count to a row, so a short last row does not leave one name alone on a desktop */
+    .team__instructors {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .team__instructors :global(.team-card) {
+      max-inline-size: 12rem;
+    }
+
+    @media (min-width: 40rem) {
+      .team__instructors {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
     }
 
     @media (max-width: 48rem) {

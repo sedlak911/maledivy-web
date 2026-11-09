@@ -5,6 +5,7 @@
  * order of the data, so nothing here is numbered. Without data there is no section at all.
  */
 import type { PublishedLanding } from '../../lib/content';
+import { tapeStyle, TILT_DEG } from '../materials/types';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
 
@@ -32,10 +33,18 @@ const { den } = Astro.props;
       ))}
     </ol>
     {den.dest.length > 0 && (
-      <Paper color="sky" lift={1} tilt="sm" tiltSign={1} class="day__rain">
+      <Paper color="sky" lift={1} tilt="xs" tiltSign={1} class="day__rain">
         {den.dest.map((paragraph) => (
           <p class="body">{paragraph}</p>
         ))}
+        <span
+          slot="hardware"
+          class="m__fastener m__fastener--tape"
+          style={tapeStyle(21, TILT_DEG.xs)}
+          aria-hidden="true"
+        >
+          <span class="m__tape"></span>
+        </span>
       </Paper>
     )}
   </section>
@@ -99,17 +108,14 @@ const { den } = Astro.props;
       padding: var(--space-xs) var(--space-m);
     }
 
+    /* by the middle of the day, not above an empty column */
     .day :global(.day__rain) {
-      margin-block-start: var(--space-m);
+      align-self: center;
     }
 
     @media (max-width: 48rem) {
       .day {
         grid-template-columns: minmax(0, 1fr);
-      }
-
-      .day :global(.day__rain) {
-        margin-block-start: 0;
       }
     }
   }

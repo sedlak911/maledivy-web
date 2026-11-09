@@ -6,6 +6,14 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ### Fixed
 
+- Fáze 2A, opravný průchod po revizi kódu a grafika (2026-11-09).
+
+  Fakta: Borač je adresa tábora, ne sídlo spolku, proto je teď v bloku „Pošta pro děti“ a sídlo čeká na potvrzení majitele (rejstřík ARES uvádí Brno, viz `docs/obsah-chybi.md`). Tři věty říkaly víc než starý web. Pruh se zprávou se řídí stavem tábora, tábor po posledním dni přestane zvát k přihlášení, datum je pražské. Produkční sestavení teď selže na návrhu, ukázkové fotce, odkazu do laboratoře nebo mrtvém odkazu a `make shots` ho pouští jako první; noční přestavba je v `docs/ops/deploy.md`. Testy snesou běžné úpravy obsahu.
+
+  Chování: otázky v FAQ se otevírají nezávisle, takže ťuknutá neuskočí; bez `popover` se menu nedrží přes text; odkazy na vlastním řádku mají 44 px; e-mail se nedělí; telefon ve větě jde vytočit; kolíček nezakrývá písmena v menu; hero se vejde na 320 px.
+
+  Vzhled: storno v řádcích, karty pro rodiče na parchment podložce a ve dvou sloupcích, žádné automatické dělení slov, dvě větší fotky na šňůře, karta turnusu s jednou mřížkou a kratší na telefonu, tým v řadách, poznámka o dešti u poledne, u FAQ kontakt, články po letech ve sloupcích a data čitelným písmem, patička jako papír, palma s převislou korunou, trs listů místo jednoho, páska a špendlík na volných lístcích, odkaz v pruhu neopakuje hlavní tlačítko.
+
 - Vrstvení v průtrhu (2026-11-08, připomínka majitele): teplý stín byl na navy skoro neviditelný, karta a fotka tam neměly výšku a karta v barvě stolu se s ním slévala, takže navy četlo jako horní vrstva. Na tmavém papíru teď stíní `--shadow-on-dark-rgb`, stejně i kus přes tmavý průtrh (vzhled na stole se nemění), a měkký stín pod hranou stolu je široký 14 px místo 7.
 
 - Fáze D, opravný průchod po revizi kódu a grafika (2026-11-08): obrys fokusu se viditelností řídí podle toho, na čem leží (na tmavém papíru sun, na světlém kusu navy, u odkazované fotky opět sun); text na `.on-dark` dostal vlastní barvu (předtím inkoust na navy) a sekundární tlačítko na tmavém papíru drží navy; zavřené menu už bez podpory `popover` nebere klepnutí; linka pole přežije vynucené barvy; odkazovaná fotka bez `alt` je chyba buildu; prst dosáhne na odkaz v rozhraní v rozsahu 44 px a na odkaz v menu v celé řadě.

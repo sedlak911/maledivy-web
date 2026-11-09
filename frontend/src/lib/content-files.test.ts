@@ -84,7 +84,7 @@ describe('the real content', () => {
     expect(values('faq').length).toBeLessThanOrEqual(12);
     const landing = landingSchema.parse(json('landing').main);
     const storno = landing.proRodice.find((block) => block.id === 'storno')!;
-    const text = storno.text.join(' ');
+    const text = JSON.stringify(storno);
     for (const part of ['100 %', '50 %', '25 %']) expect(text).toContain(part);
     expect(storno.draft).toBeUndefined();
   });

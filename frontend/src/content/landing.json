@@ -67,9 +67,14 @@
       {
         "id": "storno",
         "nadpis": "Storno",
-        "text": [
-          "Když se odhlásíte do konce dubna, vrátíme 100 % ceny, do konce května 50 %, do konce června 25 %, od července už nic. Takhle to platilo v roce 2026."
+        "text": ["Když se odhlásíte, vrátíme z ceny:"],
+        "radky": [
+          { "kdy": "do konce dubna", "vracime": "100 %" },
+          { "kdy": "do konce května", "vracime": "50 %" },
+          { "kdy": "do konce června", "vracime": "25 %" },
+          { "kdy": "od července", "vracime": "nic" }
         ],
+        "poznamka": "Takhle to platilo v roce 2026.",
         "razitko": true
       },
       {

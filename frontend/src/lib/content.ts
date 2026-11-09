@@ -66,6 +66,13 @@ export function eventsWithPage<T extends EventData>(events: T[], today = pragueD
   return events.filter((e) => !isOver(e, today));
 }
 
+/** Prints on lines: a line has a rope, and the last one may be shorter. */
+export function linesOf<T>(items: T[], perLine: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / perLine) }, (_, i) =>
+    items.slice(i * perLine, (i + 1) * perLine),
+  );
+}
+
 /**
  * Prose that a change to the event has made untrue. It cannot rewrite itself, so a test holds
  * the content to this and says what to change.

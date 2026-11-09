@@ -4,17 +4,21 @@
  * own (closing the one above would pull the tapped question off the screen), and none of it needs
  * a script. Without questions, no section.
  */
-import type { FaqData } from '../../lib/schemas';
+import cs from '../../i18n/cs.json';
+import { telHref } from '../../lib/format';
+import type { FaqData, SiteData } from '../../lib/schemas';
+import Paper from '../materials/Paper.astro';
 import DraftNote from '../DraftNote.astro';
 import Faq from '../Faq.astro';
 import TextWithPhone from '../TextWithPhone.astro';
 
 interface Props {
   faq: FaqData[];
-  telefon: string;
+  kontakt: SiteData['kontakt'];
 }
 
-const { faq, telefon } = Astro.props;
+const { faq, kontakt } = Astro.props;
+const { telefon } = kontakt;
 ---
 
 {faq.length > 0 && (
@@ -32,6 +36,25 @@ const { faq, telefon } = Astro.props;
         </Faq>
       ))}
     </div>
+    <Paper color="sky" lift={1} tilt="xs" tiltSign={-1} class="faq-list__ask">
+      <h3 class="body faq-list__ask-title">{cs.faq.nenasli}</h3>
+      <p class="body">
+        {kontakt.jmeno}
+        {kontakt.doba && ` (${kontakt.doba})`}
+      </p>
+      <ul class="body">
+        <li>
+          <a class="tap-link" href={telHref(telefon)}>
+            {telefon}
+          </a>
+        </li>
+        <li>
+          <a class="tap-link" href={`mailto:${kontakt.email}`}>
+            {kontakt.email}
+          </a>
+        </li>
+      </ul>
+    </Paper>
   </section>
 )}
 
@@ -39,7 +62,13 @@ const { faq, telefon } = Astro.props;
   @layer components {
     .faq-list {
       display: grid;
-      gap: var(--space-l);
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--space-l) var(--space-xl);
+      align-items: start;
+    }
+
+    .faq-list h2 {
+      grid-column: 1 / -1;
     }
 
     /* the tabs stick out to the left, 14 px: they have the room of the sheet's padding */
@@ -47,6 +76,30 @@ const { faq, telefon } = Astro.props;
       display: grid;
       gap: var(--space-m);
       max-inline-size: 44rem;
+    }
+
+    .faq-list :global(.faq-list__ask > .m__lift > .m__paper) {
+      display: grid;
+      gap: var(--space-3xs);
+      padding: var(--space-m);
+    }
+
+    .faq-list__ask-title {
+      font-size: var(--text-note);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .faq-list ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    @media (max-width: 48rem) {
+      .faq-list {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
   }
 </style>

@@ -1,7 +1,8 @@
 ---
 /**
  * What the camp is, in the words of the old site: an introduction and four points. Paragraphs on the
- * sheet with one paper leaf reaching over its edge (DESIGN.md § Layout allows one overhang here).
+ * sheet with one paper frond reaching over its edge (DESIGN.md § Layout allows one overhang here):
+ * three leaves from one point, because a single leaf reads as a stray sticker.
  */
 import type { PublishedLanding } from '../../lib/content';
 import DraftNote from '../DraftNote.astro';
@@ -31,7 +32,9 @@ const { uvod, body } = Astro.props.oTabore;
     ))}
   </div>
   <div class="about__leaf" aria-hidden="true">
-    <Paper shape="palm-leaf" color="palm" lift={1} tilt="md" tiltSign={-1} static />
+    <Paper shape="palm-leaf" color="palm-dark" lift={1} static class="about__frond--3" />
+    <Paper shape="palm-leaf" color="palm" lift={1} static class="about__frond--1" />
+    <Paper shape="palm-leaf" color="palm" lift={1} static class="about__frond--2" />
   </div>
 </section>
 
@@ -56,18 +59,47 @@ const { uvod, body } = Astro.props.oTabore;
       gap: var(--space-xs);
     }
 
-    /* over the sheet's right edge, beside the heading and clear of every word */
+    /* over the sheet's right edge, beside the heading and clear of every word: the leaves grow
+       from one point just off the edge, towards the page */
     .about__leaf {
       position: absolute;
-      inset-block-start: calc(-1 * var(--space-s));
-      inset-inline-end: calc(-1 * var(--sheet-pad-inline) - var(--space-l));
-      inline-size: 12rem;
+      inset-block-start: var(--space-s);
+      inset-inline-end: calc(-1 * var(--sheet-pad-inline));
+      inline-size: 0;
+      block-size: 0;
       pointer-events: none;
     }
 
+    .about__leaf :global(.m) {
+      position: absolute;
+      inset: -2.2rem auto auto 0;
+      inline-size: 11rem;
+      transform-origin: 0 50%;
+    }
+
+    .about__leaf :global(.about__frond--1) {
+      rotate: 160deg;
+    }
+
+    .about__leaf :global(.about__frond--2) {
+      rotate: 188deg;
+    }
+
+    .about__leaf :global(.about__frond--3) {
+      inset-block-start: -1.8rem;
+      inline-size: 9rem;
+      rotate: 214deg;
+    }
+
     @media (max-width: 48rem) {
-      .about__leaf {
-        inline-size: 7rem;
+      .about__leaf :global(.m) {
+        inset-block-start: -1.2rem;
+        inline-size: 6rem;
+      }
+
+      .about__leaf :global(.about__frond--3) {
+        inset-block-start: -1rem;
+        inline-size: 5rem;
       }
     }
   }

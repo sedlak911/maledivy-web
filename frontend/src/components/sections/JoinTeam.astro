@@ -3,6 +3,7 @@
  * For the next instructors: a few words and one way to reach us. Without text, no section.
  */
 import type { PublishedLanding } from '../../lib/content';
+import Pin from '../hardware/Pin.astro';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
 import PaperButton from '../PaperButton.astro';
@@ -16,7 +17,8 @@ const { doTymu } = Astro.props;
 
 {doTymu && (
   <section class="join" id="do-tymu">
-    <Paper color="sand" lift={1} tilt="sm" tiltSign={-1}>
+    <Paper color="sand" lift={1} tilt="xs" tiltSign={-1}>
+      <Pin color="wine" seed={31} />
       {doTymu.draft && <DraftNote />}
       <h2 class="display-md">{doTymu.nadpis}</h2>
       {doTymu.text.map((paragraph) => (

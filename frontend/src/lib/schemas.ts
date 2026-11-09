@@ -183,6 +183,11 @@ export const landingSchema = z
           id: z.string().min(1),
           nadpis: z.string().min(1),
           text: paragraphs,
+          /** figures a parent looks for: rows under the text instead of a long sentence */
+          radky: z
+            .array(z.object({ kdy: z.string().min(1), vracime: z.string().min(1) }).strict())
+            .optional(),
+          poznamka: z.string().min(1).optional(),
           razitko: z.boolean().optional(),
           draft,
         })

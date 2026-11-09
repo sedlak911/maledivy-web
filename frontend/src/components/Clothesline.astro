@@ -3,17 +3,20 @@
  * A line with prints hung on it by pegs (DESIGN.md § Hardware). One row at every width, or the lower
  * photos would hang from nothing. The rope's sag and the prints' tops are in % of the row's width, as
  * a peg is, so the rope goes through every peg on a phone as on a desktop. The prints are the slot's
- * direct children.
+ * direct children. Several lines go into a `.clotheslines` wrapper, which lays them side by side
+ * where there is room.
  */
 interface Props {
   /** one print in the middle of the line */
   single?: boolean;
+  /** two prints: on a phone three would come out too small to see */
+  two?: boolean;
 }
 
-const { single = false } = Astro.props;
+const { single = false, two = false } = Astro.props;
 ---
 
-<div class:list={['clothesline', { 'clothesline--single': single }]}>
+<div class:list={['clothesline', { 'clothesline--single': single, 'clothesline--two': two }]}>
   <svg
     class="clothesline__line"
     viewBox="0 0 1000 60"
@@ -44,16 +47,33 @@ const { single = false } = Astro.props;
 
     /* the rope sags, so the prints at its ends hang higher than the one in the middle. Measured
        against the row itself, so the rope passes between the jaws of every peg at every width */
-    .clothesline:not(.clothesline--single) > :global(.m-instax) {
+    .clothesline:not(.clothesline--single, .clothesline--two) > :global(.m-instax) {
       margin-block-start: 3.55cqi;
     }
 
-    .clothesline:not(.clothesline--single) > :global(.m-instax:nth-of-type(odd)) {
+    .clothesline:not(.clothesline--single, .clothesline--two)
+      > :global(.m-instax:nth-of-type(odd)) {
       margin-block-start: 2.35cqi;
     }
 
+    .clothesline--two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .clothesline--two > :global(.m-instax),
+    .clothesline--two > :global(.m-instax:nth-of-type(odd)) {
+      margin-block-start: 4.1cqi;
+    }
+
+    :global(.clotheslines) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+      gap: var(--space-l) var(--space-xl);
+      align-items: start;
+    }
+
     .clothesline--single {
-      grid-template-columns: minmax(min(100%, 12rem), 16rem);
+      grid-template-columns: minmax(min(100%, 11rem), 13rem);
       justify-content: center;
       justify-self: stretch;
       padding-block-start: 35px;

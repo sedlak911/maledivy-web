@@ -681,7 +681,7 @@
     position: absolute;
     inset: auto 7% 6cqi;
     /* the caption scales with the print: a 20 px line on a 180 px print touched the photo (review 6) */
-    font-size: clamp(0.8rem, 8.5cqi, var(--text-note));
+    font-size: clamp(0.875rem, 8.5cqi, var(--text-note));
     line-height: 1;
     text-align: center;
     color: var(--color-text-muted);

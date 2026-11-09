@@ -1,7 +1,8 @@
 ---
 /**
  * What a parent needs to know (DESIGN.md § Pro rodiče): the calmest part of the site, cream cards
- * with a scissor cut and no lean. The stamp belongs to the storno alone. The caller gives it only
+ * with a scissor cut and no lean, on a parchment backing so they do not melt into the cream sheet.
+ * The stamp belongs to the storno alone. The caller gives it only
  * the documents of the year that counts. Used here and on /pro-rodice/.
  */
 import { telHref } from '../../lib/format';
@@ -28,51 +29,64 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
 
 <section class="parents" id="pro-rodice">
   <Heading class:list={[Heading === 'h1' ? 'display-lg' : 'display-md']}>Pro rodiče</Heading>
-  <div class="parents__blocks">
-    {bloky.map(({ id, nadpis, text, razitko, draft }) => (
-      <div class="parents__block" id={`pro-rodice-${id}`} data-block={id}>
-        <Paper color="cream" lift={1}>
-          {draft && <DraftNote />}
-          {razitko && (
-            <span class="parents__stamp">
-              <Stamp text="Důležité" />
-            </span>
-          )}
-          <Sub class="body parents__title">{nadpis}</Sub>
-          {text.map((paragraph) => (
-            <p class="body">
-              <TextWithPhone text={paragraph} telefon={kontakt.telefon} />
-            </p>
-          ))}
+  <Paper color="parchment" lift={1} class="parents__backing">
+    <div class="parents__blocks">
+      {bloky.map(({ id, nadpis, text, radky, poznamka, razitko, draft }) => (
+        <div class="parents__block" id={`pro-rodice-${id}`} data-block={id}>
+          <Paper color="cream" lift={2} onLift={1}>
+            {draft && <DraftNote />}
+            {razitko && (
+              <span class="parents__stamp">
+                <Stamp text="Důležité" />
+              </span>
+            )}
+            <Sub class="body parents__title">{nadpis}</Sub>
+            {text.map((paragraph) => (
+              <p class="body">
+                <TextWithPhone text={paragraph} telefon={kontakt.telefon} />
+              </p>
+            ))}
+            {radky && (
+              <dl class="body parents__rows">
+                {radky.map(({ kdy, vracime }) => (
+                  <div>
+                    <dt>{kdy}</dt>
+                    <dd>{vracime}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {poznamka && <p class="body-sm parents__note">{poznamka}</p>}
+          </Paper>
+        </div>
+      ))}
+      <div class="parents__block" data-block="poradatel">
+        <Paper color="cream" lift={2} onLift={1}>
+          <Sub class="body parents__title">Pořadatel a kontakt</Sub>
+          <p class="body">
+            {poradatel.nazev}, IČO {poradatel.ico}
+            {poradatel.adresa && `, ${poradatel.adresa}`}
+          </p>
+          <p class="body">
+            {kontakt.jmeno}
+            {kontakt.doba && ` (${kontakt.doba})`}
+          </p>
+          <ul class="body parents__contact">
+            <li>
+              <a class="tap-link" href={telHref(kontakt.telefon)}>
+                {kontakt.telefon}
+              </a>
+            </li>
+            <li>
+              <a class="tap-link" href={`mailto:${kontakt.email}`}>
+                {kontakt.email}
+              </a>
+            </li>
+          </ul>
         </Paper>
       </div>
-    ))}
-    <div class="parents__block" data-block="poradatel">
-      <Paper color="cream" lift={1}>
-        <Sub class="body parents__title">Pořadatel a kontakt</Sub>
-        <p class="body">
-          {poradatel.nazev}, IČO {poradatel.ico}
-          {poradatel.adresa && `, ${poradatel.adresa}`}
-        </p>
-        <p class="body">
-          {kontakt.jmeno}
-          {kontakt.doba && ` (${kontakt.doba})`}
-        </p>
-        <ul class="body parents__contact">
-          <li>
-            <a class="tap-link" href={telHref(kontakt.telefon)}>
-              {kontakt.telefon}
-            </a>
-          </li>
-          <li>
-            <a class="tap-link" href={`mailto:${kontakt.email}`}>
-              {kontakt.email}
-            </a>
-          </li>
-        </ul>
-      </Paper>
     </div>
-  </div>
+  </Paper>
   <DocumentEnvelope documents={documents} heading={Sub} />
 </section>
 
@@ -83,21 +97,57 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
       gap: var(--space-l);
     }
 
+    .parents :global(.parents__backing > .m__lift > .m__paper) {
+      padding: var(--space-m) var(--space-m) 0;
+    }
+
+    /* columns, not a grid: cards of different lengths close up instead of leaving holes */
     .parents__blocks {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-      gap: var(--space-m);
-      align-items: start;
+      columns: 2 26rem;
+      column-gap: var(--space-m);
+    }
+
+    .parents__block {
+      margin-block-end: var(--space-m);
+      break-inside: avoid;
     }
 
     .parents__block :global(.m__paper) {
+      position: relative;
       display: flow-root;
       padding: var(--space-m);
     }
 
     .parents__title {
       margin-block-end: var(--space-2xs);
+      font-size: var(--text-note);
       font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .parents__rows {
+      display: grid;
+      margin: var(--space-2xs) 0;
+    }
+
+    .parents__rows > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-s);
+      padding-block: var(--space-3xs);
+      border-block-end: 1px dotted var(--color-text-muted);
+    }
+
+    .parents__rows dd {
+      margin: 0;
+      font-size: var(--text-note);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .parents__note {
+      color: var(--color-text-muted);
     }
 
     .parents__block p + p {
@@ -110,12 +160,25 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
       list-style: none;
     }
 
-    /* the words flow around it, so it covers nothing and the cut does not take its corner */
+    /* in the corner by the short title: it covers no word and the text below runs full width */
     .parents__stamp {
-      float: inline-end;
-      margin-block-end: var(--space-2xs);
-      margin-inline-start: var(--space-s);
-      padding: var(--space-2xs);
+      position: absolute;
+      inset-block-start: var(--space-xs);
+      inset-inline-end: var(--space-s);
+    }
+
+    @media (max-width: 30rem) {
+      .parents :global(.parents__backing > .m__lift > .m__paper) {
+        padding: var(--space-xs) var(--space-xs) 0;
+      }
+
+      .parents__block {
+        margin-block-end: var(--space-xs);
+      }
+
+      .parents__block :global(.m__paper) {
+        padding: var(--space-s);
+      }
     }
   }
 </style>

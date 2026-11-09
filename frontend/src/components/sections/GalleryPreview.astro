@@ -4,6 +4,7 @@
  * the whole year. Without photos only the way to the albums stays, and without a year nothing at all.
  */
 import cs from '../../i18n/cs.json';
+import { linesOf } from '../../lib/content';
 import { photoFor } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
 import '../../styles/view-transitions.css';
@@ -26,6 +27,7 @@ const photos = (year?.fotky ?? [])
   }))
   .filter((foto) => foto.ramecek === 'instax')
   .slice(0, 3);
+const lines = linesOf(photos, 2);
 const album = years.find((y) => y.externi)?.externi;
 ---
 
@@ -35,20 +37,24 @@ const album = years.find((y) => y.externi)?.externi;
     <h2 class="display-md">{cs.gallery.nadpis}</h2>
     {year && (
       <>
-        <Clothesline single={photos.length === 1}>
-          {photos.map((foto, i) => (
-            <Instax
-              src={photoFor(foto.soubor)}
-              alt={foto.alt}
-              caption={foto.popisek}
-              fastener="peg"
-              href={foto.href}
-              transitionName={foto.name}
-              tilt="sm"
-              tiltSign={i % 2 ? 1 : -1}
-            />
+        <div class="clotheslines">
+          {lines.map((line) => (
+            <Clothesline single={line.length === 1} two={line.length === 2}>
+              {line.map((foto, i) => (
+                <Instax
+                  src={photoFor(foto.soubor)}
+                  alt={foto.alt}
+                  caption={foto.popisek}
+                  fastener="peg"
+                  href={foto.href}
+                  transitionName={foto.name}
+                  tilt="sm"
+                  tiltSign={i % 2 ? 1 : -1}
+                />
+              ))}
+            </Clothesline>
           ))}
-        </Clothesline>
+        </div>
         <p>
           <a class="tap-link" href={`/galerie/${year.rok}/`}>
             {cs.gallery.vse} {year.rok}
@@ -72,6 +78,10 @@ const album = years.find((y) => y.externi)?.externi;
       display: grid;
       gap: var(--space-l);
       justify-items: start;
+    }
+
+    .gallery-preview :global(.clotheslines) {
+      inline-size: 100%;
     }
 
     .gallery-preview :global(.clothesline) {

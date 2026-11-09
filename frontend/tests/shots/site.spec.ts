@@ -1194,7 +1194,7 @@ test.describe('the gallery', () => {
     await open(page, '/lab/sections/');
     const year = page.locator('[data-fixture="rok-mnoho"]');
     await expect(year.locator('.m__fastener--peg')).toHaveCount(6);
-    await expect(year.locator('.clothesline')).toHaveCount(2);
+    await expect(year.locator('.clothesline')).toHaveCount(3);
     await expect(year.locator('.m-instax')).toHaveCount(8);
     await expect(year.locator('.m-drone')).toHaveCount(1);
     const links = await year
@@ -1527,5 +1527,320 @@ test.describe('a browser without popover', () => {
     await open(page);
     await withoutPopover(page);
     await expect(page.locator('#site-menu')).toBeHidden();
+  });
+});
+
+test.describe('how the page reads', () => {
+  const left = (page: Page, selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().left);
+
+  test('storno is rows a parent can scan', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const rows = page.locator('[data-block="storno"] .parents__rows > div');
+    await expect(rows).toHaveCount(4);
+    const text = plain(await page.locator('[data-block="storno"]').textContent());
+    for (const part of ['do konce dubna', '100 %', '50 %', '25 %', 'v roce 2026']) {
+      expect(text).toContain(part);
+    }
+  });
+
+  test("the parents' cards stand out from what they lie on", async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const m = await page.evaluate(() => {
+      const paperOf = (el: Element) => getComputedStyle(el.querySelector('.m__paper')!);
+      return {
+        card: paperOf(document.querySelector('.parents__block')!).backgroundColor,
+        under: paperOf(document.querySelector('.parents__backing')!).backgroundColor,
+        title: parseFloat(getComputedStyle(document.querySelector('.parents__title')!).fontSize),
+      };
+    });
+    expect(m.card).not.toBe(m.under);
+    expect(m.title).toBeGreaterThanOrEqual(20);
+  });
+
+  test('running text is not broken by hyphens', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const hyphens = await page
+      .locator('.parents__block p.body')
+      .first()
+      .evaluate((el) => getComputedStyle(el).hyphens);
+    expect(hyphens).not.toBe('auto');
+  });
+
+  test('a card on a desktop has room for a line of text', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/pro-rodice/');
+    const width = await page
+      .locator('.parents__block')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(width).toBeGreaterThanOrEqual(420);
+  });
+
+  for (const path of ['/', '/galerie/2026/']) {
+    test(`a print on a phone can be seen: ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await open(page, path);
+      const prints = await page.locator('.clothesline .m-instax').evaluateAll((els) =>
+        els.map((el) => ({
+          width: el.getBoundingClientRect().width,
+          caption: parseFloat(getComputedStyle(el.querySelector('.m__caption')!).fontSize),
+          right: el.getBoundingClientRect().right,
+        })),
+      );
+      expect(prints.length).toBeGreaterThan(0);
+      for (const print of prints) {
+        expect(print.width).toBeGreaterThanOrEqual(140);
+        expect(print.width, 'not one size here and another there').toBeLessThanOrEqual(240);
+        expect(print.caption).toBeGreaterThanOrEqual(14);
+        expect(print.right).toBeLessThanOrEqual(390 - 12);
+      }
+    });
+  }
+
+  for (const width of [390, 1440]) {
+    test(`the rope goes through the jaws of two prints at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, '/galerie/2026/');
+      const crossings = await page.evaluate(() =>
+        [...document.querySelectorAll('.clothesline:not(.clothesline--single)')].flatMap((line) => {
+          const rope = line.querySelector<SVGPathElement>('.clothesline__line path:last-child')!;
+          const matrix = rope.getScreenCTM()!;
+          const total = rope.getTotalLength();
+          const ropeAt = (x: number) => {
+            let best = { x: Infinity, y: 0 };
+            for (let i = 0; i <= 400; i++) {
+              const p = rope.getPointAtLength((total * i) / 400);
+              const q = new DOMPoint(p.x, p.y).matrixTransform(matrix);
+              if (Math.abs(q.x - x) < Math.abs(best.x - x)) best = q;
+            }
+            return best.y;
+          };
+          return [...line.querySelectorAll('.m__fastener--peg')].map((peg) => {
+            const r = peg.getBoundingClientRect();
+            return (ropeAt(r.left + r.width / 2) - r.top) / r.height;
+          });
+        }),
+      );
+      expect(crossings.length).toBeGreaterThan(0);
+      for (const at of crossings) {
+        expect(at).toBeGreaterThanOrEqual(0.36);
+        expect(at).toBeLessThanOrEqual(0.62);
+      }
+    });
+  }
+
+  test('the camp card has one grid', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const facts = page.locator('.event-card__fact');
+    const edges = await facts.evaluateAll((els) =>
+      Object.fromEntries(
+        els.map((el) => [el.querySelector('dt')!.textContent!, el.getBoundingClientRect().left]),
+      ),
+    );
+    const life = await left(page, '.event-card__life');
+    // the card leans half a degree, so what lies lower starts a pixel or two further along
+    expect(Math.abs(edges['Kde']! - edges['Cena']!)).toBeLessThan(4);
+    expect(Math.abs(edges['Kde']! - life)).toBeLessThan(4);
+    expect(Math.abs(edges['Kdy']! - edges['Délka']!)).toBeLessThan(4);
+  });
+
+  test('on a phone the camp card is short and its text runs level', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const fact = (name: string) =>
+        [...document.querySelectorAll('.event-card__fact')].find(
+          (el) => el.querySelector('dt')!.textContent === name,
+        )!;
+      const card = document.querySelector('.event-card')!;
+      return {
+        delka: fact('Délka').getBoundingClientRect().top,
+        vek: fact('Věk').getBoundingClientRect().top,
+        height: card.getBoundingClientRect().height,
+        rotate: Math.abs(parseFloat(getComputedStyle(card).rotate)),
+        tel: document.querySelector('.event-card__tel')!.getClientRects().length,
+      };
+    });
+    expect(Math.abs(m.delka - m.vek), 'short facts side by side').toBeLessThan(2);
+    expect(m.height, 'it was a whole screen').toBeLessThanOrEqual(720);
+    expect(m.rotate).toBeLessThanOrEqual(0.25);
+    expect(m.tel, '"tel." stays with its number').toBe(1);
+  });
+
+  test('the team reads as rows: names on one line, roles under the names', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const core = [...document.querySelectorAll('.team__core .team-card')];
+      const lineOf = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      };
+      const name = core[0]!.querySelector('.team-card__name')!;
+      const words = document.createRange();
+      words.selectNodeContents(name);
+      const roleWords = document.createRange();
+      roleWords.selectNodeContents(core[0]!.querySelector('.team-card__role')!);
+      const tops = [...document.querySelectorAll('.team__instructors .team-card')].map((el) =>
+        Math.round(el.getBoundingClientRect().top),
+      );
+      return {
+        lines: core.map((el) => lineOf(el.querySelector('.team-card__name')!)),
+        nameLeft: words.getBoundingClientRect().left,
+        roleLeft: roleWords.getBoundingClientRect().left,
+        firstRow: tops.filter((top) => Math.abs(top - tops[0]!) < 8).length,
+        slip: getComputedStyle(document.querySelector('.team-card__label .m__paper')!)
+          .backgroundColor,
+        sheet: getComputedStyle(document.querySelector('.sheet')!).backgroundColor,
+      };
+    });
+    for (const lines of m.lines) expect(lines).toBe(1);
+    expect(Math.abs(m.nameLeft - m.roleLeft)).toBeLessThan(4);
+    expect(m.firstRow).toBe(4);
+    expect(m.slip).not.toBe(m.sheet);
+  });
+
+  test('on a phone the team fills the width of the sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const tops = await page
+      .locator('.team__core .team-card')
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(Math.abs(tops[0]! - tops[1]!), 'two to a row').toBeLessThan(8);
+  });
+
+  test('the rain note sits by the middle of the day', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const route = document.querySelector('.day__route')!.getBoundingClientRect();
+      const note = document.querySelector('.day__rain')!.getBoundingClientRect();
+      return {
+        off: Math.abs(note.top + note.height / 2 - (route.top + route.height / 2)),
+        height: route.height,
+      };
+    });
+    expect(m.off).toBeLessThan(m.height * 0.1);
+  });
+
+  test('questions end with a person to ask', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const ask = page.locator('#faq .faq-list__ask');
+    await expect(ask.locator('a[href^="tel:"]')).toHaveCount(1);
+    const m = await page.evaluate(() => ({
+      ask: document.querySelector('.faq-list__ask')!.getBoundingClientRect().left,
+      items: document.querySelector('.faq-list__items')!.getBoundingClientRect().right,
+    }));
+    expect(m.ask, 'beside the questions on a desktop').toBeGreaterThan(m.items);
+  });
+
+  test('articles use the width of the sheet and a date reads as digits', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/clanky/');
+    const lefts = await page
+      .locator('.article-list li')
+      .evaluateAll(
+        (els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().left))).size,
+      );
+    expect(lefts).toBeGreaterThanOrEqual(2);
+    await expect(page.locator('main h2').first()).toHaveText(/^20\d\d$/);
+    for (const path of ['/clanky/', '/', '/clanky/kokosy/']) {
+      await open(page, path);
+      const font = await page
+        .locator('main time')
+        .first()
+        .evaluate((el) => getComputedStyle(el).fontFamily);
+      expect(font, path).not.toMatch(/caveat/i);
+    }
+  });
+
+  test('the footer is paper too: grain, a scissor cut, a shadow', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const footer = document.querySelector('.site-footer')!;
+      const waves = [...footer.querySelectorAll('.site-footer__wave')];
+      const grain = getComputedStyle(footer, '::before');
+      return {
+        grain: grain.backgroundImage,
+        opacity: Number(grain.opacity),
+        filters: waves.map((wave) => getComputedStyle(wave).filter),
+        corners: waves.map(
+          (wave) => wave.querySelector('path')!.getAttribute('d')!.split('L').length,
+        ),
+        height: footer.querySelector('.site-footer__waves')!.getBoundingClientRect().height,
+      };
+    });
+    expect(m.grain).toContain('grain');
+    expect(m.opacity).toBeLessThanOrEqual(0.15);
+    expect(m.filters.length).toBe(2);
+    for (const filter of m.filters) expect(filter).toContain('drop-shadow');
+    for (const corners of m.corners) expect(corners).toBeGreaterThan(30);
+    expect(m.height).toBeGreaterThanOrEqual(72);
+  });
+
+  for (const width of [390, 1440]) {
+    test(`the palm stands on the foot of the page, clear of the words at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      const m = await page.evaluate(() => {
+        const footer = document.querySelector('.site-footer')!.getBoundingClientRect();
+        const palm = document.querySelector('.site-footer__palm')!.getBoundingClientRect();
+        const note = document.querySelector('.site-footer__note')!.getBoundingClientRect();
+        return { foot: footer.bottom, bottom: palm.bottom, top: palm.top, words: note.bottom };
+      });
+      expect(Math.abs(m.foot - m.bottom)).toBeLessThanOrEqual(1);
+      expect(m.top - m.words).toBeGreaterThanOrEqual(24);
+    });
+  }
+
+  test('a print lying below the lines is not half as big again on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/lab/sections/');
+    const widths = await page
+      .locator('[data-fixture="rok-mnoho"] .year-gallery__rest > *')
+      // its layout width: a tilted print's bounding box is wider than the print
+      .evaluateAll((els) => els.map((el) => (el as HTMLElement).offsetWidth));
+    expect(widths.length).toBeGreaterThan(0);
+    for (const width of widths) expect(width).toBeLessThanOrEqual(262);
+  });
+
+  test('nothing hangs out under the footer', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/kontakt/');
+    const m = await page.evaluate(() => ({
+      page: document.documentElement.scrollHeight,
+      foot: document.querySelector('.site-footer')!.getBoundingClientRect().bottom + scrollY,
+    }));
+    expect(Math.abs(m.page - m.foot)).toBeLessThanOrEqual(1);
+  });
+
+  test('the crown of the palm droops: no leaf points up', async ({ page }) => {
+    await open(page);
+    const tips = await page.locator('.site-footer__leaf').evaluateAll((leaves) =>
+      leaves.map((leaf) => {
+        const degrees = parseFloat(getComputedStyle(leaf).rotate);
+        return Math.sin((degrees * Math.PI) / 180);
+      }),
+    );
+    expect(tips.length).toBeGreaterThanOrEqual(5);
+    // sin < 0 is upwards: a little lift at the base of a frond, never a fan
+    for (const tip of tips) expect(tip).toBeGreaterThan(-0.3);
+  });
+
+  test('loose paper is held by something', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.day__rain .m__fastener--tape')).toHaveCount(1);
+    await expect(page.locator('#do-tymu .hw-pin')).toHaveCount(1);
+    await expect(page.locator('.about__leaf .m')).toHaveCount(3);
   });
 });

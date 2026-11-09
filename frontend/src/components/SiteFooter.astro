@@ -3,6 +3,7 @@
  * Deep paper under a wave (DESIGN.md § Patička): who runs the camp, a person to call, and when the
  * page last changed. One palm is its only decoration.
  */
+import { mulberry32 } from '../../tools/lib/noise';
 import { formatDate, telHref } from '../lib/format';
 import { loadSite } from '../lib/load';
 import Paper from './materials/Paper.astro';
@@ -10,21 +11,35 @@ import Paper from './materials/Paper.astro';
 const site = await loadSite();
 const { poradatel, kontakt } = site;
 const tel = telHref(kontakt.telefon);
+
+/** A wave cut by hand: short straight snips along a swell, the same on every build. */
+function cutWave(seed: number, level: number, swell: number): string {
+  const rand = mulberry32(seed);
+  const corners: string[] = [];
+  for (let x = 0; x < 1200; x += 20 + rand() * 24) {
+    const y =
+      level +
+      swell * Math.sin(x / 170 + seed) +
+      (swell / 3) * Math.sin(x / 61 + 2 * seed) +
+      (rand() - 0.5) * 1.5;
+    corners.push(`${Math.round(x)} ${y.toFixed(1)}`);
+  }
+  return `M0 96L${corners.join('L')}L1200 ${level}L1200 96Z`;
+}
 ---
 
 <footer class="site-footer on-dark">
-  <svg
-    class="site-footer__waves"
-    viewBox="0 0 1200 48"
-    preserveAspectRatio="none"
-    aria-hidden="true"
-  >
-    <path class="site-footer__wave-sea" d="M0 18Q150 2 300 16T600 14T900 18T1200 10V48H0Z"></path>
-    <path class="site-footer__wave-deep" d="M0 30Q200 14 400 28T800 26T1200 24V48H0Z"></path>
-  </svg>
+  <div class="site-footer__waves" aria-hidden="true">
+    <svg class="site-footer__wave" viewBox="0 0 1200 96" preserveAspectRatio="none">
+      <path class="site-footer__wave-sea" d={cutWave(3, 30, 14)}></path>
+    </svg>
+    <svg class="site-footer__wave" viewBox="0 0 1200 96" preserveAspectRatio="none">
+      <path class="site-footer__wave-deep" d={cutWave(8, 60, 12)}></path>
+    </svg>
+  </div>
   <div class="site-footer__palm" aria-hidden="true">
-    <Paper shape="palm-tree-trunk" color="palm-dark" lift={1} static class="site-footer__trunk" />
-    {[1, 2, 3, 4, 5].map((leaf) => (
+    <Paper shape="palm-tree-trunk" color="wood" lift={1} static class="site-footer__trunk" />
+    {[1, 2, 3, 4, 5, 6].map((leaf) => (
       <Paper
         shape="palm-leaf"
         color="palm-dark"
@@ -87,17 +102,39 @@ const tel = telHref(kontakt.telefon);
     .site-footer {
       position: relative;
       margin-block-start: var(--space-3xl);
-      /* the palm has the foot of the footer to itself */
-      padding: var(--space-xl) var(--sheet-pad-inline) calc(var(--space-3xl) + var(--space-m));
+      /* the palm has the foot of the footer to itself, and 24 px of air above it */
+      padding: var(--space-xl) var(--sheet-pad-inline) calc(8.5rem + var(--space-m));
       background-color: var(--paper-deep);
     }
 
+    /* paper too: the grain at the strength the table has, so the words on it stay clean */
+    .site-footer::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: var(--tex-grain);
+      background-size: var(--tex-size);
+      mix-blend-mode: var(--tex-blend);
+      opacity: var(--tex-strength-table);
+      pointer-events: none;
+    }
+
+    /* clipped at its foot: the deep wave's shadow must not fall on the deep paper below it */
     .site-footer__waves {
       position: absolute;
       inset: auto 0 calc(100% - 1px);
+      block-size: clamp(56px, 7vw, 96px);
+      overflow: clip;
+    }
+
+    .site-footer__wave {
+      position: absolute;
+      inset: 0;
       inline-size: 100%;
       max-inline-size: none;
-      block-size: 48px;
+      block-size: 100%;
+      overflow: visible;
+      filter: var(--lift-1);
     }
 
     .site-footer__wave-sea {
@@ -108,47 +145,55 @@ const tel = telHref(kontakt.telefon);
       fill: var(--paper-deep);
     }
 
+    /* stands on the foot of the page, under the first column: a thick trunk under a crown that
+       droops. No leaf points up and none is straight across: on a thin stem a fan of leaves reads
+       as a dragonfly at best, and as something else on a children's camp at worst */
     .site-footer__palm {
       position: absolute;
-      inset: auto auto var(--space-s) var(--sheet-pad-inline);
-      inline-size: 7rem;
-      block-size: 5.5rem;
+      inset: auto auto 0 max(var(--sheet-pad-inline), calc((100% - 72rem) / 2));
+      inline-size: 11rem;
+      block-size: 8.5rem;
+      overflow: clip; /* the trunk goes on below the foot of the page and must not lengthen it */
       pointer-events: none;
     }
 
-    /* one small silhouette, a crown of leaves on a trunk: a single leaf alone reads as a stain */
     .site-footer__palm :global(.site-footer__trunk) {
       position: absolute;
-      inset: auto auto 0 calc(50% - 1rem);
-      inline-size: 2rem;
+      inset: auto auto -0.8rem calc(50% - 1.4rem);
+      inline-size: 2.8rem;
     }
 
     .site-footer__palm :global(.site-footer__leaf) {
       position: absolute;
-      inset: 10% auto auto 50%;
-      inline-size: 3.25rem;
+      inset: 0.35rem auto auto 50%;
+      inline-size: 5.25rem;
       transform-origin: 0 50%;
     }
 
     .site-footer__palm :global(.site-footer__leaf--1) {
-      rotate: -12deg;
+      rotate: -14deg;
     }
 
     .site-footer__palm :global(.site-footer__leaf--2) {
-      rotate: 34deg;
+      rotate: 18deg;
     }
 
     .site-footer__palm :global(.site-footer__leaf--3) {
-      rotate: 192deg;
+      rotate: 52deg;
+      inline-size: 4.5rem;
     }
 
     .site-footer__palm :global(.site-footer__leaf--4) {
-      rotate: 146deg;
+      rotate: 194deg;
     }
 
     .site-footer__palm :global(.site-footer__leaf--5) {
-      rotate: -84deg;
-      inline-size: 2.5rem;
+      rotate: 162deg;
+    }
+
+    .site-footer__palm :global(.site-footer__leaf--6) {
+      rotate: 128deg;
+      inline-size: 4.5rem;
     }
 
     .site-footer__columns {

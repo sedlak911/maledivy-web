@@ -6,6 +6,7 @@ import {
   ctaFor,
   currentDocuments,
   eventsWithPage,
+  linesOf,
   mainEvent,
   navItems,
   noticeNow,
@@ -194,6 +195,14 @@ describe('noticeNow', () => {
     const open = { id: 'x', text: 'x', typ: 'info' as const };
     expect(noticeNow(site(open), '2026-11-08')).toBe(open);
     expect(noticeNow(site(), '2026-11-08')).toBeUndefined();
+  });
+});
+
+describe('linesOf', () => {
+  it('fills lines in order and leaves the rest on a shorter one', () => {
+    expect(linesOf([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
+    expect(linesOf([1, 2], 2)).toEqual([[1, 2]]);
+    expect(linesOf([], 2)).toEqual([]);
   });
 });
 

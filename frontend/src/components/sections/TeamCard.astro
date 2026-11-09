@@ -30,7 +30,7 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
       tiltSign={tiltSign}
     />
   ) : (
-    <Paper color="cream" lift={1} tilt="sm" tiltSign={tiltSign} class="team-card__label">
+    <Paper color="parchment" lift={1} tilt="sm" tiltSign={tiltSign} class="team-card__label">
       <p class="note team-card__name">{person.jmeno}</p>
     </Paper>
   )}
@@ -66,9 +66,14 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
       line-height: var(--leading-display-sm);
     }
 
+    /* under the name, not on an edge of its own */
     .team-card__role {
       color: var(--color-text-muted);
-      padding-inline: var(--space-2xs);
+      padding-inline: var(--space-s);
+    }
+
+    .team-card--big .team-card__role {
+      padding-inline: var(--space-m);
     }
   }
 </style>

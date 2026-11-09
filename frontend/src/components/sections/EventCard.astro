@@ -29,10 +29,10 @@ const t = cs.event;
 const older = (rok: number) => (rok === event.rok ? undefined : rok);
 const cenaRok = event.cena && older(event.cena.rok);
 const nastupRok = event.nastup && older(event.nastup.rok);
-const facts: { label: string; value: string; note?: string | undefined }[] = [
-  { label: t.kdy, value: formatTermin(event.od, event.do) },
+const facts: { label: string; value: string; note?: string | undefined; wide?: boolean }[] = [
+  { label: t.kdy, value: formatTermin(event.od, event.do), wide: true },
+  { label: t.kde, value: event.misto, wide: true },
   ...(event.delkaDni ? [{ label: t.delka, value: formatDny(event.delkaDni) }] : []),
-  { label: t.kde, value: event.misto },
   { label: t.vek, value: `${event.vek.od}–${event.vek.do} let` },
   {
     label: t.cena,
@@ -53,8 +53,8 @@ const sticker =
     <Heading class="display-md">{event.nazev}</Heading>
     <p class="event-card__state">{t.stav[event.stav]}</p>
     <dl class="event-card__facts">
-      {facts.map(({ label, value, note }) => (
-        <div class="event-card__fact">
+      {facts.map(({ label, value, note, wide }) => (
+        <div class:list={['event-card__fact', { 'event-card__fact--wide': wide }]}>
           <dt class="body-sm">{label}</dt>
           <dd class="display-sm flat-ink">{value}</dd>
           {note && <dd class="body-sm event-card__note">{note}</dd>}
@@ -115,17 +115,43 @@ const sticker =
       padding: var(--space-l);
     }
 
+    /* one grid for the whole card: the long facts take two columns, the lower half starts where
+       the second long fact does */
     .event-card__facts {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-      gap: var(--space-m);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-s) var(--space-m);
       margin: 0;
+    }
+
+    .event-card__fact--wide {
+      grid-column: span 2;
     }
 
     .event-card__more {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-      gap: var(--space-m) var(--space-l);
+      gap: var(--space-m);
+    }
+
+    @media (min-width: 40rem) {
+      .event-card__facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .event-card__more {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* on a card this tall even half a degree shows at its foot, and words must run level */
+    @media (max-width: 40rem) {
+      .event :global(.event-card) {
+        rotate: calc(var(--tilt-xs) / 2 * var(--tilt-sign));
+      }
+
+      .event :global(.event-card > .m__lift > .m__paper) {
+        padding: var(--space-m);
+      }
     }
 
     .event-card__who {
@@ -167,6 +193,10 @@ const sticker =
     .event-card__life ul {
       margin: 0;
       padding-inline-start: var(--space-m);
+    }
+
+    .event-card__life li + li {
+      margin-block-start: var(--space-2xs);
     }
 
     /* a sticker over the corner: beside the sheet, so the scissor cut does not take its end */

@@ -558,8 +558,10 @@ test('photo objects use the plastic tokens and film corners', async ({ page }) =
   expect(s.printHairline, 'the hairline sits above the image').toContain('inset');
 });
 
-/** Hyphenation belongs to body copy only; headings and notes never get a ladder of hyphens. */
-test('hyphenation is limited to body copy and swatch labels sit on the table', async ({ page }) => {
+/** No text is hyphenated by the browser: "Krá-lově" and "dtmale-divy@" cost more than a ragged edge. */
+test('nothing is hyphenated by the browser and swatch labels sit on the table', async ({
+  page,
+}) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
   const s = await page.evaluate(() => ({
     html: getComputedStyle(document.documentElement).hyphens,
@@ -571,7 +573,7 @@ test('hyphenation is limited to body copy and swatch labels sit on the table', a
     ).length,
   }));
   expect(s.html).toBe('manual');
-  expect(s.body).toBe('auto');
+  expect(s.body).toBe('manual');
   expect(s.note).toBe('manual');
   expect(s.swatchText).toBe('');
   expect(s.labelsWithDots).toBe(0);
