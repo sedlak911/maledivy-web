@@ -7,7 +7,8 @@ import { mainEvent, noticeNow } from '../lib/content';
 import { pragueDay } from '../lib/format';
 import { loadEvents, loadSite } from '../lib/load';
 import headScript from '../scripts/head.inline.js?raw';
-import { themeShown } from '../theme/current';
+import { theme, themeShown } from '../theme/current';
+import type { ComponentProps } from 'astro/types';
 import '../styles/tokens.generated.css';
 import '../styles/edges.generated.css';
 import '../styles/motion.generated.css';
@@ -33,6 +34,8 @@ const shareImage = new URL('/brand/og.jpg', Astro.site).href;
 
 /** with a hero the notice belongs to the first screen, which ends on the fold */
 const hasHero = Astro.slots.has('hero');
+// registered only while the theme shows (astro.config.ts), so the generated type knows it only then
+const THEME_FONT = '--font-face-theme' as ComponentProps<typeof Font>['cssVariable'];
 // a static site: the notice is what was valid on the day of the build
 const notice = chrome
   ? noticeNow(await loadSite(), pragueDay(), mainEvent(await loadEvents()))
@@ -80,7 +83,7 @@ const notice = chrome
     <Font cssVariable="--font-face-display" preload />
     <Font cssVariable="--font-face-note" />
     <Font cssVariable="--font-face-body" />
-    {themeShown() && <Font cssVariable="--font-face-theme" />}
+    {themeShown() && theme.font && <Font cssVariable={THEME_FONT} />}
   </head>
   <body>
     {chrome && <SiteNav />}

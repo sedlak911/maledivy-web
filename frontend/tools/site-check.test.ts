@@ -5,6 +5,8 @@ import {
   checkPageHeads,
   devTraces,
   redirectsPage,
+  themeTraces,
+  unusedFonts,
 } from './site-check';
 
 const page = (path: string, html: string) => ({ path, html });
@@ -200,5 +202,30 @@ describe('devTraces: the dev panel stays on the dev server', () => {
       '_astro/a.js: carries the dev panel',
     ]);
     expect(devTraces([{ path: 'index.html', text: '<p>maledivy</p>' }])).toEqual([]);
+  });
+});
+
+describe('unusedFonts: no font goes out that no page asks for', () => {
+  it('a font file nothing names fails the build', () => {
+    const files = [{ path: '_astro/Layout.css', text: 'src:url(/_astro/fonts/a1.woff2)' }];
+    expect(unusedFonts(['_astro/fonts/a1.woff2', '_astro/fonts/b2.woff2'], files)).toEqual([
+      '_astro/fonts/b2.woff2: a font no page asks for',
+    ]);
+    expect(unusedFonts(['_astro/fonts/a1.woff2'], files)).toEqual([]);
+  });
+});
+
+describe('themeTraces: a theme in draft stays hidden', () => {
+  const files = [{ path: '_astro/Layout.css', text: '--font-theme:"Pirata One"' }];
+
+  it("the name of a draft theme's font in the build fails it", () => {
+    expect(themeTraces(files, { rok: 2027, draft: true, font: 'Pirata One' })).toEqual([
+      '_astro/Layout.css: names Pirata One, the font of a theme still in draft',
+    ]);
+  });
+
+  it('a confirmed theme or one without a font has nothing to hide', () => {
+    expect(themeTraces(files, { rok: 2027, draft: false, font: 'Pirata One' })).toEqual([]);
+    expect(themeTraces(files, { rok: 2027, draft: true })).toEqual([]);
   });
 });

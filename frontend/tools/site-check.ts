@@ -1,3 +1,5 @@
+import type { YearTheme } from '../src/theme/types';
+
 /**
  * What a production build must never hand to a visitor, read from the finished HTML: every test
  * in the suite runs against a build with the lab on, so this is what guards the build without it.
@@ -22,6 +24,28 @@ export function devTraces(files: { path: string; text: string }[]): string[] {
   return files
     .filter(({ text }) => DEV_TRACE.test(text))
     .map(({ path }) => `${path}: carries the dev panel`);
+}
+
+/**
+ * Astro copies every registered font into the build, asked for or not; a hidden theme's font went
+ * out like that. Holds for every build: a file no page names is never needed.
+ */
+export function unusedFonts(fonts: string[], files: { path: string; text: string }[]): string[] {
+  return fonts
+    .filter((font) => {
+      const name = font.slice(font.lastIndexOf('/') + 1);
+      return !files.some(({ text }) => text.includes(name));
+    })
+    .map((font) => `${font}: a font no page asks for`);
+}
+
+/** The year's theme is a secret for the children until it is revealed (theme/current.ts). */
+export function themeTraces(files: { path: string; text: string }[], theme: YearTheme): string[] {
+  const { draft, font } = theme;
+  if (!draft || !font) return [];
+  return files
+    .filter(({ text }) => text.includes(font))
+    .map(({ path }) => `${path}: names ${font}, the font of a theme still in draft`);
 }
 
 /**

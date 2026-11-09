@@ -5,4 +5,9 @@ export interface YearTheme {
   draft: boolean;
   /** the word under the logo, if the theme has one */
   slovo?: string;
+  /**
+   * the typeface of the theme word, a Google font; astro.config.ts registers it only while the
+   * theme shows, and a production build refuses its name while the theme is a draft
+   */
+  font?: string;
 }

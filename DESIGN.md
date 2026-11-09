@@ -138,7 +138,7 @@ typography:
     fontWeight: 700
     lineHeight: 1.35
   theme-word:
-    fontFamily: Pirata One
+    fontFamily: Caveat Brush
     fontSize: 5.5rem
     fontWeight: 400
     lineHeight: 1.0
@@ -356,7 +356,7 @@ Tři rodiny, tři role, všechny s **ověřenou plnou českou diakritikou** (ě�
 | body | `clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem)` |
 | body-sm | `clamp(0.9375rem, 0.9rem + 0.2vw, 1rem)` |
 | ui | `clamp(1rem, 0.95rem + 0.2vw, 1.0625rem)` |
-- **Pirata One** (theme-word). Pouze slot tematické vrstvy: jedno slovo v hero (název příběhu nebo ročník) a nadpis sekce Příběh. Nikde jinde. Při změně tématu se vymění za jiný tematický font nebo zůstane prázdný.
+- **Tematický font ročníku** (theme-word, pro 2027 Pirata One). Pouze slot tematické vrstvy: jedno slovo v hero (název příběhu nebo ročník) a nadpis sekce Příběh. Nikde jinde. Font patří tématu, ne tokenům: jméno je v `theme/<rok>/index.ts` (`font`), `astro.config.ts` ho registruje a `Layout` načítá jen při zobrazeném tématu. Token `theme-word` proto nese záložní Caveat Brush. Dokud je téma koncept, produkční sestavení jméno fontu ani jeho soubory neobsahuje, jinak build selže (`tools/site-check.ts`). Při změně tématu se font vymění nebo zůstane prázdný.
 
 Ze starého dema zůstávají Amatic SC a Pangolin **jen jako volitelné akcenty**: Amatic SC na krátké nápisy ≥ 32 px (razítko, „2027“), Pangolin není potřeba a nenačítá se.
 

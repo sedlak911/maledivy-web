@@ -1,7 +1,8 @@
 /**
  * Astro integration: a production build with a draft, a sample picture, a way into the lab or a
  * dead link in it fails (tools/site-check.ts). A build with the lab on has all of these on purpose,
- * but no build at all may hand out a photo's EXIF, an original from media/ or the dev panel.
+ * but no build at all may hand out a photo's EXIF, an original from media/, the dev panel or a font
+ * no page asks for; a production build also never names the font of a theme still in draft.
  * The flag is read from the process, not from a `.env` file, so a `.env` that turns drafts on in a
  * production build fails here rather than publishing them.
  */
@@ -12,6 +13,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { isLabEnabled } from '../src/lib/lab-flag';
+import { theme } from '../src/theme/year';
 import {
   type BuiltImage,
   type BuiltPage,
@@ -20,11 +22,14 @@ import {
   checkPageHeads,
   devTraces,
   redirectsPage,
+  themeTraces,
+  unusedFonts,
 } from '../tools/site-check';
 import { sitemapPaths } from '../tools/sitemap';
 
 const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
-const CODE = /\.(js|html)$/;
+const TEXT = /\.(js|css|html)$/;
+const FONT = /\.(woff2?|ttf|otf)$/;
 
 const filesIn = (dir: string, kind: RegExp) =>
   existsSync(dir)
@@ -65,14 +70,12 @@ export default function siteCheck(): AstroIntegration {
           })),
         );
         fail(checkBuiltImages(images, new Set(imagesIn(media).map(hashOf))));
-        fail(
-          devTraces(
-            filesIn(root, CODE).map((file) => ({
-              path: file.slice(root.length),
-              text: readFileSync(file, 'utf8'),
-            })),
-          ),
-        );
+        const texts = filesIn(root, TEXT).map((file) => ({
+          path: file.slice(root.length),
+          text: readFileSync(file, 'utf8'),
+        }));
+        const fonts = filesIn(root, FONT).map((file) => file.slice(root.length));
+        fail([...devTraces(texts), ...unusedFonts(fonts, texts)]);
 
         if (isLabEnabled(process.env.LAB_ENABLED)) return;
         const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
@@ -91,6 +94,7 @@ export default function siteCheck(): AstroIntegration {
         fail([
           ...checkBuiltSite([...built, ...moved], (path) => isFile(join(root, path))),
           ...checkPageHeads(built, site, sitemap),
+          ...themeTraces(texts, theme),
         ]);
         logger.info(`${built.length} page(s) and ${images.length} image(s) checked`);
       },

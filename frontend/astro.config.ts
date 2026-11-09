@@ -1,11 +1,31 @@
+import type { AstroUserConfig } from 'astro';
 import { defineConfig, fontProviders } from 'astro/config';
 import czechTypography from './integrations/czech-typography';
 import devPanel from './integrations/dev-panel';
 import pruneImages from './integrations/prune-images';
 import siteCheck from './integrations/site-check';
 import sitemap from './integrations/sitemap';
+import { isLabEnabled } from './src/lib/lab-flag';
+import { theme, themeShown } from './src/theme/year';
 
 const czech = ['latin', 'latin-ext'] as const;
+// Astro copies every registered font into the build, used or not: a theme in draft has none.
+// The word of the year's theme (theme/<year>/index.ts) is requested only while it shows (Layout).
+const themeFont = themeShown(theme, isLabEnabled(process.env.LAB_ENABLED)) ? theme.font : undefined;
+const themeFonts: NonNullable<AstroUserConfig['fonts']> = themeFont
+  ? [
+      {
+        name: themeFont,
+        cssVariable: '--font-face-theme',
+        provider: fontProviders.google(),
+        weights: [400],
+        styles: ['normal'],
+        subsets: [...czech],
+        display: 'swap',
+        fallbacks: ['cursive'],
+      },
+    ]
+  : [];
 
 // https://astro.build/config
 export default defineConfig({
@@ -49,17 +69,7 @@ export default defineConfig({
       display: 'swap',
       fallbacks: ['cursive'],
     },
-    // the year's theme word: requested only while a theme is shown (Layout.astro)
-    {
-      name: 'Pirata One',
-      cssVariable: '--font-face-theme',
-      provider: fontProviders.google(),
-      weights: [400],
-      styles: ['normal'],
-      subsets: [...czech],
-      display: 'swap',
-      fallbacks: ['cursive'],
-    },
+    ...themeFonts,
     {
       name: 'Nunito',
       cssVariable: '--font-face-body',
