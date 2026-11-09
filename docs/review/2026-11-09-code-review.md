@@ -1,0 +1,214 @@
+# Code review 2026-11-09: architektura, bezpečnost, udržitelnost
+
+Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, struktura kódu, bezpečnost, opravitelnost, možnosti ladění, technický dluh. Dělalo ho pět agentů (Opus: bezpečnost a provoz, architektura buildu, klientský JS; Sonnet: CSS a generované assety, testy a tooling) nad commitem `ebf2cab`; hlavní tvrzení jsem pak ověřil sám (spuštěním nebo čtením kódu).
+
+## Jak s dokumentem pracovat
+
+- Před každým krokem z `PRODUCT.md` § Pořadí prací na 0.1 si v tabulce [Podle kroků](#podle-kroků-roadmapy) najdi položky, které k němu patří, a udělej je v rámci kroku (nejdřív test, jak říká `CLAUDE.md`). Položky „hned“ nečekají na žádný krok.
+- Hotovou položku označ `[x]` a připiš hash commitu. Když se ukáže, že položka neplatí, nech ji tu přeškrtnutou s důvodem.
+- Jistota u každé položky: **ověřeno** (spuštěno nebo přečteno při ověřování), **reviewer** (reviewer četl kód, znovu neověřeno), **pravděpodobné** (odvozeno, před opravou ověř).
+- Cesty a čísla řádků platí pro commit `ebf2cab`. Krok 2 přejmenovává `pages/clanky/` → `pages/aktuality/` a `pages/kontakt/` → `pages/kontakty/`, takže se řádky posunou; hledej podle názvu.
+- Oprava, která mění rozhodnutí z ADR, znamená nový ADR, ne úpravu starého.
+
+## Stav nástrojů v `ebf2cab`
+
+- `vitest`: 751 testů ve 43 souborech prošlo.
+- `eslint`, `stylelint`, `prettier --check`, `astro check`: bez chyb (3 hinty).
+- `npm audit --omit=dev`: 0 zranitelností. Celý strom: 10 moderate jen ve vývojových balíčcích (`minimatch` ReDoS přes `eslint` a `typescript-eslint`), nízká priorita.
+- Ve výstupu Vitestu jsou 4 varování lightningcss k `:global(...)` v `src/theme/2027/Pribeh.astro`. Ověřeno, že kompilátor Astra `:global()` odstraní a výsledné CSS je čisté: produkci to nerozbije, je to jen šum v testech (vzniká při renderování přes `AstroContainer`).
+
+## Podle kroků roadmapy
+
+| Kdy | Položky |
+|---|---|
+| **Hned** (nezávisle na kroku, ~1 h dohromady) | S1, S2, S3, S5, K5, G1 |
+| Krok 1: testovací panel (rozpracovaný) | K10 (sdílet přepínání scény s `?debug`), K1 |
+| Krok 2: menu a přesun obsahu (probíhá) | A1, A2, A4, S4 |
+| Krok 3: hlavní stránka a stav během tábora | K2, K3, K6, K7, K9, A5 |
+| Krok 5: fotogalerie | A3, S8 |
+| Krok 6: ke stažení, ochrana osobních údajů, texty | G5 (před cookie bannerem z ADR 0011), A7 |
+| Krok 7: přístupnost, výkon, dokumentace | K8, C1, C2, C3, C4, G2, G3, G4, G7, A8, S10 |
+| Krok 8: review commitů | G6, A9, A10, C5, C6, C7, U1–U6 |
+| Před verzí 0.2 | B1–B5 (B5 ovlivňuje už přihlášku ke stažení ve 0.1) |
+| Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
+
+## 1. Bezpečnost a provoz
+
+- [x] **S1 · vysoká · hned · ověřeno: open redirect v nginx.** `ops/nginx/nginx.conf:86` `rewrite ^([^.]*[^/])$ $1/ permanent;` pustí zpětné lomítko a ne-ASCII znaky. Ověřeno na `nginx:1.27-alpine` s konfigurací repa: `GET /%5C3232235777` → `301 Location: /\3232235777/`, `GET /%5Cevil%E3%80%82com` → `Location: /\evil%E3%80%82com/`. Prohlížeč (WHATWG URL) čte `/\` jako `//` a `。` převede na tečku, takže odkaz na doméně tábora pošle rodiče na cizí server (phishing). Testovací `tools/serve-dist.mjs` se chová jinak, testy to nechytí. Hotovo v `f4676ad`.
+  Oprava: `rewrite ^(/[a-z0-9/_-]*[a-z0-9_-])$ $1/ permanent;` a test v Playwrightu nebo `curl` kontrola v `docs/ops/deploy.md`.
+- [x] **S2 · vysoká (latentní) · hned · ověřeno: `/media/` zveřejní celý volume.** `ops/nginx/nginx.conf:68-74` servíruje `/var/www/media/`, `docker-compose.yaml.dist:15` tam připojí volume `media`. `docs/ops/backup.md:7` a krok obnovy 1 přitom říkají, že ve volume jsou originály fotek. Kdo se podle runbooku zařídí, zveřejní fotky dětí v plném rozlišení i s EXIF/GPS na uhodnutelných adresách, mimo kontrolu metadat při buildu. To je v rozporu s ADR 0010 a `PRODUCT.md` (originály na server nejdou). Hotovo v `f4676ad`.
+  Oprava: do verze 0.2 `location ^~ /media/ { return 404; }` a bez mountu; od 0.2 smí volume obsahovat jen zmenšené veřejné varianty bez metadat (soukromé soubory přes `X-Accel-Redirect`, viz `docs/ops/kapacita-serveru.md` § Úložiště souborů), originály nikdy. Přepsat `backup.md` podle ADR 0010.
+- [x] **S3 · střední · hned · ověřeno (token) / pravděpodobné (soubory fontu): téma 2027 prosakuje do produkce.** `frontend/src/styles/tokens.generated.css:88` dává `--font-theme: "Pirata One"` do `:root` v každém buildu. `frontend/astro.config.ts:53` registruje font pro každý build; podle zdrojáku Astra (`vite-plugin-fonts.js:311-321`) se soubory fontu zkopírují do `dist` i bez použití. Téma má zůstat skryté, dokud ho majitel neodhalí. Komentář v `src/theme/current.ts:6` („výměna = jen tyto řádky“) navíc neplatí: výměna sahá i do `astro.config.ts` a `DESIGN.md`. Hotovo v `4adfe6d`.
+  Oprava: font definovat v `theme/2027/index.ts` a přidat do `fonts` jen při zobrazeném tématu; token mimo `:root`, dokud je téma `draft`. Ověřit na `dist`: `grep -r Pirata dist` musí být prázdný.
+- [x] **S4 · vysoká (latentní) · krok 2 · ověřeno: kontrola konceptů visí na české větě.** `frontend/tools/site-check.ts:41` hledá doslovně `'Návrh, čeká na potvrzení'`, kopii `cs.json` → `draft`. Přeformulování textu kontrolu tiše vypne. `<DraftNote>` navíc chybí v `TeamCard.astro`, `DocumentEnvelope.astro`, `OtherEvents.astro` a obou stránkách článků, přestože jejich schémata `draft` připouštějí: koncept by se tam ukázal bez poznámky a kontrola by ho nenašla. Hotovo v `7b87b92`.
+  Oprava: koncept nese atribut `data-draft` (jeden obal nebo povinně v každé komponentě), `site-check` hledá atribut. Doplnit `DraftNote` do všech čtyř míst.
+- [x] **S5 · střední · hned · ověřeno: lab se může dostat do produkčního buildu mimo Docker.** `Makefile:19-20` `build` nemaže `LAB_ENABLED` a `integrations/site-check.ts:65` při nastaveném příznaku přeskočí kontroly stránek. Shell s exportovaným `LAB_ENABLED` postaví `/lab/`, koncepty i téma 2027 a build projde; `docs/ops/deploy.md` říká, že `dist/` „jde nahrát kamkoliv“. Hotovo v `f4676ad`.
+  Oprava: `LAB_ENABLED= $(FRONTEND) build` (jako v `playwright.config.ts`) a v nginx `location ^~ /lab/ { return 404; }`.
+- [ ] **S6 · střední · před 1.0 · reviewer: nepinované obrazy.** `frontend/Dockerfile:11` `nginx:1.27-alpine` je mainline větev nahrazená 1.28 stable (duben 2025), opravy už nedostává. `docker-compose.yaml.dist` má `:latest` u Mailpitu, otel collectoru a Umami. Plánovaný noční `docker compose up -d --build` nové základní obrazy nestáhne.
+  Oprava: udržovaná stable verze pinovaná digestem, Renovate, `--pull` v nočním buildu. Pravidlo z `../infra` (incident Hetzner): pinované verze.
+- [ ] **S7 · nízká · před 1.0 · reviewer: vývojové porty na všech rozhraních.** `docker-compose.yaml.dist:26` (`dev`) a porty Mailpitu nemají `127.0.0.1:`; na VPS Docker obchází ufw. `make dev` váže na `0.0.0.0` a `vite.server.fs.allow` obsahuje `../media`, takže kdokoli na stejné Wi-Fi stáhne originály přes `/@fs/…`.
+  Oprava: prefix `127.0.0.1:` v compose; LAN přístup jako zvláštní cíl (`make dev-lan`).
+- [ ] **S8 · nízká · krok 5 · reviewer: kontrola metadat hlídá jen EXIF.** `frontend/integrations/site-check.ts:60` kontroluje jen `.exif`. GPS nebo jména v XMP/IPTC u originálu, který se dostal do buildu přes glob import, projdou.
+  Oprava: `!!(m.exif || m.xmp || m.iptc)`.
+- [ ] **S9 · nízká · před 1.0 · reviewer: hash CSP se synchronizuje ručně.** Hash se ručně vkládá do `ops/nginx/security-headers.conf`, hlídá ho `tools/csp.test.ts`, ale Dockerfile ani noční build testy nepouští. Změněný head skript s neplatným hashem prohlížeč zablokuje (noc, pamatování lišty). Selže bezpečně, ale potichu. Řeší G1 a G5.
+- [ ] **S10 · nízká · krok 7 · reviewer (dvojitá sekce ověřena): dokumentace provozu nesedí s konfigurací.**
+  - `docs/ops/deploy.md`: sekce „Počasí z Borače“ je tam dvakrát; chybí volume pro `weather.json` (časovač na hostiteli nemá kam zapsat, webroot je v image).
+  - `.dockerignore` nevylučuje `frontend/public/weather.json`, takže lokální kopie se zapeče do image.
+  - Umami je pořád v compose, `.env.dist` a `docs/ops/security.md:31`, přestože ho ADR 0011 opustil.
+  - `security.md:20` zmiňuje komponentu cookie lišty, která neexistuje; `security.md:23` „npm audit v CI“, ale CI není; `security.md:27` „jediné odchozí volání“ nepočítá s npm, Google Fonts a Docker Hubem při nočním buildu.
+  - `ops/rclone/rclone.conf.dist` neexistuje, obnova nebyla nikdy vyzkoušena.
+  - Ochrany `:?` v compose přijmou zástupné `change-me`; json-file logy Dockeru rostou bez limitu a obsahují IP.
+  - `tools/fetch-weather.mjs` nemá timeout.
+
+XSS: nic zneužitelného. JSON-LD escapuje `<` (`src/lib/structured-data.ts:35`), ve skriptech není `innerHTML`, `insertAdjacentHTML`, `outerHTML` ani `document.write`, štítek počasí jde přes `textContent`.
+
+## 2. Pojistky proti regresím
+
+Největší páka na technický dluh: pravidla z `CLAUDE.md` dnes hlídá z velké části jen to, že si na ně agent vzpomene.
+
+- [x] **G1 · vysoká · hned · ověřeno: nic nespouští testy.** Není CI (`.github/` neexistuje), nejsou git hooky, Dockerfile testy nepouští. „`make lint && make test` před každým commitem“ je jen věta v `AGENTS.md`. Hotovo v `eb6acbe` (`make check`, `make merge`, hooky v `.githooks/`; CI až se vzdáleným repem).
+  Oprava: cíl `make check` (lint + test + produkční build) a `.githooks/pre-merge-commit` + `pre-push`, které ho spustí, zapnuté přes `git config core.hooksPath .githooks`. Sedí na lokální fast-forward merge do `main`. GitHub Actions až s remote.
+- [ ] **G2 · vysoká · krok 7 (lépe hned) · ověřeno: rozjetí vygenerovaných souborů se zdrojem nic nechytí.** `tools/tokens-from-design.test.ts` kontroluje výstup generátoru v paměti, nikdy ho neporovná s commitnutým `src/styles/tokens.generated.css`. Totéž `edges.generated.css` a `motion.generated.css`. Kdo změní `DESIGN.md` nebo seed a zapomene `make assets`, testy projdou.
+  Oprava: test, který zavolá čisté funkce `*Css()` a porovná je bajt po bajtu s commitnutými soubory; pro binárky manifest sha256 (viz C5).
+- [ ] **G3 · střední · krok 7 · ověřeno (počty): Playwright nemá vizuální baseline a čeká natvrdo.** 0× `toHaveScreenshot`, `page.screenshot` jen ukládá obrázky k prohlédnutí, vizuální regresi chytí jen lidské oko. 30× `waitForTimeout` (12 v `hero.spec.ts`, 1300 ms v `hero-scene.spec.ts:44`), `retries: 0`, chybí `trace: 'retain-on-failure'`. `site.spec.ts` má 2170 řádků, `motion.spec.ts` 1541.
+  Oprava: `toHaveScreenshot` s tolerancí na 5–8 stabilních stránkách v jednom viewportu; čekání nahradit `settled()` z `helpers.ts`, `expect.poll` nebo atributem `data-ready`; `trace: 'retain-on-failure'`; `site.spec.ts` rozdělit podle stránek se sdíleným `fixtures.ts`.
+- [ ] **G4 · střední · krok 7 · ověřeno: auditní testy jsou regexy nad zdrojákem.** `tools/light-audit.test.ts:30-40` zakazuje `255 255 255`, ale projde `#fff`, `white`, `rgb(255,255,255)`, `-135deg`. `tools/motion-audit.test.ts` neodhalí `transition: var(--x)` ani přechod nastavený z JS. `marker-css.test.ts` hlídá přesné řetězce a padá na neškodné ladění. Chybová hláška neukáže řádek ani text.
+  Oprava: sdílený průchod deklaracemi přes postcss (`postcss-html` už je v závislostech) s výpisem `file:line prop: value`; jednoduchá pravidla přesunout do vlastního pluginu stylelintu, aby je editor ukázal hned.
+- [ ] **G5 · střední · krok 6 (před cookie bannerem) · ověřeno: head skript je na limitu.** `frontend/src/scripts/head.inline.js` má 990 z 1000 bajtů (`tools/csp.test.ts:18`), je ručně minifikovaný a nemá čitelný zdroj. Banner z ADR 0011 se má pamatovat jako lišta (bez probliknutí), takže potřebuje bajty v hlavě. `notice-closed` drží jediné id, banner se stejným mechanismem by přepsal zavřenou lištu.
+  Oprava: čitelný zdroj, z něj generovat minifikovaný soubor i hash do `security-headers.conf`; ukládat víc id a porovnávat `[data-notice-closed~=id]`; nový ADR: zvednout limit, nebo povolit externí blokující `/head.js` (`'self'` ho pustí).
+- [ ] **G6 · nízká · krok 8 · ověřeno (tsconfig): přísnost typů.** `frontend/tsconfig.json` jen `astro/tsconfigs/strict`, chybí `noUncheckedIndexedAccess`. Testy stojí na `!` (`html.match(...)![1]` v `materials.test.ts`), takže chybějící shoda skončí „Cannot read properties of null“ místo srozumitelné hlášky. Eslint jen `recommended`, chybí `@typescript-eslint/no-floating-promises` pro `tests/**` (nečekané `expect` v Playwrightu tiše projde).
+- [ ] **G7 · nízká · krok 7 · reviewer: dokumentace pro agenty bez kontroly.** Cesty v `CLAUDE.md` dnes existují, ale nic to nehlídá. `AGENTS.md` říká lint a test, `CLAUDE.md` lint, test a shots. Plány v `docs/superpowers/plans/` (10 souborů, 3631 řádků) nemají stav hotovo/nahrazeno. `CHANGELOG.md` „Unreleased“ roste jako vyprávění bez verzí.
+  Oprava: malý test, který vytáhne cesty v backtickách z `CLAUDE.md` a `AGENTS.md` a ověří, že existují; řádek `status:` v každém plánu; sjednotit `AGENTS.md` s `CLAUDE.md`.
+
+Která pravidla z `CLAUDE.md` hlídá nástroj (podle reviewera):
+
+| Pravidlo | Hlídá | Mezera |
+|---|---|---|
+| Barvy přes `var()`, radius přes `--rounded-*` | stylelint | inline styly v TS řetězcích |
+| Žádná animace `filter`/`mask`/`clip-path`/`box-shadow` | stylelint + `motion-audit` | `transition` nastavený z JS |
+| Seznam povolených vlastností `transition` | `motion-audit` (regex) | `var()`, template literály |
+| Světlo jen přes `--light-*` | `light-audit` (regex) | jiné zápisy barev, soubory `.ts` |
+| Stín `rgb(60 38 20 / α)`, dvě vrstvy | nic | jen próza |
+| Přechodný pohyb ≤ 2° a 3 px | nic jistého | neověřeno |
+| Hover jen pod `@media (hover: hover)` | nic | jen próza |
+| Hardware: 2 druhy, 6 kusů, ≥ 12 px | `hardware.spec.ts` | jen lab stránky |
+| Lift 4–5 statický, ≤ 3 materiály, grain ≤ 0,15 | nic | jen próza |
+| `tokens.generated.css` se neupravuje ručně | nic | G2 |
+| Fonty, preload jen Caveat Brush | nic | jen próza |
+| Mezera `{' '}` před zlomem řádku | nic | jen próza |
+| Obsah se nevymýšlí, koncepty skryté | `site-check` | S4 |
+| Nové barvy mají `night-*` | `night-contrast` | v pořádku |
+| Formát commitu a `Co-Authored-By` | nic | hook `commit-msg` |
+
+## 3. Architektura buildu
+
+- [x] **A1 · střední · krok 2 · reviewer: adresy jsou natvrdo ve 13 souborech.** Např. `/kontakt/`, `/clanky/`, `/pro-rodice/#tym`, `/kontakt/#do-tymu` v `src/lib/content.ts:99-131`, `LandingLinks`, `Team`, `Hero`, `rss.xml.ts`. Krok 2 přejmenovává a přidává 6 stránek; mrtvé odkazy chytí `site-check` jen v produkčním buildu (s labem končí hned na začátku). Hotovo v `d1e11d2`.
+  Oprava: `src/lib/routes.ts` s jedinou definicí adres a kotev, ideálně v rámci kroku 2.
+- [x] **A2 · střední · krok 2–3 · ověřeno (hasDay) / reviewer: sdílené komponenty si načítají data samy a pravidla se rozcházejí.** `Layout.astro:38`, `SiteNav.astro:16` a `SiteFooter.astro:11` volají loadery samy, stránka čte obsah 5–8×. „Je denní program“: `SiteNav.astro:20` `Boolean(landing.den)`, `index.astro:42` `polozky.length > 0`. Při prázdném programu menu odkazuje na `/#den`, které stránka nevykreslí. Hlavní vedoucí a jeho telefon se odvozují ve třech souborech; `index.astro:40` bere `references[0]` a `pro-rodice/index.astro:46` `slice(1)`, takže dvě stránky spojuje index v poli. Blok pořadatele a kontaktu je vykreslený třikrát (`SiteFooter`, `kontakt/index.astro`, `ParentsInfo`). Hotovo v `8c794c0`.
+  Oprava: `leaderOf`, `hasDay` a výsledek `pageChrome()` spočítat jednou na stránce a předat props do `Layout`, `SiteNav` a `SiteFooter`; loadery cachovat; komponenta `ContactDetails`. Tím odpadne i A6.
+- [ ] **A3 · střední · krok 5 · ověřeno: adresa fotky je její pořadí v seznamu.** `src/pages/galerie/[rok]/[n].astro:17-19` čísluje `i + 1` po vyřazení konceptů. Potvrzení nebo přidání fotky přečísluje všechny další a sdílený odkaz pak ukáže fotku jiného dítěte; lab a produkce číslují jinak. Jméno view transition `foto-${rok}-${n}` se skládá na třech místech (`[n].astro`, `GalleryPreview.astro:25-26`, `YearGallery.astro:27-28`); když se jedno rozejde, přechod tiše selže.
+  Oprava: jedna funkce `photoPages(year)` v `lib/` vracející `{foto, href, transitionName}` podle stabilního id (název souboru nebo explicitní `id`).
+- [x] **A4 · střední · krok 2 / před 0.2 · reviewer: rozhraní obsahu pro 0.2 propouští Astro.** `src/lib/load.ts:32` vrací u článků přímo Astro `entry`, `clanky/[slug].astro` volá `render(entry)` a `rss.xml.ts` čte `entry.body`; backendová verze by musela objekt Astra napodobit. Pravidla přes celou kolekci (právě jeden hlavní vedoucí, `contentConflicts`) hlídá jen Vitest nad JSON soubory, při buildu se nekontrolují a obsah z administrace v 0.2 je neprojde; druhý `hlavni-vedouci` by dnes build prošel a `.find()` by vzal prvního. Hotovo v `5649e07` (typy bez Astra, právě jeden hlavní vedoucí při buildu); JSON Schema a vlastní loader zbývají před 0.2.
+  Oprava: `renderArticle()`, deklarované návratové typy v `load.ts`, `assertContent()` volané při buildu. Pro 0.2 zvážit vlastní loader v `content.config.ts` (stránky se nemění, validace Zodem zůstane při buildu) a JSON Schema pro backend generované přes `z.toJSONSchema()` ze stejných schémat.
+- [ ] **A5 · střední · krok 3 a průběžně · reviewer: komponenty sahají dovnitř `Paper`.** Asi 50 selektorů ve 24 souborech míří na `.m__lift > .m__paper` (`404.astro`, `kontakt`, `ParentsInfo`, `EventCard`, `DocumentEnvelope.astro:58-93`); `index.astro` stylu je `:global(.about__leaf …)` sekce, `Hero.astro` styluje `.first-screen + .sheet` z `Layout`. Každá změna vnitřního DOM materiálu je rozbije.
+  Oprava: prop `contentClass` nebo pár custom properties (padding, layout) na `Paper`.
+- [x] **A6 · nízká · s A2 · pravděpodobné: výchozí seed závisí na pořadí renderu.** `src/components/materials/types.ts:165` `pageSeed` počítá kusy přes `Astro.locals.seedIndex` v pořadí, v jakém běží frontmatter. Astro renderuje asynchronní sourozence paralelně; dnes jsou data v paměti, takže pořadí drží. Načítání ze sítě v 0.2 nebo nové `await` v komponentě může koláž mezi buildy změnit. Hotovo s A2 v `8c794c0`: sdílené komponenty už data nenačítají, pořadí renderu drží stránka.
+- [ ] **A7 · nízká · krok 6 · reviewer: i18n napůl.** `cs.json` používá 13 z 60 komponent a stránek; čeština natvrdo v `SiteFooter`, `ParentsInfo`, `LandingLinks`, `Team`, `OtherEvents`, `format.ts:21` („Termín upřesníme“) a devíti titulcích `" — DT Maledivy"`. Blok `i18n` v `astro.config.ts` se nikde nepoužívá.
+  Oprava: rozhodnout jedno pravidlo (typované `t()`, nebo se i18n vzdát, dokud nepřijdou překlady); příponu titulku přidává `Layout`.
+- [ ] **A8 · nízká · krok 7 · reviewer: integrace závisí na skrytém pořadí.** `site-check` čte `sitemap.xml` z integrace sitemap a spoléhá, že už proběhlo `prune-images`; zaručuje to jen pořadí pole v `astro.config.ts:12`. Převod stránky na cestu k souboru je napsaný dvakrát s různými kandidáty (`czech-typography.ts`, `site-check.ts`).
+- [ ] **A9 · nízká · krok 8 · reviewer: názvy a navigace.** `lib/content.ts` obsahuje pravidla zobrazení, ne obsah (lépe `visibility.ts`); `contentConflicts` používají jen testy. `tools/` a `integrations/` sdílejí tři názvy souborů. `src/` importuje z `tools/lib/{noise,cut}`. České názvy props (`bloky`, `vedouci`, `slovo`) jdou proti pravidlu „identifikátory anglicky“.
+- [ ] **A10 · nízká · krok 8 · reviewer: drobnosti v typech.** `PhotoFrame.astro` přetypuje `ramecek as 'drone'|'gopro'|'dslr'` (nový rámeček selže až při renderu); `Astro.site!` v `index.astro:43`; `as LabPage` v lab route; `telHref` předpokládá české číslo bez `+420` a schéma formát telefonu nekontroluje.
+
+## 4. Klientský JS a ladění
+
+Bez úniků: web nemá ClientRouter, každá navigace je plné načtení a úklid GSAP `matchMedia` v `hero.ts:114-120` je úplný.
+
+- [ ] **K1 · střední · krok 1 a 7 · ověřeno: chyby v provozu nenechají stopu.** V `src/` není jediné `console.*`. `loadWeather` (`src/scripts/weather.ts:144-155`) spolkne každou chybu a fetch nemá timeout; `parseWeather` vrátí `undefined` bez důvodu; `perf.ts:63` zahodí změřený medián snímků. Když na VPS umře časovač počasí, hero po 3 h potichu přijde o počasí a nikdo to nepozná; „nic se nehýbe“ od rodiče nejde rozlišit mezi slabým prohlížečem, zapamatovanou pauzou a omezeným pohybem. Krok 1 hotový v `3c6b932` (stopy `data-weather-state`, `data-frame-ms`, poznámky v konzoli za `?debug`, timeout 3 s); překryv `?debug` a hlášení chyb zbývají na krok 7.
+  Oprava: `hero.dataset.weatherState = ok|none|stale|bad|error`, uložit medián snímků, malý modul diagnostiky se jmennými prostory (`[maledivy:weather]`), který mlčí, dokud není zapnuté ladění. Viz [Návrh ladicího režimu](#návrh-ladicího-režimu).
+- [ ] **K2 · střední · krok 3 · reviewer: hlavní stránka po načtení přeskočí mezi dnem a nocí.** `weather.ts:132-135, 148-152` `applyWeather` přepíše `data-phase` a `data-lighting` bez view transition. Koncem října v 17:30 skutečný západ (16:35) znamená noc od 17:05, tabulka head skriptu až od 18:36: stránka se vykreslí světlá a za stovky ms (na pomalé síti sekundy) ztmavne. `data-lighting` zapisují tři moduly (`head.inline.js`, `weather.ts`, `lab/hero-preview.ts`) a žádný ho nevlastní.
+  Oprava: změnu zabalit do `document.startViewTransition?.()` (ne při omezeném pohybu), fetch s `AbortSignal.timeout(3000)`.
+- [ ] **K3 · nízká–střední · krok 3 · reviewer: moduly hera běží při importu.** `Hero.astro:123-132`, `hero.ts:23-132`, `motion-toggle.ts:50-73`. Výjimka v `motion-toggle` nebo `hero` zastaví i `loadWeather`. Detekce slabého prohlížeče vyšle `WEAK_EVENT` dřív, než `hero.ts` poslouchá; funguje jen proto, že `hero.ts:63` znovu čte `data-motion-auto` a importy jsou v tomhle pořadí. Rozhodnutí o pohybu jde testovat jen Playwrightem.
+  Oprava: každý modul exportuje `init()`, vstupní skript je volá každý ve vlastním `try`; stav pohybu v jednom modulu s `get()` a `subscribe()`, znovupoužitelném pro další stránky z ADR 0009.
+- [ ] **K4 · nízká · s G5 · reviewer: logika fází dne existuje dvakrát.** Head skript a `phaseOf`/`seasonOf` implementují stejná pravidla; `tools/head-script.test.ts` hlídá shodu jen pro roční dobu a světlo o půlnoci a v poledne, ne hranice fází, expiraci 16,7 h ani poškozené uložené hodnoty. `weather.ts:113` opakuje klíč `'lighting'` jako holý řetězec; `html:not([data-season])` slouží jako nezdokumentovaný příznak „head skript proběhl“ (`HeroSun.astro:170`, `LightingToggle.astro`).
+  Oprava: čisté TS funkce `clockPhase(hours, month)` a `lightingFrom(stored, phase, now)` jako referenční implementace; test head skriptu proti nim po 15 minutách přes všech 12 měsíců; exportovat názvy klíčů localStorage a ověřit, že je head skript obsahuje.
+- [x] **K5 · nízká · hned · ověřeno: `parseWeather` nekontroluje východ a západ.** `weather.ts:79-90` validuje `cas`, `teplota`, `kod`, `oblacnost`, `vitr`, `den`, ale ne `vychod`/`zapad`. Při `"vychod": null` vrací `phaseOf` noc celý den, při řetězci den o půlnoci. Dnes to brání jen kontroly ve `fetch-weather.mjs`. Hotovo v `b91388c`.
+  Oprava: obě pole zahodit, pokud nejsou konečné číslo (2 řádky + test).
+- [ ] **K6 · nízká · krok 3 · reviewer: rychlost větru se ztratí při restartu animací.** `weather.ts:128-130` nastaví `playbackRate` animacím mraků a listí. Nové animace (přestavba hera po detekci slabého prohlížeče v `hero.ts:127-128`, přepnutí omezeného pohybu za běhu, přechod šířky 48rem v `HeroCloud.astro:117-121`) běží rychlostí 1.
+  Oprava: rychlost si pamatovat a aplikovat přes delegovaný `animationstart` na `.hero`.
+- [ ] **K7 · nízká · krok 3 · pravděpodobné: nic se nesynchronizuje po tlačítku Zpět ani v dlouho otevřené kartě.** Žádný `pageshow` ani `visibilitychange`. Noc přepnutá na `/pro-rodice/` a Zpět vrátí hlavní stránku z bfcache ve dni; karta otevřená přes západ slunce drží starou fázi a počasí.
+- [ ] **K8 · nízká · krok 7 · reviewer: přístupnost interaktivních kusů.** Oba přepínače světla (`hero/HeroSun.astro:52-57`, `LightingToggle.astro:16-22`) mají pevný popisek bez stavu, čtečka nepozná aktuální režim (řešení bez JS: dva skryté popisky, jeden schovaný CSS podle `[data-lighting]`). Zavření lišty (`NoticeBar.astro:59`) schová tlačítko s fokusem a fokus spadne na `<body>`.
+- [ ] **K9 · nízká · krok 3 · reviewer: pokračování po automatické pauze vynechá parallax.** `motion-toggle.ts:60-66` smaže `data-motion-auto`, ale scroll animaci postavenou bez parallaxu (`hero.ts:63`) nikdo nepřestaví; parallax se vrátí až po načtení stránky.
+- [x] **K10 · krok 1 · návrh: sdílet přepínání scény mezi testovacím panelem a `?debug`.** Rozpracovaný panel (krok 1) běží jen na vývojovém serveru; `?debug` níže funguje i v produkci. Kód pro přepnutí fáze, světla, sezóny, počasí a slabého prohlížeče má být jeden. Vzorky počasí z `lab/hero-preview.ts` přesunout do `src/scripts/` (v pracovním stromu už vzniká `weather-samples.ts`). V labu dnes `?pocasi` samo vynutí denní světlo i v noci, protože vzorek má `den: true` (`hero-preview.ts:19-27`). Hotovo v `4939eed` (sdílený přepínač `src/scripts/scene.ts`; samotné `?debug` je krok 7).
+
+### Návrh ladicího režimu
+
+- **`?debug` (~120 řádků + ~2 řádky v každém modulu stránky).** Načítat dynamickým `import('./debug')`, jen když URL obsahuje `debug`; běžná návštěva zaplatí 0 bajtů.
+- **Přepínače:** `faze`, `svetlo`, `sezona`, `pocasi`, `cas=HH:MM` přes sdílené funkce hodin (K4), `slaby=1`, `pohyb=0|1`. Kombinují se: `?debug&faze=night&pocasi=snih&slaby=1` zopakuje „noc + sníh + slabý prohlížeč“ na kterémkoli serveru včetně produkce.
+- **Overlay:** atributy `<html>` a `.hero`, hodnoty v localStorage, stav a stáří počasí, signály prohlížeče a medián snímků, omezený pohyb, bfcache, viewport a hustota obrazovky, posledních 5 chyb.
+- **Tlačítko „Kopírovat“:** JSON do schránky, rodič ho pošle e-mailem; iPhone rodiče jde diagnostikovat bez backendu.
+- **Pro 1.0 (v duchu ADR 0011):** jedna chyba na stránku přes `window.onerror` a `unhandledrejection` jako `fetch('/_chyba?m=…&s=file:line&p=/cesta', {keepalive: true})`, v nginx `location = /_chyba { access_log …/js-errors.log; return 204; }`. Bez identifikátorů, ~25 řádků.
+
+## 5. CSS a generované assety
+
+- [ ] **C1 · střední · krok 7 · reviewer: `materials.css` je monolit (1680 řádků) a materiály jsou provázané.** Selektory přes všechny materiály `:is(.m-paper,.m-cardboard,.m-drone,.m-gopro,.m-dslr,.m-film).cast-N > .m__lift` (od ř. 60, blok pro každou úroveň) a `:not(...)` od ř. 85; řetězce o 4–5 úrovních (`.m-drone > .m__lift > .m__frame > .m-drone__phone > .m__photo`). Nový materiál = úpravy na několika místech.
+  Oprava: `core.css` (`.m`, `.m__lift`, cast, náklon) + soubor na materiál vedle jeho `.astro`; bloky `cast-N` generovat smyčkou nebo nahradit custom property `--cast: N`. Zapsat pravidlo, kdy styl patří do `.css` a kdy do `<style>` komponenty (dnes v `styles/README.md` jen „Komponenty mají styly u sebe“).
+- [ ] **C2 · střední · krok 7 · ověřeno (`!important`) / reviewer: vrstvy `@layer` nikdo nevynucuje.** Pořadí je deklarované v `Layout.astro:50` a popsané v `styles/README.md`, ale nevrstvené CSS tiše přebije všechny vrstvy a nic to nehlídá. `Faq.astro:25` je `<style is:global>`; `hero/HeroWeather.astro:82` má jediné `!important`; vrstva `utilities` je deklarovaná a prázdná; `.visually-hidden` (`base.css:404`) je ve vrstvě `base`, takže ji přebije každé pravidlo komponenty.
+  Oprava: pravidlo stylelintu (průchod rootem), že každé pravidlo nejvyšší úrovně je v `@layer`; `.visually-hidden` do `utilities`; `!important` nahradit pravidlem ve vrstvě.
+- [ ] **C3 · nízká–střední · krok 7 · ověřeno (8 tokenů): mrtvé tokeny a selektory.** Nikde nečtené: `--depth-0..5`, `--section-gap`, `--reveal-shift`, `--z-dialog`, `--paper-brightness`, `--ambient-alpha`, `--light-gloss` (vše `tokens.css`), z generátoru `--color-primary/-secondary/-surface-alt/-shadow`, `--font-weight-display-*`, `--font-weight-body-sm`, `--rounded-none`. `--edge-*` žijí, jen se skládají v template literálech (`materials/types.ts:213-217`), takže je žádný lint nevidí. Selektor `.visually-hidden` nemá uživatele; `.m__tape-print--dots/stripes/waves` nemají statického uživatele (možná z props, ověřit).
+  Oprava: test, že každá custom property z `tokens*.css` má aspoň jedno `var()` nebo shodu prefixu v template literálu, s allowlistem dynamických prefixů.
+- [ ] **C4 · střední · krok 7 (výkon) · ověřeno: 3,3 MB nepoužitých PNG.** `public/textures/{fibre,grain,plastic,cardboard,formation}-1024.png` (≈ 460–760 kB každé) nic nenačítá: tokeny používají jen `.webp`/`.avif` a testy si dlaždice staví samy. Zapisuje je `tools/generate-textures.ts:291` a `tools/import-texture.ts:88`. Každá regenerace přidá do historie gitu až 3,3 MB a soubory jdou i do `dist`.
+  Oprava: PNG nezapisovat, `git rm`, přidat test rozpočtu velikosti `public/`.
+- [ ] **C5 · nízká · krok 8 · pravděpodobné: binárky nejsou bajtově stabilní.** Seedy jsou pevné, ale finální kódování jde přes `sharp`/libvips (`generate-textures.ts:228,251,277`, `generate-relief.ts`, `generate-logo.ts`, `import-texture.ts`); bajty WebP/AVIF závisí na verzi knihoven v `sharp`. Upgrade `sharp` může změnit všechny binárky.
+  Oprava: pinovat `sharp` přesně, hashovat surová data pixelů (stabilní část), u ztrátového kódování hlídat jen velikost a σ.
+- [ ] **C6 · nízká · krok 8 · reviewer: generátory míchají geometrii a IO.** `tools/generate-edges.ts` (761 řádků) má 100řádkový `writeAll` se 14× `writeFileSync` a natvrdo seed `2027 + variant*17`; `generate-logo.ts` 652 řádků. Každý nástroj má vlastní blok `isMain`/`process.argv` (`generate-textures.ts:297`, `generate-relief.ts:235`, `import-texture.ts:94`, `generate-motion.ts:43`, `generate-edges.ts:760`); `generate-edges` nebere argument a tiše předpokládá cestu. `import-texture` při chybějícím zdroji spadne na ENOENT bez nápovědy.
+  Oprava: `tools/lib/cli.ts` (`run(main, usage)`) s režimem `--check` (využije G2), `tools/lib/emit.ts`, který zapíše jen při změně; `generate-edges` rozdělit na `edges/geometry.ts`, `edges/svg.ts`, `edges/write.ts`.
+- [ ] **C7 · nízká · krok 8 · reviewer: hranice tokenů je měkká.** Generované CSS vyrábějí tři nástroje, ne jen „tokens z `DESIGN.md`“; `tokens.css:11-14` má URL textur natvrdo; `tokens-css.test.ts` hlídá přesné hodnoty `--lift-N`, které `DESIGN.md` uvádí i v próze (dva zdroje pravdy). `custom-property-pattern` ve `stylelint.config.js` je jeden regex se 60 prefixy.
+  Oprava: hlavička v `tokens.css` se seznamem tří generovaných souborů; URL `--tex-*` generovat z manifestu textur.
+
+## 6. Před verzí 0.2
+
+Dnes stojí jen text v `docs/api/registration.yaml`; po napsání backendu to bude refaktor.
+
+- [ ] **B1 · reviewer: skutečná IP a limity.** `ops/nginx/nginx.conf` nemá `set_real_ip_from`/`real_ip_header`, za proxy na VPS je `$remote_addr` proxy: `limit_req` by škrtil všechny návštěvníky jako jednoho a logy nemají skutečné IP. Ověřovací e-mail pošle zprávu na libovolnou adresu: limit na IP i na adresu, honeypot, bez reCAPTCHA (CSP a GDPR).
+- [ ] **B2 · reviewer: tokeny a osobní údaje v logu.** Token v URL skončí v access logu (`nginx.conf:13-15` loguje `$request` i s query stringem) a v ClickStacku; `ops/otel/collector.yaml:14-19` maže jen `user.email` a `enduser.id`, ne `url.full` ani `http.url`. Tokeny do těla POST, query string v collectoru odstranit.
+- [ ] **B3 · reviewer: přístup a uchování.** Rozhodnout přístup vedoucích (HttpOnly SameSite cookie + CSRF token, nebo bearer JWT), MFA, role a log, kdo viděl který záznam. Dumpy backendu se v bucketu drží rok (`docs/ops/backup.md:16`), což je v rozporu s mazáním dat dítěte, pokud to neříká informace o zpracování. Schémata jako hranice důvěry: `maxLength`, formáty, `additionalProperties: false`, minimum polí (rodné číslo jen pokud ho vyžaduje zákon).
+- [ ] **B4 · ověřeno (`z.url`) / reviewer: obsah z administrace jako uložená XSS.** Až bude obsah z administrace vstupovat do statického buildu (ADR 0010): `href` v `src/lib/schemas.ts:11` nemá žádné omezení, `z.url()` přijme `javascript:alert(1)` (ověřeno) a markdown v článcích propouští HTML (`clanky/[slug].astro:16`). Povolit jen `https:`, `mailto:`, `tel:` a relativní cesty; HTML v markdownu vypnout nebo sanitizovat. Spouštěč přestavby nesmí dostat `docker.sock` (pravidlo z `../infra`).
+- [ ] **B5 · ověřeno (zákon a PDF přihlášky): zdravotní údaje mimo online přihlášku.**
+  - **Dnešní stav:** přihláška 2026 (https://dt-maledivy.cz/wp-content/uploads/2026/01/prihlaska_tabor_dtMD_2026.pdf) má na straně 2 „Dotazník o zdravotním stavu dítěte (anamnéza)“, podle strany 1 „nedílnou součástí této přihlášky“. Ptá se na alergie, trvalé choroby, léky, váhu, omezení pohybu, plavání, zdravotní pojišťovnu a rodné číslo. Bezinfekčnost, posudek a souhlas s poskytováním informací o zdravotním stavu rodič odevzdává až při odjezdu.
+  - **Zákon 258/2000 Sb.:**
+    - Prohlášení o bezinfekčnosti „nesmí být starší než jeden den“ (§ 9 odst. 3).
+    - Posudek vystavuje lékař, platí dva roky a pořadatel ho po táboře vrací (§ 11 odst. 1 písm. c).
+    - Při převzetí posudků a prohlášení musí být zdravotník (§ 11 odst. 1 písm. b).
+    - Zdravotnický deník, seznam, prohlášení a výpisy z posudků se uchovávají 6 měsíců po táboře (§ 11 odst. 1 písm. e).
+  - **GDPR:** zpracování podle GDPR (čl. 4 odst. 2) je jakákoli operace, takže i zdravotní údaj, který server drží jen v paměti kvůli PDF, je zpracování zvláštní kategorie se všemi povinnostmi.
+  - **Směr podle majitele (2026-11-09):** zdravotní údaje do online přihlášky nepatří. Stav dítěte se mezi lednem a odjezdem mění a ostatní zdravotní dokumenty se stejně odevzdávají na papíře při odjezdu zdravotníkovi. Online přihláška = strana 1 bez anamnézy. Rodič ji vyplní, vznikne PDF a tlačítko ho pošle na předem danou adresu vedení. Anamnéza jde jako PDF ke stažení mezi dokumenty k odjezdu, případně v prohlížeči předvyplněná jménem dítěte.
+  - **K rozhodnutí s vedoucím a zdravotnicí:**
+    - Co musí tábor vědět předem (potravinové alergie pro kuchyni, vážná onemocnění, kvůli kterým tábor dítě vzít nemůže)? Cokoli z toho v online přihlášce je zase zdravotní údaj na serveru, takže raději telefonem.
+    - Text strany 1 o anamnéze jako „nedílné součásti“ se musí změnit (obsah schvaluje majitel).
+    - Rodné číslo slouží dnes i jako variabilní symbol a objevuje se tak na výpisech obou stran. Místo něj stačí číslo přihlášky. RČ ani pojišťovnu nevyžaduje žádný táborový předpis a spolek smí RČ využívat prakticky jen se souhlasem (§ 13c zák. 133/2000 Sb.), takže z přihlášky i anamnézy vypadnou.
+  - **Právní rozbor:** `research/pravo-prihlasky-a-tabory.md` § 4. Obsahuje, co jde online a co na papír, náležitosti online smlouvy (tlačítko, potvrzení e-mailem, chybějící 14denní odstoupení), storno podmínky, platby přes Fio API a otázky pro advokáta, KHS a MMR.
+  - **Technicky:**
+    - `mailto:` neumí přiložit soubor.
+    - Web Share API přílohu na telefonu přiloží, ale adresáta nepředvyplní.
+    - Ve 0.1 bez backendu tedy PDF ke stažení a odkaz `mailto:` s předvyplněnou adresou a předmětem.
+    - Ve 0.2 PDF pošle server přes procrastinate vedení a kopii rodiči. Bez zdravotních údajů smí argumenty úlohy ležet v Postgresu.
+
+## 7. Úklid
+
+- [ ] **U1:** `engines: >=22.23.4` v `frontend/package.json` vs `.nvmrc` 24 a `node:24-alpine`; chybí `.npmrc` s `engine-strict=true` a pole `packageManager`.
+- [ ] **U2:** `Makefile` nemá `check` (G1), `.PHONY` nepokrývá novější cíle, `make lint` řetězí pět nástrojů přes `&&`, takže první chyba schová ostatní.
+- [ ] **U3:** `materials.test.ts` (692 řádků) testuje HTML regexy (`--tape-rotate:\s*(-?[\d.]+)deg`), padá na pořadí atributů; parsovat přes `node-html-parser` nebo `linkedom`.
+- [ ] **U4:** `docs/obsah-chybi.md` se udržuje ručně a může se rozejít s JSON; šel by generovat z polí `draft` a chybějících polí ve schématech.
+- [ ] **U5:** 10 moderate zranitelností ve vývojových závislostech (`minimatch` přes eslint), vyřeší update `eslint`/`typescript-eslint`.
+- [ ] **U6:** šum lightningcss k `:global()` ve výstupu Vitestu (viz Stav nástrojů); schovává skutečná varování.
+
+## Co zachovat
+
+- Přísná Zod schémata (`.strict()`, kontroly přes pole) sdílená kolekcemi a Vitestem; špatný soubor shodí build srozumitelnou hláškou. Pravidla zobrazení v `content.ts` jsou čisté funkce s `showDrafts` a `today` jako parametry, hodiny čte jen `pragueDay`.
+- Jediné místo čtení obsahu (`lib/load.ts`), vynucené testem, který zakazuje `getCollection`/`getEntry` jinde.
+- Kontrola `site-check` po buildu: koncepty, vzorky, odkazy do labu, EXIF, kopie originálů, mrtvé odkazy a kotvy, canonical a sitemap proti noindex. Každá integrace je tenký obal nad čistou testovanou funkcí v `tools/`.
+- CSP bez `unsafe-inline` a `unsafe-eval` pro skripty; Playwright běží pod produkční CSP načtenou z konfigurace nginx.
+- Počasí: `fetch-weather.mjs` kopíruje jen pevný seznam číselných polí a zapisuje atomicky, `parseWeather` kontroluje typy a stáří, prohlížeč nemluví s třetí stranou; testy počasí mockují (`page.route`).
+- Smyčky animací existují jen pod `.hero-anim`, bez JS se nic nehýbe; každý přístup k localStorage je v `try` a test hlídá stránku bez úložiště.
+- Deterministické generátory (`mulberry32`) s testy vedle sebe, pevné hodiny v Playwrightu (`base.ts`), commitnutý lockfile a `npm ci` v Dockeru, dvě runtime závislosti (astro, gsap).
+- Disciplína ADR a vrstvy CSS deklarované jednou v `Layout.astro` s komponentami konzistentně v `@layer components`.

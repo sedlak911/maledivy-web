@@ -32,6 +32,8 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
 7. Zbytek plánu 2C: přístupnost, výkon, dokumentace.
 8. Review všech commitů od Opusu silnějším modelem.
 
+Před každým krokem projdi `docs/review/2026-11-09-code-review.md` § Podle kroků roadmapy: nálezy z code review, které ke kroku patří, se opravují v rámci něj. Položky označené „hned“ (bezpečnost nginx, `make check`) nečekají na žádný krok.
+
 ## Pro koho web je
 
 1. **Rodič, který rozhoduje** (primární). Hledá na Googlu a Seznamu „letní tábor“, obvykle **na podzim a v zimě** (konkurence má další rok vyprodaný už v listopadu). Potřebuje důvěru: kdo tábor vede, zdravotník, cena, termín, co bude dál po přihlášení, storno. Čte na mobilu.

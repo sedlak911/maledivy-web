@@ -12,6 +12,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `docs/ops/` | Nasazení, bezpečnost, telemetrie, zálohy. |
 | `docs/api/registration.yaml` | Kontrakt registrace pro backend (verze 0.2). |
 | `docs/superpowers/plans/` | Implementační plány. |
+| `docs/review/` | Code review s nálezy navázanými na kroky v `PRODUCT.md` § Pořadí prací; před krokem se podívej, co k němu patří, a hotové odškrtni. |
 | `research/` | Podklady z průzkumu; čtou se, neupravují. |
 | `frontend/` | Astro 7, statický výstup. Viz `frontend/src/styles/README.md` pro pořadí vrstev CSS. |
 | `frontend/src/content/` | Obsah webu: kolekce (schémata v `frontend/src/lib/schemas.ts`). |
