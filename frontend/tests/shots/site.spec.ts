@@ -1321,7 +1321,13 @@ test.describe('the whole site', () => {
       0,
     );
     expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(25_000);
-    expect(found.external, 'no script file on the landing page').toEqual([]);
+    // ADR 0002: GSAP for the hero and nothing else, 60 kB on the landing page
+    for (const src of found.external) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
+    const scripts = await Promise.all(
+      found.external.map(async (src) => (await page.request.get(src)).body()),
+    );
+    const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
+    expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(60_000);
     const inlineBytes = Buffer.byteLength(found.inline.join(''));
     expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(400);
   });

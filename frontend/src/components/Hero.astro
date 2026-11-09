@@ -76,6 +76,11 @@ const scene = heroScene(seed);
   </div>
 </section>
 
+<script>
+  // one tag: a small one of its own could end up inline, and the CSP would stop it
+  import '../scripts/hero';
+</script>
+
 <style>
   @layer components {
     :global(html:has(.site-nav)) {
@@ -95,6 +100,18 @@ const scene = heroScene(seed);
       margin-block-start: calc(-1 * var(--space-l));
     }
 
+    /* the track is there from the first paint, so the script moves no layout; if it never arrives
+       the cost is a strip of table under the collage */
+    @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+      :global(.first-screen:has(.hero)) {
+        margin-block-end: calc(var(--hero-scroll) - 100svh);
+      }
+
+      :global(.first-screen:has(.hero) + .sheet) {
+        margin-block-start: calc(var(--edge-torn-depth) + var(--space-xl));
+      }
+    }
+
     .hero {
       flex: 1;
       display: grid;
@@ -110,6 +127,31 @@ const scene = heroScene(seed);
       overflow: clip;
       z-index: var(--z-hero-back);
       pointer-events: none;
+    }
+
+    /* at the top of the page this is the same box, see above */
+    :global(html.hero-anim) .hero-group {
+      position: fixed;
+      inset: 0 0 auto;
+      block-size: 100lvh;
+    }
+
+    :global(html.hero-anim) .hero-group--front {
+      z-index: var(--z-hero-front);
+    }
+
+    /* rule R6: layers only as long as the hero is on */
+    :global(
+      html.hero-anim
+        .first-screen:not([data-hero-done])
+        :is(.hero-sky, .hero-sun, .hero-sea, .hero-beach, .hero-palm, .hero-clouds)
+    ) {
+      will-change: transform;
+    }
+
+    .hero-clouds {
+      position: absolute;
+      inset: 0;
     }
 
     .hero-sky {

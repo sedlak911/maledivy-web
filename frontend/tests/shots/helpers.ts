@@ -22,6 +22,8 @@ export async function settled(page: Page, selector = 'body') {
     const finished = document
       .querySelector(sel)!
       .getAnimations({ subtree: true })
+      // an idle loop of the hero never finishes
+      .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
       .map((a) => a.finished.catch(() => undefined)); // a cancelled transition has settled too
     return Promise.race([Promise.all(finished), new Promise((done) => setTimeout(done, 3000))]);
   }, selector);
