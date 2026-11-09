@@ -5,7 +5,7 @@
  * paper bolt, which never flashes. All of it is display: none until the data asks for it.
  */
 import bolt from '../../assets/hero/bolt.svg?raw';
-import { TILE, weatherTile } from '../../lib/hero-scene';
+import { FALL_TILE, TILE, weatherTile } from '../../lib/hero-scene';
 import Paper from '../materials/Paper.astro';
 import { seaTileDataUri, svgDataUri } from '../materials/shapes';
 
@@ -16,6 +16,7 @@ interface Props {
 const { seed } = Astro.props;
 const near = `--hero-tile: ${TILE}px`;
 const far = `--hero-tile: ${TILE * 0.7}px`;
+const leaves = `--hero-tile: ${FALL_TILE.height}px; --hero-tile-wide: ${FALL_TILE.width}px`;
 ---
 
 <div class="hero-weather">
@@ -26,9 +27,9 @@ const far = `--hero-tile: ${TILE * 0.7}px`;
     <Paper cutout={seaTileDataUri('front')} color="moon" lift={0} seed={seed + 51} />
   </div>
   <div class="hero-bolt">
-    <Paper cutout={svgDataUri(bolt)} color="moon" lift={2} seed={seed + 52} />
+    <Paper cutout={svgDataUri(bolt)} color="sun" lift={2} seed={seed + 52} />
   </div>
-  <div class="hero-fall" style={near}>
+  <div class="hero-fall" style={leaves}>
     <Paper cutout={svgDataUri(weatherTile('fall', seed))} color="palm" lift={1} seed={seed + 53} />
   </div>
   <div class="hero-rain hero-rain--far hero-layer--far" style={far}>
@@ -98,7 +99,7 @@ const far = `--hero-tile: ${TILE * 0.7}px`;
     .hero-rain :global(.m-paper--cutout > .m__lift > .m__paper),
     .hero-snow :global(.m-paper--cutout > .m__lift > .m__paper),
     .hero-fall :global(.m-paper--cutout > .m__lift > .m__paper) {
-      mask-size: var(--hero-tile) var(--hero-tile);
+      mask-size: var(--hero-tile-wide, var(--hero-tile)) var(--hero-tile);
       mask-repeat: repeat;
       mask-position: left top;
     }
@@ -138,11 +139,12 @@ const far = `--hero-tile: ${TILE * 0.7}px`;
       inset-inline-start: 0;
       inline-size: calc(100% + var(--hero-sea-period));
       inset-block-end: 0;
-      opacity: 0.4;
+      opacity: 0.8;
     }
 
+    /* it hides the horizon and the boats; by night only a veil, or it would glow */
     :global(html[data-lighting='night']) .hero-fog {
-      opacity: 0.2;
+      opacity: 0.35;
     }
 
     /* both reach down past the beach, so neither has a straight lower edge to show */
@@ -154,10 +156,11 @@ const far = `--hero-tile: ${TILE * 0.7}px`;
       block-size: 34svh;
     }
 
+    /* the top of the tile stays above the strip, see the sea */
     .hero-fog :global(.m-paper--cutout > .m__lift > .m__paper) {
-      mask-size: var(--hero-sea-period) 100%;
+      mask-size: var(--hero-sea-period) calc(100% + 8px);
       mask-repeat: repeat-x;
-      mask-position: left top;
+      mask-position: left bottom;
     }
 
     @keyframes hero-fog-drift {

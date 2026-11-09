@@ -25,8 +25,10 @@ const papers: Record<typeof typ, PaperColor> = {
 };
 const paper = papers[typ];
 const dark = typ === 'plno';
-// the id is limited to a-z, 0-9 and hyphens by the schema, so it cannot leave the attribute value
-const hidden = `html[data-notice-closed="${id}"] .notice-bar[data-notice="${id}"]{display:none;opacity:0;translate:0 -100%}`;
+// the id is limited to a-z, 0-9 and hyphens by the schema, so it cannot leave the attribute value.
+// While the notice is open, the bar's torn edge and its shadow rest fully behind the plate: a shadow
+// falling on the notice would part what should read as one piece of paper
+const hidden = `html[data-notice-closed="${id}"] .notice-bar[data-notice="${id}"]{display:none;opacity:0;translate:0 -100%}html:not([data-notice-closed="${id}"]):has(.notice-bar[data-notice="${id}"]){--z-nav-rest:calc(-1 * (var(--edge-torn-depth) + 14px))}`;
 ---
 
 <Fragment set:html={`<style>${hidden}</style>`} />

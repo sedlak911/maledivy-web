@@ -39,6 +39,8 @@ const { seed } = Astro.props;
   @layer components {
     .hero-camp {
       --hero-camp-tent: clamp(7rem, 11vw, 12rem);
+      /* to the right of the left palm, however tall the window makes it (see HeroPalm) */
+      --hero-camp-left: calc(2% + clamp(22rem, 58svh, 34rem) * 0.5);
       --hero-fire-glow: color-mix(in oklab, var(--paper-sun) 45%, transparent);
 
       position: absolute;
@@ -57,14 +59,14 @@ const { seed } = Astro.props;
 
     .hero-camp__tent {
       inset-block-end: 13%;
-      inset-inline-start: 13%;
+      inset-inline-start: var(--hero-camp-left);
       inline-size: var(--hero-camp-tent);
       aspect-ratio: 200 / 170;
     }
 
     .hero-camp__fire {
       inset-block-end: 9%;
-      inset-inline-start: calc(13% + var(--hero-camp-tent) + 1rem);
+      inset-inline-start: calc(var(--hero-camp-left) + var(--hero-camp-tent) + 1rem);
       inline-size: clamp(3.5rem, 5vw, 5.5rem);
       aspect-ratio: 100 / 120;
     }

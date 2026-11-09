@@ -57,6 +57,228 @@ test.describe('the top of the sea', () => {
   }
 });
 
+test.describe('after the graphic review', () => {
+  const box = (page: Page, selector: string) =>
+    page.evaluate((sel) => {
+      const r = document.querySelector(sel)!.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    }, selector);
+  const paper = (page: Page, selector: string) =>
+    page.evaluate(
+      (sel) => getComputedStyle(document.querySelector(sel)!).backgroundColor,
+      selector,
+    );
+  const SAND = '.hero-beach > .m > .m__lift > .m__paper';
+
+  test('paper is never seen through: the sheet lies over all that fades', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.evaluate(() => window.scrollTo({ top: 550, behavior: 'instant' }));
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => +getComputedStyle(document.querySelector('.hero-group--front')!).opacity,
+        ),
+      )
+      .toBeLessThan(0.95);
+    const hit = await page.evaluate(() => {
+      const sheet = document.querySelector('.sheet')!.getBoundingClientRect();
+      const front = document.querySelector('.hero-group--front') as HTMLElement;
+      // what is painted on top where sheet and beach overlap, with the group made hittable
+      front.style.setProperty('pointer-events', 'auto');
+      const seen = document.elementFromPoint(sheet.left + 40, sheet.top + 60);
+      front.style.removeProperty('pointer-events');
+      return Boolean(seen?.closest('.sheet'));
+    });
+    expect(hit).toBe(true);
+  });
+
+  for (const [width, height] of [
+    [1440, 900],
+    [1470, 734],
+    [1024, 1366],
+    [390, 844],
+  ] as const) {
+    test(`clouds only graze the title at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      const m = await page.evaluate(() => {
+        const logo = document.querySelector('.logo--hero')!.getBoundingClientRect();
+        return [...document.querySelectorAll('.hero-cloud--near')]
+          .filter((cloud) => getComputedStyle(cloud).display !== 'none')
+          .map((cloud) => {
+            const r = cloud.getBoundingClientRect();
+            return (
+              Math.max(0, Math.min(r.bottom, logo.bottom) - Math.max(r.top, logo.top)) / logo.height
+            );
+          });
+      });
+      expect(m.length).toBeGreaterThan(0);
+      // the sample's word pushes the title up; the production page has more room still
+      for (const share of m) expect(share).toBeLessThanOrEqual(0.5);
+    });
+
+    test(`the sun keeps off the title at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      const sun = await box(page, '.hero-sun');
+      const logo = await box(page, '.logo--hero');
+      const apart =
+        sun.right <= logo.left ||
+        sun.left >= logo.right ||
+        sun.bottom <= logo.top ||
+        sun.top >= logo.bottom;
+      expect(apart).toBe(true);
+    });
+  }
+
+  test('at the first look no cloud lies over the title', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const logo = document.querySelector('.logo--hero')!.getBoundingClientRect();
+      return [...document.querySelectorAll('.hero-cloud--near')].filter((cloud) => {
+        const r = cloud.getBoundingClientRect();
+        return r.right > logo.left && r.left < logo.right;
+      }).length;
+    });
+    expect(m).toBe(0);
+  });
+
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 1366],
+  ] as const) {
+    test(`the trunk does not slice the tent at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      const trunk = await box(page, '.hero-palm--left .hero-palm__trunk');
+      const tent = await box(page, '.hero-camp__tent');
+      expect(tent.left).toBeGreaterThanOrEqual(trunk.right);
+    });
+  }
+
+  test('in the evening the sun goes down behind the sea, clear of the palm', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-07-15T20:15:00+02:00'));
+    await open(page);
+    await expect(page.locator('html')).toHaveAttribute('data-phase', 'evening');
+    const sun = await box(page, '.hero-sun');
+    const sea = await box(page, '.hero-sea');
+    expect(sun.top).toBeLessThan(sea.top);
+    expect(sun.bottom).toBeGreaterThan(sea.top);
+    const palm = await box(page, '.hero-palm--right');
+    expect(sun.right + 0.3 * (sun.right - sun.left)).toBeLessThanOrEqual(palm.left);
+  });
+
+  test('evening and night reach the foreground too', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const colours = async (iso: string) => {
+      await page.clock.setFixedTime(new Date(iso));
+      await open(page);
+      return [
+        await paper(page, SAND),
+        await paper(page, '.hero-sea__track--front .m__paper'),
+        await paper(page, '.hero-palm--left .hero-palm__trunk .m__paper'),
+      ];
+    };
+    const noon = await colours('2026-07-15T12:00:00+02:00');
+    const evening = await colours('2026-07-15T20:15:00+02:00');
+    for (const [i, colour] of evening.entries()) expect(colour).not.toBe(noon[i]);
+  });
+
+  test('a full sky hides the sun and greys the clouds, the sea and the sand', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/lab/hero/');
+    const clear = await paper(page, SAND);
+    const white = await paper(page, '.hero-cloud > .m > .m__lift > .m__paper');
+    await open(page, '/lab/hero/?pocasi=zatazeno');
+    await expect(page.locator('.hero')).toHaveAttribute('data-overcast', '');
+    expect(await paper(page, SAND)).not.toBe(clear);
+    expect(await paper(page, '.hero-cloud > .m > .m__lift > .m__paper')).not.toBe(white);
+    const opacity = await page.evaluate(
+      () => +getComputedStyle(document.querySelector('.hero-sun__fall')!).opacity,
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => +getComputedStyle(document.querySelector('.hero-sun__fall')!).opacity),
+      )
+      .toBe(0);
+    expect(opacity).toBeLessThanOrEqual(1);
+  });
+
+  test('a bolt is yellow, and a storm is darker than rain', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/lab/hero/?pocasi=dest');
+    const rain = await paper(page, SAND);
+    await open(page, '/lab/hero/?pocasi=bourka');
+    expect(await paper(page, SAND)).not.toBe(rain);
+    const [bolt, sun] = await page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = 'var(--paper-sun)';
+      document.querySelector('.hero')!.append(probe);
+      const colours = [
+        getComputedStyle(document.querySelector('.hero-bolt .m__paper')!).backgroundColor,
+        getComputedStyle(probe).backgroundColor,
+      ];
+      probe.remove();
+      return colours;
+    });
+    expect(bolt).toBe(sun);
+  });
+
+  test('fog lies thick over the water, and the sky goes with it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/lab/hero/?pocasi=mlha');
+    await expect(page.locator('.hero')).toHaveAttribute('data-overcast', '');
+    const opacity = await page.evaluate(
+      () => +getComputedStyle(document.querySelector('.hero-fog--near')!).opacity,
+    );
+    expect(opacity).toBeGreaterThanOrEqual(0.75);
+  });
+
+  test('a coconut is darker than the trunk, and the crown hides the top of the trunk', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const nut = await paper(page, '.hero-palm--left .hero-palm__coconut .m__paper');
+    const trunk = await paper(page, '.hero-palm--left .hero-palm__trunk .m__paper');
+    expect(nut).not.toBe(trunk);
+    const hub = await box(page, '.hero-palm--left .hero-palm__hub');
+    const crown = await box(page, '.hero-palm--left .hero-palm__crown');
+    expect(Math.abs((hub.left + hub.right) / 2 - crown.left)).toBeLessThan(4);
+    expect(Math.abs((hub.top + hub.bottom) / 2 - crown.top)).toBeLessThan(6);
+    // the second coconut touches the trunk from either palm
+    for (const side of ['left', 'right']) {
+      const [one, two] = await page.evaluate(
+        (s) =>
+          [...document.querySelectorAll(`.hero-palm--${s} .hero-palm__coconut`)].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { left: r.left, right: r.right };
+          }),
+        side,
+      );
+      expect(Math.max(one!.left, two!.left)).toBeLessThan(Math.min(one!.right, two!.right) + 12);
+    }
+  });
+
+  test('the pause is a small tag, not a third main button', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await expect(page.locator('.hero__motion .paper-button')).toHaveCount(0);
+    await expect(page.locator('.hero__motion .m-paper')).toHaveCount(1);
+    const m = await page.evaluate(() => {
+      const tag = document.querySelector('.hero__motion .m__paper')!.getBoundingClientRect();
+      const main = document.querySelector('.hero__actions .paper-button')!.getBoundingClientRect();
+      const button = document.querySelector('.hero__motion button')!.getBoundingClientRect();
+      return { tag: tag.height, main: main.height, button: button.height };
+    });
+    expect(m.button).toBeGreaterThanOrEqual(44);
+    expect(m.tag).toBeLessThan(m.main);
+  });
+});
+
 test.describe('the clouds', () => {
   test('are born and die outside the window', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -68,7 +290,8 @@ test.describe('the clouds', () => {
         // the delay is negative, so one crossing ends and the next begins at delay + duration
         const { delay, duration } = a.effect!.getComputedTiming();
         const restart = Number(delay) + Number(duration);
-        a.currentTime = restart;
+        // half a millisecond past it: right on the boundary a rounding error may still be the end
+        a.currentTime = restart + 0.5;
         const start = cloud.getBoundingClientRect().right;
         a.currentTime = restart - 1;
         const end = cloud.getBoundingClientRect().left;

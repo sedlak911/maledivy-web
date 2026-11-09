@@ -60,26 +60,53 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
 <style>
   @layer components {
     .hero-sun {
+      --paper-sun: color-mix(
+        in oklab,
+        var(--hero-sun-paper),
+        var(--paper-coral) var(--hero-sun-low, 0%)
+      );
       --hero-sun-fold: color-mix(in oklab, var(--paper-sun) 80%, rgb(var(--shadow-rgb)));
       --hero-sun-halo: color-mix(in oklab, var(--paper-sun) 60%, transparent);
+      --hero-sun-size: 20vmin;
 
       position: absolute;
-      inset-block-start: calc(var(--hero-nav-block) + var(--hero-sun-y, 15svh));
+      inset-block-start: calc(
+        var(--hero-nav-block) + var(--hero-sun-y, var(--hero-sun-rest-y, 15svh))
+      );
       /* on the left: the shadows of the whole page fall to the right (DESIGN.md § Elevation) */
-      inset-inline-start: var(--hero-sun-x, 9%);
-      inline-size: 20vmin;
+      inset-inline-start: var(--hero-sun-x, var(--hero-sun-rest-x, 9%));
+      inline-size: var(--hero-sun-size);
       aspect-ratio: 1;
     }
 
-    /* low in the morning on the left, low in the evening on the right, see the light tokens */
+    /* the title has the middle of a narrow page to itself: the sun moves up into the corner */
+    @media (max-width: 64rem) {
+      .hero-sun {
+        --hero-sun-rest-x: 5%;
+        --hero-sun-rest-y: 6svh;
+      }
+    }
+
+    @media (max-width: 48rem) {
+      .hero-sun {
+        --hero-sun-rest-x: -4%;
+        --hero-sun-rest-y: 3svh;
+        --hero-sun-size: 18vmin;
+      }
+    }
+
+    /* low in the morning on the left and in the evening on the right, half behind the far sea and
+       clear of the palms, see the light tokens */
     :global(html[data-lighting='day'][data-phase='morning']) .hero-sun {
-      --hero-sun-x: 5%;
-      --hero-sun-y: 26svh;
+      --hero-sun-x: 22%;
+      --hero-sun-y: calc(60svh - var(--hero-sun-size) / 2 - var(--hero-nav-block));
+      --hero-sun-low: 18%;
     }
 
     :global(html[data-lighting='day'][data-phase='evening']) .hero-sun {
-      --hero-sun-x: calc(95% - 20vmin);
-      --hero-sun-y: 26svh;
+      --hero-sun-x: calc(73% - var(--hero-sun-size));
+      --hero-sun-y: calc(60svh - var(--hero-sun-size) / 2 - var(--hero-nav-block));
+      --hero-sun-low: 50%;
     }
 
     .hero-sun__fall {
@@ -112,9 +139,9 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
         opacity var(--dur-land) var(--ease-out);
     }
 
-    /* through a full sky the disc only shows faintly, and still answers a click */
+    /* behind a full sky there is no disc to see; the switch in the bar still answers */
     :global(.hero[data-overcast]) :is(.hero-sun__fall, .hero-moon) {
-      opacity: 0.3;
+      opacity: 0;
     }
 
     .hero-moon :global(.m) {

@@ -112,9 +112,10 @@ const scene = heroScene(seed);
       </Paper>
     </div>
     <div class="hero__motion" data-pause={cs.hero.zastavit} data-resume={cs.hero.spustit} hidden>
-      <PaperButton variant="secondary" tiltSign={1}>
+      <Paper color="cream" lift={2} tilt="xs" tiltSign={1} class="hero__motion-tag" />
+      <button type="button" class="body-sm">
         {cs.hero.zastavit}
-      </PaperButton>
+      </button>
     </div>
   </div>
 </section>
@@ -161,8 +162,37 @@ const scene = heroScene(seed);
       }
     }
 
+    /* the scene's own paper before the light gets to it, kept where nothing below overrides it */
+    :global(html) {
+      --hero-sand: var(--paper-sand);
+      --hero-lagoon: var(--paper-lagoon);
+      --hero-deep: var(--paper-deep);
+      --hero-palm: var(--paper-palm);
+      --hero-palm-dark: var(--paper-palm-dark);
+      --hero-wood: var(--paper-wood);
+      --hero-sun-paper: var(--paper-sun);
+    }
+
     .hero {
       --hero-season-mix: 100%;
+      --hero-wash: var(--paper-dawn);
+      --hero-wash-mix: 0%;
+      --hero-cloud-mix: var(--hero-wash-mix);
+      --hero-storm: color-mix(in oklab, var(--color-season-overcast) 62%, var(--hero-deep));
+      --paper-sand: color-mix(in oklab, var(--hero-sand), var(--hero-wash) var(--hero-wash-mix));
+      --paper-lagoon: color-mix(
+        in oklab,
+        var(--hero-lagoon),
+        var(--hero-wash) var(--hero-wash-mix)
+      );
+      --paper-deep: color-mix(in oklab, var(--hero-deep), var(--hero-wash) var(--hero-wash-mix));
+      --paper-palm: color-mix(in oklab, var(--hero-palm), var(--hero-wash) var(--hero-wash-mix));
+      --paper-palm-dark: color-mix(
+        in oklab,
+        var(--hero-palm-dark),
+        var(--hero-wash) var(--hero-wash-mix)
+      );
+      --paper-wood: color-mix(in oklab, var(--hero-wood), var(--hero-wash) var(--hero-wash-mix));
 
       flex: 1;
       display: grid;
@@ -248,6 +278,11 @@ const scene = heroScene(seed);
       opacity: 0.6;
     }
 
+    :global(.hero[data-weather='bourka']) .hero-sky__grey {
+      background-color: var(--hero-storm);
+      opacity: 0.75;
+    }
+
     :global(html[data-lighting='night'] .hero[data-overcast]) .hero-sky__grey {
       opacity: 0.12;
     }
@@ -256,44 +291,69 @@ const scene = heroScene(seed);
       opacity: 0;
     }
 
+    /* the light of the hour falls on the whole island, not only on the sky (DESIGN.md § Den a noc) */
+    :global(html[data-lighting='day'][data-phase='morning']) .hero {
+      --hero-wash: var(--paper-dawn);
+      --hero-wash-mix: 14%;
+    }
+
+    :global(html[data-lighting='day'][data-phase='evening']) .hero {
+      --hero-wash: color-mix(in oklab, var(--paper-dusk) 70%, var(--paper-coral));
+      --hero-wash-mix: 26%;
+    }
+
+    /* a full sky wins over the hour, and a storm is darker still */
+    :global(html[data-lighting='day'][data-phase] .hero[data-overcast]) {
+      --hero-wash: color-mix(in oklab, var(--color-season-overcast) 40%, var(--hero-deep));
+      --hero-wash-mix: 26%;
+      --hero-cloud-mix: 58%;
+    }
+
+    :global(html[data-lighting='day'][data-phase] .hero[data-overcast][data-weather='bourka']) {
+      --hero-wash-mix: 42%;
+      --hero-cloud-mix: 76%;
+    }
+
     /* the seasons change the island's own paper, and nothing else on the page */
     :global(html[data-lighting='night']) .hero {
       --hero-season-mix: 55%;
+      --hero-wash: var(--paper-sky);
+      --hero-wash-mix: 30%;
     }
 
     :global(html[data-season='autumn']) .hero {
-      --paper-palm: color-mix(
+      --hero-palm: color-mix(
         in oklab,
         var(--color-season-autumn) var(--hero-season-mix),
-        var(--paper-deep)
+        var(--hero-deep)
       );
-      --paper-palm-dark: color-mix(
+      --hero-palm-dark: color-mix(
         in oklab,
         var(--color-season-autumn-dark) var(--hero-season-mix),
-        var(--paper-deep)
+        var(--hero-deep)
       );
     }
 
     :global(html[data-season='winter']) .hero {
-      --paper-palm: color-mix(
+      --hero-palm: color-mix(
         in oklab,
         var(--color-season-winter-palm) var(--hero-season-mix),
-        var(--paper-deep)
+        var(--hero-deep)
       );
-      --paper-palm-dark: color-mix(
+      --hero-palm-dark: color-mix(
         in oklab,
         var(--color-season-winter-palm-dark) var(--hero-season-mix),
-        var(--paper-deep)
+        var(--hero-deep)
       );
-      --paper-sand: color-mix(
+      --hero-sand: color-mix(
         in oklab,
         var(--color-season-snow) var(--hero-season-mix),
-        var(--paper-deep)
+        var(--hero-deep)
       );
-      --paper-lagoon: color-mix(
+      --hero-lagoon: color-mix(
         in oklab,
         var(--color-season-steel) var(--hero-season-mix),
-        var(--paper-deep)
+        var(--hero-deep)
       );
     }
 
@@ -373,6 +433,51 @@ const scene = heroScene(seed);
 
     .hero__weather :global(.m-paper--sheet > .m__lift > .m__paper) {
       padding: var(--space-3xs) var(--space-xs);
+    }
+
+    /* a small tag like the label beside it, with a whole thumb's room around its words */
+    .hero__motion {
+      position: relative;
+    }
+
+    .hero__motion :global(.hero__motion-tag) {
+      position: absolute;
+      inset: 6px 0;
+      transition: translate var(--dur-fast) var(--ease-out);
+    }
+
+    .hero__motion :global(.hero__motion-tag > .m__lift),
+    .hero__motion :global(.hero__motion-tag > .m__lift > .m__paper) {
+      block-size: 100%;
+      min-block-size: 0;
+      padding: 0;
+    }
+
+    .hero__motion button {
+      position: relative;
+      display: block;
+      min-block-size: 44px;
+      padding: 0 var(--space-xs);
+      border: 0;
+      background: none;
+      color: var(--color-text);
+      font-family: var(--font-face-ui, var(--font-ui)), system-ui, sans-serif;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .hero__motion:has(button:hover) :global(.hero__motion-tag) {
+        translate: var(--lift-shift);
+      }
+    }
+
+    .hero__motion:has(button:focus-visible) :global(.hero__motion-tag) {
+      translate: var(--lift-shift);
+    }
+
+    .hero__motion:has(button:active) :global(.hero__motion-tag) {
+      translate: var(--press-shift);
     }
 
     .hero__weather p {

@@ -80,14 +80,29 @@ const style = [
       scale: -1 1;
     }
 
-    /* the second tone: the cream's belly in the shade of the sky */
+    /* the light of the hour and a full sky fall on the clouds too */
+    .hero-cloud > :global(.m > .m__lift > .m__paper) {
+      --paper-color: color-mix(
+        in oklab,
+        var(--paper-cream),
+        var(--hero-wash) var(--hero-cloud-mix)
+      );
+    }
+
+    /* the second tone: the cream's belly in the shade of the sky, on the side away from the sun */
     .hero-cloud__shade {
       position: absolute;
-      inset: 5% -2% -5% 2%;
+      inset: 5% 0 -5%;
+      translate: calc(var(--light-dx) * 3%) 0;
     }
 
     .hero-cloud__shade :global(.m__paper) {
-      --paper-color: color-mix(in oklab, var(--paper-cream) 62%, var(--paper-sky));
+      --hero-cloud-belly: color-mix(in oklab, var(--paper-cream) 62%, var(--paper-sky));
+      --paper-color: color-mix(
+        in oklab,
+        var(--hero-cloud-belly),
+        var(--hero-wash) var(--hero-cloud-mix)
+      );
     }
 
     /* a cream sheet goes dark at night, a cloud only goes grey in the moonlight */

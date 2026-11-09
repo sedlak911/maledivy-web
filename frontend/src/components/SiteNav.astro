@@ -22,7 +22,9 @@ const items = navItems(Boolean(landing.den), Boolean(event));
 
 <header class="site-nav">
   <div class="site-nav__lift" aria-hidden="true">
-    <div class="site-nav__strip"></div>
+    <div class="site-nav__tear">
+      <div class="site-nav__strip"></div>
+    </div>
     <div class="site-nav__plate"></div>
   </div>
   <div class="site-nav__bar">
@@ -73,13 +75,27 @@ const items = navItems(Boolean(landing.den), Boolean(event));
     .site-nav__lift {
       position: absolute;
       inset: 0 0 auto;
-      filter: var(--lift-2);
       pointer-events: none;
+    }
+
+    /* the shadow moves with the torn edge, and can go behind the plate with it */
+    .site-nav__tear {
+      filter: var(--lift-2);
+    }
+
+    /* the same paper as the notice under it: the same grain, or the two would not read as one */
+    .site-nav__strip,
+    .site-nav__plate {
+      background-color: var(--paper-cream);
+      background-image:
+        linear-gradient(color-mix(in srgb, var(--paper-cream) 75%, transparent) 0 0),
+        var(--tex-grain);
+      background-size: auto, var(--tex-size);
+      background-blend-mode: normal, var(--tex-blend);
     }
 
     .site-nav__strip {
       block-size: calc(72px + var(--edge-torn-depth));
-      background-color: var(--paper-cream);
       mask-image: linear-gradient(#000 0 0), var(--edge-torn-bottom-2);
       mask-size:
         100% calc(100% - var(--edge-torn-depth)),
@@ -94,7 +110,6 @@ const items = navItems(Boolean(landing.den), Boolean(event));
       position: absolute;
       inset: 0 0 auto;
       block-size: 72px;
-      background-color: var(--paper-cream);
     }
 
     /* without this, or under reduced motion, the bar simply stays torn; bound to the scroll, so a
@@ -103,7 +118,7 @@ const items = navItems(Boolean(landing.den), Boolean(event));
       @supports (animation-timeline: scroll()) {
         @keyframes site-nav-tear {
           from {
-            translate: 0 calc(-1 * var(--edge-torn-depth));
+            translate: 0 var(--z-nav-rest, calc(-1 * var(--edge-torn-depth)));
           }
 
           to {
@@ -112,10 +127,10 @@ const items = navItems(Boolean(landing.den), Boolean(event));
         }
 
         /* longhands on purpose: the minifier folds a shorthand and a timeline into one declaration,
-         and the shorthand cannot carry a timeline, so the browser would drop all of it */
-        .site-nav__strip {
+           and the shorthand cannot carry a timeline, so the browser would drop all of it */
+        .site-nav__tear {
           /* a page too short to scroll has no timeline, and stays as neat as the top of any page */
-          translate: 0 calc(-1 * var(--edge-torn-depth));
+          translate: 0 var(--z-nav-rest, calc(-1 * var(--edge-torn-depth)));
           animation-name: site-nav-tear;
           animation-timing-function: linear;
           animation-fill-mode: both;

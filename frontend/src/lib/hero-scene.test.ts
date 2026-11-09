@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heroScene, TILE, weatherTile } from './hero-scene';
+import { FALL_TILE, heroScene, TILE, weatherTile } from './hero-scene';
 
 const scene = heroScene(2027);
 const leaves = [...scene.palms.left, ...scene.palms.right];
@@ -42,7 +42,7 @@ describe('the hero scene', () => {
 
   it('keeps the clouds in their bands', () => {
     for (const cloud of scene.clouds) {
-      const [low, high] = cloud.near ? [-5, 5] : [24, 38];
+      const [low, high] = cloud.near ? [-9, -3] : [24, 38];
       expect(cloud.topPct).toBeGreaterThanOrEqual(low);
       expect(cloud.topPct).toBeLessThanOrEqual(high);
     }
@@ -103,12 +103,30 @@ describe('the weather tiles', () => {
       const numbers = [...weatherTile(kind, 3).matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(
         (match) => [Number(match[1]), Number(match[2])],
       );
+      const [width, height] = kind === 'fall' ? [FALL_TILE.width, FALL_TILE.height] : [TILE, TILE];
       for (const [x, y] of numbers) {
         expect(x).toBeGreaterThanOrEqual(0);
-        expect(x).toBeLessThanOrEqual(TILE);
+        expect(x).toBeLessThanOrEqual(width);
         expect(y).toBeGreaterThanOrEqual(0);
-        expect(y).toBeLessThanOrEqual(TILE);
+        expect(y).toBeLessThanOrEqual(height);
       }
     },
   );
+});
+
+describe('what falls, after the graphic review', () => {
+  const flakes = (svg: string) => svg.match(/M[^Z]*Z/g) ?? [];
+
+  it('autumn leaves come from a tile wider than a window, or they fall in a grid', () => {
+    expect(FALL_TILE.width).toBeGreaterThanOrEqual(1440);
+    expect(FALL_TILE.height).toBeGreaterThanOrEqual(800);
+    const svg = weatherTile('fall', 2027);
+    expect(svg).toContain(`viewBox="0 0 ${FALL_TILE.width} ${FALL_TILE.height}"`);
+    expect(flakes(svg).length).toBeGreaterThanOrEqual(30);
+  });
+
+  it('a snowflake is cut with points, not a round dot', () => {
+    const corners = flakes(weatherTile('snow', 2027)).map((flake) => flake.split('L').length);
+    for (const count of corners) expect(count).toBe(12);
+  });
 });

@@ -39,10 +39,11 @@ describe('what the weather means for the collage', () => {
     expect(result.popis).toBe(popis);
   });
 
-  it('rain, snow and storm come with a full sky, fog keeps what it has', () => {
+  it('rain, snow and storm come with a full sky, fog hides the sky but keeps its clouds', () => {
     expect(scene({ kod: 61, oblacnost: 40 }).zatazeno).toBe(true);
     expect(scene({ kod: 61, oblacnost: 40 }).mraky).toBe(8);
-    expect(scene({ kod: 45, oblacnost: 40 }).zatazeno).toBe(false);
+    expect(scene({ kod: 45, oblacnost: 40 }).zatazeno).toBe(true);
+    expect(scene({ kod: 45, oblacnost: 40 }).mraky).toBe(3);
   });
 
   it('an unknown code goes by the clouds alone', () => {

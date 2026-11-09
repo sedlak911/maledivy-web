@@ -10,7 +10,6 @@ const KEY = 'motion-paused';
 const root = document.documentElement;
 const wrapper = document.querySelector<HTMLElement>('.hero__motion');
 const button = wrapper?.querySelector('button');
-const label = button?.querySelector('.paper-button__label');
 
 export function motionPaused(): boolean {
   return root.dataset.motion === 'paused';
@@ -37,8 +36,8 @@ function remember(paused: boolean): void {
 function show(paused: boolean): void {
   if (paused) root.dataset.motion = 'paused';
   else delete root.dataset.motion;
-  if (label && wrapper) {
-    label.textContent = (paused ? wrapper.dataset.resume : wrapper.dataset.pause) ?? '';
+  if (button && wrapper) {
+    button.textContent = (paused ? wrapper.dataset.resume : wrapper.dataset.pause) ?? '';
   }
 }
 

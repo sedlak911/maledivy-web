@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import sharp from 'sharp';
 import { expect, type Page, test } from './base';
 import { formatKc, formatTermin } from '../../src/lib/format';
 import { contrastRatio } from '../../tools/lib/contrast';
@@ -445,9 +446,37 @@ test.describe('the bar on top', () => {
     await expect.poll(async () => (await edges(page)).strip).toBeLessThanOrEqual(top.plate);
   });
 
+  test('at the top the notice runs on from the bar: same grain, no seam of shadow', async ({
+    page,
+  }) => {
+    test.skip(!noticeShown, noNotice);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/kontakt/');
+    const plate = await page.evaluate(
+      () => getComputedStyle(document.querySelector('.site-nav__plate')!).backgroundImage,
+    );
+    expect(plate).toContain('grain');
+    const [nav, notice] = await page.evaluate(() => [
+      document.querySelector('.site-nav__plate')!.getBoundingClientRect().bottom,
+      document.querySelector('.notice-bar__row')!.getBoundingClientRect().bottom,
+    ]);
+    const clip = { x: 300, y: nav! - 6, width: 40, height: Math.min(14, notice! - nav! + 6) };
+    const { data, info } = await sharp(await page.screenshot({ clip }))
+      .removeAlpha()
+      .greyscale()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const rows = Array.from({ length: info.height }, (_, y) => {
+      let sum = 0;
+      for (let x = 0; x < info.width; x++) sum += data[y * info.width + x]!;
+      return sum / info.width;
+    });
+    expect(Math.max(...rows) - Math.min(...rows)).toBeLessThan(6);
+  });
+
   test('tearing moves only what the compositor can', async ({ page }) => {
     await open(page, '/pro-rodice/');
-    const properties = await page.locator('.site-nav__strip').evaluate((strip) =>
+    const properties = await page.locator('.site-nav__tear').evaluate((strip) =>
       strip
         .getAnimations()
         .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes())

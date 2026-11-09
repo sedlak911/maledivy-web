@@ -83,7 +83,7 @@ test.describe('shadows follow the sun', () => {
     expect(await phase(page)).toBe('evening');
     expect(await lightDx(page)).toBeLessThan(-0.7);
     const sun = (await page.locator('.hero-sun').boundingBox())!;
-    expect(sun.x + sun.width / 2).toBeGreaterThan(1440 * 0.7);
+    expect(sun.x + sun.width / 2).toBeGreaterThan(1440 * 0.6);
     // and a shadow in the page really goes the other way
     const shadow = await page
       .locator('.sheet .m__lift')

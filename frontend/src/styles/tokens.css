@@ -110,9 +110,9 @@
     /* layers */
     --z-hero-back: 0;
     --z-hero-logo: 1;
-    --z-sheet: 1;
     --z-hero-front: 2;
     --z-hero-content: 3;
+    --z-sheet: 4;
     --z-nav: 10;
     --z-dialog: 20;
 

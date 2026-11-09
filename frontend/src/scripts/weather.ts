@@ -59,7 +59,8 @@ function describeCover(oblacnost: number): string {
 export function weatherScene(w: Weather): WeatherScene {
   const falling = precipitation(w.kod);
   const full = falling !== undefined && falling.srazky !== 'mlha';
-  const zatazeno = full || w.oblacnost >= 90;
+  // fog hides the sky as surely as a full cover does
+  const zatazeno = falling !== undefined || w.oblacnost >= 90;
   return {
     mraky: full ? CLOUDS : Math.round((w.oblacnost / 100) * CLOUDS),
     zatazeno,

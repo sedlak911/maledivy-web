@@ -99,22 +99,11 @@ if (first?.querySelector('.hero')) {
       if (document.readyState === 'complete') stopWatching();
       else window.addEventListener('load', stopWatching, { once: true });
 
-      /** a link reached with Tab must not stay behind the beach (WCAG 2.4.11) */
-      const onFocus = (event: FocusEvent) => {
-        const target = event.target;
-        if (!(target instanceof Element) || !target.closest('.sheet')) return;
-        if (!target.matches(':focus-visible') || window.scrollY >= trigger.end) return;
-        window.scrollTo({ top: trigger.end, behavior: 'instant' });
-        target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-        settle();
-      };
       window.addEventListener('scroll', onScroll, { passive: true });
-      document.addEventListener('focusin', onFocus);
 
       return () => {
         watching = false;
         window.removeEventListener('scroll', onScroll);
-        document.removeEventListener('focusin', onFocus);
         root.classList.remove('hero-anim');
         first.removeAttribute('data-hero-done');
       };

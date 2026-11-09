@@ -292,9 +292,10 @@ test.describe('the scroll', () => {
         .first()
         .evaluate((el) => getComputedStyle(el).zIndex);
     expect(await z('.hero-group--back')).toBe('0');
-    expect(await z('.sheet')).toBe('1');
     expect(await z('.hero-group--front')).toBe('2');
     expect(await z('.hero__actions')).toBe('3');
+    // over everything that fades: paper cannot be seen through
+    expect(await z('.sheet')).toBe('4');
   });
 
   test('the front is gone at the end of the track, the sky stays', async ({ page }) => {

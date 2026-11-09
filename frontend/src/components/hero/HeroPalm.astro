@@ -19,7 +19,7 @@ interface Props {
 const { side, leaves, seed } = Astro.props;
 const COCONUTS = [
   { top: 34.5, left: 30, width: 20 },
-  { top: 35.5, left: 49, width: 18 },
+  { top: 35.5, left: 43, width: 18 },
 ];
 ---
 
@@ -53,6 +53,9 @@ const COCONUTS = [
         <Paper shape="palm-leaf" color={leaf.color} lift={3} static={false} seed={leaf.seed} />
       </div>
     ))}
+  </div>
+  <div class="hero-palm__hub">
+    <Paper shape="coconut" color="palm-dark" lift={3} static={false} seed={seed + 9} />
   </div>
 </div>
 
@@ -121,6 +124,25 @@ const COCONUTS = [
       inset-block-start: var(--hero-coconut-top);
       inset-inline-start: var(--hero-coconut-left);
       inline-size: var(--hero-coconut-width);
+    }
+
+    /* darker than the trunk they hang from, or they melt into it as a bulge */
+    .hero-palm__coconut :global(.m__paper) {
+      --paper-color: color-mix(in oklab, var(--paper-wood) 62%, var(--paper-deep));
+    }
+
+    /* the trunk leans the other way on the other side, so the coconuts follow it */
+    .hero-palm--right .hero-palm__coconut {
+      inset-inline: auto var(--hero-coconut-left);
+    }
+
+    /* the knot of the crown: the top of the trunk is cut flat and must not show between the leaves */
+    .hero-palm__hub {
+      position: absolute;
+      inset-block-start: 32.8%;
+      inset-inline-start: 50%;
+      inline-size: 14%;
+      translate: -50% -50%;
     }
 
     /* the point the leaves grow from: just inside the top end of the trunk */
