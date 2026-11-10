@@ -114,6 +114,10 @@
     --loop-snow-far: 17s;
     --loop-fall: 19s;
     --loop-fall-far: 29s;
+    --loop-ride: 6s; /* a boat riding the waves (review P15) */
+    --loop-ride-2: 7.4s;
+    --hero-ride-amp: 2.5px; /* half its rise */
+    --hero-ride-tilt: 2deg;
     --loop-fog: 110s;
     --loop-fog-fore: 70s;
     --sway-amp-rays: 3deg;

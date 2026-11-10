@@ -2,7 +2,8 @@
 /**
  * Two tones of sea, the lighter in front (DESIGN.md § Colors). Each is one long strip whose mask
  * repeats one tile of waterline; what moves is the track, the shadow and the mask stand still
- * inside it (rule R1). The year's prop, if any, floats between the two tones.
+ * inside it (rule R1). The year's prop, if any, floats between the two tones, and it and the boat
+ * ride the waves (review P15).
  */
 import { seaTileDataUri } from '../materials/shapes';
 import Paper from '../materials/Paper.astro';
@@ -80,6 +81,49 @@ const { seed } = Astro.props;
     :global(html.hero-anim) .hero-sea__bob {
       animation: hero-sea-bob var(--loop-bob) var(--ease-sway) infinite;
       animation-play-state: var(--hero-play, running);
+    }
+
+    /* review P15: what floats between the tones rides the waves on a beat of its own, up and down
+       and rocking a little round its waterline, the rock a quarter beat after the rise. It only
+       ever rises from where it lies, and its hull lies deeper than the ride lifts it (see
+       --hero-sea-floor): it never hangs in the air, and its sail never sinks under a crest */
+    @keyframes hero-sea-ride {
+      0%,
+      100% {
+        translate: 0 0;
+        rotate: 0deg;
+      }
+
+      25% {
+        translate: 0 calc(-1 * var(--hero-ride-amp));
+        rotate: var(--hero-ride-tilt);
+      }
+
+      50% {
+        translate: 0 calc(-2 * var(--hero-ride-amp));
+        rotate: 0deg;
+      }
+
+      75% {
+        translate: 0 calc(-1 * var(--hero-ride-amp));
+        rotate: calc(-1 * var(--hero-ride-tilt));
+      }
+    }
+
+    .hero-sea__bob > :global(:not(.hero-sea__track)) {
+      transform-origin: 50% 90%;
+    }
+
+    :global(html.hero-anim) .hero-sea__bob > :global(:not(.hero-sea__track)) {
+      animation: hero-sea-ride var(--loop-ride) var(--ease-sway) infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    /* the year's prop on a beat of its own, so the two never rock as one */
+    :global(html.hero-anim)
+      .hero-sea__bob
+      > :global(:not(.hero-sea__track) ~ :not(.hero-sea__track)) {
+      animation-duration: var(--loop-ride-2);
     }
 
     :global(html.hero-anim) .hero-sea__track--back {

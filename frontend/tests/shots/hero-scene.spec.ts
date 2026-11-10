@@ -644,6 +644,62 @@ test.describe('the sea and what floats on it', () => {
       const highestWater = track!.top + (Math.min(...ahead) / SEA_TILE.height) * track!.height;
       expect(boat!.top).toBeLessThan(highestWater - boat!.height / 3);
     });
+
+    // review P15: it bobs on the waves, up and down and rocking a little, and never leaves the water
+    test(`the ${what} rides the waves, and never hangs in the air`, async ({ page }) => {
+      for (const [width, height] of [
+        [1440, 900],
+        [1024, 1366],
+        [820, 1180],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await open(page, path);
+        const ride = await page.evaluate((s) => {
+          const el = document.querySelector<HTMLElement>(s)!;
+          const track = document.querySelector<HTMLElement>('.hero-sea__track--front')!;
+          const animation = el.getAnimations()[0];
+          if (!animation) return null;
+          animation.pause();
+          const loop = Number(animation.effect!.getComputedTiming().duration);
+          return {
+            // the boxes as laid out, in the one box that holds both, whatever moves them
+            box: { top: el.offsetTop, height: el.offsetHeight, width: el.offsetWidth },
+            track: { top: track.offsetTop, height: track.offsetHeight },
+            steps: Array.from({ length: 25 }, (_, i) => {
+              animation.currentTime = (loop * i) / 24;
+              const style = getComputedStyle(el);
+              const y =
+                style.translate === 'none' ? 0 : parseFloat(style.translate.split(' ')[1] ?? '0');
+              const angle = style.rotate === 'none' ? 0 : parseFloat(style.rotate);
+              return { y, angle };
+            }),
+          };
+        }, selector);
+        expect(ride, 'it has a ride of its own').not.toBeNull();
+        const { box, track, steps } = ride!;
+        const ys = steps.map((s) => s.y);
+        expect(Math.max(...ys) - Math.min(...ys), 'up and down').toBeGreaterThanOrEqual(4);
+        expect(
+          Math.max(...steps.map((s) => Math.abs(s.angle))),
+          'and rocking',
+        ).toBeGreaterThanOrEqual(1);
+        const ahead = seaProfile(SEA_FRONT.seed, SEA_FRONT.crest, SEA_FRONT.gain);
+        const lowestWater = track.top + (Math.max(...ahead) / SEA_TILE.height) * track.height;
+        const highestWater = track.top + (Math.min(...ahead) / SEA_TILE.height) * track.height;
+        for (const { y, angle } of steps) {
+          // the end of the hull a tilt lifts; the top of the mast is on the middle line, a tilt round
+          // the waterline hardly moves it up or down
+          const tilt = (box.width / 2) * Math.abs(Math.sin((angle * Math.PI) / 180));
+          expect(
+            box.top + box.height + y - tilt,
+            `hull at ${width}: ${y}px, ${angle}°`,
+          ).toBeGreaterThanOrEqual(lowestWater);
+          expect(box.top + y, `sail at ${width}: ${y}px, ${angle}°`).toBeLessThan(
+            highestWater - box.height / 3,
+          );
+        }
+      }
+    });
   }
 
   test('the boat lies between the two tones', async ({ page }) => {
