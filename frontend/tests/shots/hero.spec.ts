@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from './base';
 import sharp from 'sharp';
+import { clickInBar } from './helpers';
 
 /**
  * The first screen of the landing page. What the content says is in site.spec.ts; here is the
@@ -148,13 +149,16 @@ test.describe('the first screen', () => {
   test('it ends on the fold, with the notice and after closing it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
+    // where it ends in the page, so that the scroll which brings the notice in does not count
     const bottom = async () => {
       const box = (await page.locator('.first-screen').boundingBox())!;
-      return box.y + box.height;
+      return box.y + box.height + (await page.evaluate(() => window.scrollY));
     };
     expect(Math.abs((await bottom()) - 900)).toBeLessThanOrEqual(1);
     test.skip(!noticeShown, 'the real pages carry no notice now');
-    await page.locator('[data-notice-close]').click();
+    // the notice comes in with the bar, on the first bit of scrolling (P30)
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+    await clickInBar(page, '[data-notice-close]');
     await expect(page.locator('.notice-bar')).toBeHidden();
     expect(Math.abs((await bottom()) - 900)).toBeLessThanOrEqual(1);
   });

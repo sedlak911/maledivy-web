@@ -28,7 +28,8 @@ async function scrollTrack(page: Page, fraction: number) {
 test.describe('the top of the sea', () => {
   // the owner's horizontal line: a repeating mask sampled across its own edge paints the tile's
   // opaque foot along the top of the strip, in the empty sky well above the waterline. It shows on
-  // an ordinary monitor and hardly at all at 2×, where the rest of this suite runs
+  // an ordinary monitor and hardly at all at 2×, where the rest of this suite runs. Everything but
+  // the sea is hidden; without the year under it (P8) the title reaches down to the horizon
   test.use({ deviceScaleFactor: 1 });
 
   for (const y of [0, 1700]) {
@@ -37,8 +38,8 @@ test.describe('the top of the sea', () => {
       await page.goto('/', { waitUntil: 'networkidle' });
       await page.addStyleTag({
         content: `html, body { background: rgb(255 255 255) !important; }
-          body::before, body::after, .desk, .site-nav, .notice-bar, .hero__over, .hero-sky,
-          .hero-sun, .hero-clouds, .hero-group--front { visibility: hidden !important; }`,
+          body::before, body::after, .desk, .site-nav, .notice-bar, .hero__title, .hero__over,
+          .hero-sky, .hero-sun, .hero-clouds, .hero-group--front { visibility: hidden !important; }`,
       });
       await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
       await page.waitForTimeout(1300);
