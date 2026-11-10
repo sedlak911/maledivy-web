@@ -2052,7 +2052,7 @@ test.describe('the whole site', () => {
       ].map((script) => script.textContent ?? ''),
     }));
     // the CSS a visitor gets: the production build, which never carries a draft theme (the lab build
-    // served here does, and the kids' table left no room for it, ADR 0012)
+    // served here does)
     const DIST = 'node_modules/.cache/dist-prod';
     const built = readFileSync(`${DIST}/index.html`, 'utf8');
     const linked = [...built.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(
