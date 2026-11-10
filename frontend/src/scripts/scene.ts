@@ -19,7 +19,7 @@ export interface Scene {
 
 const LIGHTINGS: readonly string[] = ['day', 'night'] satisfies Lighting[];
 const PHASES: readonly string[] = ['morning', 'day', 'evening', 'night'] satisfies Phase[];
-const SEASONS: readonly string[] = ['summer', 'autumn', 'winter'] satisfies Season[];
+const SEASONS: readonly string[] = ['spring', 'summer', 'autumn', 'winter'] satisfies Season[];
 
 const known = (values: readonly string[], value: unknown): value is string =>
   typeof value === 'string' && values.includes(value);

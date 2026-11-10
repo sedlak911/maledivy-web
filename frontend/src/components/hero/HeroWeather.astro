@@ -1,6 +1,7 @@
 ---
 /**
- * What falls from the sky (DESIGN.md § Motion, ADR 0007): paper rain, snow and autumn leaves, one
+ * What falls from the sky (DESIGN.md § Motion, ADR 0007): paper rain, snow, autumn leaves and spring
+ * blossom (review P16), one
  * mask tile on a long strip that moves by exactly one tile; and fog on the sea's own waterline. All
  * of it is display: none until the data asks for it. A storm's bolts hang from the clouds (HeroCloud).
  *
@@ -32,6 +33,14 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
         color="palm"
         lift={0}
         seed={seed + 58}
+      />
+    </div>
+    <div class="hero-petals hero-petals--far hero-layer--far" style={farLeaves}>
+      <Paper
+        cutout={svgDataUri(weatherTile('petals', seed + 1))}
+        color="moon"
+        lift={0}
+        seed={seed + 60}
       />
     </div>
     <div class="hero-rain hero-rain--far hero-layer--far" style={far}>
@@ -71,6 +80,14 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
         seed={seed + 53}
       />
     </div>
+    <div class="hero-petals hero-petals--near" style={leaves}>
+      <Paper
+        cutout={svgDataUri(weatherTile('petals', seed))}
+        color="moon"
+        lift={1}
+        seed={seed + 61}
+      />
+    </div>
     <div class="hero-rain hero-rain--near" style={near}>
       <Paper cutout={svgDataUri(weatherTile('rain', seed))} color="sea" lift={1} seed={seed + 55} />
     </div>
@@ -108,7 +125,8 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
     :global(.hero[data-weather='bourka']) .hero-rain,
     :global(.hero[data-weather='snih']) .hero-snow,
     :global(.hero[data-weather='mlha']) .hero-fog,
-    :global(html[data-season='autumn']) .hero-fall {
+    :global(html[data-season='autumn']) .hero-fall,
+    :global(html[data-season='spring']) .hero-petals {
       display: block;
     }
 
@@ -118,11 +136,17 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
       .hero-weather > :is(.hero-layer--far, .hero-fog--fore) {
         display: none !important;
       }
+
+      /* and what falls for the season rests while the weather has a layer of its own */
+      :global(.hero[data-weather]) :is(.hero-fall, .hero-petals) {
+        display: none !important;
+      }
     }
 
     .hero-rain,
     .hero-snow,
-    .hero-fall {
+    .hero-fall,
+    .hero-petals {
       position: absolute;
       inset-inline: 0;
       inset-block-start: calc(-1 * var(--hero-tile));
@@ -135,7 +159,8 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
 
     .hero-rain :global(.m-paper--cutout > .m__lift > .m__paper),
     .hero-snow :global(.m-paper--cutout > .m__lift > .m__paper),
-    .hero-fall :global(.m-paper--cutout > .m__lift > .m__paper) {
+    .hero-fall :global(.m-paper--cutout > .m__lift > .m__paper),
+    .hero-petals :global(.m-paper--cutout > .m__lift > .m__paper) {
       mask-size: var(--hero-tile-wide, var(--hero-tile)) var(--hero-tile);
       mask-repeat: repeat;
       mask-position: left top;
@@ -172,6 +197,24 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
 
     :global(html.hero-anim) .hero-fall--far {
       animation-duration: var(--loop-fall-far);
+    }
+
+    /* blossom, pale pink, dusky under the moon as the palms are */
+    .hero-petals :global(.m-paper--cutout > .m__lift > .m__paper) {
+      --paper-color: color-mix(
+        in oklab,
+        var(--color-season-blossom) var(--hero-season-mix),
+        var(--hero-deep)
+      );
+    }
+
+    :global(html.hero-anim) .hero-petals {
+      animation: hero-falling var(--loop-petals) linear infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    :global(html.hero-anim) .hero-petals--far {
+      animation-duration: var(--loop-petals-far);
     }
 
     /* two bands of mist on the water, drifting on the sea's own tile, so they close on themselves.

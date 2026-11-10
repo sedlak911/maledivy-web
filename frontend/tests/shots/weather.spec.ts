@@ -372,7 +372,36 @@ test.describe('the seasons', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
     expect(await sand()).toBeGreaterThan(summer + 40);
   });
+
+  // review P16: a spring of its own, a lighter sky and blossom falling instead of leaves
+  test('spring lightens the sky and drops blossom, not leaves', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const summer = await channels(page, '.hero-sky .m__paper');
+    await page.clock.setFixedTime(new Date('2026-04-15T12:00:00+02:00'));
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('data-season', 'spring');
+    const spring = await channels(page, '.hero-sky .m__paper');
+    expect(spring.reduce((a, b) => a + b)).toBeGreaterThan(summer.reduce((a, b) => a + b) + 10);
+    await expect(page.locator('.hero-fall').filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator('.hero-petals').filter({ visible: true })).toHaveCount(2);
+    const [r, , b] = await channels(page, '.hero-petals--near .m__paper');
+    expect(r, 'blossom is pink').toBeGreaterThan(b!);
+  });
 });
+
+/** the plain channels of a colour, which a color-mix gives back in oklab */
+function channels(page: Page, selector: string) {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const context = document.createElement('canvas').getContext('2d')!;
+      context.fillStyle = getComputedStyle(el).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    });
+}
 
 test.describe('the cost', () => {
   test('the browser never asks a third party', async ({ page }) => {
@@ -399,17 +428,33 @@ test.describe('the cost', () => {
     expect(shift).toBeLessThanOrEqual(0.05);
   });
 
-  for (const [what, kod, layer] of [
-    ['rain', 61, '.hero-rain--near'],
-    ['fog', 45, '.hero-fog--near'],
+  // what falls for the season rests on a phone while the weather has a layer of its own
+  for (const [season, date] of [
+    ['summer', '2026-07-15T12:00:00+02:00'],
+    ['autumn', '2026-10-15T12:00:00+02:00'],
+    ['spring', '2026-04-15T12:00:00+02:00'],
   ] as const) {
-    test(`at most 25 moving layers in ${what} on a phone`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await openWith(page, { ...CLEAR, kod, oblacnost: 100 });
-      await expect(page.locator(layer)).toBeVisible();
-      const layers = await movingLayers(page);
-      expect(layers).toBeLessThanOrEqual(25);
-    });
+    for (const [what, kod, layer] of [
+      ['rain', 61, '.hero-rain--near'],
+      ['fog', 45, '.hero-fog--near'],
+    ] as const) {
+      test(`at most 25 moving layers in ${what} on a phone in ${season}`, async ({ page }) => {
+        const at = Date.parse(date) / 1000;
+        await page.clock.setFixedTime(new Date(date));
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openWith(page, {
+          ...CLEAR,
+          kod,
+          oblacnost: 100,
+          cas: at,
+          vychod: at - 6 * 3600,
+          zapad: at + 7 * 3600,
+        });
+        await expect(page.locator(layer)).toBeVisible();
+        const layers = await movingLayers(page);
+        expect(layers).toBeLessThanOrEqual(25);
+      });
+    }
   }
 
   test('the file stays small', async () => {

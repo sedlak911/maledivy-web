@@ -32,6 +32,10 @@ describe('a scene from the address, for the lab and a later ?debug (code review 
     });
   });
 
+  it('knows spring (review P16)', () => {
+    expect(sceneFromQuery(new URLSearchParams('sezona=spring'))).toEqual({ season: 'spring' });
+  });
+
   it('an unknown word in the address changes nothing', () => {
     expect(sceneFromQuery(new URLSearchParams('faze=dusk&pocasi=hurikan&slaby=0'))).toEqual({});
   });

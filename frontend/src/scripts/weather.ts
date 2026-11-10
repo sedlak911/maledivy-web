@@ -23,7 +23,7 @@ export interface Weather {
 
 export type Srazky = 'dest' | 'snih' | 'bourka' | 'mlha';
 export type Phase = 'morning' | 'day' | 'evening' | 'night';
-export type Season = 'summer' | 'autumn' | 'winter';
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 export interface WeatherScene {
   /** how many clouds are out, of the eight the scene has */
@@ -115,11 +115,12 @@ export function phaseOf(now: Date, w: Weather): Phase {
   return 'day';
 }
 
-/** spring goes as summer: a palm island has no use for a fourth set of colours */
+/** spring has a lighter sky and blossom of its own (review P16), as the head script says too */
 export function seasonOf(date: Date): Season {
   const month = date.getMonth();
   if (month > 10 || month < 2) return 'winter';
   if (month > 7) return 'autumn';
+  if (month < 5) return 'spring';
   return 'summer';
 }
 

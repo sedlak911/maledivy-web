@@ -134,19 +134,23 @@ describe('the hero scene', () => {
 });
 
 describe('the weather tiles', () => {
-  it.each(['rain', 'snow', 'fall'] as const)('%s is the same for the same seed', (kind) => {
-    expect(weatherTile(kind, 3)).toBe(weatherTile(kind, 3));
-    expect(weatherTile(kind, 3)).not.toBe(weatherTile(kind, 4));
-    expect(Buffer.byteLength(weatherTile(kind, 3))).toBeLessThanOrEqual(6000);
-  });
+  it.each(['rain', 'snow', 'fall', 'petals'] as const)(
+    '%s is the same for the same seed',
+    (kind) => {
+      expect(weatherTile(kind, 3)).toBe(weatherTile(kind, 3));
+      expect(weatherTile(kind, 3)).not.toBe(weatherTile(kind, 4));
+      expect(Buffer.byteLength(weatherTile(kind, 3))).toBeLessThanOrEqual(6000);
+    },
+  );
 
-  it.each(['rain', 'snow', 'fall'] as const)(
+  it.each(['rain', 'snow', 'fall', 'petals'] as const)(
     '%s has no piece over the seam of the tile',
     (kind) => {
       const numbers = [...weatherTile(kind, 3).matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(
         (match) => [Number(match[1]), Number(match[2])],
       );
-      const [width, height] = kind === 'fall' ? [FALL_TILE.width, FALL_TILE.height] : [TILE, TILE];
+      const wide = kind === 'fall' || kind === 'petals';
+      const [width, height] = wide ? [FALL_TILE.width, FALL_TILE.height] : [TILE, TILE];
       for (const [x, y] of numbers) {
         expect(x).toBeGreaterThanOrEqual(0);
         expect(x).toBeLessThanOrEqual(width);
@@ -166,6 +170,21 @@ describe('what falls, after the graphic review', () => {
     const svg = weatherTile('fall', 2027);
     expect(svg).toContain(`viewBox="0 0 ${FALL_TILE.width} ${FALL_TILE.height}"`);
     expect(flakes(svg).length).toBeGreaterThanOrEqual(30);
+  });
+
+  // review P16: spring drops blossom, not leaves
+  it('a spring petal is small and notched at its wide end, on a tile as wide as the leaves', () => {
+    const svg = weatherTile('petals', 2027);
+    expect(svg).toContain(`viewBox="0 0 ${FALL_TILE.width} ${FALL_TILE.height}"`);
+    const petals = flakes(svg);
+    expect(petals.length).toBeGreaterThanOrEqual(30);
+    const size = (piece: string) => {
+      const xs = [...piece.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[1]));
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    const mean = (pieces: string[]) => pieces.reduce((sum, p) => sum + size(p), 0) / pieces.length;
+    expect(mean(petals)).toBeLessThan(mean(flakes(weatherTile('fall', 2027))));
+    for (const petal of petals) expect(petal.split('L').length).toBe(8);
   });
 
   it('a snowflake is cut with points, not a round dot', () => {

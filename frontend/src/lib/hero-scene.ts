@@ -149,7 +149,7 @@ export const TILE = 480;
 /** a few leaves on a small tile would fall in a visible grid: this one is wider than a window */
 export const FALL_TILE = { width: 1536, height: 960 } as const;
 
-type Pieces = 'rain' | 'snow' | 'fall';
+type Pieces = 'rain' | 'snow' | 'fall' | 'petals';
 
 const path = (points: [number, number][]) =>
   `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
@@ -193,6 +193,29 @@ function pieces(kind: Pieces, rand: () => number): string[] {
       );
     });
   }
+  if (kind === 'petals') {
+    // review P16: blossom in spring, small, wide at the top with a notch, narrow where it grew on
+    return Array.from({ length: 44 }, () => {
+      const long = between(rand, 5, 10);
+      const x = between(rand, 16, FALL_TILE.width - 16);
+      const y = between(rand, 16, FALL_TILE.height - 16);
+      const turn = rand() * Math.PI * 2;
+      const at = (along: number, across: number): [number, number] => [
+        x + Math.cos(turn) * along - Math.sin(turn) * across,
+        y + Math.sin(turn) * along + Math.cos(turn) * across,
+      ];
+      return path([
+        at(-long, 0),
+        at(-long * 0.3, long * 0.45),
+        at(long * 0.5, long * 0.5),
+        at(long, long * 0.2),
+        at(long * 0.72, 0),
+        at(long, -long * 0.2),
+        at(long * 0.5, -long * 0.5),
+        at(-long * 0.3, -long * 0.45),
+      ]);
+    });
+  }
   return Array.from({ length: 36 }, () => {
     const long = between(rand, 9, 20);
     const x = between(rand, 24, FALL_TILE.width - 24);
@@ -216,6 +239,7 @@ function pieces(kind: Pieces, rand: () => number): string[] {
 /** the mask of one layer of what falls; nothing crosses the edge, so the tile closes on itself */
 export function weatherTile(kind: Pieces, seed: number): string {
   const rand = mulberry32(seed * 31 + kind.length);
-  const [width, height] = kind === 'fall' ? [FALL_TILE.width, FALL_TILE.height] : [TILE, TILE];
+  const wide = kind === 'fall' || kind === 'petals';
+  const [width, height] = wide ? [FALL_TILE.width, FALL_TILE.height] : [TILE, TILE];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><path d="${pieces(kind, rand).join('')}"/></svg>`;
 }

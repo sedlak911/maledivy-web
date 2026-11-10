@@ -338,6 +338,11 @@ const scene = heroScene(seed);
       --hero-wash-mix: 30%;
     }
 
+    /* spring: a lighter sky by day (review P16); by night the moon's sky stays */
+    :global(html[data-season='spring'][data-lighting='day']) .hero-sky {
+      --paper-sky: var(--color-season-spring-sky);
+    }
+
     :global(html[data-season='autumn']) .hero {
       --hero-palm: color-mix(
         in oklab,

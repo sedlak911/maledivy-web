@@ -51,6 +51,7 @@ const FIELDS: {
     label: 'Roční doba',
     none: 'auto',
     options: [
+      ['spring', 'jaro'],
       ['summer', 'léto'],
       ['autumn', 'podzim'],
       ['winter', 'zima'],
