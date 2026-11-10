@@ -25,7 +25,7 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
 ---
 
 {depth === 'far' && (
-  <div class="hero-weather hero-weather--far">
+  <div class="hero-weather hero-weather--far" aria-hidden="true">
     <div class="hero-fall hero-fall--far hero-layer--far" style={farLeaves}>
       <Paper
         cutout={svgDataUri(weatherTile('fall', seed + 1))}
@@ -54,7 +54,7 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
 )}
 
 {depth === 'near' && (
-  <div class="hero-weather hero-weather--near">
+  <div class="hero-weather hero-weather--near" aria-hidden="true">
     <div class="hero-fog hero-fog--sea">
       <div class="hero-fog__band hero-fog--far">
         <Paper cutout={seaTileDataUri('back')} color="moon" lift={0} seed={seed + 50} />
@@ -86,7 +86,7 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
 )}
 
 {depth === 'fore' && (
-  <div class="hero-weather hero-weather--fore">
+  <div class="hero-weather hero-weather--fore" aria-hidden="true">
     <div class="hero-fog hero-fog--fore">
       <Paper cutout={seaTileDataUri('back')} color="moon" lift={0} seed={seed + 59} />
     </div>

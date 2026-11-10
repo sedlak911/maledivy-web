@@ -79,6 +79,8 @@ test.describe('the still collage', () => {
       '.hero-sun__fall',
       '.hero-moon',
       '.hero-clouds--far',
+      '.hero-clouds--near',
+      '.hero-weather--far',
       '.hero-sea',
     ]) {
       await expect(page.locator(piece)).toHaveAttribute('aria-hidden', 'true');
