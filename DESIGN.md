@@ -727,7 +727,7 @@ maledivy-web/
 frontend/src/
   styles/tokens.css        ← všechny tokeny z tohoto souboru jako CSS custom properties, @layer tokens; skupina --light-* pod html[data-lighting]
   styles/base.css          ← reset, typografie, .sheet, @layer base
-  components/materials/    ← Paper, Cardboard, Instax, DroneShot, GoProShot: společné rozhraní shape|cutout, lift, tilt, edge
+  components/materials/    ← Paper, Cardboard, Instax, DroneShot, GoProShot: společné rozhraní shape|cutout, lift, tilt, edge; styly v materials.css, přístroje (plast, tělo, ovladač, GoPro, zrcadlovka) zvlášť v devices.css, který importují jen DroneShot, GoProShot a DslrShot, ať ho stránka bez přístroje nenese
   components/              ← TornEdge, Sheet, PaperButton, Stamp, Badge, NoticeBar, CookieBar, Clothesline, DocumentEnvelope, SignaturePad
   components/sections/     ← sekce stránek: EventCard, Quote, AboutCamp, DayTimeline, Team, GalleryPreview, YearGallery, OtherEvents, References, ParentsInfo, FaqList, LatestArticles
   components/Hero.astro    ← první obrazovka: obsah v toku a dvě skupiny dekorace
