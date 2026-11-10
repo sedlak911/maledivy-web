@@ -117,6 +117,20 @@ test.describe('the sky', () => {
     await expect.poll(() => visibleClouds(page)).toBe(3);
   });
 
+  // the owner, 2026-11-10: partly cloudy looked like clear. The scene switch (the dev panel and
+  // lab/hero?pocasi=…) took a sky without rain and without overcast for one it already showed
+  for (const [sample, clouds] of [
+    ['jasno', 0],
+    ['polojasno', 4],
+    ['zatazeno', 8],
+  ] as const) {
+    test(`the sample ${sample} shows ${clouds} clouds`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`/lab/hero/?pocasi=${sample}`, { waitUntil: 'networkidle' });
+      await expect.poll(() => visibleClouds(page)).toBe(clouds);
+    });
+  }
+
   test('an overcast sky has them all, and the sun only shines through', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openWith(page, { ...CLEAR, kod: 3, oblacnost: 100 });
