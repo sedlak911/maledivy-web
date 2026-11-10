@@ -193,20 +193,64 @@ test.describe('what falls', () => {
     await expect(page.locator('.hero-fog--near')).toBeVisible();
   });
 
-  test('a storm has a bolt and never flashes', async ({ page }) => {
+  // the owner, 2026-11-10: the lightning flickers and lights the sky; nothing else flashes
+  test('a storm has a bolt, and only the lightning flashes', async ({ page }) => {
     await openWith(page, { ...CLEAR, kod: 95, oblacnost: 100 });
     await expect(page.locator('.hero-bolt').filter({ visible: true }).first()).toBeVisible();
     await expect(page.locator('.hero-rain--near')).toBeVisible();
-    const keys = await page.evaluate(() =>
+    const flashing = await page.evaluate(() =>
       document
         .querySelector('.first-screen')!
         .getAnimations({ subtree: true })
         .filter((a) => a.effect!.getComputedTiming().iterations === Infinity)
-        .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes())
-        .flatMap((frame) => Object.keys(frame)),
+        .filter((a) =>
+          (a.effect as KeyframeEffect)
+            .getKeyframes()
+            .some((frame) => 'opacity' in frame || 'visibility' in frame),
+        )
+        .map((a) => ((a.effect as KeyframeEffect).target as Element).classList[0]),
     );
-    expect(keys).not.toContain('opacity');
-    expect(keys).not.toContain('visibility');
+    expect(flashing.length).toBeGreaterThan(0);
+    expect(new Set(flashing)).toEqual(new Set(['hero-storm', 'hero-flash']));
+  });
+
+  // a storm rolls in before it flashes, and while the sky darkens a phone has no room for three
+  // more moving layers (ADR 0006)
+  test('the lightning waits until the sky has darkened', async ({ page }) => {
+    await page.route('**/weather.json', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ...CLEAR, kod: 95, oblacnost: 100 }),
+      }),
+    );
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const seen = await page.evaluate(
+      () =>
+        new Promise<{ fading: number; together: number; lit: number }>((resolve) => {
+          const hero = document.querySelector('.hero')!;
+          const lightning = () =>
+            hero
+              .getAnimations({ subtree: true })
+              .filter((a) => /storm|flash/.test((a as CSSAnimation).animationName ?? '')).length;
+          let fading = 0;
+          let together = 0;
+          const end = performance.now() + 2500;
+          const frame = () => {
+            const fades = hero
+              .getAnimations({ subtree: true })
+              .some((a) => 'transitionProperty' in a);
+            if (fades) fading++;
+            if (fades && lightning() > 0) together++;
+            if (performance.now() < end) requestAnimationFrame(frame);
+            else resolve({ fading, together, lit: lightning() });
+          };
+          frame();
+        }),
+    );
+    expect(seen.fading, 'the sky darkened while we watched').toBeGreaterThan(0);
+    expect(seen.together, 'no flicker while it did').toBe(0);
+    expect(seen.lit, 'then both bolts and the sky').toBe(3);
   });
 });
 
@@ -466,6 +510,8 @@ test.describe('the cost', () => {
     for (const [what, kod, layer] of [
       ['rain', 61, '.hero-rain--near'],
       ['fog', 45, '.hero-fog--near'],
+      // the bolts flicker and the sky flashes: three layers more (the owner, 2026-11-10)
+      ['a storm', 95, '.hero-cloud--near .hero-bolt'],
     ] as const) {
       test(`at most 25 moving layers in ${what} on a phone in ${season}`, async ({ page }) => {
         const at = Date.parse(date) / 1000;

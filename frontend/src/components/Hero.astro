@@ -60,6 +60,8 @@ const scene = heroScene(seed);
       <slot name="prop" />
     </HeroSea>
     <HeroWeather seed={seed} depth="far" />
+    {/* a bolt lights the whole sky and the sea, the near clouds stand dark against it */}
+    <div class="hero-flash" aria-hidden="true"></div>
     {/* behind the logo too (review P8): the logo lies in front of every cloud */}
     <div class="hero-clouds hero-clouds--near" aria-hidden="true">
       {scene.clouds
@@ -258,6 +260,53 @@ const scene = heroScene(seed);
     .hero-clouds {
       position: absolute;
       inset: 0;
+    }
+
+    /* the light of a bolt on everything behind the near clouds (the owner, 2026-11-10): a big bolt.
+       It keeps the beat of the bolts (HeroCloud.astro), one each half of the storm */
+    .hero-flash {
+      --hero-flash-light: color-mix(in oklab, var(--paper-moon) 55%, transparent);
+
+      position: absolute;
+      inset: 0;
+      display: none;
+      background-color: var(--hero-flash-light);
+      opacity: 0;
+    }
+
+    :global(.hero[data-weather='bourka'][data-lightning]) .hero-flash {
+      display: block;
+    }
+
+    @keyframes hero-sky-flash {
+      0%,
+      20%,
+      100% {
+        opacity: 0;
+      }
+
+      1.4%,
+      4.8%,
+      8.4%,
+      15% {
+        opacity: 1;
+      }
+
+      3.2%,
+      6.8% {
+        opacity: 0.1;
+      }
+    }
+
+    :global(html.hero-anim) .hero-flash {
+      animation: hero-sky-flash calc(var(--loop-storm) / 2) linear infinite;
+      animation-play-state: var(--hero-play, running);
+    }
+
+    :global(
+      :is(html[data-motion='paused'] .first-screen, .first-screen[data-hero-done]) .hero-flash
+    ) {
+      animation: none;
     }
 
     /* pause and the end of the track stop every loop where it is (WCAG 2.2.2) */

@@ -20,6 +20,8 @@ export interface HeroCloud {
   shape: CloudName;
   /** a storm hangs a bolt under it (review P12: the bolts come out of the clouds) */
   bolt: boolean;
+  /** which bolt flashes when: 0 first, 1 half a storm later (the owner, 2026-11-10); 0 without one */
+  boltTurn: number;
   seed: number;
   /** its place in the scene: the weather lets out so many clouds, from the first on */
   index: number;
@@ -98,6 +100,7 @@ function palm(rand: () => number): HeroLeaf[] {
 export function heroScene(seed: number): HeroScene {
   const rand = mulberry32(seed);
   const seen = { near: 0, far: 0 };
+  let bolts = 0;
   const clouds = CLOUDS.map(({ near, phone, shape, bolt = false }, index) => {
     const band = near ? NEAR : FAR;
     const kind = near ? 'near' : 'far';
@@ -117,6 +120,7 @@ export function heroScene(seed: number): HeroScene {
       phone,
       shape,
       bolt,
+      boltTurn: bolt ? bolts++ : 0,
       topPct: near
         ? band.topPct[0] + size * (band.topPct[1] - band.topPct[0])
         : between(rand, band.topPct[0], band.topPct[1]),

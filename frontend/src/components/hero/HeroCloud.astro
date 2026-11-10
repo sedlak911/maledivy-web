@@ -7,7 +7,9 @@
  * so the restart is never seen.
  *
  * In a storm a bolt hangs from two of them (review P12), lit like the fire but more: its light lies
- * on the sky round it, never wider than the cloud, so it leaves the window with it. Nothing flashes.
+ * on the sky round it, never wider than the cloud, so it leaves the window with it. A bolt flickers
+ * as lightning does, twice quickly and a third time a little longer, and is gone; half a storm later
+ * the other one (the owner, 2026-11-10). Paused, or without motion, both just hang there.
  */
 import bolt from '../../assets/hero/bolt.svg?raw';
 import type { HeroCloud } from '../../lib/hero-scene';
@@ -26,6 +28,7 @@ const style = [
   `--hero-cloud-delay: ${cloud.delayS.toFixed(1)}s`,
   // one that waits for its turn (a delay above zero) stands where its way begins, off the left edge
   `--hero-cloud-phase: ${Math.max(0, -cloud.delayS / cloud.loopS).toFixed(3)}`,
+  `--hero-storm-turn: ${cloud.boltTurn}`,
 ].join('; ');
 ---
 
@@ -130,8 +133,44 @@ const style = [
       display: none;
     }
 
-    :global(.hero[data-weather='bourka']) .hero-storm {
+    /* once the sky has darkened (data-lightning, scripts/weather.ts) */
+    :global(.hero[data-weather='bourka'][data-lightning]) .hero-storm {
       display: block;
+    }
+
+    /* three flashes in under a second and then dark: no more than three a second (WCAG 2.3.1); the
+       sky lights with them (.hero-flash in Hero.astro, on the same beat) */
+    @keyframes hero-storm-flicker {
+      0%,
+      10%,
+      100% {
+        opacity: 0;
+      }
+
+      0.7%,
+      2.4%,
+      4.2%,
+      7.5% {
+        opacity: 1;
+      }
+
+      1.6%,
+      3.4% {
+        opacity: 0.1;
+      }
+    }
+
+    :global(html.hero-anim) .hero-storm {
+      animation: hero-storm-flicker var(--loop-storm) linear infinite;
+      animation-delay: calc(var(--hero-storm-turn) * var(--loop-storm) / -2);
+      animation-play-state: var(--hero-play, running);
+    }
+
+    /* paused, the bolts hang there unlit by any flicker, never frozen half way through one */
+    :global(
+      :is(html[data-motion='paused'] .first-screen, .first-screen[data-hero-done]) .hero-storm
+    ) {
+      animation: none;
     }
 
     /* the light of the bolt on the sky, as the fire's on the sand, only more: round, about the bolt

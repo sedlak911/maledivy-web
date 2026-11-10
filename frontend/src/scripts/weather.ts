@@ -137,6 +137,28 @@ function chosen(): boolean {
   }
 }
 
+let lightningTurn = 0;
+
+/**
+ * a storm rolls in before it flashes: the bolts and the sky's flash (data-lightning) wait until
+ * what the new weather fades in has settled, as there is no room on a phone for three more moving
+ * layers while the sky darkens (ADR 0006)
+ */
+function lightUp(hero: HTMLElement): void {
+  const turn = ++lightningTurn;
+  if (hero.dataset.weather !== 'bourka') {
+    delete hero.dataset.lightning;
+    return;
+  }
+  if (hero.hasAttribute('data-lightning')) return;
+  const fading = hero.getAnimations({ subtree: true }).filter((a) => 'transitionProperty' in a);
+  void Promise.allSettled(fading.map((a) => a.finished)).then(() => {
+    if (turn === lightningTurn && hero.dataset.weather === 'bourka') {
+      hero.toggleAttribute('data-lightning', true);
+    }
+  });
+}
+
 export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): void {
   const scene = weatherScene(w);
   if (scene.srazky) hero.dataset.weather = scene.srazky;
@@ -155,6 +177,7 @@ export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): v
   const phase = phaseOf(now, w);
   root.dataset.phase = phase;
   if (!chosen()) root.dataset.lighting = phase === 'night' ? 'night' : 'day';
+  lightUp(hero);
 
   const label = hero.querySelector<HTMLElement>('.hero__weather');
   const text = label?.querySelector('p');

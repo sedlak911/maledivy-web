@@ -244,6 +244,93 @@ test.describe('after the graphic review', () => {
     await expect(page.locator('.hero-bolt').filter({ visible: true })).toHaveCount(0);
   });
 
+  /** opacity of each bolt and of the sky's flash every 10 ms over one storm, and which bolt is near */
+  const storm = (page: Page) =>
+    page.evaluate(() => {
+      const bolts = [...document.querySelectorAll<HTMLElement>('.hero-storm')].filter(
+        (el) => getComputedStyle(el).display !== 'none',
+      );
+      const pieces = [...bolts, document.querySelector('.hero-flash')!];
+      const animations = pieces.map((el) => el.getAnimations()[0]);
+      if (animations.some((a) => !a)) return null;
+      for (const a of animations) a!.pause();
+      const rows: number[][] = [];
+      for (let t = 0; t <= 9000; t += 10) {
+        for (const a of animations) a!.currentTime = t;
+        rows.push(pieces.map((el) => +getComputedStyle(el).opacity));
+      }
+      const near = bolts.map((el) => el.closest('.hero-cloud--near') !== null);
+      return { rows, near };
+    });
+  /** when a series of opacities lights up (crosses half way going up), in ms */
+  const flashesOf = (series: number[]) =>
+    series.flatMap((v, i) => (i > 0 && series[i - 1]! < 0.5 && v >= 0.5 ? [i * 10] : []));
+  /** the most flashes in any one second */
+  const perSecond = (times: number[]) =>
+    Math.max(0, ...times.map((t) => times.filter((u) => u >= t && u < t + 1000).length));
+
+  // the owner, 2026-11-10: lightning flickers, twice quickly, then a little longer, and is gone; a
+  // while later a bolt from another cloud. Its light is on the whole background: a big bolt
+  test('a bolt flickers twice quickly, a third time longer, then is gone', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/lab/hero/?pocasi=bourka');
+    await expect(page.locator('.hero-cloud--near .hero-bolt')).toBeVisible();
+    const seen = await storm(page);
+    expect(seen, 'both bolts and the sky have their flicker').not.toBeNull();
+    const { rows, near } = seen!;
+    expect(near).toHaveLength(2);
+    for (const bolt of [0, 1]) {
+      const series = rows.map((row) => row[bolt]!);
+      const times = flashesOf(series);
+      expect(times, `bolt ${bolt}`).toHaveLength(3);
+      expect(times[2]! - times[0]!, 'all three within a second').toBeLessThan(1000);
+      const lit = (from: number) => {
+        let i = from / 10;
+        while (series[i]! >= 0.5) i++;
+        return i * 10 - from;
+      };
+      expect(lit(times[2]!), 'the third the longest').toBeGreaterThan(2 * lit(times[0]!));
+      expect(series.filter((v) => v > 0.05).length * 10, 'dark the rest of the storm').toBeLessThan(
+        1000,
+      );
+    }
+    const first = (bolt: number) => flashesOf(rows.map((row) => row[bolt]!))[0]!;
+    const nearOne = near.indexOf(true);
+    expect(first(nearOne), 'the near bolt first').toBeLessThan(100);
+    expect(Math.abs(first(1 - nearOne) - first(nearOne) - 4500), 'half a storm later').toBeLessThan(
+      50,
+    );
+    // the sky lights with every flash of either bolt
+    const sky = rows.map((row) => row[2]!);
+    expect(flashesOf(sky)).toHaveLength(6);
+    for (const row of rows)
+      if (Math.max(row[0]!, row[1]!) > 0.9) expect(row[2]).toBeGreaterThan(0.5);
+    // WCAG 2.3.1: never more than three flashes in any one second
+    expect(perSecond(flashesOf(sky))).toBeLessThanOrEqual(3);
+  });
+
+  test('paused, the bolts hang still and the sky does not flash', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/lab/hero/?pocasi=bourka');
+    await expect(page.locator('.hero-cloud--near .hero-bolt')).toBeVisible();
+    await page.getByRole('button', { name: 'Zastavit animace' }).click();
+    await expect(page.getByRole('button', { name: 'Spustit animace' })).toBeVisible();
+    const still = await page.evaluate(() => ({
+      bolts: [...document.querySelectorAll<HTMLElement>('.hero-storm')]
+        .filter((el) => getComputedStyle(el).display !== 'none')
+        .map((el) => ({
+          moving: el.getAnimations().length,
+          opacity: +getComputedStyle(el).opacity,
+        })),
+      sky: +getComputedStyle(document.querySelector('.hero-flash')!).opacity,
+    }));
+    expect(still.bolts).toEqual([
+      { moving: 0, opacity: 1 },
+      { moving: 0, opacity: 1 },
+    ]);
+    expect(still.sky).toBe(0);
+  });
+
   test('a sample of the sky keeps the time of day the page has', async ({ page }) => {
     // the sample reading says is_day; a sky is not a time of day (code review K10)
     await page.route('**/weather.json', (route) => route.fulfill({ status: 204 }));

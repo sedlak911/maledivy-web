@@ -77,6 +77,13 @@ describe('the hero scene', () => {
     expect(bolts.every((c) => c.phone)).toBe(true);
   });
 
+  // the owner, 2026-11-10: a bolt flickers and is gone, and after a while one from another cloud
+  it('lets the bolts take turns, the near one first', () => {
+    const bolts = scene.clouds.filter((c) => c.bolt);
+    expect(bolts.map((c) => c.boltTurn)).toEqual([0, 1]);
+    expect(bolts[0]!.near).toBe(true);
+  });
+
   it('keeps the near clouds flat, so they only graze the title', () => {
     for (const cloud of scene.clouds.filter((c) => c.near)) {
       expect(['cloud', 'cloud-long']).toContain(cloud.shape);
