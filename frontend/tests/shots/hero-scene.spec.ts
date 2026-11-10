@@ -205,6 +205,43 @@ test.describe('after the graphic review', () => {
     expect(bolt).toBe(sun);
   });
 
+  // review P12: the bolts come out of the clouds and light the sky round them, like the fire, more
+  test('a bolt hangs from a cloud and lights the sky round it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/lab/hero/?pocasi=bourka');
+    const bolts = page.locator('.hero-bolt').filter({ visible: true });
+    await expect(bolts).toHaveCount(2);
+    for (const bolt of await bolts.all()) {
+      const r = await bolt.evaluate((el) => {
+        const cloud = el.closest('.hero-cloud')!;
+        const glow = cloud.querySelector('.hero-storm__glow')!;
+        return {
+          cloud: cloud.getBoundingClientRect().toJSON() as DOMRect,
+          bolt: el.getBoundingClientRect().toJSON() as DOMRect,
+          glow: glow.getBoundingClientRect().toJSON() as DOMRect,
+          strength: +getComputedStyle(glow).opacity,
+        };
+      });
+      // out of the underside, most of it below, under the middle of the cloud, whatever its cut
+      expect(r.bolt.top).toBeLessThan(r.cloud.bottom);
+      expect(r.bolt.bottom - r.cloud.bottom).toBeGreaterThanOrEqual(0.5 * r.bolt.height);
+      expect(r.bolt.height).toBeGreaterThanOrEqual(40);
+      const middle = r.cloud.left + r.cloud.width / 2;
+      expect(Math.abs(r.bolt.left + r.bolt.width / 2 - middle)).toBeLessThan(r.cloud.width / 4);
+      // a round light far wider than the bolt, reaching well down, no wider than the cloud: it
+      // leaves the window with it
+      expect(r.glow.width).toBeGreaterThanOrEqual(3 * r.bolt.width);
+      expect(r.glow.bottom - r.cloud.bottom).toBeGreaterThanOrEqual(0.5 * r.cloud.width);
+      expect(r.glow.height / r.glow.width).toBeLessThanOrEqual(1.5);
+      expect(r.glow.left).toBeGreaterThanOrEqual(r.cloud.left - 1);
+      expect(r.glow.right).toBeLessThanOrEqual(r.cloud.right + 1);
+      expect(r.strength).toBeGreaterThan(0.5);
+    }
+    // a plain rain has none
+    await open(page, '/lab/hero/?pocasi=dest');
+    await expect(page.locator('.hero-bolt').filter({ visible: true })).toHaveCount(0);
+  });
+
   test('a sample of the sky keeps the time of day the page has', async ({ page }) => {
     // the sample reading says is_day; a sky is not a time of day (code review K10)
     await page.route('**/weather.json', (route) => route.fulfill({ status: 204 }));
@@ -342,7 +379,8 @@ test.describe('the clouds', () => {
     await open(page);
     const pieces = await page
       .locator('.hero-cloud')
-      .evaluateAll((clouds) => clouds.map((cloud) => cloud.querySelectorAll('.m').length));
+      // its own paper: a storm's bolt hangs from it as a piece of its own (review P12)
+      .evaluateAll((clouds) => clouds.map((cloud) => cloud.querySelectorAll(':scope > .m').length));
     expect(pieces.length).toBeGreaterThan(0);
     expect(new Set(pieces)).toEqual(new Set([1]));
   });

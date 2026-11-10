@@ -70,6 +70,13 @@ describe('the hero scene', () => {
     expect(new Set(scene.clouds.filter((c) => c.phone).map((c) => c.shape)).size).toBe(3);
   });
 
+  // review P12: the bolts come out of the clouds
+  it('hangs a bolt under one near and one far cloud, both of them on a phone', () => {
+    const bolts = scene.clouds.filter((c) => c.bolt);
+    expect(bolts.map((c) => c.near).sort()).toEqual([false, true]);
+    expect(bolts.every((c) => c.phone)).toBe(true);
+  });
+
   it('keeps the near clouds flat, so they only graze the title', () => {
     for (const cloud of scene.clouds.filter((c) => c.near)) {
       expect(['cloud', 'cloud-long']).toContain(cloud.shape);

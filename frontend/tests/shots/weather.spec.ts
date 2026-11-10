@@ -195,8 +195,7 @@ test.describe('what falls', () => {
 
   test('a storm has a bolt and never flashes', async ({ page }) => {
     await openWith(page, { ...CLEAR, kod: 95, oblacnost: 100 });
-    const bolt = page.locator('.hero-bolt');
-    await expect(bolt).toBeVisible();
+    await expect(page.locator('.hero-bolt').filter({ visible: true }).first()).toBeVisible();
     await expect(page.locator('.hero-rain--near')).toBeVisible();
     const keys = await page.evaluate(() =>
       document

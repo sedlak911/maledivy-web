@@ -6,7 +6,7 @@ import { mulberry32 } from '../../tools/lib/noise';
  * same year always shows the same island and nothing is random at run time (DESIGN.md § Motion).
  */
 export interface HeroCloud {
-  /** near clouds are big and fast and lie over the logo; far ones are small and slow behind it */
+  /** near clouds are big, fast and high, far ones small, slow and low; both pass behind the logo */
   near: boolean;
   topPct: number;
   scale: number;
@@ -18,6 +18,8 @@ export interface HeroCloud {
   phone: boolean;
   /** its cut (review P11: one shape for the whole sky did not please) */
   shape: CloudName;
+  /** a storm hangs a bolt under it (review P12: the bolts come out of the clouds) */
+  bolt: boolean;
   seed: number;
   /** its place in the scene: the weather lets out so many clouds, from the first on */
   index: number;
@@ -43,12 +45,13 @@ const LOOP_LEAF_S = 3.5;
 const LEAF_ANGLES = [20, -5, -35];
 /**
  * The clouds a phone shows come first, in three shapes. The near ones are flat, so that one over
- * the title only grazes it; the far ones are cut in all four.
+ * the title only grazes it; the far ones are cut in all four. A storm hangs its bolts under a near
+ * and a far one a phone shows too, which at the first look lie well apart.
  */
-const CLOUDS: { near: boolean; phone: boolean; shape: CloudName }[] = [
-  { near: true, phone: true, shape: 'cloud' },
+const CLOUDS: { near: boolean; phone: boolean; shape: CloudName; bolt?: true }[] = [
+  { near: true, phone: true, shape: 'cloud', bolt: true },
   { near: false, phone: true, shape: 'cloud-puff' },
-  { near: false, phone: true, shape: 'cloud-tall' },
+  { near: false, phone: true, shape: 'cloud-tall', bolt: true },
   { near: true, phone: false, shape: 'cloud-long' },
   { near: false, phone: false, shape: 'cloud-long' },
   { near: true, phone: false, shape: 'cloud' },
@@ -95,7 +98,7 @@ function palm(rand: () => number): HeroLeaf[] {
 export function heroScene(seed: number): HeroScene {
   const rand = mulberry32(seed);
   const seen = { near: 0, far: 0 };
-  const clouds = CLOUDS.map(({ near, phone, shape }, index) => {
+  const clouds = CLOUDS.map(({ near, phone, shape, bolt = false }, index) => {
     const band = near ? NEAR : FAR;
     const kind = near ? 'near' : 'far';
     const scale = between(rand, band.scale[0], band.scale[1]);
@@ -113,6 +116,7 @@ export function heroScene(seed: number): HeroScene {
       near,
       phone,
       shape,
+      bolt,
       topPct: near
         ? band.topPct[0] + size * (band.topPct[1] - band.topPct[0])
         : between(rand, band.topPct[0], band.topPct[1]),

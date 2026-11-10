@@ -5,9 +5,14 @@
  * its phase says, which is also where its drift starts from, so the sky does not jump when the
  * loop begins (DESIGN.md § Motion). It is born and dies well outside the window, with its shadow,
  * so the restart is never seen.
+ *
+ * In a storm a bolt hangs from two of them (review P12), lit like the fire but more: its light lies
+ * on the sky round it, never wider than the cloud, so it leaves the window with it. Nothing flashes.
  */
+import bolt from '../../assets/hero/bolt.svg?raw';
 import type { HeroCloud } from '../../lib/hero-scene';
 import Paper from '../materials/Paper.astro';
+import { svgDataUri } from '../materials/shapes';
 
 interface Props {
   cloud: HeroCloud;
@@ -33,6 +38,14 @@ const style = [
   style={style}
   data-cloud={cloud.index}
 >
+  {cloud.bolt && (
+    <div class="hero-storm">
+      <div class="hero-storm__glow" />
+      <div class="hero-bolt">
+        <Paper cutout={svgDataUri(bolt)} color="sun" lift={2} seed={cloud.seed + 1} />
+      </div>
+    </div>
+  )}
   <Paper shape={cloud.shape} color="cream" lift={3} static={false} seed={cloud.seed} />
 </div>
 
@@ -111,6 +124,51 @@ const style = [
       .hero-cloud--no-phone {
         display: none;
       }
+    }
+
+    .hero-storm {
+      display: none;
+    }
+
+    :global(.hero[data-weather='bourka']) .hero-storm {
+      display: block;
+    }
+
+    /* the light of the bolt on the sky, as the fire's on the sand, only more: round, about the bolt
+       under the cloud, never wider than the cloud */
+    .hero-storm__glow {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 45%;
+      aspect-ratio: 1 / 1.2;
+      background-image: radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--paper-sun) 60%, transparent),
+        color-mix(in oklab, var(--paper-sun) 22%, transparent) 55%,
+        transparent
+      );
+      opacity: 0.85;
+    }
+
+    :global(html[data-lighting='night']) .hero-storm__glow {
+      opacity: 1;
+    }
+
+    /* out of the underside, under the middle of the cloud, whatever its cut: the box ends at the
+       lowest bump, and a third of the bolt stays behind it */
+    .hero-bolt {
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline-start: 39%;
+      inline-size: 22%;
+      aspect-ratio: 100 / 200;
+      translate: 0 -30%;
+      rotate: 6deg;
+    }
+
+    .hero-bolt :global(.m) {
+      position: absolute;
+      inset: 0;
     }
   }
 </style>
