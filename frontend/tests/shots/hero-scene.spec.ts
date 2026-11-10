@@ -39,7 +39,9 @@ test.describe('the top of the sea', () => {
       await page.addStyleTag({
         content: `html, body { background: rgb(255 255 255) !important; }
           body::before, body::after, .desk, .site-nav, .notice-bar, .hero__title, .hero__over,
-          .hero-sky, .hero-sun, .hero-clouds, .hero-group--front { visibility: hidden !important; }`,
+          .hero-sky, .hero-sun, .hero-clouds, .hero-group--front, .hero-group--weather {
+            visibility: hidden !important;
+          }`,
       });
       await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
       await page.waitForTimeout(1300);
@@ -311,7 +313,7 @@ test.describe('after the graphic review', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     await page.addStyleTag({
-      content: `.hero-sky ~ *, .hero-group--front, .hero__content, .hero__corner, .site-nav,
+      content: `.hero-sky ~ *, .hero-group--front, .hero-group--weather, .hero__content, .hero__corner, .site-nav,
         .first-screen__notice, .hero-sky__tint, .hero-sky__grey, .hero-stars {
         visibility: hidden !important; }`,
     });

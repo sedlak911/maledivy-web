@@ -293,11 +293,37 @@ test.describe('the scroll', () => {
         .first()
         .evaluate((el) => getComputedStyle(el).zIndex);
     expect(await z('.hero-group--back')).toBe('0');
+    expect(await z('.hero__title')).toBe('1');
+    // the near weather between the logo and the desk (owner 2026-11-10)
+    expect(await z('.hero-group--weather')).toBe('2');
     // the desk rises between the sea and the beach (ADR 0012), the sheet lies on the desk
-    expect(await z('.first-screen + .desk')).toBe('2');
-    expect(await z('.hero-group--front')).toBe('3');
-    expect(await z('.hero__actions')).toBe('4');
-    expect(await z('.sheet')).toBe('5');
+    expect(await z('.first-screen + .desk')).toBe('3');
+    expect(await z('.hero-group--front')).toBe('4');
+    expect(await z('.hero__actions')).toBe('5');
+    expect(await z('.sheet')).toBe('6');
+  });
+
+  // the owner, 2026-11-10: leaves fell over the event card. The weather falls in front of the logo
+  // and behind the page that rises over the scene
+  test('the weather falls behind the page that rises over the scene', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.addStyleTag({ content: '.hero, .hero * { pointer-events: auto !important; }' });
+    const top = await page.evaluate(
+      () => document.querySelector('#termin')!.getBoundingClientRect().top + window.scrollY - 240,
+    );
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
+    await page.waitForTimeout(800);
+    const order = await page.evaluate(() => {
+      const card = document.querySelector('#termin')!.getBoundingClientRect();
+      const stack = document.elementsFromPoint(card.left + card.width / 2, card.top + 200);
+      return {
+        card: stack.findIndex((el) => el.closest('#termin')),
+        weather: stack.findIndex((el) => el.closest('.hero-weather--near')),
+      };
+    });
+    expect(order.card).toBeGreaterThanOrEqual(0);
+    expect(order.weather, 'the weather is there, under the card').toBeGreaterThan(order.card);
   });
 
   test('the front is gone at the end of the track, the sky stays', async ({ page }) => {

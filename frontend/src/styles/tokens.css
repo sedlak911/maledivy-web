@@ -126,13 +126,15 @@
     --reveal-shift: 12px;
     --reveal-tilt: 1deg;
 
-    /* layers: on the page with a hero the desk rises between the sea and the beach (ADR 0012) */
+    /* layers: on the page with a hero the desk rises between the sea and the beach (ADR 0012); the
+       near weather falls in front of the logo and behind the desk (owner 2026-11-10) */
     --z-hero-back: 0;
     --z-hero-logo: 1;
-    --z-desk: 2;
-    --z-hero-front: 3;
-    --z-hero-content: 4;
-    --z-sheet: 5;
+    --z-hero-weather: 2;
+    --z-desk: 3;
+    --z-hero-front: 4;
+    --z-hero-content: 5;
+    --z-sheet: 6;
     --z-nav: 10;
     --z-dialog: 20;
 

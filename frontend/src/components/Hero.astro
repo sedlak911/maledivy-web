@@ -69,8 +69,11 @@ const scene = heroScene(seed);
         ))}
     </div>
   </div>
-  <div class="hero-group hero-group--front" aria-hidden="true">
+  {/* in front of the logo, behind the page that rises over the scene (owner 2026-11-10) */}
+  <div class="hero-group hero-group--weather" aria-hidden="true">
     <HeroWeather seed={seed} depth="near" />
+  </div>
+  <div class="hero-group hero-group--front" aria-hidden="true">
     <div class="hero-beach">
       <Cardboard
         cutout={stretchedShapeDataUri('beach', seed)}
@@ -236,6 +239,11 @@ const scene = heroScene(seed);
 
     :global(html.hero-anim) .hero-group--front {
       z-index: var(--z-hero-front);
+    }
+
+    /* also without the scroll: the weather falls on both sides of the logo (review P8) */
+    .hero-group--weather {
+      z-index: var(--z-hero-weather);
     }
 
     /* rule R6: layers only as long as the hero is on */
