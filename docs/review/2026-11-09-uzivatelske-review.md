@@ -23,7 +23,7 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 - [ ] **P14 · náznak tématu.** Na hlavní stránce vždy malý náznak tématu ročníku. Loď s potrhanými plachtami: černý trup, hnědý stožár, černé potrhané plachty, děla. Druhá loďka obchodní. **Rozhodnuto:** pirátská loď jde do produkce už teď jako upoutávka, bez slova o tématu; smí vypadat jako loď z filmu. Druhá loďka je obchodní plachetnice se světlými plachtami, bez děl.
 - [ ] **P15 · loďky na vlnách.** Pohupují se s mořem nahoru a dolů, ale nikdy nelevitují.
 - [ ] **P16 · jaro.** Dnes má jaro barvy léta (`weather.ts`). **Rozhodnuto:** vlastní jaro, světlejší obloha a místo listí padají okvětní lístky.
-- [ ] **P17 · slunce a měsíc.** Přepnutí je málo plynulé: kus má trochu poskočit nahoru a jít po oblouku (sinusoida).
+- [x] **P17 · slunce a měsíc.** Přepnutí je málo plynulé: kus má trochu poskočit nahoru a jít po oblouku (sinusoida). Hotovo v `e6d7321`: odcházející kus poskočí a zapadne stranou po oblouku jako hozený míč, druhý vyjde stejnou cestou zpět a lehce přestřelí.
 - [x] **P18 · jasno a mlha.** Jasno bez mraků (dnes vypadá jako polojasno). Mlha má jednu vrstvu navíc v popředí, přes palmy a stan. Jasno, polojasno a zataženo ukazují 0, 4 a 8 mraků v `1be3ab1` (majitel 2026-11-10); řidší pás mlhy přes palmy a stan v `ff98b5f` (telefon ho nemá: stan tam není a rozpočet vrstev by přetekl).
 - [ ] **P19 · počasí pod hero.** Po scrollu dolů některé prvky přetrvají (déšť, sníh, mraky). ~~Rozhodnuto: pokračují za listem s obsahem, po stole kolem něj, nikdy přes text.~~ Padá s P36: pod hero je dětský stůl a počasí zůstává v hero.
 - [ ] **P20 · pomalé načítání.** Načítací stránka? **Rozhodnuto:** ne; scéna se ukáže hned, pohyb a počasí se přidají, až budou připravené.
