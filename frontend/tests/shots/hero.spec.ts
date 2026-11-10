@@ -181,6 +181,19 @@ test.describe('the first screen', () => {
     }
   });
 
+  // the owner, 2026-11-10: on a phone the logo was narrower than the slogan under it. A phone on
+  // its side is left out: there the height decides and the logo has to stay small
+  test('the logo is never narrower than the slogan under it', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'it sets its own screens');
+    for (const [width, height] of SCREENS.filter(([w, h]) => h > w || w > 1000)) {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      const logo = (await page.locator('.logo--hero').boundingBox())!;
+      const slogan = (await page.locator('.hero__slogan').boundingBox())!;
+      expect(logo.width, `${width} × ${height}`).toBeGreaterThanOrEqual(slogan.width - 1);
+    }
+  });
+
   test('printing leaves the collage out', async ({ page }) => {
     await open(page);
     await page.emulateMedia({ media: 'print' });

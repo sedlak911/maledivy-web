@@ -616,6 +616,25 @@ const scene = heroScene(seed);
       inline-size: clamp(17.5rem, min(60vw, 62svh), 46rem);
     }
 
+    /* a phone upright: 60vw is under the 17.5 rem floor, while the slogan under it fills the column.
+       The logo fills it too, the widest thing in the hero (the owner, 2026-11-10); a phone on its
+       side keeps the height rule */
+    @media (max-width: 48rem) {
+      .hero__title {
+        justify-self: stretch;
+        display: grid;
+        justify-items: center;
+      }
+
+      .hero :global(.logo--hero) {
+        inline-size: max(17.5rem, min(100%, 80svh, 28rem));
+      }
+
+      .hero:has(:global(.hero__word)) :global(.logo--hero) {
+        inline-size: max(17.5rem, min(100%, 62svh, 28rem));
+      }
+    }
+
     .hero :global(.hero__word) {
       padding-inline: var(--space-m);
       text-align: center;
