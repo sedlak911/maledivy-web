@@ -129,6 +129,61 @@ test.describe('the sun as a switch', () => {
     await expect.poll(() => top('.hero-moon')).toBeLessThan(before + 20);
   });
 
+  // review P17: not a straight drop: the sun hops a little, then goes down along an arc, and the
+  // moon comes up along one
+  test('the sun hops and leaves along an arc, and the moon comes up along one', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('night');
+    /** the middle of a piece over its way, its own transition and its arc's held and walked through */
+    const path = (piece: string, arc: string) =>
+      page.evaluate(
+        ([piece, arc]) => {
+          const el = document.querySelector(piece)!;
+          const moving = [el, document.querySelector(arc)!]
+            .flatMap((node) => node.getAnimations())
+            .filter((a) => a instanceof CSSTransition && a.transitionProperty === 'translate');
+          for (const a of moving) a.pause();
+          const end = Math.max(
+            ...moving.map((a) => {
+              const timing = a.effect!.getComputedTiming();
+              return Number(timing.delay) + Number(timing.duration);
+            }),
+          );
+          return Array.from({ length: 21 }, (_, i) => {
+            for (const a of moving) a.currentTime = (end * i) / 20;
+            const box = el.getBoundingClientRect();
+            return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+          });
+        },
+        [piece, arc],
+      );
+    /** how far the way bends off the straight line from its start to its end */
+    const bend = (points: { x: number; y: number }[]) => {
+      const [a, b] = [points[0]!, points.at(-1)!];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      return Math.max(
+        ...points.map(
+          (p) => Math.abs((b.x - a.x) * (a.y - p.y) - (a.x - p.x) * (b.y - a.y)) / length,
+        ),
+      );
+    };
+    const sun = await path('.hero-sun__fall', '.hero-sun__arc');
+    const start = sun[0]!;
+    expect(Math.min(...sun.slice(0, 8).map((p) => p.y)), 'a little hop up first').toBeLessThan(
+      start.y - 8,
+    );
+    expect(sun.at(-1)!.y, 'down behind the sea').toBeGreaterThan(900);
+    expect(Math.abs(sun.at(-1)!.x - start.x), 'and aside').toBeGreaterThan(200);
+    expect(bend(sun), 'along an arc').toBeGreaterThan(40);
+    const moon = await path('.hero-moon', '.hero-moon__arc');
+    expect(moon[0]!.y).toBeGreaterThan(900);
+    expect(bend(moon), 'the moon along an arc too').toBeGreaterThan(40);
+  });
+
   test('the words win over the sun', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openAt(page, NOON);

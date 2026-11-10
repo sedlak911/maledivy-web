@@ -3,7 +3,8 @@
  * The sun: a paper disc over a pleated sunburst. The rays alternate lit and shaded folds, which is
  * why they only rock (DESIGN.md § Motion): turning all the way round would carry the shading off.
  * It is also the switch between day and night (ADR 0008): the click belongs to the head script, the
- * sun sinks behind the sea and the moon comes up from there, by nothing but transitions.
+ * sun sinks behind the sea and the moon comes up from there, by nothing but transitions: each piece
+ * goes along an arc (review P17), its way down on itself, its way aside on the box round it.
  */
 import { mulberry32 } from '../../../tools/lib/noise';
 import moon from '../../assets/hero/moon.svg?raw';
@@ -32,22 +33,26 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
 ---
 
 <div class="hero-sun">
-  <div class="hero-sun__fall" aria-hidden="true">
-    <div class="hero-sun__glow"></div>
-    <div class="hero-sun__rays">
-      <svg viewBox="-100 -100 200 200">
-        {pleats.map(({ d, lit }) => (
-          <path d={d} class={lit ? 'hero-sun__lit' : 'hero-sun__fold'} />
-        ))}
-      </svg>
-    </div>
-    <div class="hero-sun__breathe">
-      <Paper shape="sun" color="sun" lift={1} seed={seed} />
+  <div class="hero-sun__arc">
+    <div class="hero-sun__fall" aria-hidden="true">
+      <div class="hero-sun__glow"></div>
+      <div class="hero-sun__rays">
+        <svg viewBox="-100 -100 200 200">
+          {pleats.map(({ d, lit }) => (
+            <path d={d} class={lit ? 'hero-sun__lit' : 'hero-sun__fold'} />
+          ))}
+        </svg>
+      </div>
+      <div class="hero-sun__breathe">
+        <Paper shape="sun" color="sun" lift={1} seed={seed} />
+      </div>
     </div>
   </div>
-  <div class="hero-moon" aria-hidden="true">
-    <div class="hero-moon__glow"></div>
-    <Paper cutout={svgDataUri(moon)} color="moon" lift={1} seed={seed + 41} />
+  <div class="hero-moon__arc">
+    <div class="hero-moon" aria-hidden="true">
+      <div class="hero-moon__glow"></div>
+      <Paper cutout={svgDataUri(moon)} color="moon" lift={1} seed={seed + 41} />
+    </div>
   </div>
   <button
     type="button"
@@ -109,16 +114,44 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
       --hero-sun-low: 50%;
     }
 
+    /* review P17: the piece that goes hops a little and sinks along an arc, the sun to the right,
+       the moon to the left, and the other comes up the same way back after a beat. The way aside
+       is even and the way down speeds up (or, coming up, slows down): two transitions on two
+       boxes, which draw the arc of a thrown ball */
+    .hero-sun__arc,
+    .hero-moon__arc {
+      transition: translate var(--dur-arc) linear var(--dur-base);
+    }
+
+    :global(html[data-lighting='night']) .hero-sun__arc {
+      translate: 30vw 0;
+      transition-delay: 0ms;
+    }
+
+    .hero-moon__arc {
+      position: absolute;
+      inset: 0;
+      translate: -30vw 0;
+      transition-delay: 0ms;
+    }
+
+    :global(html[data-lighting='night']) .hero-moon__arc {
+      translate: 0 0;
+      transition-delay: var(--dur-base);
+    }
+
     .hero-sun__fall {
       position: relative;
       transition:
-        translate var(--dur-land) var(--ease-in) var(--dur-base),
+        translate var(--dur-arc) var(--ease-rise) var(--dur-base),
         opacity var(--dur-land) var(--ease-out);
     }
 
     :global(html[data-lighting='night']) .hero-sun__fall {
       translate: 0 130svh;
-      transition-delay: 0ms;
+      transition:
+        translate var(--dur-arc) var(--ease-hop),
+        opacity var(--dur-land) var(--ease-out);
     }
 
     .hero-moon {
@@ -128,14 +161,14 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
       inset: 0;
       translate: 0 130svh;
       transition:
-        translate var(--dur-land) var(--ease-in),
+        translate var(--dur-arc) var(--ease-hop),
         opacity var(--dur-land) var(--ease-out);
     }
 
     :global(html[data-lighting='night']) .hero-moon {
       translate: 0 0;
       transition:
-        translate var(--dur-land) var(--ease-flutter) var(--dur-base),
+        translate var(--dur-arc) var(--ease-rise) var(--dur-base),
         opacity var(--dur-land) var(--ease-out);
     }
 
