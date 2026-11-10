@@ -18,6 +18,7 @@ const SKY: Record<WeatherSample, string> = {
   snih: 'sníh',
   bourka: 'bouřka',
   mlha: 'mlha',
+  vitr: 'vítr',
 };
 
 const FIELDS: {

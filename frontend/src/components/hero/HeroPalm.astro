@@ -162,16 +162,20 @@ const COCONUTS = [
       translate: 0 -50%;
       transform-origin: 0% 50%;
       rotate: var(--hero-leaf-angle);
+
+      /* review P32: when it blows the leaves flap, up to 2.25 times their idle sway in a gale
+         (--hero-gust, 0 to 1, comes with the weather); with reduced motion the sway is 0 */
+      --hero-leaf-amp: calc(var(--sway-amp) * (1 + 1.25 * var(--hero-gust, 0)));
     }
 
     @keyframes hero-leaf-sway {
       0%,
       100% {
-        rotate: calc(var(--hero-leaf-angle) - var(--sway-amp));
+        rotate: calc(var(--hero-leaf-angle) - var(--hero-leaf-amp));
       }
 
       50% {
-        rotate: calc(var(--hero-leaf-angle) + var(--sway-amp));
+        rotate: calc(var(--hero-leaf-angle) + var(--hero-leaf-amp));
       }
     }
 

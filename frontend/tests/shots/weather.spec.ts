@@ -266,6 +266,35 @@ test.describe('wind', () => {
     expect(await rate('.hero-sea__track')).toBe(1);
     expect(await rate('.hero-sun__breathe')).toBe(1);
   });
+
+  /** how far a palm leaf swings either side of its rest, read at the two ends of its loop */
+  const swing = (page: Page) =>
+    page
+      .locator('.hero-leaf')
+      .first()
+      .evaluate((leaf) => {
+        const animation = leaf.getAnimations()[0]!;
+        animation.pause();
+        const loop = Number(animation.effect!.getComputedTiming().duration);
+        const delay = animation.effect!.getTiming().delay ?? 0;
+        // a loop later than asked: with a negative delay an early time is before the animation
+        const at = (t: number) => {
+          animation.currentTime = t + delay + loop;
+          return parseFloat(getComputedStyle(leaf).rotate);
+        };
+        return Math.abs(at(loop / 2) - at(0)) / 2;
+      });
+
+  // review P32: when it blows, the palm leaves flap, not only sway faster
+  test('a gale flaps the palm leaves wider than a breeze sways them', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, CLEAR);
+    await expect.poll(() => label(page).isVisible()).toBe(true);
+    const calm = await swing(page);
+    expect(calm).toBeCloseTo(4, 0);
+    await openWith(page, { ...CLEAR, vitr: 50 });
+    await expect.poll(() => swing(page)).toBeCloseTo(calm * 2.25, 0);
+  });
 });
 
 test.describe('the time of day from the real sun', () => {

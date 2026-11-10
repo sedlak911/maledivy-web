@@ -5,7 +5,7 @@
 import type { Weather } from './weather';
 
 export type WeatherSample =
-  'jasno' | 'polojasno' | 'zatazeno' | 'dest' | 'snih' | 'bourka' | 'mlha';
+  'jasno' | 'polojasno' | 'zatazeno' | 'dest' | 'snih' | 'bourka' | 'mlha' | 'vitr';
 
 export const WEATHER_SAMPLES: Record<WeatherSample, Partial<Weather>> = {
   jasno: { kod: 0, oblacnost: 0 },
@@ -15,6 +15,8 @@ export const WEATHER_SAMPLES: Record<WeatherSample, Partial<Weather>> = {
   snih: { kod: 73, oblacnost: 100, teplota: -3 },
   bourka: { kod: 95, oblacnost: 100, vitr: 40 },
   mlha: { kod: 45, oblacnost: 40, vitr: 2 },
+  // a dry gale, for the palms to flap in (review P32)
+  vitr: { kod: 1, oblacnost: 25, vitr: 50 },
 };
 
 export function isWeatherSample(name: unknown): name is WeatherSample {

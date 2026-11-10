@@ -66,6 +66,17 @@ describe('what the weather means for the collage', () => {
   ])('wind of %i km/h runs the loops at %f', (vitr, rate) => {
     expect(scene({ vitr }).vitr).toBeCloseTo(rate);
   });
+
+  // review P32: when it blows, the palm leaves flap, wider than their idle sway
+  it.each([
+    [0, 0],
+    [10, 0],
+    [30, 0.5],
+    [50, 1],
+    [100, 1],
+  ])('wind of %i km/h flaps the palm leaves at %f of a gale', (vitr, gust) => {
+    expect(scene({ vitr }).poryv).toBeCloseTo(gust);
+  });
 });
 
 describe('the label', () => {

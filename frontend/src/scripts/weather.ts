@@ -32,6 +32,8 @@ export interface WeatherScene {
   srazky?: Srazky;
   /** playbackRate of the clouds and the leaves */
   vitr: number;
+  /** how far the wind flaps the palm leaves past their idle sway: 0 calm, 1 a gale (review P32) */
+  poryv: number;
   popis: string;
 }
 
@@ -69,6 +71,8 @@ export function weatherScene(w: Weather): WeatherScene {
     zatazeno,
     ...(falling ? { srazky: falling.srazky } : {}),
     vitr: Math.min(2.5, Math.max(0.6, 0.6 + w.vitr / 20)),
+    // a breeze only speeds the sway; from 10 km/h the leaves swing wider, all they can at 50
+    poryv: Math.min(1, Math.max(0, (w.vitr - 10) / 40)),
     popis: falling?.popis ?? describeCover(w.oblacnost),
   };
 }
@@ -145,6 +149,7 @@ export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): v
   for (const piece of hero.querySelectorAll('.hero-cloud, .hero-leaf')) {
     for (const animation of piece.getAnimations()) animation.playbackRate = scene.vitr;
   }
+  hero.style.setProperty('--hero-gust', String(scene.poryv));
 
   const root = document.documentElement;
   const phase = phaseOf(now, w);

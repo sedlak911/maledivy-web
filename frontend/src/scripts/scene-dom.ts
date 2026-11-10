@@ -5,17 +5,19 @@ import { applyWeather, weatherScene } from './weather';
 import { sampleWeather, type WeatherSample } from './weather-samples';
 
 /**
- * whether the sky of the hero already is what the sample makes of it: what falls, the overcast and
- * how many clouds are out (without the count, clear and partly cloudy were both the built sky)
+ * whether the sky of the hero already is what the sample makes of it: what falls, the overcast,
+ * how many clouds are out (without the count, clear and partly cloudy were both the built sky) and
+ * how hard the wind flaps the palms
  */
 function showsSample(hero: HTMLElement, sample: WeatherSample): boolean {
-  const { srazky, zatazeno, mraky } = weatherScene(sampleWeather(sample));
+  const { srazky, zatazeno, mraky, poryv } = weatherScene(sampleWeather(sample));
   const out = hero.querySelectorAll('.hero-cloud:not([hidden])').length;
   const all = hero.querySelectorAll('.hero-cloud').length;
   return (
     hero.dataset.weather === srazky &&
     hero.hasAttribute('data-overcast') === zatazeno &&
-    out === Math.min(mraky, all)
+    out === Math.min(mraky, all) &&
+    hero.style.getPropertyValue('--hero-gust') === String(poryv)
   );
 }
 
