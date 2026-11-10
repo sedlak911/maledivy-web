@@ -158,47 +158,14 @@ const scene = heroScene(seed);
     }
 
     /* the notice lies over the collage. It comes with the bar (SiteNav.astro, review P30 and the
-       owner's notes of 2026-11-10): out of the window while the bar waits, it slides out from under
-       the bar with the first 50 px of scrolling and stays under it down the whole page until it is
-       closed, so it is held to the window, out of the flow. A key into it brings both at once;
-       without motion it simply lies there from the start */
+       owner's notes of 2026-11-10), from above it, and stays under it down the whole page until
+       it is closed: held to the window, out of the flow. Only a page with the hero has it */
     :global(.first-screen__notice) {
-      position: relative;
-      z-index: calc(var(--z-nav) - 1);
-    }
+      --hero-arrive-gap: var(--hero-nav-block);
 
-    :global(.first-screen:has(.hero) > .first-screen__notice) {
       position: fixed;
-      inset-block-start: var(--hero-nav-block);
-      inset-inline: 0;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      @supports (animation-timeline: scroll()) {
-        @keyframes hero-notice-arrive {
-          from {
-            translate: 0
-              calc(-100% - var(--hero-nav-block) - var(--edge-torn-depth) - var(--space-m));
-          }
-
-          to {
-            translate: 0 0;
-          }
-        }
-
-        /* longhands, as in SiteNav.astro, over the same 50 px; once in, it stays with the bar */
-        :global(
-          html:not([data-bar-arrived])
-            .first-screen:has(.hero)
-            > .first-screen__notice:not(:focus-within)
-        ) {
-          animation-name: hero-notice-arrive;
-          animation-timing-function: ease-out;
-          animation-fill-mode: both;
-          animation-timeline: scroll(root);
-          animation-range: 0 50px;
-        }
-      }
+      inset: var(--hero-nav-block) 0 auto;
+      z-index: calc(var(--z-nav) - 1);
     }
 
     /* the track is there from the first paint, so the script moves no layout; if it never arrives

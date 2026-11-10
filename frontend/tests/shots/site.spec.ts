@@ -2165,8 +2165,9 @@ test.describe('the questions, once more', () => {
     await questions.nth(4).locator('summary').click();
     // the unfolding above must be over, or it would move the question being measured
     await page.waitForTimeout(700);
+    // below the bar and the notice, which stays under it: where a thumb finds the question
     await questions.nth(5).evaluate((el) => {
-      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 120, behavior: 'instant' });
+      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 220, behavior: 'instant' });
     });
     const before = await questions.nth(5).evaluate((el) => el.getBoundingClientRect().top);
     await questions.nth(5).locator('summary').click();

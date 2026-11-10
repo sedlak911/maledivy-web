@@ -152,27 +152,24 @@ const { entries, cta } = Astro.props;
 
     /* the landing page opens on the scene and the logo, as the old page did (review P30): the bar
        comes in with the first 50 px of scrolling, bound to the scroll like the torn edge, so no
-       script; a key into the bar brings it at once. Without motion it simply stays */
+       script, and the notice (Hero.astro) rides in with it from further up. A key into either
+       brings it at once, a key into the notice the bar too; once the bar has come it stays
+       (scripts/bar-arrived.ts). Without motion both simply stay */
     @media (prefers-reduced-motion: no-preference) {
       @supports (animation-timeline: scroll()) {
+        /* to its own place: the implicit last keyframe */
         @keyframes site-nav-arrive {
           from {
-            translate: 0 calc(-100% - var(--edge-torn-depth) - var(--space-m));
-          }
-
-          to {
-            translate: 0 0;
+            translate: 0
+              calc(-100% - var(--hero-arrive-gap, 0px) - var(--edge-torn-depth) - var(--space-m));
           }
         }
 
-        /* longhands, as for the tear below; a key into the notice, which comes with the bar
-           (Hero.astro), brings the bar too, and once the bar has come it stays
-           (scripts/bar-arrived.ts) */
+        /* longhands, as for the tear below; global as a whole, or the scope would land on :is() */
         :global(
-            html:not([data-bar-arrived])
-              body:has(.hero):not(:has(.first-screen__notice:focus-within))
-          )
-          .site-nav:not(:focus-within) {
+          html:not([data-bar-arrived]):not(:has(.first-screen__notice:focus-within))
+            :is(body:has(.hero) .site-nav:not(:focus-within), .first-screen__notice)
+        ) {
           animation-name: site-nav-arrive;
           animation-timing-function: ease-out;
           animation-fill-mode: both;
