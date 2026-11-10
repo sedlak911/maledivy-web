@@ -11,6 +11,7 @@ import './lab.css';
 const WEATHER = ['jasno', 'polojasno', 'zatazeno', 'dest', 'snih', 'bourka', 'mlha'];
 const PHASES = ['morning', 'day', 'evening', 'night'];
 const SEASONS = ['summer', 'autumn', 'winter'];
+// the slot for the theme's word under the logo; the 2027 sample brings none (review P8)
 ---
 
 <div class="first-screen">
@@ -19,7 +20,7 @@ const SEASONS = ['summer', 'autumn', 'winter'];
     termin="12.–26. 7. 2027"
     cta={{ text: 'Přihlásit dítě', href: '#list' }}
     seed={2027}
-    slovo={theme.slovo}
+    slovo={theme.slovo ?? 'Slovo tématu'}
     sample={theme.draft}
   >
     <HeroProp slot="prop" />

@@ -356,7 +356,7 @@ Tři rodiny, tři role, všechny s **ověřenou plnou českou diakritikou** (ě�
 | body | `clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem)` |
 | body-sm | `clamp(0.9375rem, 0.9rem + 0.2vw, 1rem)` |
 | ui | `clamp(1rem, 0.95rem + 0.2vw, 1.0625rem)` |
-- **Tematický font ročníku** (theme-word, pro 2027 Pirata One). Pouze slot tematické vrstvy: jedno slovo v hero (název příběhu nebo ročník) a nadpis sekce Příběh. Nikde jinde. Font patří tématu, ne tokenům: jméno je v `theme/<rok>/index.ts` (`font`), `astro.config.ts` ho registruje a `Layout` načítá jen při zobrazeném tématu. Token `theme-word` proto nese záložní Caveat Brush. Dokud je téma koncept, produkční sestavení jméno fontu ani jeho soubory neobsahuje, jinak build selže (`tools/site-check.ts`). Při změně tématu se font vymění nebo zůstane prázdný.
+- **Tematický font ročníku** (theme-word, pro 2027 Pirata One). Pouze slot tematické vrstvy: jedno slovo v hero (název příběhu, nikdy rok: review P8) a nadpis sekce Příběh. Nikde jinde. Font patří tématu, ne tokenům: jméno je v `theme/<rok>/index.ts` (`font`), `astro.config.ts` ho registruje a `Layout` načítá jen při zobrazeném tématu. Token `theme-word` proto nese záložní Caveat Brush. Dokud je téma koncept, produkční sestavení jméno fontu ani jeho soubory neobsahuje, jinak build selže (`tools/site-check.ts`). Při změně tématu se font vymění nebo zůstane prázdný.
 
 Ze starého dema zůstávají Amatic SC a Pangolin **jen jako volitelné akcenty**: Amatic SC na krátké nápisy ≥ 32 px (razítko, „2027“), Pangolin není potřeba a nenačítá se.
 
@@ -383,7 +383,7 @@ Bez textury: **`.flat-ink`** (ruční výjimka: `.stamp`, `theme-word`, čísla 
 ├──────────────────────────────────────────────┤
 │   ☁        ☀                  ☁              │
 │                                              │
-│          MALEDIVY  2027                      │  ← hero: 4 vrstvy papíru, 100svh
+│          MALEDIVY                            │  ← hero: 4 vrstvy papíru, 100svh, bez roku (P8)
 │     pro zážitky na celý život …              │
 │     [Přihlásit dítě] [Informace pro rodiče]  │
 │ 🌴~~~~~~~~ pláž ~~~~~~~~~~~~~~~~~~~~~~~~ 🌴  │
@@ -662,7 +662,7 @@ Trvalý jazyk = ostrov a papír. Téma roku žije ve vyhrazených slotech a nikd
 
 | Slot | 2027: Černá perla | Pravidlo |
 |---|---|---|
-| **Hero slovo** | „Černá perla“ nebo „2027“ v Pirata One, samostatný řádek pod názvem | jediné místo tematického fontu v hero |
+| **Hero slovo** | název příběhu v Pirata One, samostatný řádek pod názvem; rok ne (review P8), ukázkové téma 2027 slovo nemá | jediné místo tematického fontu v hero |
 | **Hero rekvizita** | loď s roztrženou plachtou na moři (lift 2, pluje s mořem) | max. jeden tematický prvek v hero, nikdy nezakrývá text |
 | **Sekce Příběh** | mapa (parchment, `deckle`), tečkovaná trasa a X, kompas, pirátská a královská vlajka, truhla; nadpis v Pirata One | jediná sekce, kde téma smí být naplno |
 | **Drobnosti** | odrážky jako zlaťáky, pečeť na úspěchu formuláře, papoušek vykukující z okraje listu u FAQ | max. 3 drobnosti na celé stránce |

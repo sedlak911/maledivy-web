@@ -1139,7 +1139,8 @@ test.describe('the top of the page', () => {
       'Dětský tábor Maledivy',
     );
     expect(plain(await page.locator('.hero__content').textContent())).toContain(
-      'Pro zážitky na celý život nemusíte na konec světa.',
+      // review P8: the owner's words
+      'Pro zážitky na celý život nemusíte až na kraj světa.',
     );
     const buttons = page.locator('.hero__content .paper-button');
     await expect(buttons).toHaveCount(2);

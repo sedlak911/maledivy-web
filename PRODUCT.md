@@ -6,7 +6,7 @@ Co web je, pro koho, co má udělat, co na něm musí být a v jakých verzích 
 
 Neziskový letní dětský tábor (spolek, IČO 14185946) v Borači u Doubravníku. 40–60 dětí ve věku 6–16 let, do budoucna až 100. Malý, rodinný kolektiv, mladí instruktoři, zkušený hlavní vedoucí (Marek Holčák) a zdravotnice (Vendula Poláčková). Kromě čtrnáctidenního tábora pořádá spolek i **víkendové akce** s menším počtem dětí. Každý rok má tábor celotáborový příběh (2022 Ready Player One, 2025 Shrek, 2026 Bradavice). Téma roku 2027 je ve `frontend/src/theme/2027/` a web ho ukazuje jen v labu, dokud ho majitel neodhalí.
 
-Slogan: *„Pro zážitky na celý život nemusíte na konec světa.“* Cena a délka jsou fakta na kartě tábora, ne slogan.
+Slogan: *„Pro zážitky na celý život nemusíte až na kraj světa.“* (majitel v review P8) Cena a délka jsou fakta na kartě tábora, ne slogan.
 
 ## Stav a verze
 

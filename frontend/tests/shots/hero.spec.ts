@@ -888,8 +888,16 @@ test.describe('the palm', () => {
 test.describe('the year in the hero', () => {
   const production = () => readFileSync('node_modules/.cache/dist-prod/index.html', 'utf8');
 
-  test('the theme word lies under the h1, outside it, on paper', async ({ page }) => {
+  test('the landing shows no year and no word under the logo (review P8)', async ({ page }) => {
     await open(page);
+    await expect(page.locator('.hero__word')).toHaveCount(0);
+    const words = await page.locator('.hero__title, .hero__slogan .note').allTextContents();
+    expect(words.join(' ')).not.toMatch(/\b20\d\d\b/);
+  });
+
+  // the slot stays for a theme that brings a word; lab/hero shows it with a sample
+  test('the theme word lies under the h1, outside it, on paper', async ({ page }) => {
+    await open(page, '/lab/hero/');
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('h1 .theme-word')).toHaveCount(0);
     const word = page.locator('.hero__word .theme-word');
@@ -904,7 +912,7 @@ test.describe('the year in the hero', () => {
   });
 
   test('it is set in the theme font, which has really loaded', async ({ page }) => {
-    await open(page);
+    await open(page, '/lab/hero/');
     await page.evaluate(() => document.fonts.ready);
     const loaded = await page.evaluate(() =>
       [...document.fonts].some((face) => /Pirata/.test(face.family) && face.status === 'loaded'),
@@ -921,7 +929,7 @@ test.describe('the year in the hero', () => {
     ] as const) {
       await page.setViewportSize({ width, height });
       const prop = (await page.locator('.hero-sea__bob [data-theme-sample]').boundingBox())!;
-      for (const selector of ['.hero__slogan', '.hero__actions', '.hero__word']) {
+      for (const selector of ['.hero__slogan', '.hero__actions']) {
         const words = (await page.locator(selector).boundingBox())!;
         const apart =
           prop.x >= words.x + words.width ||
