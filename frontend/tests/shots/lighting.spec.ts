@@ -50,7 +50,8 @@ test.describe('the clock', () => {
       ['2026-07-15T12:00:00', 'summer'],
       ['2026-10-15T12:00:00', 'autumn'],
       ['2026-01-15T12:00:00', 'winter'],
-      ['2026-04-15T12:00:00', 'summer'],
+      // review P16: spring has its own colours
+      ['2026-04-15T12:00:00', 'spring'],
     ] as const) {
       await openAt(page, time);
       const value = await page.evaluate(() => document.documentElement.dataset.season);

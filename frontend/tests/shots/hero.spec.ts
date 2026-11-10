@@ -648,7 +648,10 @@ test.describe('the idle loops', () => {
     expect(count('hero-leaf', 3.5)).toBe(12);
     expect(count('hero-sun__breathe', 6)).toBe(1);
     expect(count('hero-sun__rays', 12)).toBe(1);
-    expect(all).toHaveLength(26);
+    // review P15: the boat and the year's ship ride the waves, each on a beat of its own
+    expect(count('hero-boat', 6)).toBe(1);
+    expect(count('hero-prop', 7.4)).toBe(1);
+    expect(all).toHaveLength(28);
   });
 
   test('the loops move only what the compositor can', async ({ page }) => {
