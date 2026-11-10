@@ -34,7 +34,7 @@ export interface DeskItemShape {
   viewBox: string;
   width: number;
   parts: DeskPart[];
-  /** a print is ink in the wood: no shadow, no gloss */
+  /** a print is ink on the table: no shadow, no gloss */
   shadow: boolean;
 }
 

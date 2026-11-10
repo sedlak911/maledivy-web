@@ -2,11 +2,11 @@ import sharp from 'sharp';
 import { expect, type Page, test } from './base';
 
 /**
- * The page lies on a kids' table (ADR 0012, DESIGN.md § Stůl a předměty): birch plywood drawn from
- * tokens, a lamp over it at night, and the table slides up between the sea and the beach.
+ * The page lies on a kids' table (ADR 0012, DESIGN.md § Stůl a předměty): drawing paper drawn from
+ * tokens (ADR 0013), a lamp over it at night, and the table slides up between the sea and the beach.
  */
 const NIGHT = '2026-07-15T23:30:00';
-const PAPER_TABLE = [0xe7, 0xd2, 0xaf];
+const PAPER_TABLE = [0xf8, 0xee, 0xd6];
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -40,13 +40,22 @@ async function scrollTo(page: Page, top: number) {
 }
 
 test.describe('the table', () => {
-  test('the table is birch plywood in the colour of paper-table', async ({ page }, testInfo) => {
+  test('the table is drawing paper in the colour of paper-table', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1440', 'the margin beside the sheet is widest');
     await page.goto('/o-nas/', { waitUntil: 'networkidle' });
-    const image = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
-    expect(image).toContain('wood-1024');
+    // the paper's formation under its relief, on the body and on the desk alike (ADR 0013)
+    const s = await page.evaluate(() => ({
+      body: getComputedStyle(document.body).backgroundImage,
+      desk: getComputedStyle(document.querySelector('.desk')!).backgroundImage,
+      relief: +getComputedStyle(document.body, '::before').opacity,
+      deskRelief: +getComputedStyle(document.querySelector('.desk')!, '::before').opacity,
+    }));
+    expect(s.body).toContain('formation-1024');
+    expect(s.desk).toContain('formation-1024');
+    expect(s.relief).toBeGreaterThan(0);
+    expect(s.deskRelief).toBeGreaterThan(0);
     const sheet = (await page.locator('.desk .sheet').first().boundingBox())!;
-    // the bare wood: what the page lays on it is not the table
+    // the bare table: what the page lays on it is not the table
     await page.addStyleTag({ content: '.desk__item { visibility: hidden !important; }' });
     // just under the bar, near the light: the falloff of the light across the table (base.css)
     // darkens the far parts of the table on purpose
@@ -100,28 +109,6 @@ test.describe('the table', () => {
       await meanColour(page, { x: sheet.x + sheet.width + 16, y: 820, width: 64, height: 64 }),
     );
     expect(near - far, `near ${near}, far ${far}`).toBeGreaterThanOrEqual(12);
-  });
-
-  test('the desk goes back to paper by tokens alone', async ({ page }) => {
-    await page.goto('/o-nas/', { waitUntil: 'networkidle' });
-    await page.addStyleTag({
-      content: `:root {
-        --tex-table: var(--tex-formation);
-        --tex-table-size: var(--tex-formation-size);
-        --tex-table-strength: var(--tex-strength-table);
-        --table-relief: 1;
-      }`,
-    });
-    const s = await page.evaluate(() => ({
-      body: getComputedStyle(document.body).backgroundImage,
-      desk: getComputedStyle(document.querySelector('.desk')!).backgroundImage,
-      relief: +getComputedStyle(document.body, '::before').opacity,
-      deskRelief: +getComputedStyle(document.querySelector('.desk')!, '::before').opacity,
-    }));
-    expect(s.body).toContain('formation-1024');
-    expect(s.desk).toContain('formation-1024');
-    expect(s.relief).toBeGreaterThan(0);
-    expect(s.deskRelief).toBeGreaterThan(0);
   });
 });
 

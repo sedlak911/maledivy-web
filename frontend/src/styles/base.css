@@ -26,7 +26,7 @@
   }
 
   /* the table (DESIGN.md § Paper & Texture, Deska stolu): paper-table under the light falloff and
-     the desk's tile (birch plywood, or the paper's formation in the fallback); the relief sits on
+     the desk's tile (the drawing paper's formation, ADR 0013); the relief sits on
      the two pseudos below. The desk around the content shares all of it: on the page with a hero
      it slides over the scene and has to be the same table */
   body,
@@ -67,9 +67,9 @@
     isolation: isolate;
   }
 
-  /* relief of the paper table, the desk's fallback: shaded flanks (multiply) and lit flanks
-     (screen) of real paper bumps, baked for the day light (the one exception to the light
-     contract, see DESIGN.md). Off on wood: --table-relief 0 */
+  /* relief of the paper table: shaded flanks (multiply) and lit flanks (screen) of real paper
+     bumps, baked for the day light (the one exception to the light contract, see DESIGN.md).
+     --table-relief turns it off for a table that brings its own surface */
   body::before,
   body::after,
   .desk::before,

@@ -287,8 +287,8 @@ test('tape shows on the cream table, the caption clears the photo, screens sit u
   })) as { top: number; tapeHeight: number };
   const tapeTop = box.y + (box.height - print.tapeHeight) / 2;
   const overTable = (tapeTop + print.top) / 2 - 1;
-  // against the same spot with the tape hidden: the wood of the table (ADR 0012) varies by ±4 along
-  // a row, so a patch of table beside the tape says nothing about the tape
+  // against the same spot with the tape hidden: the table's formation and relief vary along a row,
+  // so the very spot under the tape is the fair comparison
   const onTape = await luma(box.x + box.width / 2, overTable);
   await tape.evaluate((el) => ((el as HTMLElement).style.visibility = 'hidden'));
   const table = await luma(box.x + box.width / 2, overTable);
@@ -720,27 +720,18 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
   expect(Math.abs(r.dayGloss + r.flippedGloss)).toBeLessThan(0.5);
 });
 
-/**
- * Spec § 4.1: the paper table is relief (lit and shaded flanks on paper-table), not grain. Since
- * ADR 0012 the table is birch plywood (desk.spec.ts); the paper is its fallback, four tokens away.
- */
-test('the paper fallback of the table is relief, not grain: ≈1.8 levels of modulation, no speckle', async ({
+/** Spec § 4.1: the table is relief (lit and shaded flanks on paper-table), not grain. */
+test('the table is relief, not grain: paper-table colour, ≈1.8 levels of modulation, no speckle', async ({
   page,
 }) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
-  await page.addStyleTag({
-    // the four tokens and the fallback's colour, which lives in DESIGN.md
-    content: `:root {
-      --tex-table: var(--tex-formation);
-      --tex-table-size: var(--tex-formation-size);
-      --tex-table-strength: var(--tex-strength-table);
-      --table-relief: 1;
-      --paper-table: #fcf6e5;
-    }`,
-  });
   const s = await page.evaluate(() => ({
+    color: getComputedStyle(document.body).backgroundColor,
     body: getComputedStyle(document.body).backgroundImage,
+    before: getComputedStyle(document.body, '::before'),
+    after: getComputedStyle(document.body, '::after'),
   }));
+  expect(s.color).toBe('rgb(248, 238, 214)');
   expect(s.body).toContain('formation-1024.avif');
   expect(s.body).not.toContain('grain-1024');
   const before = await page.evaluate(() => {
@@ -828,7 +819,7 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
       rimPosition: css('.lab-collage .rip__rim').maskPosition,
       rimColor: rgb(css('.lab-collage .rip__rim').backgroundColor),
       paperRim: rgb('#FFFBF2'),
-      table: rgb('#E7D2AF'),
+      table: rgb('#F8EED6'),
       underMask: css('.lab-collage .rip__under > .m__lift > .m__paper').maskPosition,
       inset: css('.lab-collage .rip__under > .m__lift > .m__paper').boxShadow,
       // the over slot lies on the table: gain 1 (ambient .24), not the hole's 1.6
