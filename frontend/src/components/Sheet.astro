@@ -1,8 +1,9 @@
 ---
 /**
- * The one big sheet of paper all content lies on (DESIGN.md § Layout). It is thousands of pixels
- * tall, so nothing here may force the whole of it into a filter, mask or clip-path: Safari would
- * blur it or drop it. The shadow is a box-shadow and only the torn edge above it is masked.
+ * The column all content lies in (DESIGN.md § Layout). It has no paper of its own: the page is
+ * one big sheet (ADR 0016, the `.page-sheet` in Layout), and the column is where the words lie on
+ * it. Nothing here may force the column into a filter, mask or clip-path: it is thousands of pixels
+ * tall, and Safari would blur it or drop it.
  */
 interface Props {
   as?: 'div' | 'article';
@@ -13,8 +14,6 @@ const { as: Tag = 'div', class: className } = Astro.props;
 ---
 
 <Tag class:list={['sheet', className]}>
-  <div class="sheet__rim" aria-hidden="true"></div>
-  <div class="sheet__edge" aria-hidden="true"></div>
   <slot />
 </Tag>
 
@@ -26,12 +25,11 @@ const { as: Tag = 'div', class: className } = Astro.props;
       isolation: isolate;
       inline-size: 100%;
       max-inline-size: 72rem;
-      margin-block-start: calc(var(--edge-torn-depth) + var(--space-xl));
+      margin-block-start: var(--space-xl);
       margin-inline: auto;
       padding: var(--space-xl) var(--sheet-pad-inline) var(--space-3xl);
-      box-shadow: var(--sheet-lift-2);
       color: var(--color-text);
-      /* what lies on the sheet keeps its distance; the rim and the edge are out of the flow */
+      /* what lies on the sheet keeps its distance */
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-l);
@@ -41,49 +39,6 @@ const { as: Tag = 'div', class: className } = Astro.props;
     /* DESIGN.md § Layout: a column of text is 65 characters at most */
     .sheet :global(p) {
       max-inline-size: 65ch;
-    }
-
-    /* the torn edge is the same paper as the sheet, or the join would show */
-    .sheet,
-    .sheet__edge {
-      background-color: var(--paper-cream);
-      background-image:
-        linear-gradient(color-mix(in srgb, var(--paper-cream) 85%, transparent) 0 0),
-        var(--tex-grain);
-      background-size: auto, var(--tex-size);
-      background-blend-mode: normal, var(--tex-blend);
-    }
-
-    /* the table's relief at half strength, under the words (spec § 4.1) */
-    .sheet::after {
-      content: '';
-      position: absolute;
-      z-index: -1;
-      inset: 0;
-      background-image: var(--tex-relief-shade);
-      background-size: var(--tex-size);
-      mix-blend-mode: multiply;
-      opacity: calc(var(--relief-shade-alpha) * 0.5);
-      pointer-events: none;
-    }
-
-    .sheet__edge,
-    .sheet__rim {
-      position: absolute;
-      inset-inline: 0;
-      inset-block-end: calc(100% - 1px);
-      block-size: var(--edge-torn-depth);
-      mask-size: var(--edge-strip-width) var(--edge-torn-depth);
-      mask-repeat: repeat-x;
-    }
-
-    .sheet__edge {
-      mask-image: var(--edge-torn-top-1);
-    }
-
-    .sheet__rim {
-      background-color: var(--paper-rim);
-      mask-image: var(--edge-torn-rim-top-1);
     }
   }
 </style>

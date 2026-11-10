@@ -382,12 +382,12 @@ test.describe('the seasons', () => {
       await page.goto('/', { waitUntil: 'networkidle' });
       const summer = {
         leaf: await color('.hero-leaf .m__paper'),
-        sheet: await color('.sheet'),
+        sheet: await color('.page-sheet'),
       };
       await page.clock.setFixedTime(new Date(time));
       await page.goto('/', { waitUntil: 'networkidle' });
       expect(await color('.hero-leaf .m__paper')).not.toBe(summer.leaf);
-      expect(await color('.sheet')).toBe(summer.sheet);
+      expect(await color('.page-sheet')).toBe(summer.sheet);
     });
   }
 

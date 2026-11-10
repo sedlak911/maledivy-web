@@ -155,14 +155,37 @@ const scene = heroScene(seed);
       min-block-size: calc(100svh - var(--hero-nav-block));
     }
 
-    /* the table slides up between the sea and the beach (ADR 0012): over the back group, under the
-       front, which slides away while it comes (review P34). Without motion it simply follows the island. Its top
-       is the straight edge of a table top, catching the light along one pixel */
-    :global(.first-screen:has(.hero) + .desk) {
-      z-index: var(--z-desk);
-      box-shadow:
-        inset 0 1px rgb(var(--light-rgb) / 0.5),
-        var(--sheet-lift-2);
+    /* the big sheet slides up between the sea and the beach (ADR 0012, 0016): over the back group,
+       under the front, which slides away while it comes (review P34). Without motion it simply
+       follows the island. Over the scene its top is torn, the fibre rim behind the tear */
+    :global(.first-screen:has(.hero) + .page-sheet) {
+      z-index: var(--z-page);
+      box-shadow: var(--sheet-lift-2);
+    }
+
+    :global(.first-screen:has(.hero) + .page-sheet)::before,
+    :global(.first-screen:has(.hero) + .page-sheet)::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: calc(100% - 1px);
+      block-size: var(--edge-torn-depth);
+      mask-size: var(--edge-strip-width) var(--edge-torn-depth);
+      mask-repeat: repeat-x;
+      pointer-events: none;
+    }
+
+    :global(.first-screen:has(.hero) + .page-sheet)::before {
+      background-color: var(--paper-rim);
+      mask-image: var(--edge-torn-rim-top-1);
+    }
+
+    /* the same paper as the sheet, or the join would show; the blend mode is no part of the
+       background shorthand, and without it the tile reads as a grey band */
+    :global(.first-screen:has(.hero) + .page-sheet)::after {
+      background: inherit;
+      background-blend-mode: inherit;
+      mask-image: var(--edge-torn-top-1);
     }
 
     /* the notice lies over the collage. It comes with the bar (SiteNav.astro, review P30 and the

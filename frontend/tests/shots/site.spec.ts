@@ -74,8 +74,10 @@ const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ');
 const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 
-test.describe('the sheet', () => {
-  test('the sheet carries no filter, mask or clip-path', async ({ page }) => {
+test.describe('the big sheet (ADR 0016)', () => {
+  test('the column carries no paper of its own, and nothing on its way a filter, mask or clip-path', async ({
+    page,
+  }) => {
     await open(page);
     const s = await page.evaluate(() => {
       const sheet = document.querySelector('.sheet')!;
@@ -87,16 +89,60 @@ test.describe('the sheet', () => {
           const c = getComputedStyle(el);
           return [c.filter, c.maskImage, c.clipPath, c.transform].join(' ');
         }),
+        paper: css.backgroundColor,
         shadow: css.boxShadow,
         width: css.maxInlineSize,
-        edge: getComputedStyle(sheet.querySelector('.sheet__edge')!).maskImage,
+        edges: sheet.querySelectorAll('.sheet__edge, .sheet__rim').length,
       };
     });
     for (const effects of s.chain) expect(effects).toBe('none none none none');
-    expect(s.shadow).not.toBe('none');
+    expect(s.paper).toBe('rgba(0, 0, 0, 0)');
+    expect(s.shadow).toBe('none');
     expect(s.width).toBe('1152px');
-    expect(s.edge).not.toBe('none');
+    expect(s.edges).toBe(0);
   });
+
+  test('over the scene the big sheet rises with a torn top edge and its shadow', async ({
+    page,
+  }) => {
+    await open(page);
+    const s = await page.evaluate(() => {
+      const big = document.querySelector('.first-screen + .page-sheet')!;
+      return {
+        paper: getComputedStyle(big).backgroundColor,
+        shadow: getComputedStyle(big).boxShadow,
+        // the rim lies behind the tear: ::before under the page, ::after over it
+        rim: getComputedStyle(big, '::before').maskImage,
+        edge: getComputedStyle(big, '::after').maskImage,
+        edgePaper: [
+          getComputedStyle(big, '::after').backgroundImage,
+          getComputedStyle(big, '::after').backgroundBlendMode,
+        ],
+        paperOf: [getComputedStyle(big).backgroundImage, getComputedStyle(big).backgroundBlendMode],
+      };
+    });
+    expect(s.paper).toBe(rgb('#FBF3E0'));
+    expect(s.shadow).not.toBe('none');
+    expect(s.edge).toContain('torn-top-1');
+    expect(s.rim).toContain('torn-rim-top-1');
+    // the tear is the sheet's own paper: a grey band showed where the blend mode was lost
+    expect(s.edgePaper).toEqual(s.paperOf);
+  });
+
+  for (const path of ['/', '/kontakty/', '/pro-rodice/', '/galerie/', '/neexistuje/']) {
+    test(`${path} lies on the big sheet, no table, no things, no lamp`, async ({ page }) => {
+      await open(page, path);
+      const s = await page.evaluate(() => ({
+        sheets: document.querySelectorAll('.page-sheet').length,
+        table: document.querySelectorAll('.desk, .desk__item, .desk__lamp, .desk-item').length,
+        body: getComputedStyle(document.body).backgroundColor,
+        big: getComputedStyle(document.querySelector('.page-sheet')!).backgroundColor,
+      }));
+      expect(s.sheets).toBe(1);
+      expect(s.table).toBe(0);
+      expect(s.big).toBe(s.body);
+    });
+  }
 });
 
 test.describe('the navigation', () => {
@@ -2407,7 +2453,7 @@ test.describe('how the page reads', () => {
         firstRow: tops.filter((top) => Math.abs(top - tops[0]!) < 8).length,
         slip: getComputedStyle(document.querySelector('.team-card__label .m__paper')!)
           .backgroundColor,
-        sheet: getComputedStyle(document.querySelector('.sheet')!).backgroundColor,
+        sheet: getComputedStyle(document.querySelector('.page-sheet')!).backgroundColor,
       };
     });
     for (const lines of m.lines) expect(lines).toBe(1);

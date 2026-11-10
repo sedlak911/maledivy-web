@@ -243,11 +243,12 @@
     display: grid;
   }
 
-  /* the torn edge is the TABLE's edge: its fibre core is tinted toward paper-table, not toward
-     the paper in the hole; .m declares its own --edge-rim-color, so the under-paper needs it too */
+  /* the torn edge is the BIG SHEET's edge (ADR 0016): its fibre core is tinted toward its
+     paper-cream, not toward the paper in the hole; .m declares its own --edge-rim-color, so the
+     under-paper needs it too */
   .rip,
   .rip__hole > .rip__under {
-    --edge-rim-color: color-mix(in oklab, var(--paper-table) 30%, var(--paper-rim));
+    --edge-rim-color: color-mix(in oklab, var(--paper-cream) 30%, var(--paper-rim));
   }
 
   /* the hole casts nothing outward; the paper in it sinks under an inner shadow */

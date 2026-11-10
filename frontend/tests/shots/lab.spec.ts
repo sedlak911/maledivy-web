@@ -204,21 +204,23 @@ test('button lift and washi tape follow the material rules', async ({ page }) =>
   expect(s.tapeInset).toContain('inset');
 });
 
-/** Review 3: cream on cream needs the table lit; a card on navy needs a deeper shadow. */
-test('the table has a light falloff and shadows deepen inside dark paper', async ({ page }) => {
+/** Review 3: a card on navy needs a deeper shadow. ADR 0016 took the lamp's falloff off the page. */
+test('shadows deepen inside dark paper, and the big sheet carries no light falloff', async ({
+  page,
+}) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
   const s = await page.evaluate(() => {
     const inner = document.querySelector('.lab-collage__card > .m__lift')!;
     const outer = document.querySelector('.lab-collage .rip__under > .m__lift')!;
     return {
-      table: getComputedStyle(document.body).backgroundImage,
+      sheet: getComputedStyle(document.body).backgroundImage,
       innerFilter: getComputedStyle(inner).filter,
       outerFilter: getComputedStyle(outer).filter,
     };
   });
-  expect(s.table).toContain('radial-gradient');
+  expect(s.sheet, 'no lamp over the big sheet').not.toContain('radial-gradient');
   expect(s.innerFilter, 'alpha .26 × 1.6').toMatch(/rgba\(18, 14, 12, 0\.41[0-9]?\)/);
-  expect(s.outerFilter, 'the hole in the table casts nothing outward').toBe('none');
+  expect(s.outerFilter, 'the hole in the big sheet casts nothing outward').toBe('none');
 });
 
 /** Review 3: cardboard flute, GoPro glass, instax gloss band and the secondary thread. */
@@ -720,61 +722,35 @@ test('a scope that moves the light flips every shadow, face and glare', async ({
   expect(Math.abs(r.dayGloss + r.flippedGloss)).toBeLessThan(0.5);
 });
 
-/** Spec § 4.1: the table is relief (lit and shaded flanks on paper-table), not grain. */
-test('the table is relief, not grain: paper-table colour, ≈1.8 levels of modulation, no speckle', async ({
+/** ADR 0016: the page is one big sheet of cream recycled paper, and nothing lies under it. */
+test('the page is one big sheet: paper-cream, the speckle tile at text strength, no relief', async ({
   page,
 }) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
   const s = await page.evaluate(() => ({
     color: getComputedStyle(document.body).backgroundColor,
-    body: getComputedStyle(document.body).backgroundImage,
-    before: getComputedStyle(document.body, '::before'),
-    after: getComputedStyle(document.body, '::after'),
+    image: getComputedStyle(document.body).backgroundImage,
+    before: getComputedStyle(document.body, '::before').content,
+    after: getComputedStyle(document.body, '::after').content,
   }));
-  expect(s.color).toBe('rgb(248, 238, 214)');
-  expect(s.body).toContain('formation-1024.avif');
-  expect(s.body).not.toContain('grain-1024');
-  const before = await page.evaluate(() => {
-    const b = getComputedStyle(document.body, '::before');
-    const a = getComputedStyle(document.body, '::after');
-    return {
-      shade: b.backgroundImage,
-      shadeBlend: b.mixBlendMode,
-      shadeOpacity: b.opacity,
-      light: a.backgroundImage,
-      lightBlend: a.mixBlendMode,
-      lightOpacity: a.opacity,
-    };
-  });
-  expect(before.shade).toContain('relief-shade-1024.webp');
-  expect(before.shadeBlend).toBe('multiply');
-  expect(+before.shadeOpacity).toBeCloseTo(0.02, 3);
-  expect(before.light).toContain('relief-light-1024.webp');
-  expect(before.lightBlend).toBe('screen');
-  expect(+before.lightOpacity).toBeCloseTo(0.22, 3);
+  expect(s.color).toBe('rgb(251, 243, 224)');
+  expect(s.image).toContain('speckle-1024.webp');
+  expect(s.image).not.toContain('formation-1024');
+  expect(s.before, 'no relief over the page').toBe('none');
+  expect(s.after).toBe('none');
 
-  // a bare 64×64 patch of table in the top-right corner (the header is left-aligned)
+  // a bare 64×64 patch of the sheet in the top-right corner (the header is left-aligned)
   const vw = page.viewportSize()!.width;
   const shot = await page.screenshot({ clip: { x: vw - 72, y: 8, width: 64, height: 64 } });
-  const { data, info } = await sharp(shot)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const L: number[] = [];
   for (let i = 0; i < data.length; i += 3)
     L.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
   const mean = L.reduce((a, b) => a + b) / L.length;
-  const sd = Math.sqrt(L.reduce((a, v) => a + (v - mean) ** 2, 0) / L.length);
-  expect(sd, 'relief modulation').toBeGreaterThanOrEqual(1);
-  expect(sd).toBeLessThanOrEqual(2.8);
-  // relief is smooth: a device pixel differs from its neighbour by less than the patch SD
-  let nd = 0;
-  for (let y = 0; y < info.height; y++)
-    for (let x = 1; x < info.width; x++) {
-      const i = y * info.width + x;
-      nd += Math.abs(L[i] - L[i - 1]);
-    }
-  expect(nd / (info.height * (info.width - 1)), 'no speckle').toBeLessThan(sd);
+  const cream = 0.2126 * 251 + 0.7152 * 243 + 0.0722 * 224;
+  expect(Math.abs(mean - cream), 'hard-light keeps the token colour').toBeLessThan(3);
+  // and it is speckled: a fleck stands a few levels off the paper, where grain alone never does
+  expect(mean - Math.min(...L), 'a dark fleck').toBeGreaterThanOrEqual(5);
 });
 
 /** Spec § 4.3: a shadow is cast by the step down to the piece beneath, not by the height above the table. */
@@ -819,7 +795,7 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
       rimPosition: css('.lab-collage .rip__rim').maskPosition,
       rimColor: rgb(css('.lab-collage .rip__rim').backgroundColor),
       paperRim: rgb('#FFFBF2'),
-      table: rgb('#F8EED6'),
+      table: rgb('#FBF3E0'),
       underMask: css('.lab-collage .rip__under > .m__lift > .m__paper').maskPosition,
       inset: css('.lab-collage .rip__under > .m__lift > .m__paper').boxShadow,
       // the over slot lies on the table: gain 1 (ambient .24), not the hole's 1.6
@@ -850,7 +826,7 @@ test('the rip shades its lit edge inward and shows a pale rim on the far edge', 
   expect(s.rimMask).toContain('rip-rim-bottom');
   // the bands start at the same phase as the strips that cut the hole
   expect(s.rimPosition.split(' ')[0]).toBe(s.underMask.split(',')[0].trim().split(' ')[0]);
-  // rim colour sits between paper-rim and paper-table, closer to the rim
+  // rim colour sits between paper-rim and the big sheet's paper-cream, closer to the rim
   for (let k = 0; k < 3; k++) {
     expect(s.rimColor[k]).toBeLessThanOrEqual(Math.max(s.paperRim[k], s.table[k]) + 1);
     expect(s.rimColor[k]).toBeGreaterThanOrEqual(Math.min(s.paperRim[k], s.table[k]) - 1);
@@ -974,37 +950,4 @@ test('the sheet relief paints under the text', async ({ page }) => {
   });
   expect(s.isolation).toBe('isolate');
   expect(s.zIndex).toBe('-1');
-});
-
-test('the table relief keeps the mean colour: ΔE ≤ 1 against no relief, and carries no filter', async ({
-  page,
-}) => {
-  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
-  await page.addStyleTag({ content: '.lab { visibility: hidden; }' });
-  const lab = async () => {
-    const viewport = page.viewportSize()!;
-    const shot = await page.screenshot({
-      clip: { x: viewport.width / 2 - 100, y: 200, width: 200, height: 200 },
-    });
-    const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-    const mean = [0, 0, 0];
-    for (let i = 0; i < data.length; i++) mean[i % 3] += data[i];
-    const [r, g, b] = mean
-      .map((v) => v / (data.length / 3) / 255)
-      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : (841 / 108) * t + 4 / 29);
-    const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
-    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
-    const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
-    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-  };
-  const withRelief = await lab();
-  const filters = await page.evaluate(() => [
-    getComputedStyle(document.body, '::before').filter,
-    getComputedStyle(document.body, '::after').filter,
-  ]);
-  expect(filters).toEqual(['none', 'none']);
-  await page.addStyleTag({ content: 'body::before, body::after { display: none; }' });
-  const without = await lab();
-  expect(Math.hypot(...withRelief.map((v, i) => v - without[i]))).toBeLessThanOrEqual(1);
 });

@@ -109,7 +109,7 @@ function cutWave(seed: number, level: number, swell: number): string {
 
 <style>
   @layer components {
-    /* the air above the footer is the table's: the desk's bottom padding (desk/desk.css) */
+    /* the air above the footer is the big sheet's: its bottom padding (base.css) */
     .site-footer {
       position: relative;
       /* on a narrow page the palm has the foot of the footer to itself, and 24 px of air above it */
@@ -125,7 +125,7 @@ function cutWave(seed: number, level: number, swell: number): string {
       background-image: var(--tex-grain);
       background-size: var(--tex-size);
       mix-blend-mode: var(--tex-blend);
-      opacity: var(--tex-strength-table);
+      opacity: var(--tex-strength-page);
       pointer-events: none;
     }
 

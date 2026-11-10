@@ -31,53 +31,50 @@ function blockSd(data: Buffer, size: number, block = 128): number {
   return Math.sqrt(means.reduce((a, v) => a + (v - m) ** 2, 0) / means.length);
 }
 
-describe.each(['cardboard', 'formation'] as const)(
-  'importTexture %s (CC0 photo → tile)',
-  (name) => {
-    const spec = TEXTURE_SOURCES[name];
-    const src = readFileSync(new URL(`./${spec.file}`, import.meta.url));
+describe.each(['cardboard'] as const)('importTexture %s (CC0 photo → tile)', (name) => {
+  const spec = TEXTURE_SOURCES[name];
+  const src = readFileSync(new URL(`./${spec.file}`, import.meta.url));
 
-    it('single-channel PNG centred on mid grey at the target contrast', async () => {
-      const { meta, info, mean, sd } = await stats(await importTexture(src, spec));
-      expect(meta.width).toBe(spec.size);
-      expect(meta.height).toBe(spec.size);
-      expect(info.channels).toBe(1);
-      expect(mean).toBeGreaterThanOrEqual(TEXTURE_CENTRE - 2);
-      expect(mean).toBeLessThanOrEqual(TEXTURE_CENTRE + 2);
-      expect(sd).toBeGreaterThanOrEqual(spec.sd * 0.8);
-      expect(sd).toBeLessThanOrEqual(spec.sd * 1.2);
-    });
+  it('single-channel PNG centred on mid grey at the target contrast', async () => {
+    const { meta, info, mean, sd } = await stats(await importTexture(src, spec));
+    expect(meta.width).toBe(spec.size);
+    expect(meta.height).toBe(spec.size);
+    expect(info.channels).toBe(1);
+    expect(mean).toBeGreaterThanOrEqual(TEXTURE_CENTRE - 2);
+    expect(mean).toBeLessThanOrEqual(TEXTURE_CENTRE + 2);
+    expect(sd).toBeGreaterThanOrEqual(spec.sd * 0.8);
+    expect(sd).toBeLessThanOrEqual(spec.sd * 1.2);
+  });
 
-    it('high-pass removed the photo lighting: no 100–200 px blotches that repeat per tile', async () => {
-      const { data } = await stats(await importTexture(src, spec));
-      expect(blockSd(data, spec.size)).toBeLessThan(1.2);
-    });
+  it('high-pass removed the photo lighting: no 100–200 px blotches that repeat per tile', async () => {
+    const { data } = await stats(await importTexture(src, spec));
+    expect(blockSd(data, spec.size)).toBeLessThan(1.2);
+  });
 
-    it('keeps the source tile seamless after resampling', async () => {
-      const { data } = await stats(await importTexture(src, spec));
-      const size = spec.size;
-      let edgeDiff = 0;
-      let innerDiff = 0;
-      for (let y = 0; y < size; y++) {
-        edgeDiff += Math.abs(data[y * size] - data[y * size + size - 1]);
-        innerDiff += Math.abs(data[y * size + size / 2 - 1] - data[y * size + size / 2]);
-      }
-      expect(edgeDiff / size).toBeLessThan((innerDiff / size) * 2 + 1);
-    });
+  it('keeps the source tile seamless after resampling', async () => {
+    const { data } = await stats(await importTexture(src, spec));
+    const size = spec.size;
+    let edgeDiff = 0;
+    let innerDiff = 0;
+    for (let y = 0; y < size; y++) {
+      edgeDiff += Math.abs(data[y * size] - data[y * size + size - 1]);
+      innerDiff += Math.abs(data[y * size + size / 2 - 1] - data[y * size + size / 2]);
+    }
+    expect(edgeDiff / size).toBeLessThan((innerDiff / size) * 2 + 1);
+  });
 
-    it('the encoded file keeps the texture under 110 kB', async () => {
-      const png = await importTexture(src, spec);
-      const encoded = await encodeTexture(png, spec.output);
-      const a = await stats(png);
-      const b = await stats(encoded);
-      expect(b.sd).toBeGreaterThanOrEqual(a.sd * 0.9);
-      expect(encoded.length).toBeLessThan(110_000);
-    });
+  it('the encoded file keeps the texture under 110 kB', async () => {
+    const png = await importTexture(src, spec);
+    const encoded = await encodeTexture(png, spec.output);
+    const a = await stats(png);
+    const b = await stats(encoded);
+    expect(b.sd).toBeGreaterThanOrEqual(a.sd * 0.9);
+    expect(encoded.length).toBeLessThan(110_000);
+  });
 
-    it('is deterministic', async () => {
-      const a = await importTexture(src, spec);
-      const b = await importTexture(src, spec);
-      expect(a.equals(b)).toBe(true);
-    });
-  },
-);
+  it('is deterministic', async () => {
+    const a = await importTexture(src, spec);
+    const b = await importTexture(src, spec);
+    expect(a.equals(b)).toBe(true);
+  });
+});

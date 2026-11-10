@@ -15,6 +15,8 @@ Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/).
 
 ### Changed
 
+- Stránka už neleží na stole: celá je jeden velký list přes celou šířku, z tečkovaného recyklovaného papíru podle starého návrhu. Nad scénou vyjede s natrženým okrajem. Předměty po okrajích a noční lampička odešly se stolem (ADR 0016).
+- Logo v hero je na telefonu stejně široké jako lísteček s heslem pod ním.
 - Kratší hlavní stránka podle staré verze: karta, O táboře vedle Jednoho dne, hlavní vedoucí, galerie, odkazy. Pro rodiče, otázky, celý tým a další citace jsou na `/pro-rodice/`, blok do týmu na `/kontakt/`.
 
 ### Fixed

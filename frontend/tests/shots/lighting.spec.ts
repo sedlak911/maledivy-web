@@ -38,8 +38,7 @@ test.describe('the clock', () => {
     await expect.poll(() => lighting(page)).toBe('night');
     expect(await phase(page)).toBe('night');
     const paper = await page
-      .locator('.sheet')
-      .first()
+      .locator('.page-sheet')
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     const [r, g, b] = paper.match(/[\d.]+/g)!.map(Number);
     expect(r! + g! + b!).toBeLessThan(250);

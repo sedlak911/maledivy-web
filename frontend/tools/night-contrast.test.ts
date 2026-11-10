@@ -12,7 +12,7 @@ const css = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), '
 
 /** every paper that carries words at night, and the words on it (DESIGN.md § Osvětlení) */
 const WORDS = ['night-ink', 'night-ink-soft', 'night-ink-navy'];
-const PAPERS = ['night-paper-cream', 'night-paper-parchment', 'night-paper-table'];
+const PAPERS = ['night-paper-cream', 'night-paper-parchment'];
 
 describe('words at night', () => {
   for (const paper of PAPERS) {

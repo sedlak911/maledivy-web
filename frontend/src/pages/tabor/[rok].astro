@@ -25,7 +25,7 @@ const description = event
   : `Tábor DT Maledivy ${rok}: ${cs.event.stav.pripravujeme}`;
 ---
 
-<Layout desk="year" title={`Tábor ${rok} — DT Maledivy`} {description}>
+<Layout title={`Tábor ${rok} — DT Maledivy`} {description}>
   <Sheet>
     {event ? (
       <EventCard event={event} cta={ctaFor(event)} vedouci={vedouci} heading="h1" />

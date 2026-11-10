@@ -15,7 +15,7 @@ const LAYERS: [string, gsap.TweenVars][] = [
   ['.hero-clouds--far', { yPercent: -10 }],
   ['.hero-sea', { yPercent: 6, scale: 1.08 }],
   // as on the old page (review P34): the beach drops out of the window, the palms swing out of it.
-  // The sand is the lowest third of its box: slow at first, or it is gone before the desk shows
+  // The sand is the lowest third of its box: slow at first, or it is gone before the big sheet shows
   ['.hero-beach', { yPercent: 140, scale: 1.2, ease: 'power2.in' }],
   ['.hero-palm--left', { xPercent: -90, yPercent: 60, scale: 1.5, rotation: -30 }],
   ['.hero-palm--right', { xPercent: 90, yPercent: 60, scale: 1.5, rotation: 30 }],
@@ -38,8 +38,8 @@ if (first?.querySelector('.hero')) {
       root.classList.add('hero-anim');
 
       const scrub = parseFloat(getComputedStyle(root).getPropertyValue('--hero-scrub'));
-      /** the top edge of the desk reaches the top of the window; whole pixels, or a scroll position
-        could never get there and the loops would run on behind the desk */
+      /** the top edge of the big sheet reaches the top of the window; whole pixels, or a scroll position
+        could never get there and the loops would run on behind the sheet */
       const trackEnd = () =>
         Math.floor(
           first.getBoundingClientRect().bottom +
@@ -66,7 +66,7 @@ if (first?.querySelector('.hero')) {
       // a browser that paused by itself is spared the parallax, and keeps the fade over the same track
       if (root.hasAttribute('data-motion-auto')) timeline.set({}, {}, 1);
       else for (const [selector, end] of LAYERS) timeline.to(selector, end, 0);
-      // sky, sea and sun stay behind the desk, which rises from behind the beach (ADR 0012); the
+      // sky, sea and sun stay behind the big sheet, which rises from behind the beach (ADR 0016); the
       // front stays whole and slides away, as on the old page (review P34): the near clouds thin out
       // on the way up, and only what is left of the front fades in the last steps of the track
       timeline.to('.hero-clouds--near', { autoAlpha: 0, duration: 0.6 }, 0);
@@ -105,7 +105,7 @@ if (first?.querySelector('.hero')) {
       if (document.readyState === 'complete') stopWatching();
       else window.addEventListener('load', stopWatching, { once: true });
 
-      /** the sun's switch lies in the fixed scene, behind the desk once that has come up: a key
+      /** the sun's switch lies in the fixed scene, behind the big sheet once that has come up: a key
         reaching it takes the page back up to it (WCAG 2.4.11) */
       const onFocus = (event: FocusEvent) => {
         const target = event.target;

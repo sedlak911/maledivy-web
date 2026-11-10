@@ -24,24 +24,15 @@
     --tex-blend: hard-light;
     --tex-strength-deco: 0.6; /* ≈ 7 levels */
     --tex-strength-text: 0.25; /* ≈ 3 levels, under the 2 % (5-level) budget for body text */
-    --tex-strength-relief-sheet: 0.2; /* the big content sheet: calmer grain under its relief */
-    /* the table (spec § 4.1): no grain; slow formation of a real paper (hard-light) under a relief
-       drawn as light and shade — two full-amplitude tiles read through multiply / screen pseudos.
-       Opacities are calibrated in tools/generate-relief.test.ts (SD ≈ 2.5 levels, peaks ±5.5) */
-    --tex-formation: url('/textures/formation-1024.avif');
-    --tex-formation-size: 701px; /* coprime with the 512 px relief: the repeat disappears */
-    /* the paper table's strength; the footer's grain reads it too, so the words on it stay clean */
-    --tex-strength-table: 0.15; /* with the relief at SD 2.5 the table lands at ≈ 2.8 overall */
-    /* the desk (ADR 0012, 0013): drawing paper, its formation under the relief below. One swappable
-       table: these four lines and paper-table in DESIGN.md are all of it */
-    --tex-table: var(--tex-formation);
-    --tex-table-size: var(--tex-formation-size);
-    --tex-table-strength: var(--tex-strength-table);
-    --table-relief: 1;
+    --tex-strength-relief-sheet: 0.2; /* a sheet with relief: calmer grain under its relief */
+    /* the big sheet (ADR 0016): cream recycled paper after the old demo, at the text strength the
+       old content sheet had; the footer's grain reads the strength too, so its words stay clean.
+       One swappable surface: these lines and paper-cream in DESIGN.md */
+    --tex-speckle: url('/textures/speckle-1024.webp');
+    --tex-page: var(--tex-speckle);
+    --tex-strength-page: 0.15;
     --tex-relief-shade: url('/textures/relief-shade-1024.webp');
-    --tex-relief-light: url('/textures/relief-light-1024.webp');
     --relief-shade-alpha: 0.02;
-    --relief-light-alpha: 0.22;
     /* parallax depth factor per lift (hero) */
     --depth-0: 0.05;
     --depth-1: 0.15;
@@ -127,12 +118,12 @@
     --reveal-shift: 12px;
     --reveal-tilt: 1deg;
 
-    /* layers: on the page with a hero the desk rises between the sea and the beach (ADR 0012); the
-       near weather falls in front of the logo and behind the desk (owner 2026-11-10) */
+    /* layers: on the page with a hero the big sheet rises between the sea and the beach (ADR 0016); the
+       near weather falls in front of the logo and behind the big sheet (owner 2026-11-10) */
     --z-hero-back: 0;
     --z-hero-logo: 1;
     --z-hero-weather: 2;
-    --z-desk: 3;
+    --z-page: 3;
     --z-hero-front: 4;
     --z-hero-content: 5;
     --z-sheet: 6;
@@ -214,7 +205,6 @@
     --paper-rim: var(--color-night-paper-rim);
     --paper-gloss: var(--color-night-paper-gloss);
     --paper-kraft: var(--color-night-paper-kraft);
-    --paper-table: var(--color-night-paper-table);
     --paper-logo: var(--color-night-on-dark);
     --ink: var(--color-night-ink);
     --ink-soft: var(--color-night-ink-soft);
@@ -227,11 +217,6 @@
     --wave-2: var(--edge-underline-on-dark-2);
     --wave-3: var(--edge-underline-on-dark-3);
     --hero-fire-glow-strength: 1;
-    /* the desk lamp over the table at night (DESIGN.md § Lampička): a warm bulb */
-    --lamp-rgb: 255 214 160;
-    /* the night table is smooth under the lamp: the relief is baked for daylight, and its lit
-       flanks read as leather on the dark paper (the owner, 2026-11-10) */
-    --table-relief: 0;
 
     color-scheme: dark;
   }

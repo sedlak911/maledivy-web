@@ -38,7 +38,7 @@ test.describe('the top of the sea', () => {
       await page.goto('/', { waitUntil: 'networkidle' });
       await page.addStyleTag({
         content: `html, body { background: rgb(255 255 255) !important; }
-          body::before, body::after, .desk, .site-nav, .notice-bar, .hero__title, .hero__over,
+          body::before, body::after, .page-sheet, .site-nav, .notice-bar, .hero__title, .hero__over,
           .hero-sky, .hero-sun, .hero-clouds, .hero-group--front, .hero-group--weather {
             visibility: hidden !important;
           }`,
@@ -1035,7 +1035,7 @@ test.describe('the way out', () => {
     expect(sky!.y + sky!.height).toBeGreaterThanOrEqual(900);
   });
 
-  test('the front stays whole while the desk comes up, and the beach slides out of the window', async ({
+  test('the front stays whole while the big sheet comes up, and the beach slides out of the window', async ({
     page,
   }) => {
     // as on the old page (review P34): the page rises from behind the beach, nothing melts early

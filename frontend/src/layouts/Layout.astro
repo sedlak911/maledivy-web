@@ -1,11 +1,9 @@
 ---
 import { Font } from 'astro:assets';
-import Desk from '../components/Desk.astro';
 import NoticeBar from '../components/NoticeBar.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteNav from '../components/SiteNav.astro';
 import { chromeOf } from '../lib/content';
-import type { DeskPage } from '../lib/desk';
 import { pragueDay } from '../lib/format';
 import { loadEvents, loadSite } from '../lib/load';
 import headScript from '../scripts/head.inline.js?raw';
@@ -27,11 +25,9 @@ interface Props {
   chrome?: boolean;
   /** a page search engines should leave alone; the lab and the 404 are that anyway */
   noindex?: boolean;
-  /** which things the page lays on its table (lib/desk.ts); without it the table is bare */
-  desk?: DeskPage;
 }
 
-const { title, description, lab = false, chrome = !lab, noindex = false, desk } = Astro.props;
+const { title, description, lab = false, chrome = !lab, noindex = false } = Astro.props;
 
 /** the lab and the 404 are no addresses of their own: nothing to share or to list */
 const address = chrome && !lab ? new URL(Astro.url.pathname, Astro.site).href : undefined;
@@ -104,9 +100,10 @@ const notice = frame?.notice;
           <slot name="hero" />
         </div>
       )}
-      <Desk page={desk}>
+      {/* the one big sheet the whole page lies on (ADR 0016) */}
+      <div class="page-sheet">
         <slot />
-      </Desk>
+      </div>
     </main>
     {frame && <SiteFooter site={frame.site} />}
   </body>

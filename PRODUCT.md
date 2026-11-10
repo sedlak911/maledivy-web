@@ -26,7 +26,7 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
 1. Testovací panel ve vývojové liště Astra (jen na vývojovém serveru): den a noc, fáze dne, roční doba, počasí, slabý prohlížeč. Hotovo.
 2. Menu a přesun obsahu na nové stránky. Hotovo.
 3. Hlavní stránka a stav během tábora, ve třech částech (ADR 0012):
-   - 3A Dětský stůl: lampička v noci, stránka vyjede mezi mořem a pláží, předměty na stole. Hotovo. Deska z březové překližky se neosvědčila, stůl je zase papír (ADR 0013).
+   - 3A Dětský stůl: lampička v noci, stránka vyjede mezi mořem a pláží, předměty na stole. Hotovo. Deska z březové překližky se neosvědčila, stůl byl zase papír (ADR 0013). Nakonec stůl odešel celý: stránka je jeden velký list z tečkovaného recyklovaného papíru (ADR 0016).
    - 3B Obsah hlavní stránky podle `research/landing-konverze.md` a barevné lístečky přilepené páskou (P35).
    - 3C Detaily hero (P7–P18), úvodní obrazovka (P30) s nastavením (P10) a čitelným zdrojem hlavového skriptu (code review G5), textura oblohy (P31).
 4. Stránka ročníku.
