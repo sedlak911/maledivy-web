@@ -1,3 +1,4 @@
+import type { CloudName } from '../../tools/generate-clouds';
 import { mulberry32 } from '../../tools/lib/noise';
 
 /**
@@ -14,6 +15,8 @@ export interface HeroCloud {
   delayS: number;
   flip: boolean;
   phone: boolean;
+  /** its cut (review P11: one shape for the whole sky did not please) */
+  shape: CloudName;
   seed: number;
   /** its place in the scene: the weather lets out so many clouds, from the first on */
   index: number;
@@ -37,16 +40,19 @@ export interface HeroScene {
 
 const LOOP_LEAF_S = 3.5;
 const LEAF_ANGLES = [20, -5, -35];
-/** the clouds a phone shows come first */
-const CLOUDS = [
-  { near: true, phone: true },
-  { near: false, phone: true },
-  { near: false, phone: true },
-  { near: true, phone: false },
-  { near: false, phone: false },
-  { near: true, phone: false },
-  { near: false, phone: false },
-  { near: false, phone: false },
+/**
+ * The clouds a phone shows come first, in three shapes. The near ones are flat, so that one over
+ * the title only grazes it; the far ones are cut in all four.
+ */
+const CLOUDS: { near: boolean; phone: boolean; shape: CloudName }[] = [
+  { near: true, phone: true, shape: 'cloud' },
+  { near: false, phone: true, shape: 'cloud-puff' },
+  { near: false, phone: true, shape: 'cloud-tall' },
+  { near: true, phone: false, shape: 'cloud-long' },
+  { near: false, phone: false, shape: 'cloud-long' },
+  { near: true, phone: false, shape: 'cloud' },
+  { near: false, phone: false, shape: 'cloud' },
+  { near: false, phone: false, shape: 'cloud-puff' },
 ];
 /** a bigger cloud lies higher, so that any of them only grazes the title */
 const NEAR = { scale: [0.72, 1], loopS: [80, 55], topPct: [-3, -9] } as const;
@@ -77,7 +83,7 @@ export function heroScene(seed: number): HeroScene {
   const taken = new Set<number>();
   /** spread over the sky: one band of the loop per cloud of its kind, none on the same speed */
   const seen = { near: 0, far: 0 };
-  const clouds = CLOUDS.map(({ near, phone }, index) => {
+  const clouds = CLOUDS.map(({ near, phone, shape }, index) => {
     const band = near ? NEAR : FAR;
     const kind = near ? 'near' : 'far';
     const count = CLOUDS.filter((cloud) => cloud.near === near).length;
@@ -92,6 +98,7 @@ export function heroScene(seed: number): HeroScene {
       index,
       near,
       phone,
+      shape,
       topPct: near
         ? band.topPct[0] + size * (band.topPct[1] - band.topPct[0])
         : between(rand, band.topPct[0], band.topPct[1]),

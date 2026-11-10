@@ -1,9 +1,10 @@
 ---
 /**
- * A cloud, one piece of paper (review P11: the shade behind it read as a second layer). Without a
- * script it lies where its phase says, which is also where its drift starts from, so the sky does
- * not jump when the loop begins (DESIGN.md § Motion). It is born and dies well outside the window,
- * with its shadow, so the restart is never seen.
+ * A cloud, one piece of paper in one of four cuts (review P11: the shade behind it read as a
+ * second layer, and one shape for the whole sky did not please). Without a script it lies where
+ * its phase says, which is also where its drift starts from, so the sky does not jump when the
+ * loop begins (DESIGN.md § Motion). It is born and dies well outside the window, with its shadow,
+ * so the restart is never seen.
  */
 import type { HeroCloud } from '../../lib/hero-scene';
 import Paper from '../materials/Paper.astro';
@@ -31,7 +32,7 @@ const style = [
   style={style}
   data-cloud={cloud.index}
 >
-  <Paper shape="cloud" color="cream" lift={3} static={false} seed={cloud.seed} />
+  <Paper shape={cloud.shape} color="cream" lift={3} static={false} seed={cloud.seed} />
 </div>
 
 <style>

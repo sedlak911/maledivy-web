@@ -314,6 +314,20 @@ test.describe('the clouds', () => {
     expect(new Set(pieces)).toEqual(new Set([1]));
   });
 
+  test('the sky has clouds of four cuts, the near ones flat (review P11)', async ({ page }) => {
+    await open(page);
+    // the cut shows in the piece's proportions, read from the style so the weather's count of
+    // clouds does not matter
+    const clouds = await page.locator('.hero-cloud').evaluateAll((clouds) =>
+      clouds.map((cloud) => ({
+        near: cloud.classList.contains('hero-cloud--near'),
+        ratio: parseFloat(getComputedStyle(cloud.querySelector('.m-paper--shape')!).aspectRatio),
+      })),
+    );
+    expect(new Set(clouds.map((c) => c.ratio.toFixed(2))).size).toBe(4);
+    for (const cloud of clouds.filter((c) => c.near)) expect(cloud.ratio).toBeGreaterThan(2);
+  });
+
   test('the near ones are bigger and faster, and no two share a speed', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);

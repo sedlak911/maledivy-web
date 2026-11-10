@@ -31,6 +31,9 @@ export const STRIP_DEPTH: Record<StripStyle, number> = { torn: 16, deckle: 6, pi
 /** width at which each hero shape is designed to render, px; roughness is scaled by it */
 export const DESIGN_WIDTH_PX: Record<string, number> = {
   cloud: 320,
+  'cloud-long': 320,
+  'cloud-tall': 320,
+  'cloud-puff': 200,
   sun: 260,
   'palm-leaf': 420,
   'palm-tree-trunk': 120,

@@ -40,6 +40,23 @@ describe('the hero scene', () => {
     expect(nearest).toBeLessThan(farthest);
   });
 
+  it('cuts the clouds in four shapes, never two alike side by side (review P11)', () => {
+    const shapes = scene.clouds.map((c) => c.shape);
+    expect(new Set(shapes)).toEqual(new Set(['cloud', 'cloud-long', 'cloud-tall', 'cloud-puff']));
+    for (const near of [true, false]) {
+      const kind = scene.clouds.filter((c) => c.near === near).map((c) => c.shape);
+      kind.slice(1).forEach((shape, i) => expect(shape).not.toBe(kind[i]));
+    }
+    // a phone shows three clouds: three shapes
+    expect(new Set(scene.clouds.filter((c) => c.phone).map((c) => c.shape)).size).toBe(3);
+  });
+
+  it('keeps the near clouds flat, so they only graze the title', () => {
+    for (const cloud of scene.clouds.filter((c) => c.near)) {
+      expect(['cloud', 'cloud-long']).toContain(cloud.shape);
+    }
+  });
+
   it('keeps the clouds in their bands', () => {
     for (const cloud of scene.clouds) {
       const [low, high] = cloud.near ? [-9, -3] : [24, 38];

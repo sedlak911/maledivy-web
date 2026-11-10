@@ -11,6 +11,9 @@ const files = import.meta.glob('../../assets/shapes/generated/*.svg', {
 
 export const SHAPE_NAMES = [
   'cloud',
+  'cloud-long',
+  'cloud-tall',
+  'cloud-puff',
   'sun',
   'palm-leaf',
   'palm-tree-trunk',

@@ -1,20 +1,3 @@
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  viewBox="0 0 600 300"
-  preserveAspectRatio="xMidYMid meet"
->
-  <path
-    d="
-      M120 180
-      C80 180, 60 150, 80 120
-      C90 80, 140 70, 170 90
-      C190 50, 250 40, 290 80
-      C330 50, 390 60, 410 100
-      C460 100, 500 130, 480 170
-      C520 200, 490 250, 430 240
-      H160
-      C130 240, 110 210, 120 180
-      Z
-    "
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="52 25 515 235" preserveAspectRatio="xMidYMid meet">
+  <path d="M90.61 250 A58 58 0 0 1 135.24 144.04 A75 75 0 0 1 238.77 80.74 A95 95 0 0 1 409.48 98.08 A70 70 0 0 1 499.02 153.34 A52 52 0 0 1 531.06 250 Z" />
 </svg>

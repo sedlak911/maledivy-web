@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -25,9 +25,15 @@ import {
 } from './generate-edges';
 import { svgPathProperties } from 'svg-path-properties';
 
-const cloudD = readFileSync(resolve(__dirname, '../src/assets/shapes/cloud.svg'), 'utf8').match(
-  /d="([^"]+)"/,
-)![1];
+/**
+ * A fixed outline for the roughening tests: the hand-drawn cloud the hero had before the cloud
+ * generator, curves and one straight run, 460 by 210 units. The live clouds change with their
+ * generator; these tests measure the scissors, not a cloud.
+ */
+const cloudD =
+  'M120 180 C80 180, 60 150, 80 120 C90 80, 140 70, 170 90 C190 50, 250 40, 290 80 ' +
+  'C330 50, 390 60, 410 100 C460 100, 500 130, 480 170 C520 200, 490 250, 430 240 H160 ' +
+  'C130 240, 110 210, 120 180 Z';
 
 /** all coordinate pairs from a path's M/L commands */
 function points(d: string): Array<[number, number]> {
