@@ -13,8 +13,8 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 
 ## Krok 3: hlavní stránka a hero
 
-- [ ] **P7 · prostor.** Listí, déšť a sníh v různých vrstvách, něco padá v popředí, něco v pozadí, ať to působí prostorově. Slunce a měsíc vždy v pozadí.
-- [ ] **P8 · titulek.** Logo v popředí, rok vynechat. Jen název tábora a titulek „Pro zážitky na celý život nemusíte až na kraj světa.“ (dnes „…nemusíte na konec světa.“). Kolem loga může létat, co zrovna padá. Rok pod logem pryč a nový titulek v `871c25e`; logo v popředí a padání kolem něj zbývá s P7.
+- [x] **P7 · prostor.** Listí, déšť a sníh v různých vrstvách, něco padá v popředí, něco v pozadí, ať to působí prostorově. Slunce a měsíc vždy v pozadí. Hotovo v `034b0f1`: každé padání má vzdálenou vrstvu za logem a blízkou před ním, telefon jen tu blízkou.
+- [x] **P8 · titulek.** Logo v popředí, rok vynechat. Jen název tábora a titulek „Pro zážitky na celý život nemusíte až na kraj světa.“ (dnes „…nemusíte na konec světa.“). Kolem loga může létat, co zrovna padá. Rok pod logem pryč a nový titulek v `871c25e`; logo před všemi mraky a padání kolem něj v `034b0f1`.
 - [ ] **P9 · štítek počasí** („V Borači teď: x °C, déšť“) se líbí a má být i mimo ladicí režim. Poznámka: v produkci je, ukáže se, jakmile server zapisuje `weather.json` (časovač na VPS).
 - [ ] **P10 · nastavení webu.** Místo sluníčka vedle Přihlášení ozubené kolečko, vyjede nastavení: cookies (až budou), tmavý a světlý režim, zvuk, animace zapnout a vypnout. „Zastavit animace“ se přesune sem. **Rozhodnuto:** zvuk jsou zvuky prostředí podle počasí (moře, déšť, vítr, bouřka), vždy vypnuté, dokud je návštěvník nezapne; přijdou až po nastavení, potřebují nahrávky CC0.
 - [x] **P11 · mraky.** Víc tvarů, dnešní tvar se nelíbí. Stačí jedna vrstva, dnes jsou zdvojené. Hotovo: jedna vrstva v `3e6eb2a`, čtyři střihy v `f18e8a5`.
@@ -24,7 +24,7 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 - [ ] **P15 · loďky na vlnách.** Pohupují se s mořem nahoru a dolů, ale nikdy nelevitují.
 - [ ] **P16 · jaro.** Dnes má jaro barvy léta (`weather.ts`). **Rozhodnuto:** vlastní jaro, světlejší obloha a místo listí padají okvětní lístky.
 - [ ] **P17 · slunce a měsíc.** Přepnutí je málo plynulé: kus má trochu poskočit nahoru a jít po oblouku (sinusoida).
-- [ ] **P18 · jasno a mlha.** Jasno bez mraků (dnes vypadá jako polojasno). Mlha má jednu vrstvu navíc v popředí, přes palmy a stan.
+- [ ] **P18 · jasno a mlha.** Jasno bez mraků (dnes vypadá jako polojasno). Mlha má jednu vrstvu navíc v popředí, přes palmy a stan. Jasno, polojasno a zataženo ukazují 0, 4 a 8 mraků v `1be3ab1` (majitel 2026-11-10); mlha v popředí zbývá.
 - [ ] **P19 · počasí pod hero.** Po scrollu dolů některé prvky přetrvají (déšť, sníh, mraky). ~~Rozhodnuto: pokračují za listem s obsahem, po stole kolem něj, nikdy přes text.~~ Padá s P36: pod hero je dětský stůl a počasí zůstává v hero.
 - [ ] **P20 · pomalé načítání.** Načítací stránka? **Rozhodnuto:** ne; scéna se ukáže hned, pohyb a počasí se přidají, až budou připravené.
 - [ ] **P21 · list blíž k hero.** Obsah pod hero může začínat výš.
