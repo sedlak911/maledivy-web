@@ -61,4 +61,7 @@ Doplněno týž den večer, po proklikání starého návrhu. Patří ke kroku 3
   - Datum narozenin vedoucího je osobní údaj. Na web smí jen s jeho souhlasem a bez roku narození.
   - Upozornění e-mailem potřebuje server, takže přijde nejdřív s verzí 0.2.
   - Podobizna je kresba, ne fotka; kdo ji nakreslí, je otevřené.
+- [ ] **P38 · apríl.** Na 1. dubna vtipný formulář pro zadání telefonního čísla, třeba posuvník (majitel 2026-11-10). Poznámky:
+  - Formulář přihlášky přijde až ve verzi 0.2.
+  - Vtip nesmí nikomu zabránit číslo opravdu zadat: hned vedle zůstane obyčejné pole, nebo vtip půjde jedním klepnutím vypnout. Ovládání z klávesnice a čtečky obrazovky musí fungovat i ten den.
 - [ ] **P29 · hero mimo web.** Tapeta, stažitelná aplikace pro Mac a Windows, pohyblivé pozadí pro iPhone a Android, video. Statické tapety mohou přijít dřív v Ke stažení (P4).
