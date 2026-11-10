@@ -237,6 +237,38 @@ test.describe('after the graphic review', () => {
     expect(opacity).toBeGreaterThanOrEqual(0.75);
   });
 
+  // review P18: one more band of fog in front, over the palms and the tent, which still show
+  test('fog has a band in front too, over the palms and the tent', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/lab/hero/?pocasi=mlha');
+    const fore = page.locator('.hero-fog--fore');
+    await expect(fore).toBeVisible();
+    const at = await page.evaluate(() => {
+      // hit testing finds what the hero keeps out of the pointer's way only if it may
+      const style = document.createElement('style');
+      style.textContent = '.hero, .hero * { pointer-events: auto !important; }';
+      document.head.append(style);
+      /** where the fog and a piece are in the stack at the foot of the piece, the top first */
+      const over = (selector: string) => {
+        const box = document.querySelector(selector)!.getBoundingClientRect();
+        const y = Math.min(box.bottom, window.innerHeight) - 6;
+        const stack = document.elementsFromPoint(box.left + box.width / 2, y);
+        return {
+          fog: stack.findIndex((el) => el.closest('.hero-fog--fore')),
+          piece: stack.findIndex((el) => el.closest(selector)),
+        };
+      };
+      return { tent: over('.hero-camp__tent'), palm: over('.hero-palm--left .hero-palm__trunk') };
+    });
+    for (const [name, { fog, piece }] of Object.entries(at)) {
+      expect(fog, name).toBeGreaterThanOrEqual(0);
+      expect(piece, name).toBeGreaterThan(fog);
+    }
+    const opacity = await fore.evaluate((el) => +getComputedStyle(el).opacity);
+    expect(opacity, 'a veil: the camp shows through').toBeLessThanOrEqual(0.6);
+    expect(opacity).toBeGreaterThanOrEqual(0.3);
+  });
+
   test('a coconut is darker than the trunk, and the crown hides the top of the trunk', async ({
     page,
   }) => {
@@ -704,6 +736,22 @@ test.describe('the way out', () => {
     expect(tops.at(-1)!, 'the beach is almost out at the bottom').toBeGreaterThanOrEqual(
       0.75 * 900,
     );
+  });
+
+  test('the fog in front goes down with the beach, off the sheet coming up', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/lab/hero/?pocasi=mlha');
+    const tops = () =>
+      page.evaluate(() => ({
+        fog: document.querySelector('.hero-fog--fore')!.getBoundingClientRect().top,
+        beach: document.querySelector('.hero-beach')!.getBoundingClientRect().top,
+      }));
+    const start = await tops();
+    await scrollTrack(page, 0.62);
+    await page.waitForTimeout(900);
+    const end = await tops();
+    expect(end.beach - start.beach, 'the beach is on its way out').toBeGreaterThan(50);
+    expect(end.fog - start.fog).toBeGreaterThanOrEqual(0.9 * (end.beach - start.beach));
   });
 
   test('nothing of the front lies over the sheet at the end', async ({ page }) => {

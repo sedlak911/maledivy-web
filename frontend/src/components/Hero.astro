@@ -83,6 +83,7 @@ const scene = heroScene(seed);
     </div>
     <HeroPalm side="left" leaves={scene.palms.left} seed={seed} />
     <HeroPalm side="right" leaves={scene.palms.right} seed={seed + 7} />
+    <HeroWeather seed={seed} depth="fore" />
   </div>
   <div class="hero__content">
     <h1 class="hero__title">

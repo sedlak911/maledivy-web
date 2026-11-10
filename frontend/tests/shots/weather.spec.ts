@@ -400,26 +400,36 @@ test.describe('the cost', () => {
     expect(shift).toBeLessThanOrEqual(0.05);
   });
 
-  test('at most 25 moving layers in rain on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openWith(page, { ...CLEAR, kod: 61, oblacnost: 100 });
-    await expect(page.locator('.hero-rain--near')).toBeVisible();
-    const layers = await page.evaluate(() => {
-      const moving = new Set<Element>();
-      const first = document.querySelector('.first-screen')!;
-      for (const a of first.getAnimations({ subtree: true })) {
-        moving.add((a.effect as KeyframeEffect).target as Element);
-      }
-      for (const el of first.querySelectorAll('*')) {
-        if (getComputedStyle(el).willChange.includes('transform')) moving.add(el);
-      }
-      return moving.size;
+  for (const [what, kod, layer] of [
+    ['rain', 61, '.hero-rain--near'],
+    ['fog', 45, '.hero-fog--near'],
+  ] as const) {
+    test(`at most 25 moving layers in ${what} on a phone`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openWith(page, { ...CLEAR, kod, oblacnost: 100 });
+      await expect(page.locator(layer)).toBeVisible();
+      const layers = await movingLayers(page);
+      expect(layers).toBeLessThanOrEqual(25);
     });
-    expect(layers).toBeLessThanOrEqual(25);
-  });
+  }
 
   test('the file stays small', async () => {
     const sample = JSON.stringify(CLEAR);
     expect(gzipSync(sample).length).toBeLessThan(300);
   });
 });
+
+/** what the compositor moves on the first screen: running animations and promised transforms */
+function movingLayers(page: Page) {
+  return page.evaluate(() => {
+    const moving = new Set<Element>();
+    const first = document.querySelector('.first-screen')!;
+    for (const a of first.getAnimations({ subtree: true })) {
+      moving.add((a.effect as KeyframeEffect).target as Element);
+    }
+    for (const el of first.querySelectorAll('*')) {
+      if (getComputedStyle(el).willChange.includes('transform')) moving.add(el);
+    }
+    return moving.size;
+  });
+}

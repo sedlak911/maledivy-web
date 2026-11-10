@@ -20,6 +20,8 @@ const LAYERS: [string, gsap.TweenVars][] = [
   ['.hero-palm--left', { xPercent: -90, yPercent: 60, scale: 1.5, rotation: -30 }],
   ['.hero-palm--right', { xPercent: 90, yPercent: 60, scale: 1.5, rotation: 30 }],
   ['.hero-clouds--near', { yPercent: -60, scale: 1.4 }],
+  // the fog in front of the palms (review P18) goes down with the beach, off the sheet coming up
+  ['.hero-weather--fore', { yPercent: 75, ease: 'power2.in' }],
 ];
 
 const first = document.querySelector<HTMLElement>('.first-screen');

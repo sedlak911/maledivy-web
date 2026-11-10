@@ -4,8 +4,9 @@
  * mask tile on a long strip that moves by exactly one tile; fog on the sea's own waterline; and one
  * paper bolt, which never flashes. All of it is display: none until the data asks for it.
  *
- * It comes in two depths (review P7, P8): the far layers lie in the back of the scene, behind the
- * logo, the near ones, the fog and the bolt in front of it.
+ * It comes in three depths (review P7, P8, P18): the far layers lie in the back of the scene, behind
+ * the logo, the near ones, the fog and the bolt in front of it, and one more band of fog in front of
+ * the palms and the camp.
  */
 import bolt from '../../assets/hero/bolt.svg?raw';
 import { FALL_TILE, TILE, weatherTile } from '../../lib/hero-scene';
@@ -14,7 +15,7 @@ import { seaTileDataUri, svgDataUri } from '../materials/shapes';
 
 interface Props {
   seed: number;
-  depth: 'far' | 'near';
+  depth: 'far' | 'near' | 'fore';
 }
 
 const { seed, depth } = Astro.props;
@@ -24,7 +25,7 @@ const leaves = `--hero-tile: ${FALL_TILE.height}px; --hero-tile-wide: ${FALL_TIL
 const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: ${FALL_TILE.width * 0.7}px`;
 ---
 
-{depth === 'far' ? (
+{depth === 'far' && (
   <div class="hero-weather hero-weather--far">
     <div class="hero-fall hero-fall--far hero-layer--far" style={farLeaves}>
       <Paper
@@ -51,13 +52,17 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
       />
     </div>
   </div>
-) : (
+)}
+
+{depth === 'near' && (
   <div class="hero-weather hero-weather--near">
-    <div class="hero-fog hero-fog--far">
-      <Paper cutout={seaTileDataUri('back')} color="moon" lift={0} seed={seed + 50} />
-    </div>
-    <div class="hero-fog hero-fog--near">
-      <Paper cutout={seaTileDataUri('front')} color="moon" lift={0} seed={seed + 51} />
+    <div class="hero-fog hero-fog--sea">
+      <div class="hero-fog__band hero-fog--far">
+        <Paper cutout={seaTileDataUri('back')} color="moon" lift={0} seed={seed + 50} />
+      </div>
+      <div class="hero-fog__band hero-fog--near">
+        <Paper cutout={seaTileDataUri('front')} color="moon" lift={0} seed={seed + 51} />
+      </div>
     </div>
     <div class="hero-bolt">
       <Paper cutout={svgDataUri(bolt)} color="sun" lift={2} seed={seed + 52} />
@@ -84,6 +89,14 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
   </div>
 )}
 
+{depth === 'fore' && (
+  <div class="hero-weather hero-weather--fore">
+    <div class="hero-fog hero-fog--fore">
+      <Paper cutout={seaTileDataUri('back')} color="moon" lift={0} seed={seed + 59} />
+    </div>
+  </div>
+)}
+
 <style>
   @layer components {
     .hero-weather {
@@ -104,9 +117,10 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
       display: block;
     }
 
-    /* a phone's budget of layers has room for one of each */
+    /* a phone's budget of layers has room for one of each, and for no veil in front: it has no
+       camp to cover anyway */
     @media (max-width: 48rem) {
-      .hero-weather > .hero-layer--far {
+      .hero-weather > :is(.hero-layer--far, .hero-fog--fore) {
         display: none !important;
       }
     }
@@ -165,27 +179,48 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
       animation-duration: var(--loop-fall-far);
     }
 
-    /* two bands of mist on the water, drifting on the sea's own tile, so they close on themselves */
+    /* two bands of mist on the water, drifting on the sea's own tile, so they close on themselves.
+       They drift as one: the same tile at the same pace, one moving layer where it would be two */
     .hero-fog {
       position: absolute;
       inset-inline-start: 0;
       inline-size: calc(100% + var(--hero-sea-period));
       inset-block-end: 0;
+    }
+
+    .hero-fog--sea {
+      block-size: 46svh;
+    }
+
+    .hero-fog__band {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 0;
       opacity: 0.8;
     }
 
     /* it hides the horizon and the boats; by night only a veil, or it would glow */
-    :global(html[data-lighting='night']) .hero-fog {
+    :global(html[data-lighting='night']) .hero-fog__band {
       opacity: 0.35;
     }
 
     /* both reach down past the beach, so neither has a straight lower edge to show */
     .hero-fog--far {
-      block-size: 46svh;
+      block-size: 100%;
     }
 
     .hero-fog--near {
       block-size: 34svh;
+    }
+
+    /* review P18: a veil over the palms and the camp, which still show through it */
+    .hero-fog--fore {
+      block-size: 30svh;
+      opacity: 0.5;
+    }
+
+    :global(html[data-lighting='night']) .hero-fog--fore {
+      opacity: 0.25;
     }
 
     /* the top of the tile stays above the strip, see the sea */
@@ -204,6 +239,11 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
     :global(html.hero-anim) .hero-fog {
       animation: hero-fog-drift var(--loop-fog) linear infinite;
       animation-play-state: var(--hero-play, running);
+    }
+
+    /* nearer, so faster */
+    :global(html.hero-anim) .hero-fog--fore {
+      animation-duration: var(--loop-fog-fore);
     }
 
     .hero-bolt {
