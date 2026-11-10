@@ -10,8 +10,9 @@ export interface HeroCloud {
   near: boolean;
   topPct: number;
   scale: number;
-  /** one crossing of the sky: the bigger the cloud the sooner */
+  /** one crossing of the sky, the same for every cloud of its kind */
   loopS: number;
+  /** below zero: how far into its crossing it starts; above: how long it waits off the left edge */
   delayS: number;
   flip: boolean;
   phone: boolean;
@@ -54,11 +55,24 @@ const CLOUDS: { near: boolean; phone: boolean; shape: CloudName }[] = [
   { near: false, phone: false, shape: 'cloud' },
   { near: false, phone: false, shape: 'cloud-puff' },
 ];
-/** a bigger cloud lies higher, so that any of them only grazes the title */
-const NEAR = { scale: [0.72, 1], loopS: [80, 55], topPct: [-3, -9] } as const;
-/** where in its crossing each starts: at the first look the title is clear, on any window */
-const NEAR_PHASE = [0.1, 0.8, 0.97];
-const FAR = { scale: [0.72, 1], loopS: [170, 110], topPct: [24, 38] } as const;
+/**
+ * A bigger cloud lies higher, so that any of them only grazes the title. The clouds of a kind share
+ * one crossing, so none ever closes up on another (the owner, 2026-11-10: they came out right next
+ * to each other); a bigger one is still the faster, as it covers a longer way in the same time.
+ */
+const NEAR = { scale: [0.72, 1], loopS: 68, topPct: [-3, -9] } as const;
+const FAR = { scale: [0.72, 1], loopS: 140, topPct: [24, 38] } as const;
+/**
+ * Where in its crossing each starts, as a share of it: a third apart near, a fifth far, in an order
+ * that spreads any first few too, as the weather lets out the first ones. At the first look the
+ * title is clear: the near cloud whose place lies over it waits off the left edge for its turn.
+ */
+const NEAR_PHASE = [
+  { at: 0.17, waits: false },
+  { at: 0.84, waits: false },
+  { at: 0.5, waits: true },
+];
+const FAR_PHASE = [0.1, 0.7, 0.3, 0.9, 0.5];
 
 const between = (rand: () => number, low: number, high: number) => low + rand() * (high - low);
 
@@ -80,20 +94,20 @@ function palm(rand: () => number): HeroLeaf[] {
 
 export function heroScene(seed: number): HeroScene {
   const rand = mulberry32(seed);
-  const taken = new Set<number>();
-  /** spread over the sky: one band of the loop per cloud of its kind, none on the same speed */
   const seen = { near: 0, far: 0 };
   const clouds = CLOUDS.map(({ near, phone, shape }, index) => {
     const band = near ? NEAR : FAR;
     const kind = near ? 'near' : 'far';
-    const count = CLOUDS.filter((cloud) => cloud.near === near).length;
     const scale = between(rand, band.scale[0], band.scale[1]);
     const size = (scale - band.scale[0]) / (band.scale[1] - band.scale[0]);
-    let loopS = Math.round((band.loopS[0] + size * (band.loopS[1] - band.loopS[0])) * 10) / 10;
-    while (taken.has(loopS)) loopS += 0.3;
-    taken.add(loopS);
+    const loopS = band.loopS;
     const place = seen[kind]++;
-    const slot = near ? NEAR_PHASE[place]! : (place + rand() * 0.7) / count;
+    // a far one a little off its fifth, so the row does not look ruled
+    const start = near
+      ? NEAR_PHASE[place]!
+      : { at: FAR_PHASE[place]! + (rand() - 0.5) * 0.04, waits: false };
+    // in the loop already, or waiting off the left edge until its place comes round to it
+    const delayS = start.waits ? (1 - start.at) * loopS : -start.at * loopS;
     return {
       index,
       near,
@@ -104,7 +118,7 @@ export function heroScene(seed: number): HeroScene {
         : between(rand, band.topPct[0], band.topPct[1]),
       scale,
       loopS,
-      delayS: -slot * loopS,
+      delayS: Math.round(delayS * 10) / 10,
       flip: rand() > 0.5,
       seed: Math.floor(rand() * 2 ** 31),
     };

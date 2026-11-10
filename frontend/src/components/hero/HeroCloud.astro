@@ -19,7 +19,8 @@ const style = [
   `--hero-cloud-scale: ${cloud.scale.toFixed(2)}`,
   `--hero-cloud-loop: ${cloud.loopS}s`,
   `--hero-cloud-delay: ${cloud.delayS.toFixed(1)}s`,
-  `--hero-cloud-phase: ${(-cloud.delayS / cloud.loopS).toFixed(3)}`,
+  // one that waits for its turn (a delay above zero) stands where its way begins, off the left edge
+  `--hero-cloud-phase: ${Math.max(0, -cloud.delayS / cloud.loopS).toFixed(3)}`,
 ].join('; ');
 ---
 
@@ -57,6 +58,19 @@ const style = [
 
     .hero-cloud--far {
       inline-size: calc(clamp(5.5rem, 15vmin, 12rem) * var(--hero-cloud-scale));
+    }
+
+    /* the clouds of a kind are spread evenly over one crossing (lib/hero-scene.ts). Where they are
+       wide for the window, a tablet upright, their way off the edges grows, so that some 12 rem
+       (far 9 rem) stays between them: a third of the way minus a near cloud, a fifth minus a far */
+    @media (min-width: 48rem) {
+      .hero-cloud--near {
+        --hero-cloud-off: max(6vw, 3rem, 46vmin + 18rem - 50vw);
+      }
+
+      .hero-cloud--far {
+        --hero-cloud-off: max(6vw, 3rem, 30vmin + 22.5rem - 50vw);
+      }
     }
 
     @keyframes hero-cloud-drift {

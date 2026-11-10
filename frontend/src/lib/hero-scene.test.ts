@@ -25,19 +25,38 @@ describe('the hero scene', () => {
     expect(phone.slice(3).some(Boolean)).toBe(false);
   });
 
-  it('gives no two clouds one speed, and the bigger of a kind is the faster', () => {
-    const loops = scene.clouds.map((c) => c.loopS);
-    expect(new Set(loops).size).toBe(loops.length);
+  // the owner, 2026-11-10: clouds came out right next to each other. Of one speed they never close up
+  it('gives the clouds of a kind one crossing, the near ones the shorter', () => {
+    const loops = (near: boolean) =>
+      new Set(scene.clouds.filter((c) => c.near === near).map((c) => c.loopS));
+    expect(loops(true).size).toBe(1);
+    expect(loops(false).size).toBe(1);
+    expect([...loops(true)][0]).toBeLessThan([...loops(false)][0]!);
+  });
+
+  /** where in its crossing a cloud is, once the loop runs: 0 at the left, 1 at the right */
+  const phase = (c: (typeof scene.clouds)[number]) => (((-c.delayS / c.loopS) % 1) + 1) % 1;
+  /** the smallest gap between clouds on the loop, which closes on itself */
+  const smallestGap = (phases: number[]) => {
+    const sorted = [...phases].sort((a, b) => a - b);
+    return Math.min(...sorted.map((p, i) => (sorted[(i + 1) % sorted.length]! - p + 1) % 1 || 1));
+  };
+
+  it('spreads the clouds of a kind evenly over their crossing', () => {
     for (const near of [true, false]) {
-      const kind = scene.clouds.filter((c) => c.near === near).sort((a, b) => a.scale - b.scale);
-      const speeds = kind.map((c) => c.loopS);
-      expect([...speeds].sort((a, b) => b - a)).toEqual(speeds);
+      const kind = scene.clouds.filter((c) => c.near === near);
+      expect(smallestGap(kind.map(phase))).toBeGreaterThanOrEqual(1 / kind.length - 0.05);
     }
-    const [nearest, farthest] = [
-      Math.max(...scene.clouds.filter((c) => c.near).map((c) => c.loopS)),
-      Math.min(...scene.clouds.filter((c) => !c.near).map((c) => c.loopS)),
-    ];
-    expect(nearest).toBeLessThan(farthest);
+  });
+
+  it('spreads them too when the weather lets out only the first few', () => {
+    for (let out = 2; out <= scene.clouds.length; out++) {
+      for (const near of [true, false]) {
+        const kind = scene.clouds.slice(0, out).filter((c) => c.near === near);
+        if (kind.length < 2) continue;
+        expect(smallestGap(kind.map(phase)), `${out} out`).toBeGreaterThanOrEqual(0.15);
+      }
+    }
   });
 
   it('cuts the clouds in four shapes, never two alike side by side (review P11)', () => {
@@ -65,9 +84,9 @@ describe('the hero scene', () => {
     }
   });
 
-  it('starts every cloud somewhere inside its loop', () => {
+  it('starts every cloud somewhere inside its loop, or waiting off the left edge for its turn', () => {
     for (const cloud of scene.clouds) {
-      expect(cloud.delayS).toBeLessThanOrEqual(0);
+      expect(cloud.delayS).toBeLessThan(cloud.loopS);
       expect(cloud.delayS).toBeGreaterThan(-cloud.loopS);
     }
   });

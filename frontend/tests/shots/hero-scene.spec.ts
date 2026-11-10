@@ -329,26 +329,85 @@ test.describe('the clouds', () => {
     for (const cloud of clouds.filter((c) => c.near)) expect(cloud.ratio).toBeGreaterThan(2);
   });
 
-  test('the near ones are bigger and faster, and no two share a speed', async ({ page }) => {
+  // the owner, 2026-11-10: clouds came out right next to each other (far apart does no harm)
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 1366],
+    [768, 1024],
+  ] as const) {
+    test(`clouds of a kind never close up on each other at ${width}×${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      await page.evaluate(() =>
+        document.getAnimations().forEach((a) => {
+          if ((a as CSSAnimation).animationName === 'hero-cloud-drift') a.pause();
+        }),
+      );
+      const smallest = { near: Infinity, far: Infinity };
+      // the far ones take 140 s to cross
+      for (let s = 0; s <= 150; s += 5) {
+        const gaps = await page.evaluate((ahead) => {
+          const out: Record<string, number> = {};
+          for (const a of document.getAnimations()) {
+            if ((a as CSSAnimation).animationName !== 'hero-cloud-drift') continue;
+            const start = Number((a as CSSAnimation & { start?: number }).start ?? a.currentTime);
+            (a as CSSAnimation & { start?: number }).start = start;
+            a.currentTime = start + ahead * 1000;
+          }
+          for (const kind of ['near', 'far']) {
+            const boxes = [...document.querySelectorAll(`.hero-cloud--${kind}`)]
+              .map((c) => c.getBoundingClientRect())
+              .filter((r) => r.width > 0 && r.right > 0 && r.left < innerWidth)
+              .sort((a, b) => a.left - b.left);
+            out[kind] = Math.min(
+              Infinity,
+              ...boxes.slice(1).map((b, i) => b.left - boxes[i]!.right),
+            );
+          }
+          return out;
+        }, s);
+        smallest.near = Math.min(smallest.near, gaps.near!);
+        smallest.far = Math.min(smallest.far, gaps.far!);
+      }
+      expect(smallest.near, 'near').toBeGreaterThanOrEqual(160);
+      expect(smallest.far, 'far').toBeGreaterThanOrEqual(100);
+    });
+  }
+
+  // one crossing for a kind (lib/hero-scene.ts): a bigger one covers a longer way in the same time
+  test('the near ones are bigger and faster, and so is the bigger of a kind', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     const read = (selector: string) =>
       page.locator(selector).evaluateAll((clouds) =>
-        clouds.map((cloud) => ({
-          width: cloud.getBoundingClientRect().width,
-          duration: Number(cloud.getAnimations()[0]!.effect!.getComputedTiming().duration),
-        })),
+        clouds.map((cloud) => {
+          const drift = cloud.getAnimations()[0]!;
+          const { delay, duration } = drift.effect!.getComputedTiming();
+          // a third into a crossing, past any wait off the edge: no wrap within the second
+          drift.pause();
+          drift.currentTime = Number(delay) + 1.3 * Number(duration);
+          const at = cloud.getBoundingClientRect().left;
+          drift.currentTime = Number(drift.currentTime) + 1000;
+          return {
+            width: cloud.getBoundingClientRect().width,
+            speed: cloud.getBoundingClientRect().left - at,
+          };
+        }),
       );
     const near = await read('.hero-cloud--near');
     const far = await read('.hero-cloud--far');
     expect(Math.min(...near.map((c) => c.width))).toBeGreaterThan(
       Math.max(...far.map((c) => c.width)),
     );
-    expect(Math.max(...near.map((c) => c.duration))).toBeLessThan(
-      Math.min(...far.map((c) => c.duration)),
+    expect(Math.min(...near.map((c) => c.speed))).toBeGreaterThan(
+      Math.max(...far.map((c) => c.speed)),
     );
-    const all = [...near, ...far].map((c) => c.duration);
-    expect(new Set(all).size).toBe(all.length);
+    for (const kind of [near, far]) {
+      const speeds = [...kind].sort((a, b) => a.width - b.width).map((c) => c.speed);
+      expect([...speeds].sort((a, b) => a - b)).toEqual(speeds);
+    }
   });
 
   test('the logo lies between the far ones and the near ones', async ({ page }) => {
