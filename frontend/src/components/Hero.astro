@@ -125,6 +125,7 @@ const scene = heroScene(seed);
   // one tag: a small one of its own could end up inline, and the CSP would stop it. The toggle goes
   // first, so a pause is on before any loop can start
   import '../scripts/motion-toggle';
+  import '../scripts/bar-arrived';
   import '../scripts/hero';
   import { loadWeather } from '../scripts/weather';
 
@@ -185,8 +186,12 @@ const scene = heroScene(seed);
           }
         }
 
-        /* longhands, as in SiteNav.astro, over the same 50 px */
-        :global(.first-screen:has(.hero) > .first-screen__notice:not(:focus-within)) {
+        /* longhands, as in SiteNav.astro, over the same 50 px; once in, it stays with the bar */
+        :global(
+          html:not([data-bar-arrived])
+            .first-screen:has(.hero)
+            > .first-screen__notice:not(:focus-within)
+        ) {
           animation-name: hero-notice-arrive;
           animation-timing-function: ease-out;
           animation-fill-mode: both;

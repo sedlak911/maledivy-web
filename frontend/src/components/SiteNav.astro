@@ -166,8 +166,12 @@ const { entries, cta } = Astro.props;
         }
 
         /* longhands, as for the tear below; a key into the notice, which comes with the bar
-           (Hero.astro), brings the bar too */
-        :global(body:has(.hero):not(:has(.first-screen__notice:focus-within)))
+           (Hero.astro), brings the bar too, and once the bar has come it stays
+           (scripts/bar-arrived.ts) */
+        :global(
+            html:not([data-bar-arrived])
+              body:has(.hero):not(:has(.first-screen__notice:focus-within))
+          )
           .site-nav:not(:focus-within) {
           animation-name: site-nav-arrive;
           animation-timing-function: ease-out;

@@ -980,6 +980,22 @@ test.describe('the menu waits for the scroll on the landing page', () => {
     expect(await navBox(page)).toEqual({ top: 0, bottom: 72 });
   });
 
+  // the owner, 2026-11-10: once it has come, it stays, back at the top too
+  test('once in, the menu stays, back at the top too', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+    await expect.poll(async () => (await navBox(page)).top).toBe(0);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    expect((await navBox(page)).top).toBe(0);
+    if (noticeShown) {
+      const words = await page.evaluate(
+        () => document.querySelector('.notice-bar__row p')!.getBoundingClientRect().top,
+      );
+      expect(words).toBeGreaterThanOrEqual(72);
+    }
+  });
+
   test('a key into the menu brings it in', async ({ page }) => {
     await open(page);
     await page.locator('.site-nav a').first().focus();
