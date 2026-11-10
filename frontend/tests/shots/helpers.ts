@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** every property in transition under a root; a @keyframes animation there is an error */
 export async function animatedProps(page: Page, selector = 'body'): Promise<string[]> {
@@ -27,4 +27,26 @@ export async function settled(page: Page, selector = 'body') {
       .map((a) => a.finished.catch(() => undefined)); // a cancelled transition has settled too
     return Promise.race([Promise.all(finished), new Promise((done) => setTimeout(done, 3000))]);
   }, selector);
+}
+
+/**
+ * Clicks a control of the bar where it shows, as a hand does. Playwright's click first scrolls
+ * the target into view, and Chrome scrolls a sticky bar to where it sits unstuck: the top of the
+ * landing page, where the bar waits for the scroll (P30) and is gone. What its click waits for
+ * besides, this waits for too: that the control itself takes the hit, not a view transition over
+ * it (the switch of day and night).
+ */
+export async function clickInBar(page: Page, target: string | Locator) {
+  const control = typeof target === 'string' ? page.locator(target) : target;
+  await expect(control).toBeInViewport();
+  await expect
+    .poll(() =>
+      control.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      }),
+    )
+    .toBe(true);
+  const box = (await control.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }

@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { expect, type Page, test } from './base';
 import { formatKc, formatTermin } from '../../src/lib/format';
 import { contrastRatio } from '../../tools/lib/contrast';
-import { animatedProps, settled } from './helpers';
+import { animatedProps, clickInBar, settled } from './helpers';
 
 /**
  * What the site is built from right now. Tests about real pages read it, so confirming a text or
@@ -52,18 +52,6 @@ async function openWithBar(page: Page, path = '/') {
       page.evaluate(() => document.querySelector('.site-nav')!.getBoundingClientRect().top),
     )
     .toBe(0);
-}
-
-/**
- * Clicks a control of the bar where it shows, as a hand does. Playwright's click first scrolls
- * the target into view, and Chrome scrolls a sticky bar to where it sits unstuck: the top of the
- * landing page, where the bar waits for the scroll (P30) and is gone.
- */
-async function clickInBar(page: Page, selector: string) {
-  const target = page.locator(selector);
-  await expect(target).toBeInViewport();
-  const box = (await target.boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
 /** whether the browser tells assistive technology that a button's popover is open */

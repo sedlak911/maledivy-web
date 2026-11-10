@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './base';
+import { clickInBar } from './helpers';
 
 /**
  * Day and night (DESIGN.md § Osvětlení, ADR 0008). The clock decides how the page starts, a click on
@@ -222,9 +223,9 @@ test.describe('the switch everywhere else', () => {
       const box = (await toggle.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
-      await toggle.click();
+      await clickInBar(page, toggle);
       await expect.poll(() => lighting(page), path).toBe('night');
-      await toggle.click();
+      await clickInBar(page, toggle);
       await expect.poll(() => lighting(page), path).toBe('day');
     }
   });
