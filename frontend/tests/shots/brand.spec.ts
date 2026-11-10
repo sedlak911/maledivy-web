@@ -248,6 +248,9 @@ test('heading pixels: Ř, ď, ů, ý at display-hero stay above 7 : 1 and show t
     // core ink: dark pixels with only dark pixels within 2 px, so no antialiased edge counts
     const core: number[] = [];
     const ratios: number[] = [];
+    // one expect for all of them: an expect per pixel was most of the test, past its timeout when
+    // other specs share the CPU
+    let brightest = 0;
     for (let y = 2; y < height - 2; y++) {
       for (let x = 2; x < width - 2; x++) {
         let solid = true;
@@ -259,10 +262,11 @@ test('heading pixels: Ř, ď, ů, ý at display-hero stay above 7 : 1 and show t
         core.push(L(x, y));
         const c = hex(data[i], data[i + 1], data[i + 2]);
         ratios.push(contrastRatio(c, PARCHMENT_MINUS_GRAIN));
-        expect(relativeLuminance(c)).toBeLessThan(0.1);
+        brightest = Math.max(brightest, relativeLuminance(c));
       }
     }
     expect(core.length, `${char}: enough ink to judge`).toBeGreaterThan(200);
+    expect(brightest, `${char}: the core ink stays dark`).toBeLessThan(0.1);
     const mean = core.reduce((a, b) => a + b, 0) / core.length;
     const sd = Math.sqrt(core.reduce((a, b) => a + (b - mean) ** 2, 0) / core.length);
     expect(Math.min(...ratios), `${char}: worst pixel`).toBeGreaterThanOrEqual(7);
