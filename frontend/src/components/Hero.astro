@@ -263,7 +263,11 @@ const scene = heroScene(seed);
       inset: -10%;
     }
 
+    /* the fibre of the sky's paper plain to see (review P31) */
     .hero-sky :global(.m) {
+      --tex: var(--tex-fibre);
+      --tex-strength: 0.9;
+
       block-size: 100%;
     }
 
@@ -336,6 +340,12 @@ const scene = heroScene(seed);
       --hero-season-mix: 55%;
       --hero-wash: var(--paper-sky);
       --hero-wash-mix: 30%;
+    }
+
+    /* review P31: by day a deeper blue than the pale paper sky the notes with words carry (its
+       paper shows its fibre, see above) */
+    :global(html[data-lighting='day']) .hero-sky {
+      --paper-sky: var(--color-hero-sky);
     }
 
     /* spring: a lighter sky by day (review P16); by night the moon's sky stays */

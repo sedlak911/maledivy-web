@@ -306,6 +306,42 @@ test.describe('after the graphic review', () => {
     expect(opacity).toBeGreaterThanOrEqual(0.3);
   });
 
+  // review P31: the sky behind the sea and the sun is a deeper blue, and its paper's fibre shows
+  test('the sky is a deeper blue, and the fibre of its paper shows', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.addStyleTag({
+      content: `.hero-sky ~ *, .hero-group--front, .hero__content, .hero__corner, .site-nav,
+        .first-screen__notice, .hero-sky__tint, .hero-sky__grey, .hero-stars {
+        visibility: hidden !important; }`,
+    });
+    const png = await page.screenshot({
+      clip: { x: 500, y: 120, width: 400, height: 200 },
+      scale: 'css',
+    });
+    const { data } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let [r, g, b, sum, squares] = [0, 0, 0, 0, 0];
+    const n = data.length / 3;
+    for (let i = 0; i < data.length; i += 3) {
+      const light = 0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!;
+      [r, g, b, sum, squares] = [
+        r + data[i]!,
+        g + data[i + 1]!,
+        b + data[i + 2]!,
+        sum + light,
+        squares + light * light,
+      ];
+    }
+    const mean = sum / n;
+    const [high, low] = [Math.max(r, g, b) / n, Math.min(r, g, b) / n];
+    expect((high - low) / high, 'a deeper blue than the pale paper sky').toBeGreaterThanOrEqual(
+      0.25,
+    );
+    expect(b / n, 'blue').toBeGreaterThan(r / n + 30);
+    expect(Math.sqrt(squares / n - mean * mean), 'the fibre shows').toBeGreaterThanOrEqual(3.5);
+    expect(mean, 'still light behind the black logo').toBeGreaterThan(160);
+  });
+
   test('a coconut is darker than the trunk, and the crown hides the top of the trunk', async ({
     page,
   }) => {

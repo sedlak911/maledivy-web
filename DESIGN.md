@@ -54,6 +54,8 @@ colors:
   season-snow: "#F1F4F5"
   season-steel: "#6F9BAD"
   season-overcast: "#AEB9C0"
+  # obloha v hero ve dne (review P31): sytější než bledý paper-sky, který nesou lístky s textem; v noci platí night-paper-sky
+  hero-sky: "#9CCFE6"
   # jaro (review P16): okvětní lístky a světlejší denní obloha
   season-blossom: "#F2C4CE"
   season-spring-sky: "#DDF0F2"
@@ -322,7 +324,7 @@ Paleta vychází ze skutečných barevných papírů ze starého dema (`default-
 - **paper-table `#F8EED6`** je deska dětského stolu (`body` a obal `.desk`), na které leží celá stránka (ADR 0012, 0013): hrubý kreslicí papír, 85 % cream + 15 % sand, o ~3 % tmavší a teplejší než list. Dva krémové papíry se oddělují tónem a hrubostí — stůl je hrubý kreslicí papír s reliéfem, list hladký psací papír — ne obrysem. V noci je stůl `night-paper-table #121B27` pod lampičkou, hladký: reliéf je zapečený pro denní světlo a jeho světlé boky vypadaly na tmavém papíru jako kůže (majitel 2026-11-10), noční blok tokenů ho vypne (`--table-relief: 0`), formace zůstává.
 - **paper-parchment `#F3E3BF`** je zažloutlý papír pro dopis rodičům, mapu a karty, které mají působit „starší“.
 - **paper-sand `#E8CFA0`** je pláž, patka pláže v hero, záložky.
-- **paper-sky `#CBE8EE`** a **paper-sea `#9FD3DC`** jsou nebe, mraky a vlny. Moře má vždy minimálně dva tónové kroky (světlejší vpředu, tmavší vzadu), jako vrstvený papír. V hero je přední tón **paper-lagoon `#4FA3BA`**: bledé `sea` se slévalo s oblohou a jejich hranice vypadala jako šev mezi dvěma obrázky. Zadní tón vždy vykukuje mezi oblohou a předním.
+- **paper-sky `#CBE8EE`** a **paper-sea `#9FD3DC`** jsou nebe, mraky a vlny. Obloha v hero je ve dne sytější **hero-sky `#9CCFE6`** s viditelným vláknem papíru (dlaždice `fibre` na síle 0,9, review P31); bledý `paper-sky` zůstává lístkům s textem. V noci platí `night-paper-sky`, na jaře světlejší `season-spring-sky`. Moře má vždy minimálně dva tónové kroky (světlejší vpředu, tmavší vzadu), jako vrstvený papír. V hero je přední tón **paper-lagoon `#4FA3BA`**: bledé `sea` se slévalo s oblohou a jejich hranice vypadala jako šev mezi dvěma obrázky. Zadní tón vždy vykukuje mezi oblohou a předním.
 - **paper-deep `#173F5F`** je hlubina, noční varianta, tmavé karty a patička. Jediná tmavá plocha pro text.
 - **paper-sun `#F6C445`** je slunce **a jediná barva CTA**. Nic jiného na stránce není žluté, aby tlačítko „Přihlásit dítě“ bylo vždy jedno na první pohled.
 - **paper-palm `#5FA05A` / paper-palm-dark `#2F6B35`** jsou listy palem a „hotovo“ stavy.
