@@ -4,7 +4,7 @@ import { svgPathProperties } from 'svg-path-properties';
 import { describe, expect, it } from 'vitest';
 import { CLOUD_DESIGNS, CLOUD_NAMES, cloudBox, cloudPath, cloudSvg } from './generate-clouds';
 
-/** review P11: more cloud shapes, each cut around round bumps with one straight cut underneath */
+/** review P11: more cloud shapes, each cut around round bumps, with smaller shallow ones underneath */
 describe('clouds', () => {
   const sample = (d: string, n = 400) => {
     const path = new svgPathProperties(d);
@@ -24,14 +24,37 @@ describe('clouds', () => {
   for (const name of CLOUD_NAMES) {
     const design = CLOUD_DESIGNS[name];
 
-    it(`${name}: the outline never goes below the straight cut, and runs along it once`, () => {
-      const points = sample(cloudPath(design));
-      expect(Math.max(...points.map((p) => p.y))).toBeLessThanOrEqual(design.base + 0.5);
-      const onCut = points.filter((p) => Math.abs(p.y - design.base) < 0.5);
-      // the straight cut is a long run: at least a third of the cloud's width
-      const xs = onCut.map((p) => p.x);
-      const [, , w] = cloudBox(design);
-      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(w / 3);
+    it(`${name}: the underside is a row of shallow bumps, not a straight cut`, () => {
+      // the owner, 2026-11-10: a flat bottom looked cut off
+      const under = sample(cloudPath(design), 2000)
+        .filter((p) => p.y >= design.base - 0.5)
+        .sort((a, b) => a.x - b.x);
+      // one rounded dip per bump of the underside
+      const dips = under.filter(
+        (p, i) =>
+          i > 0 &&
+          i < under.length - 1 &&
+          p.y >= under[i - 1]!.y &&
+          p.y > under[i + 1]!.y &&
+          p.y > design.base + 3,
+      );
+      expect(dips).toHaveLength(design.under.length);
+      // shallow: far flatter than the bumps on top
+      const deepest = Math.max(...under.map((p) => p.y)) - design.base;
+      const smallest = Math.min(...design.bumps.map((b) => b.r));
+      expect(deepest).toBeGreaterThan(5);
+      expect(deepest).toBeLessThan(smallest / 2);
+      // and nowhere a straight run along the cut
+      const flat = under.filter((p) => Math.abs(p.y - design.base) < 0.5);
+      const xs = flat.map((p) => p.x);
+      const run = xs.slice(1).reduce(
+        (acc, x, i) => {
+          const len = x - xs[i]! < 2 ? acc.len + (x - xs[i]!) : 0;
+          return { len, max: Math.max(acc.max, len) };
+        },
+        { len: 0, max: 0 },
+      );
+      expect(run.max).toBeLessThan(10);
     });
 
     it(`${name}: every bump shows a round top above the cut`, () => {

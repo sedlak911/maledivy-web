@@ -1,8 +1,9 @@
 /**
  * The hero's clouds (review P11: more shapes, the old lumpy one went). Each is cut the way a child
- * cuts a cloud: scissors around a row of round bumps, then one straight cut along the bottom. The
- * outline is the upper edge of the bumps, arc by arc, closed by the flat bottom; generate-edges then
- * roughens it like every other hero shape.
+ * cuts a cloud: scissors around a row of round bumps, then back along the bottom in smaller, shallow
+ * ones (the owner, 2026-11-10: a straight bottom looked cut off). The outline is the upper edge of
+ * the bumps, arc by arc, closed by the scallops underneath; generate-edges then roughens it like
+ * every other hero shape.
  *
  * Usage: tsx tools/generate-clouds.ts src/assets/shapes
  */
@@ -18,11 +19,16 @@ export interface Bump {
 }
 
 export interface CloudDesign {
-  /** where the straight cut runs */
+  /** the line the underside hangs from: the end bumps meet it, the scallops dip below it */
   base: number;
-  /** left to right; each overlaps the next, the first and the last reach below the cut */
+  /** left to right; each overlaps the next, the first and the last reach below the base */
   bumps: Bump[];
+  /** the scallops underneath, left to right, as shares of the width: uneven, as scissors go */
+  under: number[];
 }
+
+/** how deep a scallop dips, as a share of its width: far flatter than the bumps on top */
+export const UNDER_DEPTH = 0.15;
 
 export const CLOUD_NAMES = ['cloud', 'cloud-long', 'cloud-tall', 'cloud-puff'] as const;
 export type CloudName = (typeof CLOUD_NAMES)[number];
@@ -38,6 +44,7 @@ export const CLOUD_DESIGNS: Record<CloudName, CloudDesign> = {
       { x: 430, y: 165, r: 70 },
       { x: 505, y: 205, r: 52 },
     ],
+    under: [1.2, 0.9, 1.4, 1, 1.1],
   },
   // a long low bank: many small bumps of nearly one height
   'cloud-long': {
@@ -51,6 +58,7 @@ export const CLOUD_DESIGNS: Record<CloudName, CloudDesign> = {
       { x: 475, y: 160, r: 42 },
       { x: 530, y: 176, r: 36 },
     ],
+    under: [1, 1.3, 0.9, 1.2, 1, 1.1],
   },
   // a towering one: the bumps climb to a high crown
   'cloud-tall': {
@@ -62,6 +70,7 @@ export const CLOUD_DESIGNS: Record<CloudName, CloudDesign> = {
       { x: 350, y: 195, r: 72 },
       { x: 415, y: 250, r: 55 },
     ],
+    under: [1, 1.3, 0.9, 1.1],
   },
   // a small puff of three bumps
   'cloud-puff': {
@@ -71,6 +80,7 @@ export const CLOUD_DESIGNS: Record<CloudName, CloudDesign> = {
       { x: 150, y: 100, r: 58 },
       { x: 220, y: 128, r: 42 },
     ],
+    under: [1, 1.2, 0.9],
   },
 };
 
@@ -93,11 +103,11 @@ export function upperCrossing(a: Bump, b: Bump): Point {
   return p[1] <= q[1] ? p : q;
 }
 
-/** where a bump meets the straight cut, on its outer side */
+/** where a bump meets the base, on its outer side */
 function onBase(bump: Bump, base: number, side: -1 | 1): Point {
   const below = base - bump.y;
   if (below <= 0 || below >= bump.r) {
-    throw new Error(`the bump at ${bump.x} must reach below the cut at ${base}`);
+    throw new Error(`the bump at ${bump.x} must reach below the base at ${base}`);
   }
   return [bump.x + side * Math.sqrt(bump.r * bump.r - below * below), base];
 }
@@ -117,8 +127,27 @@ function arc(bump: Bump, from: Point, to: Point): string {
   return `A${fmt(bump.r)} ${fmt(bump.r)} 0 ${large} 1 ${fmt(to[0])} ${fmt(to[1])}`;
 }
 
-/** the outline: up and over every bump, then straight back along the cut */
-export function cloudPath({ base, bumps }: CloudDesign): string {
+/**
+ * the scallops, right to left from the end of the top back to its start: each a shallow arc
+ * dipping below the base, clockwise on screen like the top
+ */
+function underside(start: Point, end: Point, under: number[]): string {
+  const total = under.reduce((sum, share) => sum + share, 0);
+  let x = end[0];
+  return under
+    .toReversed()
+    .map((share, i) => {
+      const chord = ((end[0] - start[0]) * share) / total;
+      x = i === under.length - 1 ? start[0] : x - chord;
+      const depth = chord * UNDER_DEPTH;
+      const r = (chord * chord) / 4 / (2 * depth) + depth / 2;
+      return `A${fmt(r)} ${fmt(r)} 0 0 1 ${fmt(x)} ${fmt(start[1])}`;
+    })
+    .join(' ');
+}
+
+/** the outline: up and over every bump, then back along the scallops underneath */
+export function cloudPath({ base, bumps, under }: CloudDesign): string {
   const start = onBase(bumps[0], base, -1);
   const end = onBase(bumps.at(-1)!, base, 1);
   const turns = bumps.slice(0, -1).map((bump, i) => upperCrossing(bump, bumps[i + 1]));
@@ -129,21 +158,24 @@ export function cloudPath({ base, bumps }: CloudDesign): string {
     from = stops[i];
     return step;
   });
-  return `M${fmt(start[0])} ${fmt(start[1])} ${arcs.join(' ')} Z`;
+  return `M${fmt(start[0])} ${fmt(start[1])} ${arcs.join(' ')} ${underside(start, end, under)} Z`;
 }
 
 /** the box around the outline, with a margin for the scissors */
 export function cloudBox(
-  { base, bumps }: CloudDesign,
+  { base, bumps, under }: CloudDesign,
   margin = 10,
 ): [number, number, number, number] {
-  // the end bumps sit above the cut, so the scissors go round their widest point
+  // the end bumps sit above the base, so the scissors go round their widest point
   const left = bumps[0].x - bumps[0].r;
   const right = bumps.at(-1)!.x + bumps.at(-1)!.r;
   const top = Math.min(...bumps.map((b) => b.y - b.r));
+  // the widest scallop dips deepest
+  const width = onBase(bumps.at(-1)!, base, 1)[0] - onBase(bumps[0], base, -1)[0];
+  const deepest = ((width * Math.max(...under)) / under.reduce((a, b) => a + b, 0)) * UNDER_DEPTH;
   const x = Math.floor(left - margin);
   const y = Math.floor(top - margin);
-  return [x, y, Math.ceil(right + margin) - x, Math.ceil(base + margin) - y];
+  return [x, y, Math.ceil(right + margin) - x, Math.ceil(base + deepest + margin) - y];
 }
 
 export function cloudSvg(design: CloudDesign): string {
