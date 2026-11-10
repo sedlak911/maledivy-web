@@ -781,6 +781,58 @@ test.describe('the sea and what floats on it', () => {
     expect(await ports(page, '.hero-prop__hull')).toBe(0);
   });
 
+  // review P14: a teaser nobody sees is none; on a laptop the left palm hid a quarter of the ship
+  test("the year's ship sails clear of the palms on a laptop", async ({ page }) => {
+    const pixels = async (clip: { x: number; y: number; width: number; height: number }) =>
+      sharp(await page.screenshot({ clip }))
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+    for (const [width, height] of [
+      [1280, 800],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      await page.evaluate(() => {
+        for (const animation of document.getAnimations()) animation.pause();
+      });
+      const box = (await page.locator('.hero-prop').boundingBox())!;
+      const clip = {
+        x: Math.round(box.x),
+        y: Math.round(box.y),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      };
+      const hide = async (selector: string) => {
+        const tag = await page.addStyleTag({
+          content: `${selector} { visibility: hidden !important; }`,
+        });
+        return () => tag.evaluate((el) => (el as HTMLStyleElement).remove());
+      };
+      const showPalms = await hide('.hero-palm');
+      const ship = await pixels(clip);
+      const showShip = await hide('.hero-prop');
+      const sea = await pixels(clip);
+      await showPalms();
+      await showShip();
+      const seen = await pixels(clip);
+      const differs = (a: Buffer, b: Buffer, i: number) =>
+        Math.abs(a[i]! - b[i]!) +
+          Math.abs(a[i + 1]! - b[i + 1]!) +
+          Math.abs(a[i + 2]! - b[i + 2]!) >
+        30;
+      let cut = 0;
+      let hidden = 0;
+      for (let i = 0; i < ship.length; i += 3) {
+        if (!differs(ship, sea, i)) continue;
+        cut++;
+        if (differs(ship, seen, i)) hidden++;
+      }
+      expect(hidden / cut, `${width}`).toBeLessThan(0.15);
+    }
+  });
+
   test('by night the ship stays black, and its sails catch a little of the moon', async ({
     page,
   }) => {
