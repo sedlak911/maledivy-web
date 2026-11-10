@@ -44,6 +44,11 @@ describe('deskFor', () => {
     expect(kinds('notFound')).toEqual(['stamp', 'stamp-print']);
   });
 
+  it("on the page about us the first thing lies away from the palm leaf over the sheet's end edge", () => {
+    // AboutCamp's frond reaches past the sheet's end edge near its top (DESIGN.md § Layout)
+    expect(deskFor('about')[0].side).toBe('start');
+  });
+
   it('the sides take turns down the table', () => {
     for (const page of DESK_PAGES) {
       deskFor(page).forEach((item, k, all) => {

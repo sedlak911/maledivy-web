@@ -46,6 +46,8 @@ test.describe('the table', () => {
     const image = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
     expect(image).toContain('wood-1024');
     const sheet = (await page.locator('.desk .sheet').first().boundingBox())!;
+    // the bare wood: what the page lays on it is not the table
+    await page.addStyleTag({ content: '.desk__item { visibility: hidden !important; }' });
     // just under the bar, near the light: the falloff of the light across the table (base.css)
     // darkens the far parts of the table on purpose
     const mean = await meanColour(page, { x: 16, y: 120, width: sheet.x - 32, height: 200 });
@@ -120,6 +122,50 @@ test.describe('the table', () => {
     expect(s.desk).toContain('formation-1024');
     expect(s.relief).toBeGreaterThan(0);
     expect(s.deskRelief).toBeGreaterThan(0);
+  });
+});
+
+test.describe('where the desk ends', () => {
+  test('the sheet still lies on the table where the page ends', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'the shadow under a 72 rem sheet');
+    await page.goto('/o-nas/', { waitUntil: 'networkidle' });
+    const sheet = page.locator('.desk .sheet').last();
+    await sheet.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }));
+    const box = (await sheet.boundingBox())!;
+    const below = { x: box.x + 120, y: box.y + box.height + 2, width: box.width - 240, height: 6 };
+    const shaded = luminance(await meanColour(page, below));
+    await page.addStyleTag({ content: '.sheet { box-shadow: none !important; }' });
+    const bare = luminance(await meanColour(page, below));
+    expect(
+      bare - shaded,
+      `the shadow under the sheet: ${shaded} with, ${bare} without`,
+    ).toBeGreaterThanOrEqual(2);
+  });
+
+  test('at night the lamp lights the table down to the footer', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'one window is enough for the light');
+    await page.clock.setFixedTime(new Date(NIGHT));
+    await page.goto('/o-nas/', { waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('data-lighting', 'night');
+    const sheet = page.locator('.desk .sheet').last();
+    await sheet.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }));
+    // the footer's waves rise into the air above it: what lies under them is the table
+    await page.addStyleTag({ content: '.site-footer { visibility: hidden !important; }' });
+    const box = (await sheet.boundingBox())!;
+    // the bare table in both margins, just above and just below the sheet's end: the lamp darkens
+    // the side away from the light most, so a seam shows there first
+    const width = page.viewportSize()!.width;
+    for (const x of [16, width - 64]) {
+      const at = (dy: number) => ({ x, y: box.y + box.height + dy, width: 48, height: 24 });
+      const above = luminance(await meanColour(page, at(-40)));
+      const below = luminance(await meanColour(page, at(16)));
+      expect(
+        Math.abs(above - below),
+        `no seam in the wood at x ${x}: ${above} above, ${below} below`,
+      ).toBeLessThanOrEqual(3);
+    }
   });
 });
 
@@ -311,7 +357,9 @@ const DESK_PAGES = [
 
 test.describe('where the things lie', () => {
   for (const path of DESK_PAGES) {
-    test(`desk items never touch text or controls on ${path}`, async ({ page }, testInfo) => {
+    test(`desk items never touch text, controls or pieces on ${path}`, async ({
+      page,
+    }, testInfo) => {
       await page.goto(path, { waitUntil: 'networkidle' });
       const items = await page.locator('.desk-item').count();
       // a phone has no margin to spare: nothing lies there (see 'on a phone they only peek')
@@ -351,10 +399,26 @@ test.describe('where the things lie', () => {
             },
             text: 'a control',
           }));
+        // a palm leaf off the sheet's edge, a photo, a card: the things on the table lie beside
+        // them with a little air between, never on them (the hero's scene is not on the table)
+        const AIR = 4;
+        const decorations = [...main.querySelectorAll('.m, img, picture, svg')]
+          .filter((el) => !el.closest('.desk__item, .first-screen'))
+          .map((el) => ({ r: el.getBoundingClientRect(), text: `a piece: ${el.className}` }))
+          .filter(({ r }) => r.width > 0 && r.height > 0)
+          .map(({ r, text }) => ({
+            rect: {
+              left: r.left - AIR,
+              right: r.right + AIR,
+              top: r.top - AIR,
+              bottom: r.bottom + AIR,
+            },
+            text,
+          }));
         const meet = (a: R, b: R) =>
           a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         return things.flatMap((thing) =>
-          [...words, ...controls]
+          [...words, ...controls, ...decorations]
             .filter((other) => meet(thing, other.rect))
             .map((other) => other.text),
         );

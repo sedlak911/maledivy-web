@@ -4,7 +4,8 @@
  * (components/desk/items.ts); a page left with one kind gets a second from the list of things that
  * belong everywhere. The things take turns left and right down the table, the first at 8 % of its
  * height and each next 22 % lower, each turned by up to 25° from a seed of the page: the same page
- * lies the same way every build.
+ * lies the same way every build. The side of the first thing comes from the seed too, unless the
+ * page already has a piece of its own in that margin (FIRST_SIDE).
  */
 import { hash32 } from '../components/materials/types';
 import type { DeskKind } from '../components/desk/items';
@@ -48,12 +49,18 @@ const SETS: Record<DeskPage, DeskKind[]> = {
 
 export const DESK_PAGES = Object.keys(SETS) as DeskPage[];
 
+/** pages whose own pieces take a margin near the top, so the first thing lies on the other side */
+const FIRST_SIDE: Partial<Record<DeskPage, DeskPlacement['side']>> = {
+  // AboutCamp's palm frond reaches over the sheet's end edge (DESIGN.md § Layout)
+  about: 'start',
+};
+
 const FIRST_AT = 0.08;
 const STEP_AT = 0.22;
 const MAX_TURN = 25;
 
 export function deskFor(page: DeskPage): DeskPlacement[] {
-  const first = hash32(page) % 2 ? 'start' : 'end';
+  const first = FIRST_SIDE[page] ?? (hash32(page) % 2 ? 'start' : 'end');
   return SETS[page].map((kind, k) => {
     const turn = (hash32(`${page}:${k}`) % 5001) / 100 - MAX_TURN;
     return {

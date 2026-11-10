@@ -7,13 +7,16 @@
  */
 @layer components {
   /* overflow: clip keeps the lamp's lower half off the footer once the desk ends, and unlike hidden
-     it starts no scroll container, so the lamp still sticks to the window. flow-root keeps the
-     sheet's top margin inside: collapsed through, it moved the desk's edge 64 px off the beach */
+     it starts no scroll container, so the lamp still sticks to the window. The desk reaches down to
+     the footer (its bottom padding is the air above it), so what it clips is never the sheet's
+     shadow and the wood above the footer is lit like the rest. flow-root keeps the sheet's top
+     margin inside: collapsed through, it moved the desk's edge 64 px off the beach */
   .desk {
     position: relative;
     isolation: isolate;
     display: flow-root;
     overflow: clip;
+    padding-block-end: var(--space-3xl);
   }
 
   .desk__lamp {
