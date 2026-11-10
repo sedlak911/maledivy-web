@@ -14,3 +14,11 @@ export function themeShown(
 ): boolean {
   return !t.draft || showDrafts;
 }
+
+/** the hero prop: shown with the theme, or before it as a teaser (review P14) */
+export function propShown(
+  t: YearTheme = current,
+  showDrafts: boolean = isLabEnabled(import.meta.env.LAB_ENABLED),
+): boolean {
+  return t.teaser === true || themeShown(t, showDrafts);
+}

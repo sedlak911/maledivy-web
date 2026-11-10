@@ -1,18 +1,36 @@
 ---
 /**
- * The theme's one piece in the hero: a ship with a torn sail, floating between the two tones of the
- * sea and rocking with them (DESIGN.md § Theme Layer). A phone has no room for it.
+ * The theme's one piece in the hero: a ship with a black hull, black torn sails, brown masts and a
+ * row of cannons, floating between the two tones of the sea and riding with them (DESIGN.md § Theme
+ * Layer). It is the landing's teaser (review P14): it shows while the rest of the theme is a draft,
+ * so it carries no word. A phone has no room for it.
  */
 import Paper from '../../components/materials/Paper.astro';
 import { svgDataUri } from '../../components/materials/shapes';
 import { theme } from './index';
+import rigging from './shapes/ship-rigging.svg?raw';
 import sail from './shapes/ship-sail.svg?raw';
 import ship from './shapes/ship.svg?raw';
 ---
 
-<div class="hero-prop" data-theme-sample={theme.draft ? '' : undefined}>
-  <Paper cutout={svgDataUri(ship)} color="wood" lift={2} seed={theme.rok} />
-  <Paper cutout={svgDataUri(sail)} color="parchment" lift={1} onLift={1} seed={theme.rok + 1} />
+<div class="hero-prop" data-theme-sample={theme.draft && !theme.teaser ? '' : undefined}>
+  <Paper cutout={svgDataUri(ship)} color="logo" lift={2} seed={theme.rok} class="hero-prop__hull" />
+  <Paper
+    cutout={svgDataUri(sail)}
+    color="logo"
+    lift={1}
+    onLift={1}
+    seed={theme.rok + 1}
+    class="hero-prop__sail"
+  />
+  <Paper
+    cutout={svgDataUri(rigging)}
+    color="wood"
+    lift={2}
+    onLift={1}
+    seed={theme.rok + 2}
+    class="hero-prop__rigging"
+  />
 </div>
 
 <style>
@@ -29,6 +47,18 @@ import ship from './shapes/ship.svg?raw';
     .hero-prop :global(.m) {
       position: absolute;
       inset: 0;
+    }
+
+    /* black paper stays black under the moon: the night swap of paper-logo is for the logo, which
+       must stand out of the dark sky; the sails catch a little of the moon, as the boat's do */
+    :global(html[data-lighting='night']) .hero-prop {
+      --paper-logo: var(--color-film-base);
+    }
+
+    :global(html[data-lighting='night'])
+      .hero-prop
+      :global(.hero-prop__sail > .m__lift > .m__paper) {
+      --paper-color: color-mix(in oklab, var(--color-film-base) 78%, var(--paper-moon));
     }
 
     @media (max-width: 48rem) {

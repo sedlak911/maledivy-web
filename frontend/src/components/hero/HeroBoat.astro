@@ -1,9 +1,11 @@
 ---
 /**
- * A little boat out on the water, for every year. It lies
- * between the two tones of the sea with its hull below the lowest trough, so a passing wave can
- * hide its keel but it never hangs in the air. A phone has no room for it.
+ * A merchant sailing ship out on the water, for every year (review P14): light sails, cargo on
+ * deck, no cannons, so it never reads as the year's ship. It lies between the two tones of the
+ * sea with its hull below the lowest trough, so a passing wave can hide its keel but it never hangs
+ * in the air. A phone has no room for it.
  */
+import cargo from '../../assets/hero/boat-cargo.svg?raw';
 import boat from '../../assets/hero/boat.svg?raw';
 import sail from '../../assets/hero/boat-sail.svg?raw';
 import Paper from '../materials/Paper.astro';
@@ -17,8 +19,23 @@ const { seed } = Astro.props;
 ---
 
 <div class="hero-boat">
-  <Paper cutout={svgDataUri(boat)} color="wood" lift={2} seed={seed + 21} />
-  <Paper cutout={svgDataUri(sail)} color="cream" lift={1} onLift={1} seed={seed + 22} />
+  <Paper cutout={svgDataUri(boat)} color="wood" lift={2} seed={seed + 21} class="hero-boat__hull" />
+  <Paper
+    cutout={svgDataUri(sail)}
+    color="cream"
+    lift={1}
+    onLift={1}
+    seed={seed + 22}
+    class="hero-boat__sail"
+  />
+  <Paper
+    cutout={svgDataUri(cargo)}
+    color="kraft"
+    lift={2}
+    onLift={1}
+    seed={seed + 23}
+    class="hero-boat__cargo"
+  />
 </div>
 
 <style>
@@ -39,7 +56,7 @@ const { seed } = Astro.props;
     /* the sail catches the moon */
     :global(html[data-lighting='night'])
       .hero-boat
-      > :global(.m:last-child > .m__lift > .m__paper) {
+      :global(.hero-boat__sail > .m__lift > .m__paper) {
       --paper-color: color-mix(in oklab, var(--paper-moon) 55%, var(--paper-sky));
     }
 

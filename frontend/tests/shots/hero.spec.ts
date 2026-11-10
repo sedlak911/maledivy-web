@@ -931,13 +931,13 @@ test.describe('the year in the hero', () => {
 
   test('the prop rocks with the sea and never comes near the words', async ({ page }) => {
     await open(page);
-    await expect(page.locator('.hero-sea__bob [data-theme-sample]')).toHaveCount(1);
+    await expect(page.locator('.hero-sea__bob .hero-prop')).toHaveCount(1);
     for (const [width, height] of [
       [1024, 768],
       [1440, 900],
     ] as const) {
       await page.setViewportSize({ width, height });
-      const prop = (await page.locator('.hero-sea__bob [data-theme-sample]').boundingBox())!;
+      const prop = (await page.locator('.hero-sea__bob .hero-prop').boundingBox())!;
       for (const selector of ['.hero__slogan', '.hero__actions']) {
         const words = (await page.locator(selector).boundingBox())!;
         const apart =
@@ -953,7 +953,7 @@ test.describe('the year in the hero', () => {
   test('a phone has no room for the prop', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
-    await expect(page.locator('.hero-sea__bob [data-theme-sample]')).toBeHidden();
+    await expect(page.locator('.hero-sea__bob .hero-prop')).toBeHidden();
   });
 
   test('the production build shows no theme', () => {
@@ -961,6 +961,15 @@ test.describe('the year in the hero', () => {
     for (const sign of ['theme-word', 'data-theme-sample', 'Pirata']) {
       expect(html, sign).not.toContain(sign);
     }
+  });
+
+  // review P14: the landing always carries a small hint of the year's theme, and not a word of it
+  test('the production build sails the ship as a teaser, without a word', async ({ page }) => {
+    await page.setContent(production().replace(/<script[\s\S]*?<\/script>/g, ''));
+    const ship = page.locator('.hero-sea__bob .hero-prop');
+    await expect(ship).toHaveCount(1);
+    expect((await ship.textContent())!.trim()).toBe('');
+    await expect(ship.locator('[alt], [aria-label], [title]')).toHaveCount(0);
   });
 });
 

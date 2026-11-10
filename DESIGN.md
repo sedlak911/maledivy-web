@@ -508,7 +508,7 @@ Pravidla:
 ## Shapes
 
 - **Žádný `border-radius` jako výchozí.** Tvary vznikají maskou z SVG cesty. `rounded.none` je norma, `rounded.soft` (3 px) výjimka pro karty s fakty, inputy a okraje obrazovek zařízení (svorka dronu, okno fotky GoPro), `rounded.print` (8 px) jen pro rámeček instaxu (skutečný instantní tisk má zaoblené rohy), `rounded.pill` jen pro samolepkové štítky („zbývá 7 míst“) s bílým obrysem. Rohy přístrojů škálují s předmětem: `--rounded-device` 7 cqi, `--rounded-device-screen` 5,4 cqi a `--rounded-device-body` 4 cqi (roh skutečného telefonu nebo kamery je 14–17 % kratší strany, YAML je v px, proto žijí v `tokens.css`).
-- **Tábor v hero:** stan s podsadou (dřevo, plátno `palm-dark`, vchod `deep`) a oheň na pláži, loďka mezi dvěma tóny moře s trupem pod nejnižším dolem vlny, aby nikdy nevisela ve vzduchu. Zdroje v `src/assets/hero/`.
+- **Tábor v hero:** stan s podsadou (dřevo, plátno `palm-dark`, vchod `deep`) a oheň na pláži, loďka mezi dvěma tóny moře s trupem pod nejnižším dolem vlny, aby nikdy nevisela ve vzduchu. Loďka je obchodní plachetnice (review P14, ADR 0015): dřevěný trup se zvýšenou zádí a přídí, dvě světlé plachty a vlaječka z `cream`, bedny a sud z `kraft`, žádná děla, aby se nikdy nesplétla s černou lodí ročníku. Zdroje v `src/assets/hero/`.
 - **Hero tvary** (zdroje v `../dt-maledivy-demo-frontend/images/landing-page/`): `cloud`, `sun`, `palm-tree-trunk`, `palm-leaf`, `beach`, `sea`, `coconut`, `torn-paper-menu`. Všechny se při buildu přegenerují s okrajem `cut` a exportují i jako AVIF/WebP výřezy pro případ, že maska na iPhonu trhá.
 - **Trvalá knihovna prvků** (ostrov): mrak (jeden kus papíru, bez druhé vrstvy za sebou, ve čtyřech střizích: review P11), slunce s paprsky (plisovaný sunburst, pomalu se kývá), palma (kmen + 5–7 listů), vlny (3 vrstvené pruhy), pláž s oblázky, kokos, racek, mušle a hvězdice, loďka z papíru.
 - **UI prvky z papíru:** páska, kolíček, špendlík, polaroid rámeček, razítko (kulaté, coral, lehce otočené, s nedotiskem), samolepka (bílý 2 px obrys), záložka (index tab), ohnutý roh, pečeť (wine), provázek.
@@ -664,12 +664,12 @@ Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Palm
 
 ## Theme Layer (tematická vrstva ročníku)
 
-Trvalý jazyk = ostrov a papír. Téma roku žije ve vyhrazených slotech a nikde jinde, aby se za rok vyměnilo bez přepisu systému. Piráti 2027 jsou **ukázkové** téma pro vývoj návrhu; skutečné téma dalšího ročníku bude jiné a vymění se stejným postupem. Ukázka je `draft`: vidět je jen s `LAB_ENABLED` a produkční build ji odmítne. Výměna tématu je složka `theme/<rok>/` a řádky v `theme/current.ts`.
+Trvalý jazyk = ostrov a papír. Téma roku žije ve vyhrazených slotech a nikde jinde, aby se za rok vyměnilo bez přepisu systému. Piráti 2027 jsou **ukázkové** téma pro vývoj návrhu; skutečné téma dalšího ročníku bude jiné a vymění se stejným postupem. Ukázka je `draft`: vidět je jen s `LAB_ENABLED` a produkční build ji odmítne. Výjimkou je rekvizita v hero tématu s `teaser` (review P14, ADR 0015): na hlavní stránce pluje jako upoutávka už před odhalením tématu, bez jediného slova. Výměna tématu je složka `theme/<rok>/` a řádky v `theme/current.ts`.
 
 | Slot | 2027: Černá perla | Pravidlo |
 |---|---|---|
 | **Hero slovo** | název příběhu v Pirata One, samostatný řádek pod názvem; rok ne (review P8), ukázkové téma 2027 slovo nemá | jediné místo tematického fontu v hero |
-| **Hero rekvizita** | loď s roztrženou plachtou na moři (lift 2, pluje s mořem) | max. jeden tematický prvek v hero, nikdy nezakrývá text |
+| **Hero rekvizita** | loď s černým trupem (`logo`), černými potrhanými plachtami, hnědými stěžni a pásem s pěti děly (`wood`) na moři (lift 2, pluje s mořem); upoutávka, v produkci už teď; v noci zůstává černá (`film-base`) a plachty trochu chytí měsíc | max. jeden tematický prvek v hero, nikdy nezakrývá text; upoutávka nenese slovo, font tématu ani popisek |
 | **Sekce Příběh** | mapa (parchment, `deckle`), tečkovaná trasa a X, kompas, pirátská a královská vlajka, truhla; nadpis v Pirata One | jediná sekce, kde téma smí být naplno |
 | **Drobnosti** | odrážky jako zlaťáky, pečeť na úspěchu formuláře, papoušek vykukující z okraje listu u FAQ | max. 3 drobnosti na celé stránce |
 | **Barvy** | wine (pečeť), wood (truhla), ink-black (vlajka) | téma **nepřidává** barvy do palety, používá existující |

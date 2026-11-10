@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { theme, themeShown } from './current';
+import { propShown, theme, themeShown } from './current';
 
 describe('the theme of the year', () => {
   it('a draft shows only with the lab on', () => {
@@ -10,6 +10,22 @@ describe('the theme of the year', () => {
 
   it('a confirmed theme shows everywhere', () => {
     expect(themeShown({ rok: 2027, draft: false }, false)).toBe(true);
+  });
+
+  // review P14: the landing always carries a small hint of the year's theme, a piece with no word
+  it("a teaser's hero prop shows while the rest of the theme is a draft", () => {
+    expect(propShown({ rok: 2027, draft: true, teaser: true }, false)).toBe(true);
+    expect(themeShown({ rok: 2027, draft: true, teaser: true }, false)).toBe(false);
+  });
+
+  it('a draft without a teaser keeps its prop to the lab', () => {
+    expect(propShown({ rok: 2027, draft: true }, false)).toBe(false);
+    expect(propShown({ rok: 2027, draft: true }, true)).toBe(true);
+    expect(propShown({ rok: 2027, draft: false }, false)).toBe(true);
+  });
+
+  it("this year's ship is the teaser (review P14)", () => {
+    expect(theme.teaser).toBe(true);
   });
 
   // a tripwire on purpose: the sample must not reach the public by accident. It changes the day the

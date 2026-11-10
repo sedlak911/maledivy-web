@@ -2,6 +2,6 @@
  * Swapping a year's theme: point year.ts at the new folder and change the two lines below to the
  * same folder; current.test.ts holds them together. The theme font comes from the folder's index.ts.
  */
-export { theme, themeShown } from './year';
+export { propShown, theme, themeShown } from './year';
 export { default as HeroProp } from './2027/HeroProp.astro';
 export { default as Pribeh } from './2027/Pribeh.astro';

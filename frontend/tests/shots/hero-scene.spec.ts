@@ -747,6 +747,63 @@ test.describe('the sea and what floats on it', () => {
     expect(order[1]).toContain('hero-boat');
     expect(order.at(-1)).toContain('hero-sea__track--front');
   });
+
+  /** the colour a piece of paper is cut from, as sRGB 0–1, whatever form the browser keeps it in */
+  const paperOf = (page: Page, selector: string) =>
+    page.locator(`${selector} > .m__lift > .m__paper`).evaluate((paper) => {
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.fillStyle = getComputedStyle(paper).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((c) => c / 255);
+      const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return { r: r!, g: g!, b: b!, y: 0.2126 * lin(r!) + 0.7152 * lin(g!) + 0.0722 * lin(b!) };
+    });
+  /** round holes in a cut-out, where the paper under it shows through as a cannon's mouth */
+  const ports = (page: Page, selector: string) =>
+    page.locator(`${selector} > .m__lift > .m__paper`).evaluate((paper) => {
+      const mask = decodeURIComponent(getComputedStyle(paper).maskImage);
+      return (mask.match(/a[\d.]+ [\d.]+ 0 1 0/g) ?? []).length / 2;
+    });
+
+  // review P14: the year's ship as the owner described it, the teaser the landing always carries
+  test("the year's ship has a black hull, brown masts, black torn sails and cannons", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    expect((await paperOf(page, '.hero-prop__hull')).y).toBeLessThan(0.03);
+    expect((await paperOf(page, '.hero-prop__sail')).y).toBeLessThan(0.03);
+    const mast = await paperOf(page, '.hero-prop__rigging');
+    expect(mast.r).toBeGreaterThan(mast.b + 0.15);
+    expect(mast.y).toBeGreaterThan(0.05);
+    expect(mast.y).toBeLessThan(0.25);
+    expect(await ports(page, '.hero-prop__rigging')).toBeGreaterThanOrEqual(4);
+    expect(await ports(page, '.hero-prop__hull')).toBe(0);
+  });
+
+  test('by night the ship stays black, and its sails catch a little of the moon', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    await page.evaluate(() => (document.documentElement.dataset.lighting = 'night'));
+    const hull = await paperOf(page, '.hero-prop__hull');
+    const sail = await paperOf(page, '.hero-prop__sail');
+    expect(hull.y).toBeLessThan(0.03);
+    expect(sail.y).toBeGreaterThan(hull.y);
+    expect(sail.y).toBeLessThan(0.15);
+  });
+
+  test('the other boat is a merchant: light sails, cargo, no cannons', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    expect((await paperOf(page, '.hero-boat__sail')).y).toBeGreaterThan(0.75);
+    await expect(page.locator('.hero-boat__cargo')).toHaveCount(1);
+    for (const piece of ['.hero-boat__hull', '.hero-boat__sail', '.hero-boat__cargo']) {
+      expect(await ports(page, piece), piece).toBe(0);
+      expect((await paperOf(page, piece)).y, piece).toBeGreaterThan(0.05);
+    }
+  });
 });
 
 test.describe('the camp', () => {

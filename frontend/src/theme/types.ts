@@ -10,4 +10,9 @@ export interface YearTheme {
    * theme shows, and a production build refuses its name while the theme is a draft
    */
   font?: string;
+  /**
+   * the hero prop is a teaser (review P14): it shows on the landing while the rest of the theme is
+   * still a draft, so it must give nothing away in words
+   */
+  teaser?: boolean;
 }
