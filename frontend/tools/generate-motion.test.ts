@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { swingEasing, swingSamples } from './generate-motion';
+import { settleEasing, settleSamples, swingEasing, swingSamples } from './generate-motion';
 
 const generatedCss = readFileSync(resolve(__dirname, '../src/styles/motion.generated.css'), 'utf8');
 
@@ -31,5 +31,35 @@ describe('swingEasing (spec § 4.8, principle 5)', () => {
 
   it('is deterministic', () => {
     expect(swingEasing()).toBe(swingEasing());
+  });
+});
+
+// the owner, 2026-11-10: the sun and the moon stopped dead where they came up
+describe('settleEasing: a piece comes up, goes a little past and comes to rest', () => {
+  const s = settleSamples();
+
+  it('has 24 points from 0 to 1, never below the start', () => {
+    expect(s).toHaveLength(24);
+    expect(s[0]).toBe(0);
+    expect(s.at(-1)).toBe(1);
+    expect(Math.min(...s)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('goes 4 % past its place, no more', () => {
+    expect(Math.max(...s)).toBeGreaterThan(1.03);
+    expect(Math.max(...s)).toBeLessThanOrEqual(1.04);
+  });
+
+  it('is all but still at the end, so it never stops dead', () => {
+    expect(Math.abs(s.at(-1)! - s.at(-2)!)).toBeLessThan(0.005);
+  });
+
+  it('starts quickly, as out of the sea', () => {
+    expect(s[1]).toBeGreaterThan(0.1);
+  });
+
+  it('is a linear() of those points, written to the generated sheet', () => {
+    expect(settleEasing()).toMatch(/^linear\(0, .*, 1\)$/);
+    expect(generatedCss).toContain(`--ease-settle: ${settleEasing()};`);
   });
 });

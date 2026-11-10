@@ -93,8 +93,8 @@
     --ease-sway: cubic-bezier(0.45, 0, 0.55, 1); /* sine in-out for loops */
     --ease-flutter: linear(0, 0.5 15%, 0.9 30%, 1.04 45%, 0.99 60%, 1);
     --ease-hop: cubic-bezier(0.45, -0.18, 0.8, 0.45); /* a little hop up, then away */
-    /* the hop backwards: up, a touch over, settle */
-    --ease-rise: cubic-bezier(0.2, 0.55, 0.55, 1.18);
+    /* aside on the way up: sets off and comes to rest; up itself is --ease-settle (motion.generated) */
+    --ease-glide: cubic-bezier(0.45, 0, 0.35, 1);
     --loop-sway: 3.5s;
     --sway-amp: 4deg;
     --loop-breathe: 6s;

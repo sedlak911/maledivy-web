@@ -185,6 +185,54 @@ test.describe('the sun as a switch', () => {
     expect(bend(moon), 'the moon along an arc too').toBeGreaterThan(40);
   });
 
+  // the owner, 2026-11-10: the piece coming up stopped dead in its place. It slows to rest instead
+  test('the piece coming up comes to rest softly, it never stops dead', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON);
+    /** how far a piece still goes in the last twentieth of its way, as a share of the whole way */
+    const lastStep = (piece: string, arc: string) =>
+      page.evaluate(
+        ([piece, arc]) => {
+          const el = document.querySelector(piece)!;
+          const moving = [el, document.querySelector(arc)!]
+            .flatMap((node) => node.getAnimations())
+            .filter((a) => a instanceof CSSTransition && a.transitionProperty === 'translate');
+          for (const a of moving) a.pause();
+          const end = Math.max(
+            ...moving.map((a) => {
+              const timing = a.effect!.getComputedTiming();
+              return Number(timing.delay) + Number(timing.duration);
+            }),
+          );
+          const at = (share: number) => {
+            for (const a of moving) a.currentTime = end * share;
+            const box = el.getBoundingClientRect();
+            return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+          };
+          const [first, late, last] = [at(0), at(0.95), at(1)];
+          return (
+            Math.hypot(last.x - late.x, last.y - late.y) /
+            Math.hypot(last.x - first.x, last.y - first.y)
+          );
+        },
+        [piece, arc],
+      );
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('night');
+    expect(await lastStep('.hero-moon', '.hero-moon__arc'), 'the moon').toBeLessThan(0.01);
+    // a click while the page still cross-fades lands on the fade, not on the switch
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every(
+          (a) => !(a.effect as KeyframeEffect | null)?.pseudoElement?.includes('view-transition'),
+        ),
+    );
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('day');
+    expect(await lastStep('.hero-sun__fall', '.hero-sun__arc'), 'the sun').toBeLessThan(0.01);
+  });
+
   test('the words win over the sun', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openAt(page, NOON);

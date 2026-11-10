@@ -115,16 +115,19 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
     }
 
     /* review P17: the piece that goes hops a little and sinks along an arc, the sun to the right,
-       the moon to the left, and the other comes up the same way back after a beat. The way aside
-       is even and the way down speeds up (or, coming up, slows down): two transitions on two
-       boxes, which draw the arc of a thrown ball */
+       the moon to the left, and the other comes up the same way back after a beat. Two transitions
+       on two boxes draw the arc. Going, the way aside is even and the way down speeds up, as a
+       thrown ball's, until the sea hides it. Coming, the piece is up quickly, a little past its
+       place and back, and glides in aside: both slow to rest, so it never stops dead (the owner,
+       2026-11-10) */
     .hero-sun__arc,
     .hero-moon__arc {
-      transition: translate var(--dur-arc) linear var(--dur-base);
+      transition: translate var(--dur-arc) var(--ease-glide) var(--dur-base);
     }
 
     :global(html[data-lighting='night']) .hero-sun__arc {
       translate: 30vw 0;
+      transition-timing-function: linear;
       transition-delay: 0ms;
     }
 
@@ -132,18 +135,20 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
       position: absolute;
       inset: 0;
       translate: -30vw 0;
+      transition-timing-function: linear;
       transition-delay: 0ms;
     }
 
     :global(html[data-lighting='night']) .hero-moon__arc {
       translate: 0 0;
+      transition-timing-function: var(--ease-glide);
       transition-delay: var(--dur-base);
     }
 
     .hero-sun__fall {
       position: relative;
       transition:
-        translate var(--dur-arc) var(--ease-rise) var(--dur-base),
+        translate var(--dur-arc) var(--ease-settle) var(--dur-base),
         opacity var(--dur-land) var(--ease-out);
     }
 
@@ -168,7 +173,7 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
     :global(html[data-lighting='night']) .hero-moon {
       translate: 0 0;
       transition:
-        translate var(--dur-arc) var(--ease-rise) var(--dur-base),
+        translate var(--dur-arc) var(--ease-settle) var(--dur-base),
         opacity var(--dur-land) var(--ease-out);
     }
 
