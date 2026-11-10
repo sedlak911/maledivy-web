@@ -14,10 +14,10 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 ## Krok 3: hlavní stránka a hero
 
 - [ ] **P7 · prostor.** Listí, déšť a sníh v různých vrstvách, něco padá v popředí, něco v pozadí, ať to působí prostorově. Slunce a měsíc vždy v pozadí.
-- [ ] **P8 · titulek.** Logo v popředí, rok vynechat. Jen název tábora a titulek „Pro zážitky na celý život nemusíte až na kraj světa.“ (dnes „…nemusíte na konec světa.“). Kolem loga může létat, co zrovna padá.
+- [ ] **P8 · titulek.** Logo v popředí, rok vynechat. Jen název tábora a titulek „Pro zážitky na celý život nemusíte až na kraj světa.“ (dnes „…nemusíte na konec světa.“). Kolem loga může létat, co zrovna padá. Rok pod logem pryč a nový titulek v `871c25e`; logo v popředí a padání kolem něj zbývá s P7.
 - [ ] **P9 · štítek počasí** („V Borači teď: x °C, déšť“) se líbí a má být i mimo ladicí režim. Poznámka: v produkci je, ukáže se, jakmile server zapisuje `weather.json` (časovač na VPS).
 - [ ] **P10 · nastavení webu.** Místo sluníčka vedle Přihlášení ozubené kolečko, vyjede nastavení: cookies (až budou), tmavý a světlý režim, zvuk, animace zapnout a vypnout. „Zastavit animace“ se přesune sem. **Rozhodnuto:** zvuk jsou zvuky prostředí podle počasí (moře, déšť, vítr, bouřka), vždy vypnuté, dokud je návštěvník nezapne; přijdou až po nastavení, potřebují nahrávky CC0.
-- [ ] **P11 · mraky.** Víc tvarů, dnešní tvar se nelíbí. Stačí jedna vrstva, dnes jsou zdvojené.
+- [x] **P11 · mraky.** Víc tvarů, dnešní tvar se nelíbí. Stačí jedna vrstva, dnes jsou zdvojené. Hotovo: jedna vrstva v `3e6eb2a`, čtyři střihy v `f18e8a5`.
 - [ ] **P12 · bouřka.** Blesky svítí podobně jako oheň, ale víc, ať opravdu bouří (světlo přes celé pozadí), a jdou z mraků.
 - [ ] **P13 · zamrzlé moře v zimě:** ne.
 - [ ] **P14 · náznak tématu.** Na hlavní stránce vždy malý náznak tématu ročníku. Loď s potrhanými plachtami: černý trup, hnědý stožár, černé potrhané plachty, děla. Druhá loďka obchodní. **Rozhodnuto:** pirátská loď jde do produkce už teď jako upoutávka, bez slova o tématu; smí vypadat jako loď z filmu. Druhá loďka je obchodní plachetnice se světlými plachtami, bez děl.
@@ -36,11 +36,11 @@ Připomínky majitele po prvním proklikání webu s novým menu (`bafbde3`). Ka
 
 Doplněno týž den večer, po proklikání starého návrhu. Patří ke kroku 3.
 
-- [ ] **P30 · úvodní obrazovka.** Při prvním otevření webu (i po reloadu, ne po prokliku) je menu schované a web se otevře jen se scénou a logem. Po pár vteřinách se ostatní prvky samy prolnou. **Otázka:** jak dlouho a co úvod přeruší. Přesunuto do kroku 3C: první otevření pozná jen hlavový skript a ten se v 3C stejně otevírá kvůli nastavení (P10).
+- [ ] **P30 · úvodní obrazovka.** Při prvním otevření webu (i po reloadu, ne po prokliku) je menu schované a web se otevře jen se scénou a logem. Po pár vteřinách se ostatní prvky samy prolnou. **Otázka:** jak dlouho a co úvod přeruší. Přesunuto do kroku 3C: první otevření pozná jen hlavový skript a ten se v 3C stejně otevírá kvůli nastavení (P10). Majitel 2026-11-10: menu až po scrollu, oznámení s ním. Hotovo v `3e6eb2a` (lišta a oznámení vyjedou s prvními 50 px scrollu); samo prolnutí ostatních prvků po pár vteřinách zůstává otevřené.
 - [ ] **P31 · obloha.** Modrá textura pozadí za mořem a sluncem: sytější modrá, na které je vidět vlákno papíru.
 - [ ] **P32 · palmy ve větru.** Když fouká, listy palem vlají.
 - [ ] **P33 · mraky na klik.** Mraky se po kliknutí zakymácejí a rozjedou se každý jiným směrem pryč z obrazovky, palma se zatřese a shodí kokosy. Vrátit mezi nápady.
-- [x] **P34 · web vyjede z vrstev** mezi pláží a mořem. Hotovo v `60fd494`.
+- [x] **P34 · web vyjede z vrstev** mezi pláží a mořem. Hotovo v `60fd494`. Doladěno v `3e6eb2a` (majitel 2026-11-10): přední skupina nemizí brzo, pláž odjede dolů z okna a palmy do stran jako ve starém návrhu.
 - [ ] **P35 · barevné lístečky.** Obsah na lístečcích různých barev (žlutá, modrá, bílá, hnědá) přilepených páskou: silná inspirace.
 - [x] **P36 · dětský stůl.** Varianta místo moře v pozadí: vyjede celá stránka a scénu zakryje. Kolem obsahu je pak dětský stůl ve školce: po stranách pohozené nůžky, propiska, pastelky, razítka s obrázky. U sekce o jídle (třeba na stránce Pro rodiče) ešus a příbor. **Rozhodnuto:** dětský stůl. Stránka vyjede celá a scénu zakryje, počasí zůstává v hero (P19 tím padá). Hotovo v plánu 3A: stůl a lampička `efb65cf`, vyjetí `60fd494`, předměty `57624de` a jejich rozpis po stránkách.
 
