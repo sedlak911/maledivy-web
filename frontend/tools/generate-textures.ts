@@ -10,6 +10,8 @@
  * fibre  = the same with three times the fibres (recycled paper: parchment, sand)
  * plastic = fine speckle only, no formation, no fibres (drone bezel, GoPro housing)
  * marker = worn-tip felt pen hairs for the display headings, opaque: baked over the heading colour
+ * speckle = recycled paper for the big sheet (ADR 0016), after the old demo: slow clouds, a calm
+ *          tooth, and flecks dark and light a few texels across, with short curled fibres
  * cardboard is a photographic CC0 tile, see tools/import-texture.ts
  *
  * Usage: tsx tools/generate-textures.ts public/textures
@@ -21,8 +23,14 @@ import sharp from 'sharp';
 import { gaussian, mulberry32, smoothstep01, valueNoise2d } from './lib/noise';
 import { parseDesignMd, resolveRef } from './tokens-from-design';
 
-export type TextureKind = 'grain' | 'fibre' | 'plastic' | 'marker';
-export const TEXTURE_KINDS: readonly TextureKind[] = ['grain', 'fibre', 'plastic', 'marker'];
+export type TextureKind = 'grain' | 'fibre' | 'plastic' | 'marker' | 'speckle';
+export const TEXTURE_KINDS: readonly TextureKind[] = [
+  'grain',
+  'fibre',
+  'plastic',
+  'marker',
+  'speckle',
+];
 export const TEXTURE_SIZE = 1024;
 export const TEXTURE_CENTRE = 0x80;
 const DESIGN_MD = fileURLToPath(new URL('../../DESIGN.md', import.meta.url));
@@ -97,6 +105,66 @@ function addFibres(
       y += dy;
     }
   }
+}
+
+/** a soft round fleck, wrapping, added on top of what is there */
+function addFleck(px: Float32Array, size: number, cx: number, cy: number, r: number, amp: number) {
+  const reach = Math.ceil(r + 1.5);
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const edge = Math.hypot(dx, dy) - r;
+      if (edge > 1) continue;
+      px[wrap(Math.round(cy) + dy, size) * size + wrap(Math.round(cx) + dx, size)] +=
+        amp * Math.min(1, 1 - edge);
+    }
+  }
+}
+
+/**
+ * The big sheet's recycled paper (ADR 0016): clouds of ≈ 100 and 25 px, a tooth of σ ≈ 4, flecks
+ * (dark ones more and stronger, as in the old demo's papers) and curled fibres both ways. Centred
+ * on 0x80 afterwards, since the flecks pull the mean.
+ */
+function speckle(size: number, seed: number, rand: () => number): Float32Array {
+  const coarse = valueNoise2d(seed + 2, Math.round(size / 100), Math.round(size / 100));
+  const fine = valueNoise2d(seed + 3, Math.round(size / 25), Math.round(size / 25));
+  const cc = Math.round(size / 100);
+  const cf = Math.round(size / 25);
+  const grain = tooth(size, 8, rand);
+  const px = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const v = y / size;
+      px[y * size + x] =
+        7 * coarse(u * cc, v * cc) + 3 * fine(u * cf, v * cf) + grain[y * size + x];
+    }
+  }
+  const perTile = (size / 512) ** 2;
+  for (let i = 0; i < 280 * perTile; i++) {
+    addFleck(px, size, rand() * size, rand() * size, 0.4 + rand() ** 3 * 1.6, -(40 + rand() * 60));
+  }
+  for (let i = 0; i < 220 * perTile; i++) {
+    addFleck(px, size, rand() * size, rand() * size, 0.5 + rand() ** 2 * 1.8, 30 + rand() * 50);
+  }
+  for (let i = 0; i < 80 * perTile; i++) {
+    let x = rand() * size;
+    let y = rand() * size;
+    let angle = rand() * Math.PI * 2;
+    const length = 4 + rand() * 14;
+    const amp = (rand() < 0.5 ? -1 : 1) * (14 + rand() * 22);
+    for (let k = 0; k < length; k++) {
+      px[wrap(Math.round(y), size) * size + wrap(Math.round(x), size)] += amp;
+      angle += (rand() - 0.5) * 0.5;
+      x += Math.cos(angle);
+      y += Math.sin(angle);
+    }
+  }
+  let mean = 0;
+  for (const v of px) mean += v;
+  mean /= px.length;
+  for (let i = 0; i < px.length; i++) px[i] += TEXTURE_CENTRE - mean;
+  return px;
 }
 
 /**
@@ -237,10 +305,12 @@ export async function generateTexture(
 ): Promise<Buffer> {
   if (kind === 'marker') return bakeMarker(markerLift(size, seed), size);
   const rand = mulberry32(seed + TEXTURE_KINDS.indexOf(kind) * 1000);
-  const form = kind === 'plastic' ? null : formation(size, seed);
-  const speck = tooth(size, 18, rand);
-  const px = new Float32Array(size * size);
-  for (let i = 0; i < px.length; i++) px[i] = TEXTURE_CENTRE + (form ? form[i] : 0) + speck[i];
+  const px = kind === 'speckle' ? speckle(size, seed, rand) : new Float32Array(size * size);
+  if (kind !== 'speckle') {
+    const form = kind === 'plastic' ? null : formation(size, seed);
+    const speck = tooth(size, 18, rand);
+    for (let i = 0; i < px.length; i++) px[i] = TEXTURE_CENTRE + (form ? form[i] : 0) + speck[i];
+  }
   const perTile = (size / 512) ** 2;
   // fibres: sparse, near-straight strokes; longer and denser on recycled paper
   if (kind === 'grain') addFibres(px, size, Math.round(120 * perTile), [2, 5], [3, 5], rand);
@@ -272,6 +342,7 @@ export const TEXTURE_OUTPUT: Record<TextureKind, TextureOutput> = {
   fibre: { format: 'webp', quality: 50 },
   plastic: { format: 'webp', quality: 50 },
   marker: { format: 'webp', quality: 70, colour: true },
+  speckle: { format: 'webp', quality: 60 },
 };
 
 export async function encodeTexture(png: Buffer, out: TextureOutput): Promise<Buffer> {
@@ -287,8 +358,9 @@ async function writeAll(outDir: string): Promise<void> {
     const png = await generateTexture(kind);
     const base = join(outDir, `${kind}-${TEXTURE_SIZE}`);
     const out = TEXTURE_OUTPUT[kind];
-    // the marker tile is RGB, 390 kB as PNG, and its tests build it themselves
-    if (kind !== 'marker') writeFileSync(`${base}.png`, png);
+    // the marker tile is RGB, 390 kB as PNG, and its tests build it themselves; nothing reads the
+    // speckle PNG either (code review C4), so it is not written
+    if (kind !== 'marker' && kind !== 'speckle') writeFileSync(`${base}.png`, png);
     writeFileSync(`${base}.${out.format}`, await encodeTexture(png, out));
     console.log(`wrote ${base}.{png,${out.format}}`);
   }

@@ -95,6 +95,25 @@ describe('generateTexture (hard-light tiles centred on mid grey)', () => {
     );
   });
 
+  // ADR 0016: the big sheet, after the old demo's recycled paper (its own files are of unknown origin)
+  it('speckle: centred on 0x80, a tile of 1024², flecks dark and light that grain does not have', async () => {
+    const speckle = await stats(await generateTexture('speckle'));
+    const grain = await stats(await generateTexture('grain'));
+    expect(speckle.meta.width).toBe(TEXTURE_SIZE);
+    expect(speckle.info.channels).toBe(1);
+    expect(Math.abs(speckle.mean - 0x80)).toBeLessThanOrEqual(2);
+    const share = (data: Buffer, mean: number, test: (d: number) => boolean) =>
+      data.filter((v) => test(v - mean)).length / data.length;
+    // a fleck is a few texels 40+ levels off the paper, which the grain's tooth never reaches
+    expect(share(speckle.data, speckle.mean, (d) => d <= -40)).toBeGreaterThan(0.002);
+    expect(share(speckle.data, speckle.mean, (d) => d >= 30)).toBeGreaterThan(0.002);
+    expect(share(grain.data, grain.mean, (d) => d <= -40)).toBeLessThan(0.0005);
+    // and the paper is cloudy, more than the grain's formation
+    expect(blockSd(speckle.data, TEXTURE_SIZE)).toBeGreaterThan(blockSd(grain.data, TEXTURE_SIZE));
+    // the tooth between the flecks is calm: most of the tile stays within ±12 of the mean
+    expect(share(speckle.data, speckle.mean, (d) => Math.abs(d) <= 12)).toBeGreaterThan(0.85);
+  });
+
   it('is deterministic for the same seed and differs for another seed', async () => {
     const a = await generateTexture('grain', TEXTURE_SIZE, 2027);
     const b = await generateTexture('grain', TEXTURE_SIZE, 2027);
@@ -103,21 +122,25 @@ describe('generateTexture (hard-light tiles centred on mid grey)', () => {
     expect(a.equals(c)).toBe(false);
   });
 
-  it('tiles seamlessly: left/right edges stay as close as inner neighbours', async () => {
-    const size = TEXTURE_SIZE;
-    const { data } = await stats(await generateTexture('grain'));
-    let edgeDiff = 0;
-    let innerDiff = 0;
-    for (let y = 0; y < size; y++) {
-      edgeDiff += Math.abs(data[y * size] - data[y * size + size - 1]);
-      innerDiff += Math.abs(data[y * size + size / 2 - 1] - data[y * size + size / 2]);
-    }
-    expect(edgeDiff / size).toBeLessThan((innerDiff / size) * 2 + 1);
-  });
+  for (const kind of ['grain', 'speckle'] as TextureKind[]) {
+    it(`${kind} tiles seamlessly: left/right and top/bottom edges stay as close as inner neighbours`, async () => {
+      const size = TEXTURE_SIZE;
+      const { data } = await stats(await generateTexture(kind));
+      let edgeDiff = 0;
+      let innerDiff = 0;
+      for (let k = 0; k < size; k++) {
+        edgeDiff += Math.abs(data[k * size] - data[k * size + size - 1]);
+        edgeDiff += Math.abs(data[k] - data[(size - 1) * size + k]);
+        innerDiff += Math.abs(data[k * size + size / 2 - 1] - data[k * size + size / 2]);
+        innerDiff += Math.abs(data[(size / 2 - 1) * size + k] - data[(size / 2) * size + k]);
+      }
+      expect(edgeDiff / size).toBeLessThan((innerDiff / size) * 2 + 1);
+    });
+  }
 });
 
 describe('encodeTexture', () => {
-  for (const kind of ['grain', 'fibre', 'plastic'] as TextureKind[]) {
+  for (const kind of ['grain', 'fibre', 'plastic', 'speckle'] as TextureKind[]) {
     it(`${kind}: the file the page loads keeps ≥ 80 % of the grain under 110 kB`, async () => {
       const png = await generateTexture(kind);
       const encoded = await encodeTexture(png, TEXTURE_OUTPUT[kind]);
