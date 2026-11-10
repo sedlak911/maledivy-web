@@ -3,6 +3,9 @@
  * What falls from the sky (DESIGN.md § Motion, ADR 0007): paper rain, snow and autumn leaves, one
  * mask tile on a long strip that moves by exactly one tile; fog on the sea's own waterline; and one
  * paper bolt, which never flashes. All of it is display: none until the data asks for it.
+ *
+ * It comes in two depths (review P7, P8): the far layers lie in the back of the scene, behind the
+ * logo, the near ones, the fog and the bolt in front of it.
  */
 import bolt from '../../assets/hero/bolt.svg?raw';
 import { FALL_TILE, TILE, weatherTile } from '../../lib/hero-scene';
@@ -11,50 +14,75 @@ import { seaTileDataUri, svgDataUri } from '../materials/shapes';
 
 interface Props {
   seed: number;
+  depth: 'far' | 'near';
 }
 
-const { seed } = Astro.props;
+const { seed, depth } = Astro.props;
 const near = `--hero-tile: ${TILE}px`;
 const far = `--hero-tile: ${TILE * 0.7}px`;
 const leaves = `--hero-tile: ${FALL_TILE.height}px; --hero-tile-wide: ${FALL_TILE.width}px`;
+const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: ${FALL_TILE.width * 0.7}px`;
 ---
 
-<div class="hero-weather">
-  <div class="hero-fog hero-fog--far">
-    <Paper cutout={seaTileDataUri('back')} color="moon" lift={0} seed={seed + 50} />
+{depth === 'far' ? (
+  <div class="hero-weather hero-weather--far">
+    <div class="hero-fall hero-fall--far hero-layer--far" style={farLeaves}>
+      <Paper
+        cutout={svgDataUri(weatherTile('fall', seed + 1))}
+        color="palm"
+        lift={0}
+        seed={seed + 58}
+      />
+    </div>
+    <div class="hero-rain hero-rain--far hero-layer--far" style={far}>
+      <Paper
+        cutout={svgDataUri(weatherTile('rain', seed + 1))}
+        color="sea"
+        lift={0}
+        seed={seed + 54}
+      />
+    </div>
+    <div class="hero-snow hero-snow--far hero-layer--far" style={far}>
+      <Paper
+        cutout={svgDataUri(weatherTile('snow', seed + 1))}
+        color="moon"
+        lift={0}
+        seed={seed + 56}
+      />
+    </div>
   </div>
-  <div class="hero-fog hero-fog--near">
-    <Paper cutout={seaTileDataUri('front')} color="moon" lift={0} seed={seed + 51} />
+) : (
+  <div class="hero-weather hero-weather--near">
+    <div class="hero-fog hero-fog--far">
+      <Paper cutout={seaTileDataUri('back')} color="moon" lift={0} seed={seed + 50} />
+    </div>
+    <div class="hero-fog hero-fog--near">
+      <Paper cutout={seaTileDataUri('front')} color="moon" lift={0} seed={seed + 51} />
+    </div>
+    <div class="hero-bolt">
+      <Paper cutout={svgDataUri(bolt)} color="sun" lift={2} seed={seed + 52} />
+    </div>
+    <div class="hero-fall hero-fall--near" style={leaves}>
+      <Paper
+        cutout={svgDataUri(weatherTile('fall', seed))}
+        color="palm"
+        lift={1}
+        seed={seed + 53}
+      />
+    </div>
+    <div class="hero-rain hero-rain--near" style={near}>
+      <Paper cutout={svgDataUri(weatherTile('rain', seed))} color="sea" lift={1} seed={seed + 55} />
+    </div>
+    <div class="hero-snow hero-snow--near" style={near}>
+      <Paper
+        cutout={svgDataUri(weatherTile('snow', seed))}
+        color="moon"
+        lift={1}
+        seed={seed + 57}
+      />
+    </div>
   </div>
-  <div class="hero-bolt">
-    <Paper cutout={svgDataUri(bolt)} color="sun" lift={2} seed={seed + 52} />
-  </div>
-  <div class="hero-fall" style={leaves}>
-    <Paper cutout={svgDataUri(weatherTile('fall', seed))} color="palm" lift={1} seed={seed + 53} />
-  </div>
-  <div class="hero-rain hero-rain--far hero-layer--far" style={far}>
-    <Paper
-      cutout={svgDataUri(weatherTile('rain', seed + 1))}
-      color="sea"
-      lift={0}
-      seed={seed + 54}
-    />
-  </div>
-  <div class="hero-rain hero-rain--near" style={near}>
-    <Paper cutout={svgDataUri(weatherTile('rain', seed))} color="sea" lift={1} seed={seed + 55} />
-  </div>
-  <div class="hero-snow hero-snow--far hero-layer--far" style={far}>
-    <Paper
-      cutout={svgDataUri(weatherTile('snow', seed + 1))}
-      color="moon"
-      lift={0}
-      seed={seed + 56}
-    />
-  </div>
-  <div class="hero-snow hero-snow--near" style={near}>
-    <Paper cutout={svgDataUri(weatherTile('snow', seed))} color="moon" lift={1} seed={seed + 57} />
-  </div>
-</div>
+)}
 
 <style>
   @layer components {
@@ -131,6 +159,10 @@ const leaves = `--hero-tile: ${FALL_TILE.height}px; --hero-tile-wide: ${FALL_TIL
     :global(html.hero-anim) .hero-fall {
       animation: hero-falling var(--loop-fall) linear infinite;
       animation-play-state: var(--hero-play, running);
+    }
+
+    :global(html.hero-anim) .hero-fall--far {
+      animation-duration: var(--loop-fall-far);
     }
 
     /* two bands of mist on the water, drifting on the sea's own tile, so they close on themselves */

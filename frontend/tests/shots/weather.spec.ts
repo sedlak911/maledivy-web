@@ -321,10 +321,37 @@ test.describe('the seasons', () => {
 
   test('autumn drops leaves, summer does not', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    await expect(page.locator('.hero-fall')).toBeHidden();
+    await expect(page.locator('.hero-fall').filter({ visible: true })).toHaveCount(0);
     await page.clock.setFixedTime(new Date('2026-10-15T12:00:00+02:00'));
     await page.goto('/', { waitUntil: 'networkidle' });
-    await expect(page.locator('.hero-fall')).toBeVisible();
+    await expect(page.locator('.hero-fall--near')).toBeVisible();
+  });
+
+  test('leaves fall in two layers, the far one smaller and slower, on a phone in one (review P7)', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-10-15T12:00:00+02:00'));
+    for (const [width, layers] of [
+      [1440, 2],
+      [390, 1],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await expect(page.locator('.hero-fall').filter({ visible: true })).toHaveCount(layers);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    /** pixels a second, and the tile they fall in */
+    const pace = (selector: string) =>
+      page.locator(selector).evaluate((el) => {
+        const tile = parseFloat(getComputedStyle(el).getPropertyValue('--hero-tile'));
+        const duration = Number(el.getAnimations()[0]!.effect!.getComputedTiming().duration);
+        return { tile, speed: tile / duration };
+      });
+    const far = await pace('.hero-fall--far');
+    const near = await pace('.hero-fall--near');
+    expect(far.tile).toBeLessThan(near.tile);
+    expect(far.speed).toBeLessThan(near.speed);
   });
 
   test('winter lays snow on the beach', async ({ page }) => {

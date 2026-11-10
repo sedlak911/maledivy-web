@@ -410,12 +410,71 @@ test.describe('the clouds', () => {
     }
   });
 
-  test('the logo lies between the far ones and the near ones', async ({ page }) => {
+  // the owner, 2026-11-10 (review P7, P8): the logo in front of every cloud, and what falls goes
+  // round it, the far layer behind and the near one in front; the sun always at the back
+  for (const [pocasi, fall] of [
+    ['dest', 'rain'],
+    ['snih', 'snow'],
+  ] as const) {
+    test(`the logo lies in front of every cloud, in the middle of the ${fall} and the leaves`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await open(page, `/lab/hero/?pocasi=${pocasi}`);
+      const at = await page.evaluate((fall) => {
+        document.documentElement.dataset.season = 'autumn';
+        // hit testing finds what the hero keeps out of the pointer's way only if it may
+        const style = document.createElement('style');
+        style.textContent = '.hero, .hero * { pointer-events: auto !important; }';
+        document.head.append(style);
+        for (const animation of document.getAnimations()) animation.pause();
+        const logo = document.querySelector('.hero__title')!.getBoundingClientRect();
+        const x = logo.left + logo.width / 2;
+        const y = logo.top + logo.height / 2;
+        // a cloud of each kind and the sun brought over the middle of the logo: only the order counts
+        for (const selector of [
+          '.hero-cloud--near:not([hidden])',
+          '.hero-cloud--far:not([hidden])',
+          '.hero-sun',
+        ]) {
+          const el = document.querySelector<HTMLElement>(selector)!;
+          el.style.animation = 'none';
+          el.style.translate = 'none';
+          const box = el.getBoundingClientRect();
+          el.style.translate = `${x - box.left - box.width / 2}px ${y - box.top - box.height / 2}px`;
+        }
+        const stack = document.elementsFromPoint(x, y);
+        const pieces = {
+          logo: '.hero__title',
+          nearFall: `.hero-${fall}--near`,
+          nearLeaves: '.hero-fall--near',
+          farFall: `.hero-${fall}--far`,
+          farLeaves: '.hero-fall--far',
+          nearCloud: '.hero-cloud--near',
+          farCloud: '.hero-cloud--far',
+          sun: '.hero-sun',
+        };
+        // the first in the list is the one on top
+        return Object.fromEntries(
+          Object.entries(pieces).map(([name, selector]) => [
+            name,
+            stack.findIndex((el) => el.closest(selector)),
+          ]),
+        );
+      }, fall);
+      for (const [name, index] of Object.entries(at)) expect(index, name).toBeGreaterThanOrEqual(0);
+      for (const front of [at.nearFall!, at.nearLeaves!]) expect(front).toBeLessThan(at.logo!);
+      for (const behind of [at.nearCloud!, at.farCloud!, at.farFall!, at.farLeaves!]) {
+        expect(behind).toBeGreaterThan(at.logo!);
+        expect(behind).toBeLessThan(at.sun!);
+      }
+    });
+  }
+
+  test('the slogan and the buttons lie over the whole scene', async ({ page }) => {
     await open(page);
     const z = (selector: string) =>
       page.locator(selector).evaluate((el) => Number(getComputedStyle(el).zIndex));
-    await expect(page.locator('.hero-group--back .hero-cloud--far').first()).toBeAttached();
-    await expect(page.locator('.hero-group--front .hero-cloud--near').first()).toBeAttached();
     expect(await z('.hero__title')).toBeGreaterThan(await z('.hero-group--back'));
     expect(await z('.hero__title')).toBeLessThan(await z('.hero-group--front'));
     expect(await z('.hero__actions')).toBeGreaterThan(await z('.hero-group--front'));

@@ -59,16 +59,18 @@ const scene = heroScene(seed);
       <HeroBoat seed={seed} />
       <slot name="prop" />
     </HeroSea>
-  </div>
-  <div class="hero-group hero-group--front" aria-hidden="true">
-    <HeroWeather seed={seed} />
-    <div class="hero-clouds hero-clouds--near">
+    <HeroWeather seed={seed} depth="far" />
+    {/* behind the logo too (review P8): the logo lies in front of every cloud */}
+    <div class="hero-clouds hero-clouds--near" aria-hidden="true">
       {scene.clouds
         .filter((cloud) => cloud.near)
         .map((cloud) => (
           <HeroCloud cloud={cloud} />
         ))}
     </div>
+  </div>
+  <div class="hero-group hero-group--front" aria-hidden="true">
+    <HeroWeather seed={seed} depth="near" />
     <div class="hero-beach">
       <Cardboard
         cutout={stretchedShapeDataUri('beach', seed)}
