@@ -157,12 +157,19 @@ const scene = heroScene(seed);
     }
 
     /* the notice lies over the collage. It comes with the bar (SiteNav.astro, review P30 and the
-       owner's note of 2026-11-10): out of the window while the bar waits, it slides out from under
-       the bar with the first 50 px of scrolling and stays under it over the scene, then leaves with
-       the first screen. A key into it brings both at once; without motion it simply lies there */
+       owner's notes of 2026-11-10): out of the window while the bar waits, it slides out from under
+       the bar with the first 50 px of scrolling and stays under it down the whole page until it is
+       closed, so it is held to the window, out of the flow. A key into it brings both at once;
+       without motion it simply lies there from the start */
     :global(.first-screen__notice) {
       position: relative;
       z-index: calc(var(--z-nav) - 1);
+    }
+
+    :global(.first-screen:has(.hero) > .first-screen__notice) {
+      position: fixed;
+      inset-block-start: var(--hero-nav-block);
+      inset-inline: 0;
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -176,11 +183,6 @@ const scene = heroScene(seed);
           to {
             translate: 0 0;
           }
-        }
-
-        :global(.first-screen:has(.hero) > .first-screen__notice) {
-          position: sticky;
-          inset-block-start: var(--hero-nav-block);
         }
 
         /* longhands, as in SiteNav.astro, over the same 50 px */

@@ -711,6 +711,14 @@ test.describe('the landing page', () => {
 });
 
 test.describe('the bar on top', () => {
+  /** an open notice keeps the bar's edge in behind it (one piece, one torn edge): closed, it tears */
+  const openClosed = async (page: Page, path: string) => {
+    await open(page, path);
+    if (noticeShown) {
+      await clickInBar(page, '[data-notice-close]');
+      await expect(page.locator('.notice-bar')).toBeHidden();
+    }
+  };
   const edges = (page: Page) =>
     page.evaluate(() => ({
       plate: document.querySelector('.site-nav__plate')!.getBoundingClientRect().bottom,
@@ -725,7 +733,7 @@ test.describe('the bar on top', () => {
   });
 
   test('the top of the page has a straight edge, a scrolled page a torn one', async ({ page }) => {
-    await open(page, '/pro-rodice/');
+    await openClosed(page, '/pro-rodice/');
     const top = await edges(page);
     await expect
       .poll(async () => (await edges(page)).strip, 'the torn edge is pulled in behind the plate')
@@ -739,7 +747,7 @@ test.describe('the bar on top', () => {
   test('a little scroll tears the whole edge out, never half of it', async ({ page }) => {
     // half out, the plate's straight edge showed with only a few teeth under it (owner's review P1)
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/pro-rodice/');
+    await openClosed(page, '/pro-rodice/');
     const depth = await page.evaluate(() =>
       parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--edge-torn-depth')),
     );
@@ -781,7 +789,7 @@ test.describe('the bar on top', () => {
   });
 
   test('tearing moves only what the compositor can', async ({ page }) => {
-    await open(page, '/pro-rodice/');
+    await openClosed(page, '/pro-rodice/');
     const properties = await page.locator('.site-nav__tear').evaluate((strip) =>
       strip
         .getAnimations()
@@ -1027,6 +1035,50 @@ test.describe('the notice bar', () => {
 
     await page.goto('/neexistuje/', { waitUntil: 'networkidle' });
     await expect(page.locator('.notice-bar')).toHaveCount(0);
+  });
+
+  // the owner, 2026-11-10: the notice stays until it is closed, on every page
+  test('the notice stays under the bar down the page, until it is closed', async ({ page }) => {
+    test.skip(!noticeShown, noNotice);
+    // a two-line notice starts nearest to the top
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/o-nas/');
+    const at = async (top: number) => {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
+      await page.waitForTimeout(200);
+      return page.evaluate(() => ({
+        plate: document.querySelector('.site-nav__plate')!.getBoundingClientRect().bottom,
+        strip: document.querySelector('.site-nav__strip')!.getBoundingClientRect().bottom,
+        words: document.querySelector('.notice-bar__row p')!.getBoundingClientRect().top,
+      }));
+    };
+    const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    for (const y of [800, end]) {
+      // one piece with one torn edge, the notice's: the bar's edge stays in behind it, and its
+      // teeth never come over the words
+      const m = await at(y);
+      expect(m.strip, `at ${y}`).toBeLessThanOrEqual(m.plate);
+      expect(m.words, `at ${y}`).toBeGreaterThanOrEqual(m.plate);
+    }
+    await clickInBar(page, '[data-notice-close]');
+    await expect(page.locator('.notice-bar')).toBeHidden();
+    // closed, the bar tears again
+    await expect.poll(async () => (await at(end)).strip - (await at(end)).plate).toBeGreaterThan(2);
+  });
+
+  test('a link to a place on the page lands below the notice, not under it', async ({ page }) => {
+    test.skip(!noticeShown, noNotice);
+    await open(page);
+    // the notice's own link goes to the camp's card on the landing page
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+    await clickInBar(page, '.notice-bar a');
+    await expect.poll(() => page.evaluate(() => location.hash)).not.toBe('');
+    await page.waitForTimeout(600);
+    const m = await page.evaluate(() => ({
+      notice: document.querySelector('.notice-bar')!.getBoundingClientRect().bottom,
+      target: document.querySelector(location.hash)!.getBoundingClientRect().top,
+    }));
+    expect(m.target).toBeGreaterThanOrEqual(m.notice);
   });
 
   test('the navigation stays over the bar when it leaves', async ({ page }) => {

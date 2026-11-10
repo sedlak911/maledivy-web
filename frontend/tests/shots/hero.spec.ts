@@ -999,8 +999,8 @@ test.describe('the menu waits for the scroll on the landing page', () => {
   });
 });
 
-/** the notice comes with the menu (owner's note of 2026-11-10, after P30) and stays under it while
- * the scene is there; it leaves with the first screen, as it leaves every other page */
+/** the notice comes with the menu (owner's note of 2026-11-10, after P30) and stays under it until
+ * it is closed, as on every other page */
 test.describe('the notice comes with the menu', () => {
   test.skip(!noticeShown, 'no notice today');
 
@@ -1011,6 +1011,8 @@ test.describe('the notice comes with the menu', () => {
       const words = document.querySelector('.notice-bar__row p')!.getBoundingClientRect();
       return {
         bar: document.querySelector('.site-nav')!.getBoundingClientRect().bottom,
+        plate: document.querySelector('.site-nav__plate')!.getBoundingClientRect().bottom,
+        strip: document.querySelector('.site-nav__strip')!.getBoundingClientRect().bottom,
         top: words.top,
         bottom: words.bottom,
       };
@@ -1037,13 +1039,21 @@ test.describe('the notice comes with the menu', () => {
     }
   });
 
-  test('it leaves with the first screen', async ({ page }) => {
+  // the owner, 2026-11-10: it stays until it is closed, or it shows only for the moment between
+  // the scene and the page
+  test('it stays under the bar down the whole page, until it is closed', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
-    const end = await page.evaluate(
-      () => document.querySelector('.first-screen')!.getBoundingClientRect().bottom,
-    );
-    const m = await at(page, end);
-    expect(m.bottom).toBeLessThanOrEqual(m.bar);
+    const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    for (const top of [1500, end]) {
+      // the bar's torn edge stays in behind it, so its teeth never come over the words
+      const m = await at(page, top);
+      expect(m.strip, `edge at ${top}`).toBeLessThanOrEqual(m.plate);
+      expect(m.top, `words at ${top}`).toBeGreaterThanOrEqual(m.bar);
+      expect(m.top, `words at ${top}`).toBeLessThanOrEqual(m.bar + 24);
+    }
+    await clickInBar(page, '[data-notice-close]');
+    await expect(page.locator('.notice-bar')).toBeHidden();
   });
 
   test('a key into the notice brings it and the bar at once', async ({ page }) => {
