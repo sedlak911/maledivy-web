@@ -96,7 +96,11 @@ const notice = frame?.notice;
     <main>
       {hasHero && (
         <div class="first-screen">
-          {notice && <NoticeBar notice={notice} />}
+          {notice && (
+            <div class="first-screen__notice">
+              <NoticeBar notice={notice} />
+            </div>
+          )}
           <slot name="hero" />
         </div>
       )}

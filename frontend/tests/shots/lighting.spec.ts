@@ -214,6 +214,9 @@ test.describe('the switch everywhere else', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const path of ['/', '/kontakty/', '/pro-rodice/', '/o-nas/']) {
       await openAt(page, NOON, path);
+      // the landing page's bar comes in with the first bit of scrolling (review P30)
+      if (path === '/')
+        await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
       const toggle = page.locator('.site-nav [data-lighting-toggle]').filter({ visible: true });
       await expect(toggle, path).toHaveCount(1);
       const box = (await toggle.boundingBox())!;

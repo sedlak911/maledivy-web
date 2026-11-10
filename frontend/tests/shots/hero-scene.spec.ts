@@ -305,6 +305,15 @@ test.describe('the clouds', () => {
     }
   });
 
+  test('a cloud is one piece of paper, never doubled (review P11)', async ({ page }) => {
+    await open(page);
+    const pieces = await page
+      .locator('.hero-cloud')
+      .evaluateAll((clouds) => clouds.map((cloud) => cloud.querySelectorAll('.m').length));
+    expect(pieces.length).toBeGreaterThan(0);
+    expect(new Set(pieces)).toEqual(new Set([1]));
+  });
+
   test('the near ones are bigger and faster, and no two share a speed', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
@@ -533,22 +542,35 @@ test.describe('the way out', () => {
     expect(sky!.y + sky!.height).toBeGreaterThanOrEqual(900);
   });
 
-  test('the front fades slowly, over more than a third of the track', async ({ page }) => {
+  test('the front stays whole while the desk comes up, and the beach slides out of the window', async ({
+    page,
+  }) => {
+    // as on the old page (review P34): the page rises from behind the beach, nothing melts early
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
-    const opacity = () =>
-      page.locator('.hero-group--front').evaluate((el) => Number(getComputedStyle(el).opacity));
-    const between: number[] = [];
-    for (const fraction of [0.1, 0.25, 0.35, 0.45, 0.55, 0.62, 0.75]) {
+    const read = () =>
+      page.evaluate(() => ({
+        opacity: Number(getComputedStyle(document.querySelector('.hero-group--front')!).opacity),
+        beachTop: document.querySelector('.hero-beach')!.getBoundingClientRect().top,
+      }));
+    const seen: { opacity: number; beachTop: number }[] = [];
+    for (const fraction of [0.1, 0.35, 0.62, 0.75]) {
       await scrollTrack(page, fraction);
       await page.waitForTimeout(900);
-      between.push(await opacity());
+      seen.push(await read());
     }
-    expect(between[0], 'whole at the start').toBe(1);
-    expect(between.at(-1), 'gone before the sheet is up').toBe(0);
-    const fading = between.filter((value) => value > 0.02 && value < 0.98);
-    expect(fading.length, `${between}`).toBeGreaterThanOrEqual(4);
-    expect([...between].sort((a, b) => b - a)).toEqual(between);
+    expect(
+      seen.map((s) => s.opacity),
+      'whole until three quarters of the track',
+    ).toEqual([1, 1, 1, 1]);
+    const tops = seen.map((s) => s.beachTop);
+    expect(
+      [...tops].sort((x, y) => x - y),
+      `${tops}`,
+    ).toEqual(tops);
+    expect(tops.at(-1)!, 'the beach is almost out at the bottom').toBeGreaterThanOrEqual(
+      0.75 * 900,
+    );
   });
 
   test('nothing of the front lies over the sheet at the end', async ({ page }) => {

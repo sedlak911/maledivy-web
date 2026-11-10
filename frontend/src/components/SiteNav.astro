@@ -150,6 +150,34 @@ const { entries, cta } = Astro.props;
       }
     }
 
+    /* the landing page opens on the scene and the logo, as the old page did (review P30): the bar
+       comes in with the first 50 px of scrolling, bound to the scroll like the torn edge, so no
+       script; a key into the bar brings it at once. Without motion it simply stays */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: scroll()) {
+        @keyframes site-nav-arrive {
+          from {
+            translate: 0 calc(-100% - var(--edge-torn-depth) - var(--space-m));
+          }
+
+          to {
+            translate: 0 0;
+          }
+        }
+
+        /* longhands, as for the tear below; a key into the notice, which comes with the bar
+           (Hero.astro), brings the bar too */
+        :global(body:has(.hero):not(:has(.first-screen__notice:focus-within)))
+          .site-nav:not(:focus-within) {
+          animation-name: site-nav-arrive;
+          animation-timing-function: ease-out;
+          animation-fill-mode: both;
+          animation-timeline: scroll(root);
+          animation-range: 0 50px;
+        }
+      }
+    }
+
     .site-nav__bar {
       position: relative;
       display: flex;

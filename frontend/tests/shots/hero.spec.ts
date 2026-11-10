@@ -159,10 +159,13 @@ test.describe('the first screen', () => {
     expect(Math.abs((await bottom()) - 900)).toBeLessThanOrEqual(1);
   });
 
-  test('the nav and the notice lie over the collage', async ({ page }) => {
+  test('the notice, and the nav once it has come in, lie over the collage', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
-    for (const selector of ['.site-nav', ...(noticeShown ? ['.notice-bar'] : [])]) {
+    // both come in with the first bit of scrolling (review P30)
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    for (const selector of noticeShown ? ['.site-nav', '.notice-bar'] : ['.site-nav']) {
       const covered = await page.locator(selector).evaluate((el) => {
         const box = el.getBoundingClientRect();
         const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
@@ -303,9 +306,9 @@ test.describe('the scroll', () => {
     expect(inSheet).toBe(true);
   });
 
-  test('the front group is gone by 72 % of the track', async ({ page }) => {
+  test('the front group is gone once the desk is up', async ({ page }) => {
     await open(page);
-    await scrollTrack(page, 0.72);
+    await scrollTrack(page, 1);
     await expect.poll(() => visibility(page, '.hero-group--front')).toBe('hidden');
   });
 
@@ -499,8 +502,8 @@ test.describe('the scroll', () => {
               box.left + box.width / 2,
               box.top + box.height / 2,
             );
-            const front = getComputedStyle(document.querySelector('.hero-group--front')!);
-            return active.contains(hit) && front.visibility === 'hidden';
+            // the beach stays while the desk comes up (review P34): what a key reaches is above it
+            return active.contains(hit);
           }),
         )
         .toBe(true);
@@ -941,5 +944,116 @@ test.describe('the year in the hero', () => {
     for (const sign of ['theme-word', 'data-theme-sample', 'Pirata']) {
       expect(html, sign).not.toContain(sign);
     }
+  });
+});
+
+/** as on the old page (review P30): the landing opens on the scene and the logo, the menu comes in
+ * with the first bit of scrolling; every other page has its menu from the start */
+test.describe('the menu waits for the scroll on the landing page', () => {
+  const navBox = (page: Page) =>
+    page.locator('.site-nav').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom };
+    });
+
+  test('at the top of the landing page the menu is out of the window', async ({ page }) => {
+    await open(page);
+    expect((await navBox(page)).bottom).toBeLessThanOrEqual(0);
+  });
+
+  test('a little scrolling brings the menu in', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    expect(await navBox(page)).toEqual({ top: 0, bottom: 72 });
+  });
+
+  test('a key into the menu brings it in', async ({ page }) => {
+    await open(page);
+    await page.locator('.site-nav a').first().focus();
+    await page.waitForTimeout(300);
+    expect((await navBox(page)).top).toBe(0);
+  });
+
+  test('other pages have the menu from the start', async ({ page }) => {
+    await open(page, '/o-nas/');
+    expect((await navBox(page)).top).toBe(0);
+  });
+
+  test('without motion the menu is simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    expect((await navBox(page)).top).toBe(0);
+  });
+});
+
+/** the notice comes with the menu (owner's note of 2026-11-10, after P30) and stays under it while
+ * the scene is there; it leaves with the first screen, as it leaves every other page */
+test.describe('the notice comes with the menu', () => {
+  test.skip(!noticeShown, 'no notice today');
+
+  const at = async (page: Page, top: number) => {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
+    await page.waitForTimeout(300);
+    return page.evaluate(() => {
+      const words = document.querySelector('.notice-bar__row p')!.getBoundingClientRect();
+      return {
+        bar: document.querySelector('.site-nav')!.getBoundingClientRect().bottom,
+        top: words.top,
+        bottom: words.bottom,
+      };
+    });
+  };
+
+  test('at the top of the landing page the notice waits out of the window too', async ({
+    page,
+  }) => {
+    await open(page);
+    const m = await page.evaluate(
+      () => document.querySelector('.notice-bar')!.getBoundingClientRect().bottom,
+    );
+    expect(m).toBeLessThanOrEqual(0);
+  });
+
+  test('it comes in under the bar and stays under it over the scene', async ({ page }) => {
+    await open(page);
+    for (const top of [120, 400]) {
+      const m = await at(page, top);
+      expect(m.bar, `bar at ${top}`).toBe(72);
+      expect(m.top, `words at ${top}`).toBeGreaterThanOrEqual(m.bar);
+      expect(m.top, `words at ${top}`).toBeLessThanOrEqual(m.bar + 24);
+    }
+  });
+
+  test('it leaves with the first screen', async ({ page }) => {
+    await open(page);
+    const end = await page.evaluate(
+      () => document.querySelector('.first-screen')!.getBoundingClientRect().bottom,
+    );
+    const m = await at(page, end);
+    expect(m.bottom).toBeLessThanOrEqual(m.bar);
+  });
+
+  test('a key into the notice brings it and the bar at once', async ({ page }) => {
+    await open(page);
+    await page.locator('.notice-bar a').first().focus();
+    await page.waitForTimeout(300);
+    const m = await page.evaluate(() => ({
+      bar: document.querySelector('.site-nav')!.getBoundingClientRect().top,
+      words: document.querySelector('.notice-bar__row p')!.getBoundingClientRect().top,
+    }));
+    expect(m.bar).toBe(0);
+    expect(m.words).toBeGreaterThanOrEqual(72);
+    expect(m.words).toBeLessThanOrEqual(96);
+  });
+
+  test('without motion the notice lies under the bar from the start', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const [bar, notice] = await page.evaluate(() => [
+      document.querySelector('.site-nav')!.getBoundingClientRect().bottom,
+      document.querySelector('.notice-bar')!.getBoundingClientRect().top,
+    ]);
+    expect(notice!).toBeLessThanOrEqual(bar!);
   });
 });

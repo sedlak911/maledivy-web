@@ -147,13 +147,51 @@ const scene = heroScene(seed);
     }
 
     /* the table slides up between the sea and the beach (ADR 0012): over the back group, under the
-       front, which melts away while it comes. Without motion it simply follows the island. Its top
+       front, which slides away while it comes (review P34). Without motion it simply follows the island. Its top
        is the straight edge of a table top, catching the light along one pixel */
     :global(.first-screen:has(.hero) + .desk) {
       z-index: var(--z-desk);
       box-shadow:
         inset 0 1px rgb(var(--light-rgb) / 0.5),
         var(--sheet-lift-2);
+    }
+
+    /* the notice lies over the collage. It comes with the bar (SiteNav.astro, review P30 and the
+       owner's note of 2026-11-10): out of the window while the bar waits, it slides out from under
+       the bar with the first 50 px of scrolling and stays under it over the scene, then leaves with
+       the first screen. A key into it brings both at once; without motion it simply lies there */
+    :global(.first-screen__notice) {
+      position: relative;
+      z-index: calc(var(--z-nav) - 1);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: scroll()) {
+        @keyframes hero-notice-arrive {
+          from {
+            translate: 0
+              calc(-100% - var(--hero-nav-block) - var(--edge-torn-depth) - var(--space-m));
+          }
+
+          to {
+            translate: 0 0;
+          }
+        }
+
+        :global(.first-screen:has(.hero) > .first-screen__notice) {
+          position: sticky;
+          inset-block-start: var(--hero-nav-block);
+        }
+
+        /* longhands, as in SiteNav.astro, over the same 50 px */
+        :global(.first-screen:has(.hero) > .first-screen__notice:not(:focus-within)) {
+          animation-name: hero-notice-arrive;
+          animation-timing-function: ease-out;
+          animation-fill-mode: both;
+          animation-timeline: scroll(root);
+          animation-range: 0 50px;
+        }
+      }
     }
 
     /* the track is there from the first paint, so the script moves no layout; if it never arrives

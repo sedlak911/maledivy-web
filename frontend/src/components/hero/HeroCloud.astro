@@ -1,8 +1,9 @@
 ---
 /**
- * A cloud in two tones. Without a script it lies where its phase says, which is also where its
- * drift starts from, so the sky does not jump when the loop begins (DESIGN.md § Motion). It is born
- * and dies well outside the window, with its shade and its shadow, so the restart is never seen.
+ * A cloud, one piece of paper (review P11: the shade behind it read as a second layer). Without a
+ * script it lies where its phase says, which is also where its drift starts from, so the sky does
+ * not jump when the loop begins (DESIGN.md § Motion). It is born and dies well outside the window,
+ * with its shadow, so the restart is never seen.
  */
 import type { HeroCloud } from '../../lib/hero-scene';
 import Paper from '../materials/Paper.astro';
@@ -30,9 +31,6 @@ const style = [
   style={style}
   data-cloud={cloud.index}
 >
-  <div class="hero-cloud__shade">
-    <Paper shape="cloud" color="sky" lift={1} seed={cloud.seed + 1} />
-  </div>
   <Paper shape="cloud" color="cream" lift={3} static={false} seed={cloud.seed} />
 </div>
 
@@ -89,29 +87,9 @@ const style = [
       );
     }
 
-    /* the second tone: the cream's belly in the shade of the sky, on the side away from the sun */
-    .hero-cloud__shade {
-      position: absolute;
-      inset: 5% 0 -5%;
-      translate: calc(var(--light-dx) * 3%) 0;
-    }
-
-    .hero-cloud__shade :global(.m__paper) {
-      --hero-cloud-belly: color-mix(in oklab, var(--paper-cream) 62%, var(--paper-sky));
-      --paper-color: color-mix(
-        in oklab,
-        var(--hero-cloud-belly),
-        var(--hero-wash) var(--hero-cloud-mix)
-      );
-    }
-
     /* a cream sheet goes dark at night, a cloud only goes grey in the moonlight */
     :global(html[data-lighting='night']) .hero-cloud > :global(.m > .m__lift > .m__paper) {
       --paper-color: color-mix(in oklab, var(--paper-moon) 42%, var(--paper-sky));
-    }
-
-    :global(html[data-lighting='night']) .hero-cloud__shade :global(.m__paper) {
-      --paper-color: color-mix(in oklab, var(--paper-moon) 20%, var(--paper-sky));
     }
 
     @media (max-width: 48rem) {

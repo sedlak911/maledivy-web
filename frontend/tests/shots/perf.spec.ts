@@ -62,7 +62,15 @@ test.describe('a weak browser', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await weakBrowser(page);
     await page.goto('/');
-    await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+    // the front fades in the last steps of the track (review P34)
+    await page.evaluate(() => {
+      const first = document.querySelector('.first-screen')!;
+      const end =
+        first.getBoundingClientRect().bottom +
+        window.scrollY +
+        parseFloat(getComputedStyle(first).marginBlockEnd);
+      window.scrollTo({ top: Math.round(end * 0.95), behavior: 'instant' });
+    });
     await expect
       .poll(() =>
         page.evaluate(
@@ -99,7 +107,15 @@ test.describe('frames that come too slowly', () => {
     expect(Number(await html(page).getAttribute('data-frame-ms'))).toBeGreaterThan(40);
 
     // the timeline was built again: the fade still follows the page, the layers stand still
-    await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+    // the front fades in the last steps of the track (review P34)
+    await page.evaluate(() => {
+      const first = document.querySelector('.first-screen')!;
+      const end =
+        first.getBoundingClientRect().bottom +
+        window.scrollY +
+        parseFloat(getComputedStyle(first).marginBlockEnd);
+      window.scrollTo({ top: Math.round(end * 0.95), behavior: 'instant' });
+    });
     await expect
       .poll(() =>
         page.evaluate(

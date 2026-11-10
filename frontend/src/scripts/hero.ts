@@ -14,9 +14,11 @@ const LAYERS: [string, gsap.TweenVars][] = [
   ['.hero-sun', { yPercent: -18, xPercent: -30, scale: 1.12 }],
   ['.hero-clouds--far', { yPercent: -10 }],
   ['.hero-sea', { yPercent: 6, scale: 1.08 }],
-  ['.hero-beach', { yPercent: 60, scale: 1.5 }],
-  ['.hero-palm--left', { xPercent: -90, scale: 1.8, rotation: -8 }],
-  ['.hero-palm--right', { xPercent: 90, scale: 1.8, rotation: 8 }],
+  // as on the old page (review P34): the beach drops out of the window, the palms swing out of it.
+  // The sand is the lowest third of its box: slow at first, or it is gone before the desk shows
+  ['.hero-beach', { yPercent: 140, scale: 1.2, ease: 'power2.in' }],
+  ['.hero-palm--left', { xPercent: -90, yPercent: 60, scale: 1.5, rotation: -30 }],
+  ['.hero-palm--right', { xPercent: 90, yPercent: 60, scale: 1.5, rotation: 30 }],
   ['.hero-clouds--near', { yPercent: -60, scale: 1.4 }],
 ];
 
@@ -62,9 +64,11 @@ if (first?.querySelector('.hero')) {
       // a browser that paused by itself is spared the parallax, and keeps the fade over the same track
       if (root.hasAttribute('data-motion-auto')) timeline.set({}, {}, 1);
       else for (const [selector, end] of LAYERS) timeline.to(selector, end, 0);
-      // sky, sea and sun stay behind the desk, which rises between the sea and the beach (ADR 0012);
-      // the front melts away while the desk comes up, and is gone well before it has arrived
-      timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.5, ease: 'sine.inOut' }, 0.2);
+      // sky, sea and sun stay behind the desk, which rises from behind the beach (ADR 0012); the
+      // front stays whole and slides away, as on the old page (review P34): the near clouds thin out
+      // on the way up, and only what is left of the front fades in the last steps of the track
+      timeline.to('.hero-clouds--near', { autoAlpha: 0, duration: 0.6 }, 0);
+      timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.15 }, 0.85);
 
       const trigger = timeline.scrollTrigger!;
 

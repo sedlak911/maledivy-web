@@ -43,6 +43,29 @@ async function open(page: Page, path = '/') {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/** the landing page opens on its scene: the bar comes in with the first bit of scrolling (P30) */
+async function openWithBar(page: Page, path = '/') {
+  await open(page, path);
+  await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.querySelector('.site-nav')!.getBoundingClientRect().top),
+    )
+    .toBe(0);
+}
+
+/**
+ * Clicks a control of the bar where it shows, as a hand does. Playwright's click first scrolls
+ * the target into view, and Chrome scrolls a sticky bar to where it sits unstuck: the top of the
+ * landing page, where the bar waits for the scroll (P30) and is gone.
+ */
+async function clickInBar(page: Page, selector: string) {
+  const target = page.locator(selector);
+  await expect(target).toBeInViewport();
+  const box = (await target.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 /** whether the browser tells assistive technology that a button's popover is open */
 async function expanded(page: Page, selector: string): Promise<boolean> {
   const cdp = await page.context().newCDPSession(page);
@@ -181,8 +204,8 @@ test.describe('the navigation', () => {
 
   test('a long menu scrolls on a short screen, its last link in reach', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 360 });
-    await open(page);
-    await page.click('.site-nav__toggle');
+    await openWithBar(page);
+    await clickInBar(page, '.site-nav__toggle');
     const last = page.locator('#site-menu .ui-link').last();
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport();
@@ -206,7 +229,7 @@ test.describe('the navigation', () => {
 
   test('the bar: five items and Přihlášení, the logo leads home', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
-    await open(page);
+    await openWithBar(page);
     const items = page.locator(
       '.site-nav__items > ul > li > a, .site-nav__items > ul > li > .info-menu > button',
     );
@@ -214,7 +237,7 @@ test.describe('the navigation', () => {
     const info = page.locator('.site-nav__items .info-menu > button');
     await expect(info).toHaveAttribute('popovertarget', /.+/);
     expect(await expanded(page, '.site-nav__items .info-menu > button')).toBe(false);
-    await info.click();
+    await clickInBar(page, '.site-nav__items .info-menu > button');
     expect(await expanded(page, '.site-nav__items .info-menu > button')).toBe(true);
     const cta = page.locator('.site-nav__cta');
     await expect(cta).toHaveText('Přihlášení');
@@ -224,9 +247,9 @@ test.describe('the navigation', () => {
 
   test('Info drops three cartons on strings under it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await openWithBar(page);
     const info = page.locator('.site-nav__items .info-menu > button');
-    await info.click();
+    await clickInBar(page, '.site-nav__items .info-menu > button');
     const panel = page.locator('.info-menu__panel');
     await expect(panel).toBeVisible();
     await expect(panel.locator('a')).toHaveText(['Kontakty', 'Ke stažení', 'Pro rodiče']);
@@ -256,8 +279,8 @@ test.describe('the navigation', () => {
 
   test('the cartons fall one after another, and quickly', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
-    await page.locator('.site-nav__items .info-menu > button').click();
+    await openWithBar(page);
+    await clickInBar(page, '.site-nav__items .info-menu > button');
     const falls = await page.locator('.info-menu__fall').evaluateAll((pieces) =>
       pieces.map((piece) => {
         const css = getComputedStyle(piece);
@@ -282,7 +305,7 @@ test.describe('the navigation', () => {
 
   test('without anchor positioning the panel still hangs under the bar', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await openWithBar(page);
     // what such a browser gets: no @supports block about anchors, no declaration with anchor() in
     // it (a shorthand goes whole), and the @supports not blocks about anchors
     await page.evaluate(() => {
@@ -310,7 +333,7 @@ test.describe('the navigation', () => {
       style.textContent = `@layer components { ${fallback.join('\n')} }`;
       document.head.append(style);
     });
-    await page.locator('.site-nav__items .info-menu > button').click();
+    await clickInBar(page, '.site-nav__items .info-menu > button');
     await settled(page, '.info-menu');
     const box = (await page.locator('.info-menu__panel').boundingBox())!;
     expect(box.y, 'under the bar, not over it').toBeGreaterThanOrEqual(72);
@@ -332,7 +355,7 @@ test.describe('the navigation', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.info-menu__panel')).toBeHidden();
     await expect(info).toBeFocused();
-    await info.click();
+    await clickInBar(page, '.site-nav__items .info-menu > button');
     await page.locator('.info-menu__panel a', { hasText: 'Kontakty' }).click();
     await expect(page).toHaveURL(/\/kontakty\/$/);
     await expect(page.locator('.info-menu__panel')).toBeHidden();
@@ -340,8 +363,8 @@ test.describe('the navigation', () => {
 
   test('a link on a carton closes the panel by itself, before the page goes', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
-    await page.locator('.site-nav__items .info-menu > button').click();
+    await openWithBar(page);
+    await clickInBar(page, '.site-nav__items .info-menu > button');
     // the head script closes a popover whose link was clicked (ADR 0005)
     const closed = await page.evaluate(() => {
       const link = document.querySelector<HTMLAnchorElement>('.info-menu__panel a')!;
@@ -387,9 +410,9 @@ test.describe('the navigation', () => {
 
   test('the cartons move only by translate and opacity', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page);
+    await openWithBar(page);
     await page.addStyleTag({ content: ':root { --dur-base: 2s; --dur-swing: 4s; }' });
-    await page.locator('.site-nav__items .info-menu > button').click();
+    await clickInBar(page, '.site-nav__items .info-menu > button');
     const props = await animatedProps(page, '.info-menu');
     expect(props).toContain('translate');
     // two strings hold a carton level: it falls, it does not swing
@@ -400,10 +423,10 @@ test.describe('the navigation', () => {
 
   test('on a phone the menu holds four pages, then Info with its three links', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
+    await openWithBar(page);
     await expect(page.locator('.site-nav__cta')).toBeVisible();
     await expect(page.locator('.site-nav__cta')).toHaveText('Přihlášení');
-    await page.locator('.site-nav__toggle').click();
+    await clickInBar(page, '.site-nav__toggle');
     const rows = page.locator('#site-menu :is(.paper-menu__item a, .paper-menu__group)');
     await expect(rows).toHaveText([
       'Tábor 2027',
@@ -799,7 +822,7 @@ test.describe('the bar on top', () => {
 
   test('on a real page the notice starts under the bar, with nothing between', async ({ page }) => {
     test.skip(!noticeShown, noNotice);
-    await open(page);
+    await open(page, '/o-nas/');
     const [bar, notice] = await page.evaluate(() => [
       document.querySelector('.site-nav')!.getBoundingClientRect().bottom,
       document.querySelector('.notice-bar')!.getBoundingClientRect().top,
@@ -950,7 +973,7 @@ test.describe('the notice bar', () => {
     test(`the bar is 48 to 56 px tall at ${width} px, and all of it fits`, async ({ page }) => {
       test.skip(!noticeShown, noNotice);
       await page.setViewportSize({ width, height: 800 });
-      await open(page);
+      await open(page, '/o-nas/');
       const m = await page.evaluate(() => {
         const bar = document.querySelector('.notice-bar__label')!;
         const nav = document.querySelector('.site-nav')!;
@@ -1007,7 +1030,9 @@ test.describe('the notice bar', () => {
     expect(order.indexOf('aside')).toBeGreaterThan(order.indexOf('header'));
     expect(order.indexOf('aside')).toBeLessThan(order.indexOf('main'));
     await open(page);
-    await expect(page.locator('.first-screen > .notice-bar')).toHaveCount(1);
+    await expect(page.locator('.first-screen > .first-screen__notice > .notice-bar')).toHaveCount(
+      1,
+    );
     expect(plain(await page.locator('.notice-bar').textContent())).toContain(
       'Přihlášky na tábor 2027 připravujeme.',
     );
@@ -2053,8 +2078,8 @@ test.describe('tapping on a phone', () => {
 
   test('a peg in the menu does not bite into the label', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
-    await page.locator('.site-nav__toggle').click();
+    await openWithBar(page);
+    await clickInBar(page, '.site-nav__toggle');
     await expect(page.locator('#site-menu')).toBeVisible();
     await settled(page);
     const overlaps = await page.locator('.paper-menu__item').evaluateAll((items) =>
