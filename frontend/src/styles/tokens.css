@@ -214,6 +214,9 @@
     --hero-fire-glow-strength: 1;
     /* the desk lamp over the table at night (DESIGN.md § Lampička): a warm bulb */
     --lamp-rgb: 255 214 160;
+    /* the night table is smooth under the lamp: the relief is baked for daylight, and its lit
+       flanks read as leather on the dark paper (the owner, 2026-11-10) */
+    --table-relief: 0;
 
     color-scheme: dark;
   }

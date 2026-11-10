@@ -73,6 +73,26 @@ test.describe('the table', () => {
     await expect(page.locator('.desk__lamp')).toHaveCSS('display', 'none');
   });
 
+  test('at night the table is smooth under the lamp, its relief off', async ({
+    page,
+  }, testInfo) => {
+    // the owner, 2026-11-10: the lit flanks of the relief read as leather on the dark table
+    test.skip(testInfo.project.name !== 'desktop-1440', 'a token, the same on every window');
+    await page.clock.setFixedTime(new Date(NIGHT));
+    await page.goto('/o-nas/', { waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('data-lighting', 'night');
+    const opacity = await page.evaluate(() =>
+      [document.body, document.querySelector('.desk')!].flatMap((el) =>
+        ['::before', '::after'].map((pseudo) => +getComputedStyle(el, pseudo).opacity),
+      ),
+    );
+    expect(opacity).toEqual([0, 0, 0, 0]);
+    // the formation stays: the night table is still paper
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toContain(
+      'formation-1024',
+    );
+  });
+
   test('the lamp lights the desk, never the sky above it', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1440', 'one window is enough for the light');
     await page.clock.setFixedTime(new Date(NIGHT));
