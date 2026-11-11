@@ -442,12 +442,12 @@
   }
 
   :is(.m-paper--sheet, .m-cardboard--sheet) > .m__lift > .m__paper {
-    padding: var(--space-m);
+    padding: var(--paper-pad, var(--space-m));
   }
 
   /* torn / deckle / pinking: strips masked top and bottom; variant and depth come inline */
   .m-paper--sheet:is(.edge-torn, .edge-deckle, .edge-pinking) > .m__lift > .m__paper {
-    padding-block: calc(var(--space-m) + var(--strip-depth));
+    padding-block: calc(var(--paper-pad, var(--space-m)) + var(--strip-depth));
     mask-image: var(--strip-top), linear-gradient(#000 0 0), var(--strip-bottom);
     /* the 1920 px strip repeats seamlessly; each sheet starts it at its own seeded phase */
     mask-size:

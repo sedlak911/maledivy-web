@@ -49,45 +49,47 @@ const sticker =
 
 <section class="event" id={anchors ? 'termin' : undefined}>
   <Paper color="parchment" lift={2} tilt="xs" tiltSign={1} class="event-card">
-    {event.draft && <DraftNote />}
-    <Heading class="display-md">{event.nazev}</Heading>
-    <p class="event-card__state">{t.stav[event.stav]}</p>
-    <dl class="event-card__facts">
-      {facts.map(({ label, value, note, wide }) => (
-        <div class:list={['event-card__fact', { 'event-card__fact--wide': wide }]}>
-          <dt class="body-sm">{label}</dt>
-          <dd class="display-sm flat-ink">{value}</dd>
-          {note && <dd class="body-sm event-card__note">{note}</dd>}
+    <div class="event-card__body">
+      {event.draft && <DraftNote />}
+      <Heading class="display-md">{event.nazev}</Heading>
+      <p class="event-card__state">{t.stav[event.stav]}</p>
+      <dl class="event-card__facts">
+        {facts.map(({ label, value, note, wide }) => (
+          <div class:list={['event-card__fact', { 'event-card__fact--wide': wide }]}>
+            <dt class="body-sm">{label}</dt>
+            <dd class="display-sm flat-ink">{value}</dd>
+            {note && <dd class="body-sm event-card__note">{note}</dd>}
+          </div>
+        ))}
+      </dl>
+      <div class="event-card__more">
+        <div class="event-card__who">
+          {vedouci && (
+            <p class="event-card__leader">
+              {t.vede} {vedouci.jmeno},{' '}
+              <span class="event-card__tel">
+                {t.tel} <a href={telHref(vedouci.telefon)}>{vedouci.telefon}</a>
+              </span>
+            </p>
+          )}
+          {event.nastup && (
+            <p class="body-sm">
+              {t.nastup}: {event.nastup.misto}
+              {nastupRok && ` (${t.vRoce} ${nastupRok})`}
+            </p>
+          )}
         </div>
-      ))}
-    </dl>
-    <div class="event-card__more">
-      <div class="event-card__who">
-        {vedouci && (
-          <p class="event-card__leader">
-            {t.vede} {vedouci.jmeno},{' '}
-            <span class="event-card__tel">
-              {t.tel} <a href={telHref(vedouci.telefon)}>{vedouci.telefon}</a>
-            </span>
-          </p>
-        )}
-        {event.nastup && (
-          <p class="body-sm">
-            {t.nastup}: {event.nastup.misto}
-            {nastupRok && ` (${t.vRoce} ${nastupRok})`}
-          </p>
+        {event.zahrnuje.length > 0 && (
+          <div class="event-card__life">
+            <Sub class="body event-card__life-title">{t.naTabore}</Sub>
+            <ul class="body-sm">
+              {event.zahrnuje.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
-      {event.zahrnuje.length > 0 && (
-        <div class="event-card__life">
-          <Sub class="body event-card__life-title">{t.naTabore}</Sub>
-          <ul class="body-sm">
-            {event.zahrnuje.map((item) => (
-              <li>{item}</li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
     {sticker && (
       <span slot="hardware" class="note event-card__sticker">
@@ -109,10 +111,13 @@ const sticker =
       gap: var(--space-l);
     }
 
-    .event :global(.event-card > .m__lift > .m__paper) {
+    .event :global(.event-card) {
+      --paper-pad: var(--space-l);
+    }
+
+    .event-card__body {
       display: grid;
       gap: var(--space-s);
-      padding: var(--space-l);
     }
 
     /* one grid for the whole card: the long facts take two columns, the lower half starts where
@@ -147,10 +152,7 @@ const sticker =
     @media (max-width: 40rem) {
       .event :global(.event-card) {
         rotate: calc(var(--tilt-xs) / 2 * var(--tilt-sign));
-      }
-
-      .event :global(.event-card > .m__lift > .m__paper) {
-        padding: var(--space-m);
+        --paper-pad: var(--space-m);
       }
     }
 
