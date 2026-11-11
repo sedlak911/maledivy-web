@@ -434,6 +434,7 @@ test.describe('the scroll', () => {
   // is seen here would no longer be what gets painted
   for (const [label, path, arrive] of [
     ['about the camp', '/#o-tabore', 'open'],
+    ['the camp card', '/#termin', 'open'],
     ['the gallery', '/#galerie', 'open'],
     ['about the camp, reloading', '/#o-tabore', 'reload'],
     ['about the camp, coming back', '/#o-tabore', 'back'],

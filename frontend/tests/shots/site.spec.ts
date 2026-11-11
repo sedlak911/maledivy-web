@@ -574,9 +574,15 @@ test('the note in the footer lines up with its columns', async ({ page }) => {
   expect(left[1]).toBe(left[0]);
 });
 
+/**
+ * The year's story and its rip left the landing page (PRODUCT.md: they belong to the year's page,
+ * step 4); until then the lab lays them out between two sheets, as the landing did with a theme.
+ */
+const STORY = '/lab/pribeh/';
+
 test.describe('the story', () => {
   test('the story lies between the camp and the gallery', async ({ page }) => {
-    await open(page);
+    await open(page, STORY);
     const order = await page.evaluate(() => {
       const [about, pribeh, gallery] = ['#o-tabore', '#pribeh', '#galerie'].map((sel) =>
         document.querySelector(sel),
@@ -604,7 +610,7 @@ test.describe('the story', () => {
   for (const width of [320, 390, 1024, 1440]) {
     test(`one rip, full bleed at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await open(page);
+      await open(page, STORY);
       await expect(page.locator('.rip')).toHaveCount(1);
       const m = await page.evaluate(() => {
         const hole = document.querySelector('.rip__hole')!.getBoundingClientRect();
@@ -622,7 +628,7 @@ test.describe('the story', () => {
   }
 
   test('the card is tucked under the tear and the map lies across the edge', async ({ page }) => {
-    await open(page);
+    await open(page, STORY);
     const m = await page.evaluate(() => {
       const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
       const hole = box('.rip__hole');
@@ -638,7 +644,7 @@ test.describe('the story', () => {
   });
 
   test('the words lie on paper', async ({ page }) => {
-    await open(page);
+    await open(page, STORY);
     const heading = page.locator('#pribeh h2');
     await expect(heading).toHaveClass(/theme-word/);
     expect(await heading.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/pirata/i);
@@ -653,7 +659,7 @@ test.describe('the story', () => {
   });
 
   test('the theme says nothing it was not given', async ({ page }) => {
-    await open(page);
+    await open(page, STORY);
     const words = await page
       .locator('#pribeh')
       .evaluate((el) => (el as HTMLElement).innerText.replace(/\s+/g, ' ').trim());
@@ -662,12 +668,16 @@ test.describe('the story', () => {
     );
   });
 
-  test('the production page stays one sheet', async () => {
+  test('the production page has no rip and no story', async ({ page }) => {
     const built = readFileSync('node_modules/.cache/dist-prod/index.html', 'utf8');
     expect(built.match(/class="sheet(?: [^"]*)?"/g)?.length).toBe(1);
     expect(built).not.toContain('class="rip');
     expect(built).not.toContain('id="pribeh"');
     expect(built).not.toContain('Příběh ročníku');
+    // nor has the lab build, which does show a draft theme: a rip would part the grid of notes
+    await open(page);
+    await expect(page.locator('.rip, #pribeh')).toHaveCount(0);
+    await expect(page.locator('.sheet')).toHaveCount(1);
   });
 });
 
@@ -753,6 +763,236 @@ test.describe('the landing page', () => {
     for (const gone of ['#den', '#tym', '#do-tymu', '.landing-links', '#akce']) {
       await expect(page.locator(gone), gone).toHaveCount(0);
     }
+  });
+});
+
+/** a note on the big sheet (Note.astro); `.note` alone is the handwriting role */
+const NOTE = '.paper-note';
+
+test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
+  test('the landing lies as notes on the big sheet', async ({ page }) => {
+    await open(page);
+    const s = await page.evaluate((note) => {
+      const grid = document.querySelector('.page-sheet .sheet .landing-notes');
+      if (!grid) return { notes: 0, bare: ['no .landing-notes'] };
+      return {
+        notes: grid.querySelectorAll(note).length,
+        // a heading for the reader alone lies nowhere
+        bare: [...grid.querySelectorAll('h2, h3, p')]
+          .filter((el) => !el.matches('.visually-hidden'))
+          .filter((el) => !el.closest(`${note}, .event-card, #galerie`))
+          .map((el) => el.textContent!.trim().slice(0, 40)),
+      };
+    }, NOTE);
+    expect(s.bare, 'words lie on a note, the card or (until step 4 of 3B) in the album').toEqual(
+      [],
+    );
+    expect(s.notes).toBeGreaterThanOrEqual(6);
+  });
+
+  test("the notes come in the owner's order", async ({ page }) => {
+    await open(page);
+    const s = await page.evaluate((note) => {
+      const grid = document.querySelector('.landing-notes')!;
+      // the blocks' own anchors, not those inside them (#prihlaska is the card's)
+      const ids = [...grid.querySelectorAll('[id]')]
+        .filter((el) => !el.parentElement!.closest('.landing-notes [id]'))
+        .map((el) => el.id);
+      const follows = (a: Element, b: Element) =>
+        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const card = document.querySelector('#termin')!;
+      const gallery = document.querySelector('#galerie')!;
+      const points = [...document.querySelectorAll(`.about ${note}`)];
+      return {
+        ids,
+        points: points.length,
+        between: points.every((p) => follows(card, p) && follows(p, gallery)),
+      };
+    }, NOTE);
+    expect(s.ids).toEqual(['o-tabore', 'termin', 'galerie']);
+    expect(s.points).toBe(4);
+    expect(s.between, 'the points lie between the card and the album').toBe(true);
+  });
+
+  test("the first note says what the camp is, in the old site's words (P22)", async ({ page }) => {
+    await open(page);
+    const first = page.locator('#o-tabore');
+    await expect(first).toHaveClass(/\bpaper-note--white\b/);
+    await expect(first.locator('h2')).toHaveText('Dětský tábor Maledivy');
+    const text = plain(await first.locator('p').first().textContent());
+    for (const words of ['14denní', 'tematický', 'Naším cílem', '6–16 let']) {
+      expect(text).toContain(words);
+    }
+  });
+
+  test("the first note starts right under the sheet's edge (P21)", async ({ page }) => {
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      const gap = await page.evaluate((note) => {
+        const sheet = document.querySelector('.page-sheet')!.getBoundingClientRect();
+        const first = document.querySelector(`.landing-notes ${note}`)!.getBoundingClientRect();
+        return first.top - sheet.top;
+      }, NOTE);
+      expect(gap, `${width} px`).toBeGreaterThanOrEqual(0);
+      expect(gap, `${width} px: at most --space-xl`).toBeLessThanOrEqual(48);
+    }
+  });
+
+  test('the four points are notes of four colours', async ({ page }) => {
+    await open(page);
+    const tones = await page
+      .locator(`.about ${NOTE}`)
+      .evaluateAll((els) =>
+        els.map((el) => [...el.classList].find((c) => c.startsWith('paper-note--'))),
+      );
+    expect(tones).toEqual([
+      'paper-note--yellow',
+      'paper-note--sky',
+      'paper-note--white',
+      'paper-note--brown',
+    ]);
+    const heading = page.locator('.about h2');
+    await expect(heading).toHaveText('O táboře');
+    await expect(heading).toHaveClass(/visually-hidden/);
+    const more = page.locator('.landing-notes a', { hasText: 'Více o nás' });
+    await expect(more).toHaveAttribute('href', '/o-nas/');
+    const on = await more.evaluate((a, note) => {
+      const paper = a.closest(note);
+      return {
+        brown: Boolean(paper?.classList.contains('paper-note--brown')),
+        tapes: paper?.querySelectorAll('.m__fastener').length,
+      };
+    }, NOTE);
+    expect(on).toEqual({ brown: true, tapes: 0 });
+  });
+
+  test('a white note stands off the sheet by its shadow', async ({ page }) => {
+    await open(page);
+    const filters = await page
+      .locator('.paper-note--white > .m__lift')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).filter));
+    expect(filters.length).toBeGreaterThanOrEqual(2);
+    for (const filter of filters) expect(filter).toContain('drop-shadow');
+  });
+
+  test('the notes are taped with paper tape', async ({ page }) => {
+    await open(page);
+    const taped = await page.locator(`.landing-notes ${NOTE}`).evaluateAll((els) =>
+      els.flatMap((note) => {
+        const tape = note.querySelector<HTMLElement>(':scope > .m__fastener');
+        if (!tape) return [];
+        return [
+          {
+            tone: [...note.classList].find((c) => c.startsWith('paper-note--')),
+            paper: tape.classList.contains('m__fastener--paper'),
+            color: tape.style.getPropertyValue('--tape-color').trim(),
+          },
+        ];
+      }),
+    );
+    expect(taped.length).toBeGreaterThan(0);
+    for (const { tone, paper, color } of taped) {
+      expect(paper, tone).toBe(true);
+      // never sun: yellow is the button's (DESIGN.md § Hardware)
+      expect(color, tone).toMatch(/^var\(--paper-(coral|palm|sea)\)$/);
+      if (tone === 'paper-note--sky') expect(color, 'no sea on a blue note').not.toContain('sea');
+    }
+    // the card is a note too, held by one coral strip, as in the prototype
+    const card = page.locator('.landing-notes > :has(#termin) .m__fastener--paper');
+    await expect(card).toHaveCount(1);
+    expect(await card.evaluate((el) => el.style.getPropertyValue('--tape-color').trim())).toBe(
+      'var(--paper-coral)',
+    );
+  });
+
+  test('the button never lies on or by a yellow note', async ({ page }) => {
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      const s = await page.evaluate(() => {
+        // the gap between two boxes, 0 when they touch or overlap
+        const distance = (a: DOMRect, b: DOMRect) =>
+          Math.hypot(
+            Math.max(b.left - a.right, a.left - b.right, 0),
+            Math.max(b.top - a.bottom, a.top - b.bottom, 0),
+          );
+        const box = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return new DOMRect(r.left, r.top + scrollY, r.width, r.height);
+        };
+        // the bar floats over the whole page: it is no neighbour of what lies on the sheet
+        const buttons = [...document.querySelectorAll('.paper-button--primary')]
+          .filter((el) => !el.closest('.site-nav'))
+          .map(box)
+          .filter((r) => r.width > 0);
+        const notes = [...document.querySelectorAll('.paper-note--yellow')].map(box);
+        const gaps = buttons.flatMap((b) => notes.map((n) => distance(b, n)));
+        return { buttons: buttons.length, notes: notes.length, nearest: Math.min(...gaps) };
+      });
+      expect(s.buttons, `${width} px`).toBeGreaterThan(0);
+      expect(s.notes, `${width} px`).toBeGreaterThan(0);
+      expect(s.nearest, `${width} px`).toBeGreaterThanOrEqual(32);
+    }
+  });
+
+  test("a tape never lies on a neighbour's words", async ({ page }) => {
+    for (const width of [1024, 1200, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      const hits = await page.evaluate(() => {
+        const grid = document.querySelector('.landing-notes')!;
+        const words: { rect: DOMRect; on: Element; text: string }[] = [];
+        const walker = document.createTreeWalker(grid, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = node.textContent!.trim();
+          const on = node.parentElement!;
+          if (!text || on.closest('.visually-hidden, [aria-hidden="true"]')) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const rect of range.getClientRects()) words.push({ rect, on, text });
+        }
+        const out: string[] = [];
+        for (const tape of grid.querySelectorAll('.m__fastener--tape')) {
+          const t = tape.getBoundingClientRect();
+          // its own piece: the note or print it holds, or the card it lies on
+          const own = tape.closest('.m') ?? tape.parentElement!;
+          for (const { rect: r, on, text } of words) {
+            if (own.contains(on)) continue;
+            if (r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top) {
+              out.push(text.slice(0, 30));
+            }
+          }
+        }
+        return out;
+      });
+      expect(hits, `${width} px`).toEqual([]);
+    }
+  });
+
+  test('the notes read in order on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const s = await page.evaluate((note) => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      return {
+        tops: [
+          ...document.querySelectorAll(`.landing-notes :is(${note}, .event-card, #galerie)`),
+        ].map((el) => box(el).top),
+        // the page clips what sticks out, so the scroll width alone would never tell
+        out: [...document.querySelectorAll(`.landing-notes :is(${note}, .m__fastener--paper)`)]
+          .map(box)
+          .filter((r) => r.left < 0 || r.right > document.documentElement.clientWidth).length,
+        scroll: document.documentElement.scrollWidth,
+        page: document.documentElement.clientWidth,
+      };
+    }, NOTE);
+    expect(s.tops.length).toBeGreaterThanOrEqual(8);
+    for (let i = 1; i < s.tops.length; i++) {
+      expect(s.tops[i]!, `piece ${i} lies below piece ${i - 1}`).toBeGreaterThan(s.tops[i - 1]!);
+    }
+    expect(s.out, 'a tilted note or its tape sticks out of the side').toBe(0);
+    expect(s.scroll).toBeLessThanOrEqual(s.page);
   });
 });
 
@@ -1338,12 +1578,18 @@ test.describe('about, one day and the team', () => {
     }
   });
 
-  test('about has its four points', async ({ page }) => {
-    await open(page);
-    await expect(page.locator('#o-tabore h2')).toHaveText('O táboře');
-    await expect(page.locator('#o-tabore .about__point')).toHaveCount(4);
-    await expect(page.locator('#o-tabore')).toContainText('Bez telefonů');
-  });
+  // on the landing the points are notes on the big sheet, on the page about us words on it
+  for (const [path, point] of [
+    ['/', `.about ${NOTE}`],
+    ['/o-nas/', '#o-tabore .about__point'],
+  ] as const) {
+    test(`about has its four points: ${path}`, async ({ page }) => {
+      await open(page, path);
+      await expect(page.locator('.about h2')).toHaveText('O táboře');
+      await expect(page.locator(point)).toHaveCount(4);
+      await expect(page.locator('.about')).toContainText('Bez telefonů');
+    });
+  }
 
   test('the day is a list in time order, with rain', async ({ page }) => {
     await open(page, '/o-nas/');
@@ -1419,7 +1665,7 @@ test.describe('about, one day and the team', () => {
       const over = await page.evaluate(() => {
         const probe = document.createElement('span');
         probe.textContent = '0';
-        return [...document.querySelectorAll('.sheet p')].flatMap((p) => {
+        return [...document.querySelectorAll('.sheet p, .paper-note p')].flatMap((p) => {
           p.append(probe);
           const ch = probe.getBoundingClientRect().width;
           probe.remove();
@@ -1587,10 +1833,22 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
 
   test('the sections come in the order PRODUCT gives', async ({ page }) => {
     await open(page);
-    const ids = await page
-      .locator('.landing section[id]')
-      .evaluateAll((els) => els.map((el) => el.id));
-    expect(ids).toEqual(['termin', 'o-tabore', 'galerie']);
+    // PRODUCT.md § Hlavní stránka: what the camp is, the card, the points, the album
+    const order = ['#o-tabore', '#termin', '.about', '#galerie'];
+    const found = await page.evaluate((blocks) => {
+      const grid = document.querySelector('.landing-notes')!;
+      const els = blocks.map((sel) => grid.querySelector(sel));
+      return els.map((el, i) =>
+        i === 0
+          ? Boolean(el)
+          : Boolean(
+              el &&
+              els[i - 1] &&
+              els[i - 1]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ),
+      );
+    }, order);
+    expect(found).toEqual(order.map(() => true));
   });
 });
 
@@ -2611,9 +2869,10 @@ test.describe('how the page reads', () => {
   });
 
   test('loose paper is held by something', async ({ page }) => {
-    await open(page);
-    await expect(page.locator('.about__leaf .m')).toHaveCount(3);
+    // the frond grows over the edge of the sheet where the words lie on it: the page about us
+    // (the landing's points are notes now, held by their tape)
     await open(page, '/o-nas/');
+    await expect(page.locator('.about__leaf .m')).toHaveCount(3);
     await expect(page.locator('.day__rain .m__fastener--tape')).toHaveCount(1);
   });
 });

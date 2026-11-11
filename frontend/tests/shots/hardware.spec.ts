@@ -379,6 +379,15 @@ for (const path of ['/', '/pro-rodice/']) {
         if (!el.closest('.m[class*="fastener-"]'))
           add([...el.classList].find((c) => c.startsWith('hw-'))!.slice('hw-'.length), el);
       }
+      // a fastener of its own, in a paper's hardware slot or beside a card: the paper tape of a
+      // note, the tape of a quote. A print's fastener is counted with the print above
+      for (const el of document.querySelectorAll('.m__fastener')) {
+        if (el.closest('.m[class*="fastener-"]') || el.matches('.hw')) continue;
+        const kind = [...el.classList]
+          .find((c) => /^m__fastener--(tape|peg|pin|clip)$/.test(c))
+          ?.slice('m__fastener--'.length);
+        add(kind ?? 'unknown', el);
+      }
 
       const over: string[] = [];
       for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
