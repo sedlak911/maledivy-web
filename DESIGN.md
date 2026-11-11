@@ -633,7 +633,7 @@ Pohyb má tři druhy a každý má své místo. Nic jiného se nehýbe.
 | palmy vlevo / vpravo | 3 (hloubka 4) | `x ∓90 %`, `y +60 %`, `scale 1.5`, `rotate ∓30°`: rozjedou se do stran |
 | blízké mraky | 3 (hloubka 4) | `y −60 %`, `scale 1.4`, řídnou do 60 % trasy |
 | mlha vpředu | 0 | `y +75 %` (power2.in): odjede dolů s pláží, ať neleží přes list |
-| přední skupina | — | zůstává celá a odjíždí, velký list vyjíždí zpoza pláže (review P34, jako starý návrh); jen zbytek zmizí v posledních 12 % trasy, která končí, když hrana listu zajede pod lišty |
+| přední skupina | — | zůstává celá a odjíždí, velký list vyjíždí zpoza pláže (review P34, jako starý návrh); jen zbytek zmizí v posledních 15 % trasy, která končí, když hrana listu zajede pod lišty |
 | zadní skupina | — | **zůstává** za velkým listem: obloha, moře a slunce, dokud je list celé nezakryje. Smyčky na konci trasy stojí |
 
 Rychlost = `depth` z liftu. Čím výš papír leží, tím rychleji letí. Palmy a mraky letí jako lift 4, ale stín mají z liftu 3, protože lift 4–5 je jen statický a oni se hýbou. Trasa končí tam, kde horní hrana velkého listu zajede pod lišty: o `scroll-padding-block-start` stránky pod vrškem okna (s otevřeným oznámením víc), takže skok na kotvu těsně pod hranou listu (první lísteček, P21) přistane až za koncem trasy a přední skupina přes obsah nikdy neleží. Na běžné obrazovce je to kousek před `--hero-scroll`, 120 svh. Pouze `transform` a `opacity`. `will-change: transform` na vrstvách jen po dobu hero. Výchozí stav v CSS (bez JS) je kompletní statická koláž: JS přidává jen pohyb.

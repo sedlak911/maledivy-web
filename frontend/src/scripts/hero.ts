@@ -71,12 +71,9 @@ if (first?.querySelector('.hero')) {
       else for (const [selector, end] of LAYERS) timeline.to(selector, end, 0);
       // sky, sea and sun stay behind the big sheet, which rises from behind the beach (ADR 0016); the
       // front stays whole and slides away, as on the old page (review P34): the near clouds thin out
-      // on the way up, and only what is left of the front fades in the last steps of the track. The
-      // track ends where the sheet passes under the bars, short of the window's top, so the fade
-      // starts at 0.88: the front stays whole past three quarters of the way the sheet comes up to
-      // the window's top (at 1440 × 900 it fades from 896 px of scroll instead of 994)
+      // on the way up, and only what is left of the front fades in the last steps of the track
       timeline.to('.hero-clouds--near', { autoAlpha: 0, duration: 0.6 }, 0);
-      timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.12 }, 0.88);
+      timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.15 }, 0.85);
 
       const trigger = timeline.scrollTrigger!;
 

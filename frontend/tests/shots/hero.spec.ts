@@ -206,12 +206,17 @@ test.describe('the first screen', () => {
   });
 });
 
-/** where the top edge of the sheet reaches the top of the window */
+/**
+ * Where the hero's track ends, as hero.ts reckons it: the sheet's top edge passes under the bars,
+ * the page's own scroll padding below the window's top (more while the notice is open)
+ */
 const trackEnd = (page: Page) =>
   page.evaluate(() => {
     const first = document.querySelector('.first-screen')!;
     const margin = parseFloat(getComputedStyle(first).marginBlockEnd);
-    return first.getBoundingClientRect().bottom + window.scrollY + margin;
+    const bars =
+      parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
+    return Math.floor(first.getBoundingClientRect().bottom + window.scrollY + margin - bars);
   });
 
 async function scrollTrack(page: Page, fraction: number) {
