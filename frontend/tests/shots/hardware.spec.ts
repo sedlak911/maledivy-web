@@ -357,11 +357,23 @@ for (const lab of Object.keys(labPages)) {
 }
 
 /** The same budget on a real page, where nothing but the screen divides the hardware. */
-for (const path of ['/', '/pro-rodice/']) {
-  test(`${path}: every screen keeps to 2 kinds and 6 pieces, 12 px from controls`, async ({
+const SCREENS: { path: string; label: string; clock?: string }[] = [
+  { path: '/', label: '/' },
+  { path: '/pro-rodice/', label: '/pro-rodice/' },
+  // the block of camp days visible: the clock inside the lab's sample dates (12.-26. 7. 2027)
+  {
+    path: '/lab/behem-tabora/',
+    label: '/lab/behem-tabora/ on a camp day',
+    clock: '2027-07-15T10:00:00+02:00',
+  },
+];
+for (const { path, label, clock } of SCREENS) {
+  test(`${label}: every screen keeps to 2 kinds and 6 pieces, 12 px from controls`, async ({
     page,
   }) => {
+    if (clock) await page.clock.setFixedTime(new Date(clock));
     await page.goto(path, { waitUntil: 'networkidle' });
+    if (clock) await expect(page.locator('#behem-tabora')).toBeVisible();
     const s = await page.evaluate(() => {
       const pieces: { kind: string; top: number; bottom: number }[] = [];
       const add = (kind: string, el: Element) => {
@@ -413,9 +425,16 @@ for (const path of ['/', '/pro-rodice/']) {
           nearest = Math.min(nearest, Math.hypot(dx, dy));
         }
       }
-      return { count: pieces.length, over, nearest };
+      // hardware is never the sun's yellow (a tape's tone sits on the strip or on its group)
+      const sun = [...document.querySelectorAll('.hw, .m__fastener')].filter((el) =>
+        (
+          el.closest('[style*="--tape-color"], [style*="--paper-sun"]')?.getAttribute('style') ?? ''
+        ).includes('--paper-sun'),
+      ).length;
+      return { count: pieces.length, over, nearest, sun };
     });
     expect(s.over).toEqual([]);
+    expect(s.sun, 'never sun').toBe(0);
     expect(s.nearest, 'hardware keeps 12 px from every control').toBeGreaterThanOrEqual(12);
   });
 }

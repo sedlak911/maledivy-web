@@ -18,6 +18,9 @@ export const labPages = {
 
 export type LabPage = keyof typeof labPages;
 
+/** lab pages that bring their own Layout (a hero is a slot of it), so the router adds none */
+export const ownLayout: readonly LabPage[] = ['behem-tabora'];
+
 export { isLabEnabled };
 
 export function labStaticPaths(flag: string | undefined): Array<{ params: { page: LabPage } }> {

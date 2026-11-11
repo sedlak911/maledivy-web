@@ -3090,7 +3090,31 @@ test.describe('during the camp (the block under the hero on camp days)', () => {
     await expect(page.locator('#behem-tabora')).toBeHidden();
   });
 
-  test('its note and the intro beside it lean opposite ways', async ({ page }) => {
+  test('the block lies on the big sheet with the notes, above the intro', async ({ page }) => {
+    await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, LAB);
+      const s = await page.evaluate(() => {
+        const block = document.querySelector('#behem-tabora')!;
+        const note = block.querySelector('.paper-note')!.getBoundingClientRect();
+        const sheet = document.querySelector('.page-sheet')!.getBoundingClientRect();
+        const intro = document.querySelector('#o-tabore')!.getBoundingClientRect();
+        return {
+          inGrid: Boolean(block.closest('.page-sheet .sheet .landing-notes')),
+          introInGrid: Boolean(document.querySelector('.landing-notes > #o-tabore')),
+          below: note.top - sheet.top,
+          above: intro.top - note.bottom,
+        };
+      });
+      expect(s.inGrid, `${width} px`).toBe(true);
+      expect(s.introInGrid, `${width} px: the real intro note`).toBe(true);
+      expect(s.below, `${width} px: on the paper, not over the scene`).toBeGreaterThan(0);
+      expect(s.above, `${width} px: above the intro`).toBeGreaterThan(0);
+    }
+  });
+
+  test('its note and the real intro note lean opposite ways', async ({ page }) => {
     await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -3100,9 +3124,25 @@ test.describe('during the camp (the block under the hero on camp days)', () => {
           (sel) => parseFloat(getComputedStyle(document.querySelector(sel)!).rotate) || 0,
         ),
       );
-      expect(Math.sign(turns[0]!), `${width} px`).toBe(-Math.sign(turns[1]!));
       expect(turns[0], `${width} px`).not.toBe(0);
+      expect(turns[1], `${width} px`).not.toBe(0);
+      expect(Math.sign(turns[0]!), `${width} px`).toBe(-Math.sign(turns[1]!));
     }
+  });
+
+  test.describe('in another zone', () => {
+    test.use({ timezoneId: 'America/New_York' });
+    // 2027-07-26 22:30 in New York is 04:30 on the 27th in Prague: the camp is over there
+    test('the reveal follows Prague, not the visitor', async ({ page }) => {
+      await page.clock.setFixedTime(at('2027-07-27T02:30:00Z'));
+      expect(await page.evaluate(() => new Date().getDate())).toBe(26);
+      await open(page, LAB);
+      await expect(page.locator('#behem-tabora')).toBeHidden();
+      // and 2027-07-11 21:00 in New York is already the 12th in Prague: the camp is on
+      await page.clock.setFixedTime(at('2027-07-12T01:00:00Z'));
+      await open(page, LAB);
+      await expect(page.locator('#behem-tabora')).toBeVisible();
+    });
   });
 
   test.describe('without a script', () => {

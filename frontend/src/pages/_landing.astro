@@ -1,0 +1,191 @@
+---
+/**
+ * The landing page, whole (the underscore keeps it out of the routes; components may not load content): lab/behem-tabora renders it too, with sample data for the block of camp
+ * days, so the owner sees what production renders (hero, big sheet, notes).
+ */
+import Hero from '../components/Hero.astro';
+import DuringCamp from '../components/sections/DuringCamp.astro';
+import AboutCamp from '../components/sections/AboutCamp.astro';
+import EventCard from '../components/sections/EventCard.astro';
+import GalleryPreview from '../components/sections/GalleryPreview.astro';
+import NewsNote from '../components/sections/NewsNote.astro';
+import Quote from '../components/sections/Quote.astro';
+import Note from '../components/Note.astro';
+import { tapeStyle, TILT_DEG } from '../components/materials/types';
+import Sheet from '../components/Sheet.astro';
+import type { SiteData } from '../lib/schemas';
+import cs from '../i18n/cs.json';
+import Layout from '../layouts/Layout.astro';
+import { ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
+import { formatTermin } from '../lib/format';
+import { jsonLd, structuredData } from '../lib/structured-data';
+import {
+  loadArticles,
+  loadEvents,
+  loadGallery,
+  loadLanding,
+  loadReferences,
+  loadSite,
+  loadTeam,
+} from '../lib/load';
+import { HeroProp, propShown, theme, themeShown } from '../theme/current';
+
+interface Props {
+  /** lab/behem-tabora: sample dates and contacts for the block of camp days, which the real
+      content has none of yet (docs/obsah-chybi.md); the page is otherwise the landing itself */
+  sample?: { od: string; do: string; behemTabora: NonNullable<SiteData['behemTabora']> };
+}
+
+const { sample } = Astro.props;
+/** a digest of the other pages, each part with its way there (PRODUCT.md § Hlavní stránka) */
+const [realSite, events, team, references, landing, gallery, articles] = await Promise.all([
+  loadSite(),
+  loadEvents(),
+  loadTeam(),
+  loadReferences(),
+  loadLanding(),
+  loadGallery(),
+  loadArticles(),
+]);
+const site = sample ? { ...realSite, behemTabora: sample.behemTabora } : realSite;
+const event = mainEvent(events);
+const cta = ctaFor(event);
+const vedouci = leaderPhone(team);
+const zdravotnice = nurseOf(team);
+const reference = splitReferences(references).featured;
+/** newest first, no drafts: the first is the newest */
+const newest = articles[0];
+const showTheme = themeShown();
+const structured = jsonLd(structuredData(site, Astro.site!.href, event));
+/** the notes' seeds, by hand: a note keeps its tape and its lean whatever comes before it */
+const SEED = 3100;
+/** the card's strip: one, coral, not as wide as on a note (the card is twice as wide) */
+const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: var(--paper-coral)`;
+---
+
+<Layout
+  lab={Boolean(sample)}
+  chrome
+  title="DT Maledivy — letní dětský tábor"
+  description="Neziskový letní dětský tábor v Borači u Doubravníku pro děti od 6 do 16 let. Čtrnáct dní v malém, rodinném kolektivu."
+>
+  {/* data, not a script: no CSP exception, see docs/ops/security.md */}
+  <script slot="head" is:inline type="application/ld+json" set:html={structured} />
+  <Hero
+    slot="hero"
+    seed={event?.rok ?? 2027}
+    weatherSource="/weather.json"
+    slovo={showTheme ? theme.slovo : undefined}
+    sample={theme.draft}
+    slogan={site.slogan}
+    termin={event?.od ? formatTermin(event.od, event.do) : undefined}
+    cta={cta}
+  >
+    {/* the year's ship is a teaser (review P14): it sails before the theme is out */}
+    {propShown() && <HeroProp slot="prop" />}
+  </Hero>
+  {/* every block a note on the big sheet, leading to its own page (ADR 0016, P35); in the
+      owner's order: what the camp is, the card, the points, a parent's words, the album, the
+      newest news */}
+  <Sheet>
+    <div class="landing-notes">
+      {/* on the days of the camp only (camp-days.ts); without dates it is not in the page */}
+      <DuringCamp
+        od={sample?.od ?? event?.od}
+        konec={sample?.do ?? event?.do}
+        site={site}
+        sample={Boolean(sample)}
+      />
+      <Note
+        as="section"
+        id="o-tabore"
+        tone="white"
+        seed={SEED}
+        tiltSign={-1}
+        class="landing-notes__intro"
+      >
+        <h2 class="display-md">{cs.landing.nadpis}</h2>
+        {landing.oTabore.uvod.map((text) => (
+          <p class="body">{text}</p>
+        ))}
+      </Note>
+      {event && (
+        <div class="landing-notes__card">
+          <EventCard event={event} cta={cta} vedouci={vedouci} zdravotnice={zdravotnice} />
+          <span
+            class="m__fastener m__fastener--tape m__fastener--paper"
+            style={cardTape}
+            aria-hidden="true"
+          >
+            <span class="m__tape" />
+          </span>
+        </div>
+      )}
+      <AboutCamp oTabore={landing.oTabore} notes seed={SEED + 10} />
+      {reference && <Quote reference={reference} />}
+      <GalleryPreview years={gallery} seed={SEED + 20} />
+      <NewsNote article={newest} seed={SEED + 30} />
+    </div>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    /* the grid of the prototype: one column on a phone and a tablet held upright, twelve from
+       62 rem, where what the camp is and the card lie side by side */
+    .landing-notes {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl) var(--space-xl);
+      align-items: start;
+      /* P21: the first note lies --space-xl under the sheet's top edge, not the column's margin
+         and padding together */
+      margin-block-start: calc(-1 * var(--space-xl));
+    }
+
+    .landing-notes__card {
+      position: relative;
+    }
+
+    /* PRODUCT.md: on a phone a parent finds date, price and the leader one scroll under the hero,
+       so the card follows the intro closely; the points keep their distance from its button */
+    @media (max-width: 40rem) {
+      .landing-notes > .landing-notes__card {
+        margin-block-start: calc(var(--space-l) - var(--space-2xl));
+      }
+    }
+
+    /* the way on to the page about us lies after the points, at their right */
+    .landing-notes > :global(.about__more) {
+      justify-self: end;
+    }
+
+    @media (min-width: 62rem) {
+      .landing-notes {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+      }
+
+      .landing-notes > :global(*) {
+        grid-column: 1 / -1;
+      }
+
+      .landing-notes > :global(.landing-notes__intro) {
+        grid-column: 1 / span 5;
+      }
+
+      .landing-notes > .landing-notes__card {
+        grid-column: 6 / -1;
+      }
+
+      /* the album takes eight columns, the newest news the four beside it; the way on above leans
+         right, the news left and the album right again, so that no neighbours lean alike */
+      .landing-notes > :global(.gallery-preview) {
+        grid-column: 1 / span 8;
+      }
+
+      .landing-notes > :global(.news-note) {
+        grid-column: 9 / -1;
+      }
+    }
+  }
+</style>
