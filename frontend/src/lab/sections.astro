@@ -10,6 +10,7 @@ import DayTimeline from '../components/sections/DayTimeline.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import FaqList from '../components/sections/FaqList.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
+import NewsNote from '../components/sections/NewsNote.astro';
 import Quote from '../components/sections/Quote.astro';
 import References from '../components/sections/References.astro';
 import YearGallery from '../components/sections/YearGallery.astro';
@@ -172,6 +173,9 @@ const cards: Record<string, EventData> = {
     </div>
     <div data-empty="galerie-prazdna">
       <GalleryPreview years={[]} />
+    </div>
+    <div data-empty="nastenka-prazdna">
+      <NewsNote />
     </div>
   </section>
 

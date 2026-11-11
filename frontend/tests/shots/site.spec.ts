@@ -987,7 +987,8 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
 
   // DESIGN.md § Layout: two neighbours never share a tilt or its sign, in one column or in two
   test('neighbouring notes lean opposite ways', async ({ page }) => {
-    for (const width of [390, 1440]) {
+    // 800 px: one column of notes at a tablet held upright
+    for (const width of [390, 800, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await open(page);
       const same = await page.evaluate((note) => {
@@ -995,6 +996,11 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
           box: el.getBoundingClientRect(),
           turn: parseFloat(getComputedStyle(el).rotate) || 0,
           name: el.textContent!.trim().slice(0, 20),
+          own: el.classList.contains('news-note')
+            ? 'news'
+            : el.classList.contains('gallery-preview__note')
+              ? 'album'
+              : '',
         }));
         // next to each other: overlapping on one axis and close on the other, where a row of
         // short notes under a tall one leaves more than the grid's gap (160 px; the intro and the
@@ -1006,17 +1012,22 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
         };
         const out: string[] = [];
         let pairs = 0;
+        const met = new Set<string>();
         notes.forEach((a, i) =>
           notes.slice(i + 1).forEach((b) => {
             if (!near(a.box, b.box)) return;
             pairs++;
+            met.add(a.own).add(b.own);
             if (Math.sign(a.turn) === Math.sign(b.turn)) {
               out.push(`${a.name} ${a.turn}° / ${b.name} ${b.turn}°`);
             }
           }),
         );
-        return { pairs, out };
+        return { pairs, out, met: [...met] };
       }, NOTE);
+      // the album note and the news note take part, or the rule would hold for the rest only
+      if (width === 390) expect(same.met, `${width} px`).toContain('album');
+      if (width === 1440) expect(same.met, `${width} px`).toContain('news');
       expect(same.pairs, `${width} px`).toBeGreaterThanOrEqual(4);
       expect(same.out, `${width} px`).toEqual([]);
     }
@@ -1784,6 +1795,14 @@ test.describe('gallery preview, other events, references', () => {
     await expect(link).toHaveAttribute('href', /rajce/);
     const html = await page
       .locator('[data-empty="galerie-prazdna"]')
+      .evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+  });
+
+  test('without an article there is no news note', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const html = await page
+      .locator('[data-empty="nastenka-prazdna"]')
       .evaluate((el) => el.innerHTML);
     expect(html.trim()).toBe('');
   });

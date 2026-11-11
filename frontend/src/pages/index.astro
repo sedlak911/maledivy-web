@@ -100,7 +100,7 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
       <AboutCamp oTabore={landing.oTabore} notes seed={SEED + 10} />
       {reference && <Quote reference={reference} />}
       <GalleryPreview years={gallery} seed={SEED + 20} />
-      {newest && <NewsNote article={newest} seed={SEED + 30} />}
+      <NewsNote article={newest} seed={SEED + 30} />
     </div>
   </Sheet>
 </Layout>
@@ -153,15 +153,14 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
         grid-column: 6 / -1;
       }
 
-      /* the album takes eight columns, the newest news the four beside it, at the foot of the
-         row so that it lies well off the way on above (neighbours never lean alike) */
+      /* the album takes eight columns, the newest news the four beside it; the way on above leans
+         right, the news left and the album right again, so that no neighbours lean alike */
       .landing-notes > :global(.gallery-preview) {
         grid-column: 1 / span 8;
       }
 
       .landing-notes > :global(.news-note) {
         grid-column: 9 / -1;
-        align-self: end;
       }
     }
   }
