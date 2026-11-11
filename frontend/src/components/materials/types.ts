@@ -21,7 +21,12 @@ export type PaperColor =
   | 'coral-text'
   | 'wine'
   | 'wood'
-  | 'kraft';
+  | 'kraft'
+  /** the four tones of the notes on the big sheet (ADR 0017) */
+  | 'note-yellow'
+  | 'note-sky'
+  | 'note-white'
+  | 'note-brown';
 
 /** height above the table: drives shadow, parallax depth and z order (DESIGN.md § Elevation) */
 export type Lift = 0 | 1 | 2 | 3 | 4 | 5;

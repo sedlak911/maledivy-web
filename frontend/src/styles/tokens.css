@@ -205,6 +205,10 @@
     --paper-rim: var(--color-night-paper-rim);
     --paper-gloss: var(--color-night-paper-gloss);
     --paper-kraft: var(--color-night-paper-kraft);
+    --paper-note-yellow: var(--color-night-paper-note-yellow);
+    --paper-note-sky: var(--color-night-paper-note-sky);
+    --paper-note-white: var(--color-night-paper-note-white);
+    --paper-note-brown: var(--color-night-paper-note-brown);
     --paper-logo: var(--color-night-on-dark);
     --ink: var(--color-night-ink);
     --ink-soft: var(--color-night-ink-soft);

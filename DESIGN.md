@@ -31,6 +31,11 @@ colors:
   paper-rim: "#FFFBF2"
   paper-gloss: "#FDFCF7"
   paper-kraft: "#C49A6C"
+  # lístečky na velkém listu (ADR 0017): čtyři vlastní tóny, bledá žlutá není paper-sun
+  paper-note-yellow: "#F9DFA3"
+  paper-note-sky: "#CBE8EE"
+  paper-note-white: "#FDFCF7"
+  paper-note-brown: "#D9B98F"
   # plasty (objekty, ne papír): pouzdro GoPro, rám ovladače dronu
   plastic-graphite: "#3B3D40"
   plastic-graphite-dark: "#26282A"
@@ -77,6 +82,10 @@ colors:
   night-paper-rim: "#46546A"
   night-paper-gloss: "#C8D3E2"
   night-paper-kraft: "#7A6247"
+  night-paper-note-yellow: "#4A4636"
+  night-paper-note-sky: "#2A4560"
+  night-paper-note-white: "#38465A"
+  night-paper-note-brown: "#4A3B2C"
   night-ink: "#EEE7D8"
   night-ink-soft: "#BFC3C6"
   night-ink-navy: "#CFE3F3"
@@ -323,7 +332,8 @@ Paleta vychází ze skutečných barevných papírů ze starého dema (`default-
 - **paper-sand `#E8CFA0`** je pláž, patka pláže v hero, záložky.
 - **paper-sky `#CBE8EE`** a **paper-sea `#9FD3DC`** jsou nebe, mraky a vlny. Obloha v hero je ve dne sytější **hero-sky `#9CCFE6`** s viditelným vláknem papíru (dlaždice `fibre` na síle 0,9, review P31); bledý `paper-sky` zůstává lístkům s textem. V noci platí `night-paper-sky`, na jaře světlejší `season-spring-sky`. Moře má vždy minimálně dva tónové kroky (světlejší vpředu, tmavší vzadu), jako vrstvený papír. V hero je přední tón **paper-lagoon `#4FA3BA`**: bledé `sea` se slévalo s oblohou a jejich hranice vypadala jako šev mezi dvěma obrázky. Zadní tón vždy vykukuje mezi oblohou a předním.
 - **paper-deep `#173F5F`** je hlubina, noční varianta, tmavé karty a patička. Jediná tmavá plocha pro text.
-- **paper-sun `#F6C445`** je slunce **a jediná barva CTA**. Nic jiného na stránce není žluté, aby tlačítko „Přihlásit dítě“ bylo vždy jedno na první pohled.
+- **paper-sun `#F6C445`** je slunce **a jediná barva CTA**. Jediná sytá žlutá na stránce, aby tlačítko „Přihlásit dítě“ bylo vždy jedno na první pohled. Výjimka je bledý lísteček `paper-note-yellow` (ADR 0017): zřetelně světlejší než `sun` (rozdíl relativní jasnosti ≥ 0,15), jen pro lístečky, a žluté tlačítko nikdy neleží na něm ani vedle něj.
+- **Lístečky na velkém listu** (ADR 0017) mají čtyři vlastní tóny. **paper-note-yellow `#F9DFA3`** (45 % `sun` v `cream`), **paper-note-sky `#CBE8EE`** (jako `sky`), **paper-note-white `#FDFCF7`** (jako `gloss`) a **paper-note-brown `#D9B98F`**; v noci `night-paper-note-*` (`#4A4636`, `#2A4560`, `#38465A`, `#4A3B2C`). Ink, ink-soft a ink-navy na nich čtou ≥ 4,77 : 1 ve dne, noční inkousty ≥ 5,33 : 1. Od listu se tón liší aspoň 1,15 : 1; jen bílý ve dne 1,08 : 1, a ten od listu odliší stín a páska. Hlídá to `tools/night-contrast.test.ts`.
 - **paper-palm `#5FA05A` / paper-palm-dark `#2F6B35`** jsou listy palem a „hotovo“ stavy.
 - **paper-coral `#D8453A`** je vlajka, razítko, chyba. Pro razítka, obrysy a anotace používáme tmavší **paper-coral-text `#C23B30`** (na cream jen 4,8 : 1, proto nikdy jako běžný text). Chybové hlášky a jiný červený text mají vlastní inkoust **ink-danger `#85241C`** (sémantické `danger`; 8,4 : 1 na cream, 7,3 na parchment).
 - **paper-wine `#7A1F3D`** je pečeť a stužka. **paper-wood `#8A5A33`** je kmen, truhla, provaz.
@@ -463,7 +473,7 @@ Papír se skládá ze tří vrstev v DOM, každá dělá jednu věc:
 | `torn` | utržené rukou: fBm trhlina 8 px p-p (hrubá 5,5 + jemná 2,5 px, 2–4 „kousnutí“ 3–5 px) + **bílé jádro** `paper-rim` tónované 30 % barvou papíru, viditelné asi na polovině hrany v úsecích do 2,7 px, víc na strmých bocích, s vlákny 1–2,5 px | horní okraj velkého listu nad hero, nav spodek, oddělovač příběhové sekce, dopis rodičům |
 | `deckle` | měkký vlnitý okraj ručního papíru: vlna 2,5 px + vlásky 1–1,5 px, za hranou světlé „peří“ 0,8–1,5 px tónované papírem (`deckle-rim-*`) | parchment karty, mapa |
 | `pinking` | cik-cak 8 px / 4 px (zuby 90°) | štítky, stužka, kupóny |
-| páska | jeden celý tvar (`tape-{1,2,3}.svg`, varianta ze seedu): dlouhé hrany rovné s vlasovou linkou (zesílení lepidla), krátké konce utržené do 6–9 zubů 0,8–2 px po linii skloněné 8–20°; **průsvitná** washi s pigmentem rýžového papíru `rgb(233 222 196)` a `opacity: .55` na celé skupině (průsvitná barva pod míchanými vlákny pouštěla půlku šedé dlaždice nemíchanou a páska šedla; bílá páska zase na krémovém stole zmizela — na krémové i bílé musí posunout jas aspoň o 4) — nad tmavým papírem zesvětlí, nikdy nezašedne; hrana rámečku pod ní zůstává čitelná — s vlákny `fibre` na míchané vrstvě (35 %), světlou linkou na osvětlené dlouhé hraně; poloha ze seedu (sklon −7…+5° vůči fotce, střed 38–62 %, šířka 28–40 %; součet s náklonem fotky nikdy v pásmu ±2° — páska do roviny s obrazovkou vypadá jako strojový štítek), **bez vrženého stínu** (přes průsvitnou pásku jen šedl) — jediná žlutá na stránce je CTA | přilepení fotek a útržků, půl na fotce, půl na stole |
+| páska | jeden celý tvar (`tape-{1,2,3}.svg`, varianta ze seedu): dlouhé hrany rovné s vlasovou linkou (zesílení lepidla), krátké konce utržené do 6–9 zubů 0,8–2 px po linii skloněné 8–20°; **průsvitná** washi s pigmentem rýžového papíru `rgb(233 222 196)` a `opacity: .55` na celé skupině (průsvitná barva pod míchanými vlákny pouštěla půlku šedé dlaždice nemíchanou a páska šedla; bílá páska zase na krémovém stole zmizela — na krémové i bílé musí posunout jas aspoň o 4) — nad tmavým papírem zesvětlí, nikdy nezašedne; hrana rámečku pod ní zůstává čitelná — s vlákny `fibre` na míchané vrstvě (35 %), světlou linkou na osvětlené dlouhé hraně; poloha ze seedu (sklon −7…+5° vůči fotce, střed 38–62 %, šířka 28–40 %; součet s náklonem fotky nikdy v pásmu ±2° — páska do roviny s obrazovkou vypadá jako strojový štítek), **bez vrženého stínu** (přes průsvitnou pásku jen šedl) — jediná sytá žlutá na stránce je CTA | přilepení fotek a útržků, půl na fotce, půl na stole |
 
 - **Odsazení listu** zvenku: `Paper` bere vnitřní okraj z vlastní vlastnosti `--paper-pad` (výchozí `var(--space-m)`); volající ji nastaví na kořeni `Paper` a rozložení obsahu (grid, mezery) dělá ve vlastním obalu ve výchozím slotu, nikdy přes `.m__lift > .m__paper` (hlídá `tools/paper-reach.test.ts`). Vlastnost se dědí, takže vnořený `Paper` si ji nastaví sám.
 - Utržený okraj listu je proužek `torn-{top,bottom}-{1,2,3}.svg` (1920 × 16 px, fBm, bezešvě periodický, `repeat-x` v přirozené velikosti a každý list ho začíná na vlastní seedované fázi `--strip-x` 0–1919 px — žádné zmenšení na malé kartě a dva listy přes celou šířku nikdy nesdílejí stejnou trhlinu) jako `mask-image` kombinovaný s plným gradientem pro tělo. Maska ukousne jen okraj, obsah nikdy. Lem `paper-rim` je sourozenec za listem, protože maska ořezává i pseudo-elementy. URL a rozměry proužků vydává generátor do `src/styles/edges.generated.css`.
@@ -517,6 +527,7 @@ Na skutečném papíře neleží jen papír. Hardware **není materiál**, je to
 
 - Každý kus drží **≥ 12 px** od ovládacích prvků.
 - Hardware je **netečné**: na hover se hýbe papír, ne špendlík. `pointer-events: none`, žádná animace, přes odkazovanou fotku patří jeho plocha odkazu. Upevnění je osa otáčení, kolem které se fotka pohne (§ Motion): `transform-origin` je páska (`--tape-left`), špendlík nebo sponka (`--hw-left`), kolíček na střed horní hrany.
+- **Papírová páska** (`m__fastener--paper`, ADR 0017) drží lístečky na velkém listu. Je to varianta washi z barevného papíru: plný tón bez rýžového papíru a bez potisku, skupina α 0,93, vlákno α 0,6, výška 2 rem, stín `drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.28))`. Tóny `coral`, `palm` a `sea`; `sea` nikdy na modrém lístečku. Počítá se jako druh páska.
 - Barvy jen `coral`, `sea`, `palm`, `deep`, `wine`, u sponky i ocel (`metal-steel`). **Nikdy sun**: žlutá patří CTA. Výchozí barva ze seedu nikdy není `deep`, který by na tmavém papíru zmizel; ten jen na výslovné přání.
 - Všechno světlo čte tokeny `--light-*`, takže se místní lampa projeví i na něm.
 
@@ -756,7 +767,7 @@ media/                             ← fotky mimo git (volume na VPS, lokálně 
 **Do**
 - Každý tvar vystřihni podle cesty. Když prvek nemá tvar, je to list papíru s utrženým nebo stříhaným okrajem.
 - Jedno světlo, teplý hnědý stín, dvě vrstvy stínu, výška řízená liftem.
-- Jedna žlutá na stránce a je to CTA.
+- Jedna sytá žlutá na stránce a je to CTA (bledý lísteček je výjimka, ADR 0017).
 - Ručně psané písmo na nadpisy a poznámky, Nunito na všechno, co má rodič přečíst.
 - Náklon ze škály, střídavé znaménko, text blok na 0°.
 - Jedna odvaha: hero. Pod ním klid.

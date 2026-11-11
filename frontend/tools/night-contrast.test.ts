@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contrastRatio } from './lib/contrast';
+import { contrastRatio, relativeLuminance } from './lib/contrast';
 
 const yaml = readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8');
 const color = (name: string) => {
@@ -47,5 +47,48 @@ describe('words at night', () => {
       if (['moon', 'logo', 'dawn', 'dusk'].includes(paper)) continue;
       expect(css, paper).toContain(`--paper-${paper}: var(--color-night-paper-${paper})`);
     }
+  });
+});
+
+/** the four tones of the notes on the big sheet (ADR 0017) */
+const NOTES = ['note-yellow', 'note-sky', 'note-white', 'note-brown'];
+
+describe('the notes (ADR 0017)', () => {
+  for (const note of NOTES) {
+    for (const [word, night] of [
+      ['ink', 'night-ink'],
+      ['ink-soft', 'night-ink-soft'],
+      ['ink-navy', 'night-ink-navy'],
+    ] as const) {
+      it(`every note reads by day: ${word} on paper-${note}`, () => {
+        expect(contrastRatio(color(word), color(`paper-${note}`))).toBeGreaterThanOrEqual(4.5);
+      });
+      it(`every note reads at night: ${night} on night-paper-${note}`, () => {
+        expect(contrastRatio(color(night), color(`night-paper-${note}`))).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      });
+    }
+
+    it(`every note stands off the sheet: ${note}`, () => {
+      // the white note is told from the cream sheet by shadow and tape by day, not by colour
+      const byDay = note === 'note-white' ? 1.05 : 1.15;
+      expect(contrastRatio(color(`paper-${note}`), color('paper-cream'))).toBeGreaterThanOrEqual(
+        byDay,
+      );
+      expect(
+        contrastRatio(color(`night-paper-${note}`), color('night-paper-cream')),
+      ).toBeGreaterThanOrEqual(1.15);
+    });
+
+    it(`${note} switches to its night at night`, () => {
+      expect(css).toContain(`--paper-${note}: var(--color-night-paper-${note})`);
+    });
+  }
+
+  it("the note yellow is plainly not the button's", () => {
+    const gap =
+      relativeLuminance(color('paper-note-yellow')) - relativeLuminance(color('paper-sun'));
+    expect(Math.abs(gap)).toBeGreaterThanOrEqual(0.15);
   });
 });
