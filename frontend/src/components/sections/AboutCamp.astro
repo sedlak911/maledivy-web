@@ -55,7 +55,7 @@ const { uvod, body } = oTabore;
         ))}
       </div>
     </section>
-    <Note tone="brown" seed={seed + body.length} tape={false} class="about__more">
+    <Note tone="brown" seed={seed + body.length} tiltSign={-1} tape={false} class="about__more">
       <a class="tap-link body" href={routes.about}>
         {cs.landing.viceONas}
       </a>
@@ -113,6 +113,18 @@ const { uvod, body } = oTabore;
 
       .about__notes > :global(.about__note:nth-child(even)) {
         margin-block-start: var(--space-l);
+      }
+
+      /* neighbours never lean alike (DESIGN.md § Layout). One under another the points lean in
+         turn; two by two the second row lies under the first, so it turns the other way, and so
+         does the way on under the last point. The sign is Paper's own (inline tiltSign): turning
+         the tilt over flips the lean, and the light follows, as --light-angle-local reads both */
+      .about__notes > :global(.about__note:nth-child(n + 3)) {
+        --tilt: calc(-1 * var(--tilt-sm));
+      }
+
+      :global(.paper-note.about__more) {
+        --tilt: calc(-1 * var(--tilt-xs));
       }
     }
 

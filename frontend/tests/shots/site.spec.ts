@@ -970,6 +970,43 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
     }
   });
 
+  // DESIGN.md § Layout: two neighbours never share a tilt or its sign, in one column or in two
+  test('neighbouring notes lean opposite ways', async ({ page }) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      const same = await page.evaluate((note) => {
+        const notes = [...document.querySelectorAll(note)].map((el) => ({
+          box: el.getBoundingClientRect(),
+          turn: parseFloat(getComputedStyle(el).rotate) || 0,
+          name: el.textContent!.trim().slice(0, 20),
+        }));
+        // next to each other: overlapping on one axis and close on the other, where a row of
+        // short notes under a tall one leaves more than the grid's gap (160 px; the intro and the
+        // first point lie some 500 px apart on a wide screen, with the card's button between)
+        const near = (a: DOMRect, b: DOMRect) => {
+          const gapX = Math.max(b.left - a.right, a.left - b.right);
+          const gapY = Math.max(b.top - a.bottom, a.top - b.bottom);
+          return (gapX < 0 && gapY <= 160) || (gapY < 0 && gapX <= 160);
+        };
+        const out: string[] = [];
+        let pairs = 0;
+        notes.forEach((a, i) =>
+          notes.slice(i + 1).forEach((b) => {
+            if (!near(a.box, b.box)) return;
+            pairs++;
+            if (Math.sign(a.turn) === Math.sign(b.turn)) {
+              out.push(`${a.name} ${a.turn}° / ${b.name} ${b.turn}°`);
+            }
+          }),
+        );
+        return { pairs, out };
+      }, NOTE);
+      expect(same.pairs, `${width} px`).toBeGreaterThanOrEqual(4);
+      expect(same.out, `${width} px`).toEqual([]);
+    }
+  });
+
   test('the notes read in order on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
