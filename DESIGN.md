@@ -204,6 +204,23 @@ components:
     backgroundColor: "{colors.paper-deep}"
     textColor: "{colors.on-dark}"
     padding: 24px
+  # lístečky na velkém listu (ADR 0017), v noci night-paper-note-*; na telefonu padding 24px
+  paper-note-yellow:
+    backgroundColor: "{colors.paper-note-yellow}"
+    textColor: "{colors.text}"
+    padding: 32px
+  paper-note-sky:
+    backgroundColor: "{colors.paper-note-sky}"
+    textColor: "{colors.text}"
+    padding: 32px
+  paper-note-white:
+    backgroundColor: "{colors.paper-note-white}"
+    textColor: "{colors.text}"
+    padding: 32px
+  paper-note-brown:
+    backgroundColor: "{colors.paper-note-brown}"
+    textColor: "{colors.text}"
+    padding: 32px
   badge-sticker:
     backgroundColor: "{colors.paper-sun}"
     textColor: "{colors.ink}"
@@ -387,7 +404,7 @@ Bez textury: **`.flat-ink`** (ruční výjimka: `.stamp`, `theme-word`, čísla 
 
 ## Layout
 
-**Metafora: jeden velký list papíru** (ADR 0016). Stránka je jeden list přes celou šířku okna (`body` a obal `.page-sheet` kolem obsahu, oba se stejným pozadím, § Paper & Texture, Velký list); nic pod ním není vidět. Na stránce s hero list vyjede mezi mořem a pláží s natrženým horním okrajem a scénu zakryje (§ Motion); jinde začíná hned pod navigací. Obsah leží v jednom sloupci (`.sheet`, max 72 rem) přímo na listu, bez vlastního papíru. Sekce nejsou samostatné karty v mřížce; jsou to odstavce na jednom listu, oddělené prostorem a drobnými papírovými prvky (páska, kolíček, razítko, lísteček), případně jednou utrženou linkou.
+**Metafora: jeden velký list papíru** (ADR 0016). Stránka je jeden list přes celou šířku okna (`body` a obal `.page-sheet` kolem obsahu, oba se stejným pozadím, § Paper & Texture, Velký list); nic pod ním není vidět. Na stránce s hero list vyjede mezi mořem a pláží s natrženým horním okrajem a scénu zakryje (§ Motion); jinde začíná hned pod navigací. Obsah leží v jednom sloupci (`.sheet`, max 72 rem) přímo na listu, bez vlastního papíru. Sekce nejsou samostatné karty v mřížce; jsou to odstavce na jednom listu, oddělené prostorem a drobnými papírovými prvky (páska, kolíček, razítko, lísteček), případně jednou utrženou linkou. Výjimkou je hlavní stránka: její bloky jsou lístečky přilepené na listu v mřížce (§ Components, Lístečky).
 
 ```
 ┌──────────────────────────────────────────────┐
@@ -401,14 +418,16 @@ Bez textury: **`.flat-ink`** (ruční výjimka: `.stamp`, `theme-word`, čísla 
 │ 🌴~~~~~~~~ pláž ~~~~~~~~~~~~~~~~~~~~~~~~ 🌴  │
 │ ≈≈≈≈≈≈≈≈≈≈≈ moře ≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈ │
 ├~~~~~~~~~~~~~~~~ utržený okraj ~~~~~~~~~~~~~~~┤
-│ ┌ karta turnusu ─────────────────────────┐   │  ← list .sheet, max 72rem, text vlevo
-│ │ 12.–26. 7. 2027 · Kdesi · 7–15 let …  │   │
-│ └────────────────────────────────────────┘   │
-│   „Dcera chtěla zůstat ještě týden.“ — Jana  │
-│                                              │
-│ O táboře                                     │
-│ text text text                [fotka s páskou│
-│ …                                            │
+│ ┌──▬▬────────────┐ ┌─────────▬▬────────────┐ │  ← list .sheet, max 72rem: lístečky v mřížce
+│ │ Dětský tábor   │ │ karta turnusu         │ │
+│ │ Maledivy …     │ │ termín, místo, cena … │ │
+│ └────────────────┘ └───────────────────────┘ │
+│                       [Zeptat se na termín]  │
+│ ┌──▬▬────────────┐ ┌───────────────────────┐ │
+│ │ bod (žlutý)    │ │ bod (modrý)           │ │
+│ └────────────────┘ └───────────────────────┘ │
+│                                 [Více o nás] │
+│ galerie, nejnovější aktualita …              │
 └──────────────────────────────────────────────┘
 ```
 
@@ -546,7 +565,7 @@ Upevnění a drobnosti na listu (špendlík, sponka, washi, kolíček) popisuje 
 
 **Notifikační pruh.** Pás stejného papíru jako navigace (`Paper`, `edge="torn"`, lift 2, výška 48–56 px), zespoda roztržený, shora zasunutý pod navigaci. Navazuje na ni, takže nahoře stránky vypadají jako jeden kus. Jedna zpráva ze `site.notice` (text, typ `info` | `prihlasky` | `plno`, platnost od–do), odkaz Nunito 700, křížek 44 × 44 px. Typ `info` je `cream` jako navigace, `prihlasky` `sun`, `plno` `coral-text` se světlým textem. Zavření si pamatuje hlavní skript, zpráva se skryje dřív, než se stránka vykreslí. **Zůstává, dokud ji návštěvník nezavře** (majitel 2026-11-10): lepí se pod navigaci po celé stránce (`position: sticky`, na hlavní stránce `fixed`, kam přijede s lištou). Dokud je otevřená, utržený okraj navigace zůstává schovaný za ní, takže navigace a pruh jsou jeden kus s jedním utrženým okrajem (pruhu) a zuby navigace nikdy nevlezou na text. Skok na kotvu se zastaví pod pruhem (`scroll-padding-block-start` o 3,5 rem víc).
 
-**Průtrh.** `Rip` (viz Materials): na hlavní stránce leží mezi dvěma sloupci obsahu a přes scénu za nimi (`LandingSheets`). Sekce Příběh leží v díře ve velkém listu — tmavý papír (`deep`) pod utrženým listem, karta s obsahem zastrčená pod horní hranu, fotka nebo mapa přes okraj. Komponenta nemá vlastní „víko“: velký list zůstává skutečným `body`, díra je list `torn` s liftem 0 a tři pásy sledují stejnou trhlinu (masky `rip-*` z `generate-edges`, zapečené pro denní světlo jako reliéf papíru). Jeden na stránku; v hero ani ve formuláři nikdy.
+**Průtrh.** `Rip` (viz Materials): leží mezi dvěma sloupci obsahu a přes scénu za nimi. Z hlavní stránky odešel (mřížku lístečků by rozdělil na dvě), patří na stránku ročníku (krok 4); do té doby ho ukazuje `lab/pribeh`. Sekce Příběh leží v díře ve velkém listu — tmavý papír (`deep`) pod utrženým listem, karta s obsahem zastrčená pod horní hranu, fotka nebo mapa přes okraj. Komponenta nemá vlastní „víko“: velký list zůstává skutečným `body`, díra je list `torn` s liftem 0 a tři pásy sledují stejnou trhlinu (masky `rip-*` z `generate-edges`, zapečené pro denní světlo jako reliéf papíru). Jeden na stránku; v hero ani ve formuláři nikdy.
 
 **Cookie lišta.** Stejná komponenta jako notifikační pruh, přišpendlená dole, s dvěma tlačítky (`button-primary` „Souhlasím“, `button-secondary` „Jen nezbytné“). Zapíná se jen pokud web používá cookies; dnes nepoužívá.
 
@@ -562,9 +581,11 @@ Upevnění a drobnosti na listu (špendlík, sponka, washi, kolíček) popisuje 
 
 **Tlačítko** (`button-primary`): papír `paper-sun`, text ink Nunito 700, okraj `cut` (nůžkový polygon `--btn-cut` ze stejného generátoru jako listy), lift 2, náklon `tilt-sm` (−1,25°), uvnitř „stehování“: SVG obdélník 6 px od řezu, čárka 5/3,5, tloušťka 1,5, kulaté konce, nit = papír smíchaný 50 % s `paper-wood` (`--btn-thread`; k ink šla na slunečním papíru do hořčicové, na krémovém do šedé), s 0,4px světlým odleskem na osvětlené straně. Hover: lift 3, posun ke světlu `--lift-shift`, náklon na 0, jen pod `@media (hover: hover) and (pointer: fine)`, takže klepnutí na dotyku nic zvednuté nenechá. Stisk: lift 1, posun od světla `--press-shift` za `--dur-instant`. Fokus z klávesnice: pohne papírem jako hover (přes `--focus-lift`) + ring. **Stavba jako u materiálu:** fokusovatelný element se hýbe (translate, rotate), uvnitř statický `span.paper-button__lift` nese ořezaný papír a `drop-shadow` z `--lift-*` (přepíná se, nikdy neanimuje), label leží nad ním; žádný `::before` s živým blurem, žádný třetí systém stínů. Fokusovatelný element není maskovaný, takže `outline` zůstává obdélník kolem celého tlačítka. Grain pod labelem je zeslabený závojem barvy papíru na 25 %.
 
+**Lístečky** (`Note.astro`, `lib/notes.ts`; ADR 0016, 0017, P35). Každý blok hlavní stránky pod hero je lísteček na velkém listu a vede na svou stránku. Lísteček je `Paper` s okrajem `cut` na liftu 1, vůči listu statický, s třídami `paper-note` a `paper-note--<tón>` (ne `note`, to je ručně psaná typografická role). Čtyři tóny podle P35: žlutý, modrý, bílý a hnědý (`paper-note-*`, v noci `night-paper-note-*`, § Colors); čtyři body hlavní stránky je berou v tomto pořadí (`POINT_TONES`). Obsah leží v obalu `.paper-note__body` (mřížka, mezera `--space-xs`), odsazení `--paper-pad` je `--space-l`, na telefonu `--space-m` jako u karty. Natočení jen `xs` (úvodní lísteček, Více o nás) nebo `sm` (body), sousedé na opačnou stranu. Drží ho **papírová páska** (`m__fastener--paper`, § Hardware) přes horní hranu, tón ze seedu (`coral`, `palm`, `sea`; na modrém nikdy `sea`). Kde by páska přetekla strop hardwaru na obrazovku, lísteček je jen nalepený: na hlavní stránce má pásku úvodní lísteček, karta (jedna korálová) a každý druhý bod, Více o nás žádnou. **Žlutý lísteček nikdy neleží na žlutém tlačítku ani vedle něj** (≥ 32 px). **Bílý lísteček** se od krémového listu ve dne odliší stínem a páskou, ne barvou. Mřížka hlavní stránky má od 62 rem dvanáct sloupců (úvodní lísteček 1–5, karta 6–12, body přes celou šířku), pod tím jeden; body leží nejvýš po dvou (ve čtvrtině sloupce by se nadpis jako Dobrodružství nevešel do odsazení). První lísteček začíná nejvýš `--space-xl` pod horní hranou listu (P21); na telefonu jde karta hned za úvodním lístečkem (`--space-l`), aby termín, cena a hlavní vedoucí zůstali jedním scrollem pod hero, a body si od jejího tlačítka drží `--space-2xl`.
+
 **Sloupec obsahu** (`.sheet`): bez vlastního papíru, stínu i okraje, max 72 rem, leží přímo na velkém listu (ADR 0016). Veškerý obsah pod hero je v něm.
 
-**Karta turnusu**: `card-parchment` nebo cream s okrajem `cut`, `rounded.soft`, lift 2, náklon `tilt-xs`. Čtyři až šest faktů v mřížce o čtyřech sloupcích (na telefonu dvou): termín a místo přes dva, dolní polovina začíná tam, kde místo. Číslo v Caveat Brush display-sm, popisek Nunito body-sm. Štítek „zbývá X míst“ jako `badge-sticker` přes roh. CTA pod kartou.
+**Karta turnusu**: `card-parchment` nebo cream s okrajem `cut`, `rounded.soft`, lift 2, náklon `tilt-xs`. Čtyři až šest faktů v mřížce o čtyřech sloupcích (na úzké kartě, pod 45 rem šířky karty, dvou; karta se řídí svou šířkou, ne oknem, protože na hlavní stránce leží vedle lístečku): termín a místo přes dva, dolní polovina začíná tam, kde místo. Číslo v Caveat Brush display-sm, popisek Nunito body-sm. Štítek „zbývá X míst“ jako `badge-sticker` přes roh. CTA pod kartou.
 
 **Citace**: Caveat note na parchment útržku (`torn` ze dvou stran), jméno a rok Nunito body-sm, páska v rohu. Nikdy uvozovky jako dekorativní glyf 200 px.
 

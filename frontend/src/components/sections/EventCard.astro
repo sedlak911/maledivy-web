@@ -106,7 +106,10 @@ const sticker =
 
 <style>
   @layer components {
+    /* the card lays itself out by the room it gets, not by the window: beside the note on the
+       landing it is narrow on a wide screen too (ADR 0016) */
     .event {
+      container: event / inline-size;
       display: grid;
       gap: var(--space-l);
     }
@@ -138,7 +141,9 @@ const sticker =
       gap: var(--space-m);
     }
 
-    @media (min-width: 40rem) {
+    /* a narrow card keeps two columns, the two long facts across, and the leader above what
+       comes with the camp: four columns would break a fact into two lines */
+    @container event (min-width: 45rem) {
       .event-card__facts {
         grid-template-columns: repeat(4, minmax(0, 1fr));
       }

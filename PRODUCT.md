@@ -102,18 +102,21 @@ Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotog
 
 Pod navigací notifikační pruh se zprávou ze `site.notice`, zavíratelný.
 
+Pod hero leží každý blok jako lísteček na velkém listu (ADR 0016, 0017, P35) v pořadí, které určil majitel 2026-11-10.
+
 | # | Blok | Co obsahuje | Vede na |
 |---|---|---|---|
 | 1 | **Hero** | Papírová koláž se skutečným počasím v Borači, logo, slogan, termín (ADR 0006–0008). | — |
-| 2 | **Karta tábora** | Termín, délka, místo, věk, kapacita, cena a co zahrnuje, nástupní místo, stav, hlavní vedoucí. | Ročník |
-| 3 | **Krátce o táboře** | Pár bodů. | O nás |
-| 4 | **Nejnovější aktualita** | Jedna, s datem a štítkem. | Nástěnka |
-| 5 | **Výběr z alba** | Několik fotek z posledního alba. | Fotogalerie |
+| — | **Během tábora** | Jen ve dnech tábora, hned pod hero: kontakty na lidi, kteří jsou právě na táboře, adresa pro dopisy a balíčky, odkaz na Instagram. Feed z Instagramu až ve 0.2 přes náš server: přímé vložení by znamenalo cizí cookies. | Kontakty |
+| 2 | **Dětský tábor Maledivy** | Bílý lísteček s textem ze starého webu (P22). | — |
+| 3 | **Karta tábora** | Termín, délka, místo, věk, kapacita, cena a co zahrnuje, nástupní místo, stav, hlavní vedoucí. | Ročník |
+| 4 | **Krátce o táboře** | Čtyři body na lístečcích čtyř barev a odkaz Více o nás. | O nás |
 | — | **Citace rodiče** | Jedna, až budou reference. | O nás |
-| — | **Během tábora** | Ve dnech tábora pod hero: kontakty na lidi, kteří jsou právě na táboře, adresa pro dopisy a balíčky, odkaz na Instagram. Feed z Instagramu až ve 0.2 přes náš server: přímé vložení by znamenalo cizí cookies. | Kontakty |
-| 6 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, Ke stažení, ochrana osobních údajů, datum aktualizace, zdroj počasí, autor webu. | — |
+| 5 | **Výběr z alba** | Několik skutečných fotek z posledního alba. | Fotogalerie |
+| 6 | **Nejnovější aktualita** | Jedna, s datem a štítkem. | Nástěnka |
+| 7 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, Ke stažení, ochrana osobních údajů, datum aktualizace, zdroj počasí, autor webu. | — |
 
-Jeden den na táboře a tým se stěhují na O nás, příběh ročníku i s průtrhem na stránku ročníku. Rozcestník Kam dál a seznam dalších akcí odpadají, nahrazuje je menu a Nástěnka.
+Jeden den na táboře a tým se stěhují na O nás, příběh ročníku i s průtrhem na stránku ročníku (z hlavní stránky už odešel, do té doby ho ukazuje `lab/pribeh`). Rozcestník Kam dál a seznam dalších akcí odpadají, nahrazuje je menu a Nástěnka.
 
 ### Stránka ročníku
 

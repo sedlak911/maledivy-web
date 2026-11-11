@@ -1,42 +1,92 @@
 ---
 /**
- * What the camp is, in the words of the old site: an introduction and four points. Paragraphs on the
- * sheet with one paper frond reaching over its edge (DESIGN.md § Layout allows one overhang here):
- * three leaves from one point, because a single leaf reads as a stray sticker.
+ * What the camp is, in the words of the old site: an introduction and four points.
+ *
+ * On the page about us the paragraphs lie on the sheet with one paper frond reaching over its edge
+ * (DESIGN.md § Layout allows one overhang here): three leaves from one point, because a single leaf
+ * reads as a stray sticker.
+ *
+ * On the landing page (`notes`) the introduction is a note of its own above the card, so only the
+ * points come here: four notes in the tones of P35 under a heading for the reader alone, every
+ * other one taped (the screen's hardware budget, DESIGN.md § Hardware, has room for no more beside
+ * the album's pegs), and after them the way on, a brown note with no tape (ADR 0016, DESIGN.md
+ * § Components → Lístečky).
  */
+import cs from '../../i18n/cs.json';
 import type { PublishedLanding } from '../../lib/content';
+import { POINT_TONES } from '../../lib/notes';
+import { routes } from '../../lib/routes';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
+import Note from '../Note.astro';
 
 interface Props {
   oTabore: PublishedLanding['oTabore'];
+  /** the landing page's notes on the big sheet, not the page about us */
+  notes?: boolean;
+  /** the first of the seeds the notes take, one after another */
+  seed?: number;
 }
 
-const { uvod, body } = Astro.props.oTabore;
+const { oTabore, notes = false, seed = 0 } = Astro.props;
+const { uvod, body } = oTabore;
 ---
 
-<section class="about" id="o-tabore">
-  <h2 class="display-md">O táboře</h2>
-  {uvod.map((text) => (
-    <p class="body about__intro">{text}</p>
-  ))}
-  <div class="about__points">
-    {body.map(({ nadpis, text, draft }) => (
-      <div class="about__point">
-        {draft && <DraftNote />}
-        <h3 class="display-sm">{nadpis}</h3>
-        {text.map((paragraph) => (
-          <p class="body">{paragraph}</p>
+{notes && (
+  <>
+    <section class="about about--notes">
+      <h2 class="visually-hidden">O táboře</h2>
+      <div class="about__notes">
+        {body.map(({ nadpis, text, draft }, i) => (
+          <Note
+            tone={POINT_TONES[i % POINT_TONES.length]!}
+            seed={seed + i}
+            tilt="sm"
+            tiltSign={i % 2 ? 1 : -1}
+            tape={i % 2 === 0}
+            class="about__note"
+          >
+            {draft && <DraftNote />}
+            <h3 class="display-sm">{nadpis}</h3>
+            {text.map((paragraph) => (
+              <p class="body">{paragraph}</p>
+            ))}
+          </Note>
         ))}
       </div>
+    </section>
+    <Note tone="brown" seed={seed + body.length} tape={false} class="about__more">
+      <a class="tap-link body" href={routes.about}>
+        {cs.landing.viceONas}
+      </a>
+    </Note>
+  </>
+)}
+
+{!notes && (
+  <section class="about" id="o-tabore">
+    <h2 class="display-md">O táboře</h2>
+    {uvod.map((text) => (
+      <p class="body about__intro">{text}</p>
     ))}
-  </div>
-  <div class="about__leaf" aria-hidden="true">
-    <Paper shape="palm-leaf" color="palm-dark" lift={1} static class="about__frond--3" />
-    <Paper shape="palm-leaf" color="palm" lift={1} static class="about__frond--1" />
-    <Paper shape="palm-leaf" color="palm" lift={1} static class="about__frond--2" />
-  </div>
-</section>
+    <div class="about__points">
+      {body.map(({ nadpis, text, draft }) => (
+        <div class="about__point">
+          {draft && <DraftNote />}
+          <h3 class="display-sm">{nadpis}</h3>
+          {text.map((paragraph) => (
+            <p class="body">{paragraph}</p>
+          ))}
+        </div>
+      ))}
+    </div>
+    <div class="about__leaf" aria-hidden="true">
+      <Paper shape="palm-leaf" color="palm-dark" lift={1} static class="about__frond--3" />
+      <Paper shape="palm-leaf" color="palm" lift={1} static class="about__frond--1" />
+      <Paper shape="palm-leaf" color="palm" lift={1} static class="about__frond--2" />
+    </div>
+  </section>
+)}
 
 <style>
   @layer components {
@@ -44,6 +94,26 @@ const { uvod, body } = Astro.props.oTabore;
       position: relative;
       display: grid;
       gap: var(--space-m);
+    }
+
+    /* one under another on a phone, then two by two, every other a little lower, as notes stuck
+       on by hand. Never four in a row: a quarter of the column leaves a heading such as
+       Dobrodružství no room inside the note's padding, and the paper's cut would take its end */
+    .about__notes {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl) var(--space-l);
+      align-items: start;
+    }
+
+    @media (min-width: 36rem) {
+      .about__notes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .about__notes > :global(.about__note:nth-child(even)) {
+        margin-block-start: var(--space-l);
+      }
     }
 
     .about__points {

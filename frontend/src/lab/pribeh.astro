@@ -1,0 +1,33 @@
+---
+/**
+ * lab/pribeh — the year's story in its rip, between two sheets, the way the landing page carried it
+ * while it had a theme. The landing is one grid of notes now (ADR 0016) and the story belongs to the
+ * year's page (PRODUCT.md, step 4); until that page is built, the story and its tests live here.
+ */
+import AboutCamp from '../components/sections/AboutCamp.astro';
+import GalleryPreview from '../components/sections/GalleryPreview.astro';
+import Sheet from '../components/Sheet.astro';
+import { loadGallery, loadLanding } from '../lib/load';
+import { Pribeh } from '../theme/current';
+import './lab.css';
+
+const [landing, gallery] = await Promise.all([loadLanding(), loadGallery()]);
+---
+
+<div class="lab">
+  <header class="lab__header">
+    <p class="display-lg">lab / příběh</p>
+    <p>
+      Příběh ročníku v průtrhu mezi dvěma listy, jak ho nesla hlavní stránka s tématem. Patří na
+      stránku ročníku (krok 4).
+    </p>
+  </header>
+</div>
+
+<Sheet>
+  <AboutCamp oTabore={landing.oTabore} />
+</Sheet>
+<Pribeh />
+<Sheet>
+  <GalleryPreview years={gallery} />
+</Sheet>
