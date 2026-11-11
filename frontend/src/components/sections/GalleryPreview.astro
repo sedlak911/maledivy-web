@@ -1,25 +1,27 @@
 ---
 /**
- * A taste of the newest year that has photos of its own: up to three prints on a line and a link to
- * the whole year. Without photos only the way to the albums stays, and without a year nothing at all.
+ * A taste of the newest year that has photos of its own (ADR 0016): a blue note with the heading and
+ * the way to the whole year, and up to three prints taped on the sheet beside it. Without photos only
+ * the way to the albums stays, and without a year nothing at all.
  */
 import cs from '../../i18n/cs.json';
-import { linesOf } from '../../lib/content';
 import { photoFor } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
 import '../../styles/view-transitions.css';
-import Clothesline from '../Clothesline.astro';
 import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
+import Note from '../Note.astro';
 import { routes } from '../../lib/routes';
 
 interface Props {
   years: GalleryData[];
+  /** the first of the seeds the note and the prints take, one after another */
+  seed?: number;
 }
 
-const { years } = Astro.props;
+const { years, seed = 3120 } = Astro.props;
 const year = years.find((y) => y.fotky.some((foto) => foto.ramecek === 'instax'));
-// only prints hang on a line; the number in the address is the photo's place in the whole year
+// only prints lie here; the number in the address is the photo's place in the whole year
 const photos = (year?.fotky ?? [])
   .map((foto, i) => ({
     ...foto,
@@ -28,66 +30,96 @@ const photos = (year?.fotky ?? [])
   }))
   .filter((foto) => foto.ramecek === 'instax')
   .slice(0, 3);
-const lines = linesOf(photos, 2);
 const album = years.find((y) => y.externi)?.externi;
 ---
 
 {(year || album) && (
-  <section class="gallery-preview" id="galerie">
-    {photos.some((foto) => foto.draft) && <DraftNote />}
-    <h2 class="display-md">{cs.gallery.nadpis}</h2>
-    {year && (
-      <>
-        <div class="clotheslines">
-          {lines.map((line) => (
-            <Clothesline single={line.length === 1} two={line.length === 2}>
-              {line.map((foto, i) => (
-                <Instax
-                  src={photoFor(foto.soubor)}
-                  alt={foto.alt}
-                  caption={foto.popisek}
-                  fastener="peg"
-                  href={foto.href}
-                  transitionName={foto.name}
-                  tilt="sm"
-                  tiltSign={i % 2 ? 1 : -1}
-                />
-              ))}
-            </Clothesline>
-          ))}
-        </div>
-        <p>
-          <a class="tap-link" href={routes.galleryYear(year.rok)}>
-            {cs.gallery.vse} {year.rok}
-          </a>
-        </p>
-      </>
-    )}
-    {!year && album && (
-      <p>
-        <a class="tap-link" href={album}>
+  <div class="gallery-preview" id="galerie">
+    {/* the note is glued: the three prints take the screen's tape (DESIGN.md § Hardware) */}
+    <Note
+      as="section"
+      tone="sky"
+      seed={seed}
+      tilt="sm"
+      tiltSign={1}
+      tape={false}
+      class="gallery-preview__note"
+    >
+      {photos.some((foto) => foto.draft) && <DraftNote />}
+      <h2 class="display-md">{cs.gallery.nadpis}</h2>
+      {year && (
+        <a class="tap-link body" href={routes.galleryYear(year.rok)}>
+          {cs.gallery.vse} {year.rok}
+        </a>
+      )}
+      {!year && album && (
+        <a class="tap-link body" href={album}>
           {cs.gallery.rajce}
         </a>
-      </p>
+      )}
+    </Note>
+    {photos.length > 0 && (
+      <div class="gallery-preview__prints">
+        {photos.map((foto, i) => (
+          <Instax
+            src={photoFor(foto.soubor)}
+            alt={foto.alt}
+            caption={foto.popisek}
+            fastener="tape"
+            href={foto.href}
+            transitionName={foto.name}
+            tilt="sm"
+            tiltSign={i % 2 ? 1 : -1}
+            seed={seed + 1 + i}
+            class="gallery-preview__print"
+          />
+        ))}
+      </div>
     )}
-  </section>
+  </div>
 )}
 
 <style>
   @layer components {
     .gallery-preview {
       display: grid;
-      gap: var(--space-l);
+      gap: var(--space-xl);
       justify-items: start;
     }
 
-    .gallery-preview :global(.clotheslines) {
+    .gallery-preview__prints {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
       inline-size: 100%;
     }
 
-    .gallery-preview :global(.clothesline) {
-      inline-size: 100%;
-      margin-inline: auto;
+    /* three prints in a row would come out too small to see on a phone: one under another, each
+       a little to the side */
+    .gallery-preview__prints > :global(.gallery-preview__print) {
+      inline-size: min(100%, 14rem);
+    }
+
+    .gallery-preview__prints > :global(.gallery-preview__print:nth-child(even)) {
+      justify-self: end;
+    }
+
+    @media (min-width: 36rem) {
+      .gallery-preview__prints {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-l);
+        align-items: start;
+      }
+
+      .gallery-preview__prints > :global(.gallery-preview__print) {
+        inline-size: 100%;
+      }
+
+      /* a hand pins them up a little out of line */
+      .gallery-preview__prints > :global(.gallery-preview__print:nth-child(even)) {
+        justify-self: stretch;
+        margin-block-start: var(--space-l);
+      }
     }
   }
 </style>

@@ -1,0 +1,53 @@
+---
+/**
+ * The newest item of the news as one brown note on the big sheet (ADR 0016): its label and date,
+ * its title on the way to the article, and the way on to the whole board. Without an article the
+ * landing page has no such note, so the caller passes none.
+ */
+import cs from '../../i18n/cs.json';
+import { formatDate } from '../../lib/format';
+import { routes } from '../../lib/routes';
+import type { ArticleData } from '../../lib/schemas';
+import DraftNote from '../DraftNote.astro';
+import Note from '../Note.astro';
+
+interface Props {
+  article: ArticleData & { id: string };
+  seed?: number;
+}
+
+const { article, seed = 3125 } = Astro.props;
+const { id, titulek, datum, stitek, draft } = article;
+---
+
+<Note as="article" id="nastenka" tone="brown" seed={seed} tilt="sm" tiltSign={-1} class="news-note">
+  {draft && <DraftNote />}
+  <p class="body-sm news-note__meta">
+    <span class="news-note__label">{cs.news[stitek]}</span>
+    <time datetime={datum}>{formatDate(datum)}</time>
+  </p>
+  <h2 class="display-sm">
+    <a class="tap-link" href={routes.article(id)}>
+      {titulek}
+    </a>
+  </h2>
+  <a class="tap-link body" href={routes.news}>
+    {cs.news.cela}
+  </a>
+</Note>
+
+<style>
+  @layer components {
+    .news-note__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-xs);
+      margin: 0;
+    }
+
+    /* what the news is about, set apart from its date without another colour */
+    .news-note__label {
+      font-weight: 700;
+    }
+  }
+</style>

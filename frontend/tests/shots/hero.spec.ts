@@ -441,6 +441,7 @@ test.describe('the scroll', () => {
     ['about the camp', '/#o-tabore', 'open'],
     ['the camp card', '/#termin', 'open'],
     ['the gallery', '/#galerie', 'open'],
+    ['the news', '/#nastenka', 'open'],
     ['about the camp, reloading', '/#o-tabore', 'reload'],
     ['about the camp, coming back', '/#o-tabore', 'back'],
   ] as const) {

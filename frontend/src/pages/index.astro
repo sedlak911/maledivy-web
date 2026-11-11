@@ -3,6 +3,7 @@ import Hero from '../components/Hero.astro';
 import AboutCamp from '../components/sections/AboutCamp.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
+import NewsNote from '../components/sections/NewsNote.astro';
 import Quote from '../components/sections/Quote.astro';
 import Note from '../components/Note.astro';
 import { tapeStyle, TILT_DEG } from '../components/materials/types';
@@ -13,6 +14,7 @@ import { ctaFor, leaderPhone, mainEvent, splitReferences } from '../lib/content'
 import { formatTermin } from '../lib/format';
 import { jsonLd, structuredData } from '../lib/structured-data';
 import {
+  loadArticles,
   loadEvents,
   loadGallery,
   loadLanding,
@@ -23,18 +25,21 @@ import {
 import { HeroProp, propShown, theme, themeShown } from '../theme/current';
 
 /** a digest of the other pages, each part with its way there (PRODUCT.md § Hlavní stránka) */
-const [site, events, team, references, landing, gallery] = await Promise.all([
+const [site, events, team, references, landing, gallery, articles] = await Promise.all([
   loadSite(),
   loadEvents(),
   loadTeam(),
   loadReferences(),
   loadLanding(),
   loadGallery(),
+  loadArticles(),
 ]);
 const event = mainEvent(events);
 const cta = ctaFor(event);
 const vedouci = leaderPhone(team);
 const reference = splitReferences(references).featured;
+/** newest first, no drafts: the first is the newest */
+const newest = articles[0];
 const showTheme = themeShown();
 const structured = jsonLd(structuredData(site, Astro.site!.href, event));
 /** the notes' seeds, by hand: a note keeps its tape and its lean whatever comes before it */
@@ -63,7 +68,8 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
     {propShown() && <HeroProp slot="prop" />}
   </Hero>
   {/* every block a note on the big sheet, leading to its own page (ADR 0016, P35); in the
-      owner's order: what the camp is, the card, the points, a parent's words, the album */}
+      owner's order: what the camp is, the card, the points, a parent's words, the album, the
+      newest news */}
   <Sheet>
     <div class="landing-notes">
       <Note
@@ -93,7 +99,8 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
       )}
       <AboutCamp oTabore={landing.oTabore} notes seed={SEED + 10} />
       {reference && <Quote reference={reference} />}
-      <GalleryPreview years={gallery} />
+      <GalleryPreview years={gallery} seed={SEED + 20} />
+      {newest && <NewsNote article={newest} seed={SEED + 30} />}
     </div>
   </Sheet>
 </Layout>
@@ -144,6 +151,17 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
 
       .landing-notes > .landing-notes__card {
         grid-column: 6 / -1;
+      }
+
+      /* the album takes eight columns, the newest news the four beside it, at the foot of the
+         row so that it lies well off the way on above (neighbours never lean alike) */
+      .landing-notes > :global(.gallery-preview) {
+        grid-column: 1 / span 8;
+      }
+
+      .landing-notes > :global(.news-note) {
+        grid-column: 9 / -1;
+        align-self: end;
       }
     }
   }

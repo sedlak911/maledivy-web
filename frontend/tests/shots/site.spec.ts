@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { expect, type Page, test } from './base';
-import { formatKc, formatTermin } from '../../src/lib/format';
+import { formatDate, formatKc, formatTermin } from '../../src/lib/format';
+import { routes } from '../../src/lib/routes';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { animatedProps, clickInBar, settled } from './helpers';
 
@@ -11,6 +12,7 @@ import { animatedProps, clickInBar, settled } from './helpers';
  * opening registration (docs/obsah-chybi.md) does not turn them red; states the real content lacks
  * today are tested on the fixtures in lab/sections.
  */
+const cs = JSON.parse(readFileSync('src/i18n/cs.json', 'utf8'));
 const content = (name: string) => JSON.parse(readFileSync(`src/content/${name}.json`, 'utf8'));
 const camp = content('events/tabor-2027');
 const site = content('site').main;
@@ -35,6 +37,21 @@ const draftPhotos = (rok: number) =>
       (year) => year.rok === rok,
     )!.fotky,
   );
+/** the first of the published articles, newest first, as loadArticles() orders them */
+const newestArticle = () => {
+  const items = readdirSync('src/content/articles').map((file) => {
+    const head = readFileSync(`src/content/articles/${file}`, 'utf8').split('---')[1]!;
+    const get = (key: string) => head.match(new RegExp(`^${key}: '?([^'\\n]*)'?$`, 'm'))?.[1];
+    return {
+      id: file.replace(/\.md$/, ''),
+      titulek: get('titulek')!,
+      datum: get('datum')!,
+      stitek: get('stitek')!,
+      draft: get('draft') === 'true',
+    };
+  });
+  return items.filter((a) => !a.draft).sort((a, b) => b.datum.localeCompare(a.datum))[0]!;
+};
 const noNotice = 'the real pages carry no notice now; lab/sections has the fixtures';
 
 /** The real pages: what a parent gets, on the paths production serves. */
@@ -780,13 +797,11 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
         // a heading for the reader alone lies nowhere
         bare: [...grid.querySelectorAll('h2, h3, p')]
           .filter((el) => !el.matches('.visually-hidden'))
-          .filter((el) => !el.closest(`${note}, .event-card, #galerie`))
+          .filter((el) => !el.closest(`${note}, .event-card`))
           .map((el) => el.textContent!.trim().slice(0, 40)),
       };
     }, NOTE);
-    expect(s.bare, 'words lie on a note, the card or (until step 4 of 3B) in the album').toEqual(
-      [],
-    );
+    expect(s.bare, 'words lie on a note or the card').toEqual([]);
     expect(s.notes).toBeGreaterThanOrEqual(6);
   });
 
@@ -809,7 +824,7 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
         between: points.every((p) => follows(card, p) && follows(p, gallery)),
       };
     }, NOTE);
-    expect(s.ids).toEqual(['o-tabore', 'termin', 'galerie']);
+    expect(s.ids).toEqual(['o-tabore', 'termin', 'galerie', 'nastenka']);
     expect(s.points).toBe(4);
     expect(s.between, 'the points lie between the card and the album').toBe(true);
   });
@@ -1013,9 +1028,9 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
     const s = await page.evaluate((note) => {
       const box = (el: Element) => el.getBoundingClientRect();
       return {
-        tops: [
-          ...document.querySelectorAll(`.landing-notes :is(${note}, .event-card, #galerie)`),
-        ].map((el) => box(el).top),
+        tops: [...document.querySelectorAll(`.landing-notes :is(${note}, .event-card)`)].map(
+          (el) => box(el).top,
+        ),
         // the page clips what sticks out, so the scroll width alone would never tell
         out: [...document.querySelectorAll(`.landing-notes :is(${note}, .m__fastener--paper)`)]
           .map(box)
@@ -1715,18 +1730,49 @@ test.describe('about, one day and the team', () => {
 });
 
 test.describe('gallery preview, other events, references', () => {
-  test('the preview hangs on a line and links to the year', async ({ page }) => {
+  test('the album is prints lying on the sheet', async ({ page }) => {
     await open(page);
-    const line = page.locator('#galerie .clothesline');
-    await expect(line.locator('.m-instax')).toHaveCount(3);
-    await expect(line.locator('.m__fastener--peg')).toHaveCount(3);
-    const links = await line
+    const album = page.locator('#galerie');
+    // a blue note carries the heading and the way to the year, the prints lie beside it
+    const note = album.locator('.paper-note--sky');
+    await expect(note).toHaveCount(1);
+    await expect(note.locator('h2')).toHaveText('Galerie');
+    const all = note.locator('a', { hasText: 'Zobrazit všechny fotky z roku 2026' });
+    await expect(all).toHaveAttribute('href', '/galerie/2026/');
+    const prints = album.locator('.m-instax');
+    await expect(prints).toHaveCount(3);
+    await expect(album.locator('.m-instax.fastener-tape')).toHaveCount(3);
+    await expect(album.locator('.m-instax .m__fastener--tape')).toHaveCount(3);
+    const links = await prints
       .locator('.m__link')
       .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
     expect(links).toEqual(['/galerie/2026/1/', '/galerie/2026/2/', '/galerie/2026/3/']);
-    const all = page.locator('#galerie a', { hasText: 'Zobrazit všechny fotky z roku 2026' });
-    await expect(all).toHaveAttribute('href', '/galerie/2026/');
-    await expect(page.locator('#galerie .draft-note')).toHaveCount(draftPhotos(2026) ? 1 : 0);
+    // no line and no pegs: the landing's hardware is tape alone
+    await expect(album.locator('.clothesline, .m__fastener--peg')).toHaveCount(0);
+    await expect(
+      page.locator('.landing-notes .m__fastener--peg, .landing-notes .clothesline'),
+    ).toHaveCount(0);
+    await expect(album.locator('.draft-note')).toHaveCount(draftPhotos(2026) ? 1 : 0);
+  });
+
+  test('the newest news item is one brown note', async ({ page }) => {
+    await open(page);
+    const news = page.locator('#nastenka');
+    await expect(news).toHaveCount(1);
+    expect(await news.evaluate((el) => el.tagName)).toBe('ARTICLE');
+    await expect(news).toHaveClass(/\bpaper-note--brown\b/);
+    const first = newestArticle();
+    await expect(news.locator('time')).toHaveAttribute('datetime', first.datum);
+    await expect(news.locator('time')).toHaveText(formatDate(first.datum));
+    await expect(news.locator('.news-note__label')).toHaveText(cs.news[first.stitek]);
+    await expect(news.locator('a', { hasText: first.titulek })).toHaveAttribute(
+      'href',
+      routes.article(first.id),
+    );
+    await expect(news.locator('a', { hasText: 'Celá nástěnka' })).toHaveAttribute(
+      'href',
+      '/aktuality/',
+    );
   });
 
   test('without photos there is no line, only the link to the albums', async ({ page }) => {
@@ -1742,11 +1788,11 @@ test.describe('gallery preview, other events, references', () => {
     expect(html.trim()).toBe('');
   });
 
-  test('one photo hangs alone in the middle', async ({ page }) => {
+  test('one photo lies alone on the sheet', async ({ page }) => {
     await open(page, '/lab/sections/');
-    const line = page.locator('[data-fixture="galerie-jedna"] .clothesline');
-    await expect(line).toHaveClass(/clothesline--single/);
-    await expect(line.locator('.m-instax')).toHaveCount(1);
+    const album = page.locator('[data-fixture="galerie-jedna"]');
+    await expect(album.locator('.m-instax')).toHaveCount(1);
+    await expect(album.locator('.clothesline')).toHaveCount(0);
   });
 
   test('references: at most 4, with name and year', async ({ page }) => {
@@ -2635,13 +2681,15 @@ test.describe('how the page reads', () => {
     test(`a print on a phone can be seen: ${path}`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await open(page, path);
-      const prints = await page.locator('.clothesline .m-instax').evaluateAll((els) =>
-        els.map((el) => ({
-          width: el.getBoundingClientRect().width,
-          caption: parseFloat(getComputedStyle(el.querySelector('.m__caption')!).fontSize),
-          right: el.getBoundingClientRect().right,
-        })),
-      );
+      const prints = await page
+        .locator('.clothesline .m-instax, .gallery-preview .m-instax')
+        .evaluateAll((els) =>
+          els.map((el) => ({
+            width: el.getBoundingClientRect().width,
+            caption: parseFloat(getComputedStyle(el.querySelector('.m__caption')!).fontSize),
+            right: el.getBoundingClientRect().right,
+          })),
+        );
       expect(prints.length).toBeGreaterThan(0);
       for (const print of prints) {
         expect(print.width).toBeGreaterThanOrEqual(140);
