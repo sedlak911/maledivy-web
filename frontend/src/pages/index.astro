@@ -10,7 +10,7 @@ import { tapeStyle, TILT_DEG } from '../components/materials/types';
 import Sheet from '../components/Sheet.astro';
 import cs from '../i18n/cs.json';
 import Layout from '../layouts/Layout.astro';
-import { ctaFor, leaderPhone, mainEvent, splitReferences } from '../lib/content';
+import { ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
 import { formatTermin } from '../lib/format';
 import { jsonLd, structuredData } from '../lib/structured-data';
 import {
@@ -37,6 +37,7 @@ const [site, events, team, references, landing, gallery, articles] = await Promi
 const event = mainEvent(events);
 const cta = ctaFor(event);
 const vedouci = leaderPhone(team);
+const zdravotnice = nurseOf(team);
 const reference = splitReferences(references).featured;
 /** newest first, no drafts: the first is the newest */
 const newest = articles[0];
@@ -87,7 +88,7 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
       </Note>
       {event && (
         <div class="landing-notes__card">
-          <EventCard event={event} cta={cta} vedouci={vedouci} />
+          <EventCard event={event} cta={cta} vedouci={vedouci} zdravotnice={zdravotnice} />
           <span
             class="m__fastener m__fastener--tape m__fastener--paper"
             style={cardTape}

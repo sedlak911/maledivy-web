@@ -68,3 +68,10 @@ describe('the addresses of the site', () => {
     }
   });
 });
+
+describe('routes.parentsBlock', () => {
+  it('routes.parentsBlock points into Pro rodiče', () => {
+    expect(routes.parentsBlock('platba')).toBe('/pro-rodice/#pro-rodice-platba');
+    expect(routes.parentsBlock('storno')).toBe('/pro-rodice/#pro-rodice-storno');
+  });
+});

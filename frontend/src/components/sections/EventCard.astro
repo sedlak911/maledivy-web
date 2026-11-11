@@ -6,6 +6,7 @@
  * (ops/redirects.map); a fixture with several cards on a page turns them off.
  */
 import cs from '../../i18n/cs.json';
+import { routes } from '../../lib/routes';
 import { formatDny, formatKc, formatMista, formatTermin, telHref } from '../../lib/format';
 import type { EventData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
@@ -16,12 +17,13 @@ interface Props {
   event: EventData;
   cta: { text: string; href: string };
   vedouci?: { jmeno: string; telefon: string } | undefined;
+  zdravotnice?: { jmeno: string } | undefined;
   anchors?: boolean;
   /** h1 on the event's own page */
   heading?: 'h1' | 'h2';
 }
 
-const { event, cta, vedouci, anchors = true, heading: Heading = 'h2' } = Astro.props;
+const { event, cta, vedouci, zdravotnice, anchors = true, heading: Heading = 'h2' } = Astro.props;
 /** one level under the card's name, whichever level that has */
 const Sub = Heading === 'h1' ? 'h2' : 'h3';
 const t = cs.event;
@@ -59,6 +61,12 @@ const sticker =
             <dt class="body-sm">{label}</dt>
             <dd class="display-sm flat-ink">{value}</dd>
             {note && <dd class="body-sm event-card__note">{note}</dd>}
+            {label === t.cena && (
+              <dd class="body-sm event-card__pay">
+                <a href={routes.parentsBlock('platba')}>{t.platba}</a>
+                <a href={routes.parentsBlock('storno')}>{t.storno}</a>
+              </dd>
+            )}
           </div>
         ))}
       </dl>
@@ -70,6 +78,11 @@ const sticker =
               <span class="event-card__tel">
                 {t.tel} <a href={telHref(vedouci.telefon)}>{vedouci.telefon}</a>
               </span>
+            </p>
+          )}
+          {zdravotnice && (
+            <p class="body-sm event-card__nurse">
+              {t.zdravotnice} {zdravotnice.jmeno}
             </p>
           )}
           {event.nastup && (
@@ -167,6 +180,25 @@ const sticker =
       gap: var(--space-xs);
     }
 
+    /* a narrow card is tall already: the nurse and the links are paid for in the gaps */
+    @container event (max-width: 44.99rem) {
+      .event-card__body {
+        gap: var(--space-xs);
+      }
+
+      .event-card__facts {
+        row-gap: var(--space-xs);
+      }
+
+      .event-card__more {
+        gap: var(--space-xs);
+      }
+
+      .event-card__who {
+        gap: var(--space-2xs);
+      }
+    }
+
     .event-card__fact dd {
       margin: 0;
     }
@@ -190,6 +222,19 @@ const sticker =
       align-items: center;
       min-block-size: 44px;
       margin-block: -10px;
+    }
+
+    /* payment and storno under the price; each link is tall enough for a thumb, the row is not */
+    .event-card__pay {
+      display: flex;
+      gap: var(--space-xs);
+    }
+
+    .event-card__pay a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+      margin-block: -12px;
     }
 
     .event-card__life-title {

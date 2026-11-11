@@ -2767,6 +2767,25 @@ test.describe('how the page reads', () => {
     expect(Math.abs(edges['Kdy']! - edges['Délka']!)).toBeLessThan(4);
   });
 
+  test('the card names the nurse and leads to payment and storno', async ({ page }) => {
+    await open(page);
+    const card = page.locator('#termin');
+    await expect(card).toContainText('Zdravotnice Vendula Poláčková');
+    for (const id of ['platba', 'storno'] as const) {
+      await expect(card.locator(`a[href="${routes.parentsBlock(id)}"]`)).toHaveCount(1);
+    }
+    await open(page, routes.parents);
+    for (const id of ['platba', 'storno']) {
+      await expect(page.locator(`#pro-rodice-${id}`)).toHaveCount(1);
+    }
+  });
+
+  // The owner has not given the leader's photo yet (docs/obsah-chybi.md lists it). When
+  // team.json has `foto` + `fotoDraft: true` for the main leader, un-skip: the production index.html
+  // must not contain the photo; the lab build shows it by the leader's name with the note
+  // "Návrh, čeká na potvrzení".
+  test.skip("the leader's photo is a draft", async () => {});
+
   test('on a phone the camp card is short and its text runs level', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);

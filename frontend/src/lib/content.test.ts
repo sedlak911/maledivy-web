@@ -23,6 +23,7 @@ import {
   chromeOf,
   leaderOf,
   leaderPhone,
+  nurseOf,
   splitReferences,
 } from './content';
 import { eventSchema, type EventData, type SiteData, teamSchema } from './schemas';
@@ -362,6 +363,13 @@ describe('one rule for what several pages derive (code review A2)', () => {
   const person = (jmeno: string, funkce: string, telefon?: string) =>
     teamSchema.parse({ jmeno, funkce, role: 'role', poradi: 1, ...(telefon && { telefon }) });
   const team = [person('Ema', 'vedouci'), person('Marek Holčák', 'hlavni-vedouci', '736 210 687')];
+
+  it('nurseOf finds the nurse by role', () => {
+    expect(nurseOf([...team, person('Vendula Poláčková', 'zdravotnice')])).toEqual({
+      jmeno: 'Vendula Poláčková',
+    });
+    expect(nurseOf(team)).toBeUndefined();
+  });
 
   it('the main leader, and the number to call them on', () => {
     expect(leaderOf(team)?.jmeno).toBe('Marek Holčák');

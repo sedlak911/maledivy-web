@@ -107,6 +107,12 @@ export function leaderPhone(team: TeamData[]): { jmeno: string; telefon: string 
   return leader?.telefon ? { jmeno: leader.jmeno, telefon: leader.telefon } : undefined;
 }
 
+/** the camp's nurse by name, for a card that says who looks after the children's health */
+export function nurseOf(team: TeamData[]): { jmeno: string } | undefined {
+  const nurse = team.find((person) => person.funkce === 'zdravotnice');
+  return nurse ? { jmeno: nurse.jmeno } : undefined;
+}
+
 /** the landing shows the first reference, the about page the others, so none shows twice */
 export function splitReferences<T>(references: T[]): { featured: T | undefined; others: T[] } {
   return { featured: references[0], others: references.slice(1) };
