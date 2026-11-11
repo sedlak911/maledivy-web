@@ -1,0 +1,91 @@
+---
+/**
+ * "Během tábora": a blue note under the hero, there only on the days of the camp. It ships hidden
+ * and scripts/camp-days.ts shows it (the static page does not know the day); without a script it
+ * stays hidden, the same contacts are on the Kontakty page. Without the camp's dates it is not
+ * rendered at all. The right-hand columns are kept for the envelope with the address (task 7).
+ */
+import cs from '../../i18n/cs.json';
+import { routes } from '../../lib/routes';
+import type { SiteData } from '../../lib/schemas';
+import Note from '../Note.astro';
+
+interface Props {
+  od?: string;
+  konec?: string;
+  site: SiteData;
+  /** the dates and contacts are made up for a lab page */
+  sample?: boolean;
+  seed?: number;
+}
+
+const { od, konec, site, sample = false, seed = 3140 } = Astro.props;
+const instagram = site.socialni.find((s) => s.nazev === 'Instagram');
+const telefon = site.behemTabora?.telefon;
+---
+
+{od && konec && (
+  <div id="behem-tabora" class="during-camp" hidden data-od={od} data-do={konec}>
+    <Note as="section" tone="sky" seed={seed} tiltSign={1} class="during-camp__note">
+      <h2 class="display-md">{cs.behemTabora.nadpis}</h2>
+      {sample && <p class="note">{cs.behemTabora.ukazka}</p>}
+      {telefon && (
+        <p class="body">
+          {cs.behemTabora.telefon}:{' '}
+          <a class="tap-link" href={`tel:${telefon.replace(/\s+/g, '')}`}>
+            {telefon}
+          </a>
+        </p>
+      )}
+      <p class="body during-camp__links">
+        {instagram && (
+          <a class="tap-link" href={instagram.url}>
+            {instagram.nazev}
+          </a>
+        )}
+        <a class="tap-link" href={routes.contacts}>
+          {cs.behemTabora.kontakty}
+        </a>
+      </p>
+    </Note>
+    {/* the envelope of task 7 comes here; empty, it takes no room */}
+    <div class="during-camp__slot"></div>
+  </div>
+)}
+
+<style>
+  @layer components {
+    .during-camp {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl) var(--space-xl);
+      align-items: start;
+    }
+
+    /* the author's display would otherwise beat the attribute */
+    .during-camp[hidden],
+    .during-camp__slot:empty {
+      display: none;
+    }
+
+    .during-camp__links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-l);
+    }
+
+    @media (min-width: 62rem) {
+      .during-camp {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+      }
+
+      .during-camp > :global(.during-camp__note) {
+        grid-column: 1 / span 5;
+      }
+
+      .during-camp__slot {
+        grid-column: 6 / -1;
+      }
+    }
+  }
+</style>

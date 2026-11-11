@@ -1,5 +1,6 @@
 ---
 import Hero from '../components/Hero.astro';
+import DuringCamp from '../components/sections/DuringCamp.astro';
 import AboutCamp from '../components/sections/AboutCamp.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import GalleryPreview from '../components/sections/GalleryPreview.astro';
@@ -73,6 +74,8 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
       newest news */}
   <Sheet>
     <div class="landing-notes">
+      {/* on the days of the camp only (camp-days.ts); without dates it is not in the page */}
+      <DuringCamp od={event?.od} konec={event?.do} site={site} />
       <Note
         as="section"
         id="o-tabore"

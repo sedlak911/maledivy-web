@@ -72,6 +72,12 @@
     "nadpis": "Dětský tábor Maledivy",
     "viceONas": "Více o nás"
   },
+  "behemTabora": {
+    "nadpis": "Během tábora",
+    "telefon": "Telefon",
+    "kontakty": "Kontakty",
+    "ukazka": "Ukázka: termín, telefon a adresa jsou jen pro zkoušku"
+  },
   "documents": {
     "zadne": "Dokumenty na tábor {rok} zveřejníme spolu s přihláškou."
   }

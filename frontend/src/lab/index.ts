@@ -13,6 +13,7 @@ export const labPages = {
   sections: () => import('./sections.astro'),
   hero: () => import('./hero.astro'),
   pribeh: () => import('./pribeh.astro'),
+  'behem-tabora': () => import('./behem-tabora.astro'),
 } as const;
 
 export type LabPage = keyof typeof labPages;

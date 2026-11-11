@@ -24,6 +24,18 @@ Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se 
 - Doba, kdy volat (`site.json`, `kontakt.doba`).
 - Od kterého roku spolek funguje (`site.json`, `poradatel.odRoku`).
 
+## Během tábora (blok pod hero)
+
+Blok „Během tábora“ (modrý lísteček s Instagramem a odkazem na Kontakty) se ukáže jen od prvního do posledního dne tábora a čeká na:
+
+| Co | Pole | Dnes |
+|---|---|---|
+| **Termín tábora 2027** | `od`, `do` v `events/tabor-2027.json` | chybí, blok se na stránce nevykreslí vůbec |
+| **Telefon během tábora** | `site.json`, `behemTabora.telefon` | chybí, lísteček telefon neukáže |
+| **Adresa pro dopisy dětem** (po řádcích) | `site.json`, `behemTabora.adresa` | chybí, obálka s adresou se nevykreslí |
+
+Ukázkový termín, telefon a adresa jsou jen v `lab/behem-tabora`, nikdy v `src/content/`.
+
 ## Když se otevřou přihlášky
 
 Stav v `events/tabor-2027.json` řídí tlačítka, kartu i pruh se zprávou, próza se ale sama nepřepíše:

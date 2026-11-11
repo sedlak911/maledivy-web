@@ -3042,3 +3042,81 @@ test.describe('what a search engine reads', () => {
     await expect(robots).toHaveCount(0);
   });
 });
+
+test.describe('during the camp (the block under the hero on camp days)', () => {
+  /** the lab page carries sample dates, 12.-26. 7. 2027 (src/lab/behem-tabora.astro) */
+  const LAB = '/lab/behem-tabora/';
+  const at = (iso: string) => new Date(iso);
+
+  test('inside the dates the block lies under the hero, before the intro', async ({ page }) => {
+    await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
+    await open(page, LAB);
+    const block = page.locator('#behem-tabora');
+    await expect(block).toBeVisible();
+    const order = await page.evaluate(() => {
+      const follows = (a: Element, b: Element) =>
+        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const block = document.querySelector('#behem-tabora')!;
+      return {
+        afterHero: follows(document.querySelector('.hero')!, block),
+        beforeIntro: follows(block, document.querySelector('#o-tabore')!),
+      };
+    });
+    expect(order).toEqual({ afterHero: true, beforeIntro: true });
+    await expect(block.getByRole('heading', { name: 'Během tábora' })).toBeVisible();
+    const instagram = site.socialni.find((s: { nazev: string }) => s.nazev === 'Instagram');
+    await expect(block.locator(`a[href="${instagram.url}"]`)).toBeVisible();
+    await expect(block.locator(`a[href="${routes.contacts}"]`)).toBeVisible();
+    await expect(block.locator('.paper-note--sky')).toHaveCount(1);
+    await expect(block, 'the sample is marked').toContainText('Ukázka');
+  });
+
+  test('both end days count, the days around them do not', async ({ page }) => {
+    for (const [iso, shown] of [
+      ['2027-07-12T00:05:00+02:00', true],
+      ['2027-07-26T23:55:00+02:00', true],
+      ['2027-07-11T23:55:00+02:00', false],
+      ['2027-07-27T00:05:00+02:00', false],
+    ] as const) {
+      await page.clock.setFixedTime(at(iso));
+      await open(page, LAB);
+      expect(await page.locator('#behem-tabora').isVisible(), iso).toBe(shown);
+    }
+  });
+
+  test('outside the dates the block is hidden', async ({ page }) => {
+    await page.clock.setFixedTime(at('2027-03-01T10:00:00+01:00'));
+    await open(page, LAB);
+    await expect(page.locator('#behem-tabora')).toBeHidden();
+  });
+
+  test('its note and the intro beside it lean opposite ways', async ({ page }) => {
+    await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, LAB);
+      const turns = await page.evaluate(() =>
+        ['#behem-tabora .paper-note', '#o-tabore'].map(
+          (sel) => parseFloat(getComputedStyle(document.querySelector(sel)!).rotate) || 0,
+        ),
+      );
+      expect(Math.sign(turns[0]!), `${width} px`).toBe(-Math.sign(turns[1]!));
+      expect(turns[0], `${width} px`).not.toBe(0);
+    }
+  });
+
+  test.describe('without a script', () => {
+    test.use({ javaScriptEnabled: false });
+    test('the block stays hidden', async ({ page }) => {
+      await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
+      await page.goto(LAB);
+      await expect(page.locator('#behem-tabora')).toBeHidden();
+    });
+  });
+
+  test('the landing has the block only once the camp has dates', async ({ page }) => {
+    await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
+    await open(page);
+    await expect(page.locator('#behem-tabora')).toHaveCount(camp.od && camp.do ? 1 : 0);
+  });
+});

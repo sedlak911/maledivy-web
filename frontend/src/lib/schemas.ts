@@ -164,6 +164,15 @@ export const siteSchema = z
       })
       .strict(),
     socialni: z.array(z.object({ nazev: z.string().min(1), url: z.url() }).strict()),
+    /** what the block "Během tábora" adds once the owner gives it: a phone, and the address for
+        letters to the children, line by line (the envelope, ADR 0018) */
+    behemTabora: z
+      .object({
+        telefon: z.string().min(1).optional(),
+        adresa: z.array(z.string().min(1)).min(1).optional(),
+      })
+      .strict()
+      .optional(),
     aktualizovano: isoDate,
   })
   .strict();

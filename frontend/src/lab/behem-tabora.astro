@@ -1,0 +1,57 @@
+---
+/**
+ * lab/behem-tabora — the landing's block for camp days, with SAMPLE dates, phone and address (never
+ * in src/content/: the owner has given none). It shows only between the sample dates, so a test
+ * sets the clock into them (tests/shots/site.spec.ts, "during the camp"). The intro note below is
+ * the neighbour the block's note has to lean against.
+ */
+import Hero from '../components/Hero.astro';
+import Note from '../components/Note.astro';
+import DuringCamp from '../components/sections/DuringCamp.astro';
+import Sheet from '../components/Sheet.astro';
+import cs from '../i18n/cs.json';
+import { loadSite } from '../lib/load';
+import { HeroProp, theme } from '../theme/current';
+import './lab.css';
+
+const real = await loadSite();
+const site = {
+  ...real,
+  behemTabora: {
+    telefon: '123 456 789',
+    adresa: ['Ukázka Příjmení', 'Ukázková 1', '123 45 Ukázkov'],
+  },
+};
+---
+
+<div class="first-screen">
+  <Hero
+    slogan="Pro zážitky na celý život"
+    termin="12.–26. 7. 2027"
+    cta={{ text: 'Přihlásit dítě', href: '#o-tabore' }}
+    seed={2027}
+    slovo={theme.slovo ?? 'Slovo tématu'}
+    sample={theme.draft}
+  >
+    <HeroProp slot="prop" />
+  </Hero>
+</div>
+<Sheet>
+  <div class="lab-during">
+    <DuringCamp od="2027-07-12" konec="2027-07-26" site={site} sample />
+    <Note as="section" id="o-tabore" tone="white" seed={3100} tiltSign={-1}>
+      <h2 class="display-md">{cs.landing.nadpis}</h2>
+      <p class="body">Ukázkový lísteček, soused bloku Během tábora.</p>
+    </Note>
+  </div>
+</Sheet>
+
+<style>
+  @layer components {
+    .lab-during {
+      display: grid;
+      gap: var(--space-2xl) var(--space-xl);
+      align-items: start;
+    }
+  }
+</style>
