@@ -3159,4 +3159,248 @@ test.describe('during the camp (the block under the hero on camp days)', () => {
     await open(page);
     await expect(page.locator('#behem-tabora')).toHaveCount(camp.od && camp.do ? 1 : 0);
   });
+
+  test('the landing carries no letter while the address is missing', async ({ page }) => {
+    await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
+    await open(page);
+    // the envelope needs the camp's dates and the owner's address (docs/obsah-chybi.md)
+    const shown = Boolean(camp.od && camp.do && site.behemTabora?.adresa);
+    await expect(page.locator('.letter')).toHaveCount(shown ? 1 : 0);
+  });
+
+  test.describe('the letter with the address (ADR 0018)', () => {
+    /** the sample address of src/lab/behem-tabora.astro */
+    const ADRESA = ['Ukázka Příjmení', 'Ukázková 1', '123 45 Ukázkov'];
+    /** what parents send, P40: a photo from their holiday, a postcard, a letter, sweets */
+    const ITEMS = ['instax', 'postcard', 'message', 'sweets'];
+
+    async function openLab(page: Page) {
+      await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
+      await open(page, LAB);
+      await expect(page.locator('.letter')).toBeVisible();
+    }
+
+    /** how the letter lies now: the envelope's drop, its flaps, what came out of it */
+    const pose = (page: Page) =>
+      page.evaluate((items) => {
+        const letter = document.querySelector<HTMLElement>('.letter')!;
+        const envelope = letter.querySelector('.letter__envelope')!;
+        const css = (sel: string) => getComputedStyle(letter.querySelector(sel)!);
+        // `scale: 1` serializes as one number; + 0 turns a -0 into 0
+        const scaleY = (sel: string) => Number(css(sel).scale.split(' ')[1] ?? css(sel).scale) + 0;
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return {
+          drop: getComputedStyle(letter).getPropertyValue('--letter-drop').trim(),
+          dropPx: parseFloat(getComputedStyle(letter).getPropertyValue('--letter-drop')) * rem,
+          moved: parseFloat(getComputedStyle(envelope).translate.split(' ')[1] ?? '0'),
+          top: envelope.getBoundingClientRect().top,
+          closedFlap: scaleY('.letter__flap--closed'),
+          openFlap: scaleY('.letter__flap--open'),
+          items: items.map((name) => {
+            const el = letter.querySelector(`.letter__item--${name}`);
+            if (!el) return { name, found: false, top: NaN, height: NaN, opacity: 0 };
+            const r = el.getBoundingClientRect();
+            return {
+              name,
+              found: true,
+              top: r.top,
+              height: r.height,
+              opacity: Number(getComputedStyle(el).opacity),
+            };
+          }),
+        };
+      }, ITEMS);
+
+    test('the letter carries the address as text and a stamp', async ({ page }) => {
+      await openLab(page);
+      const letter = page.locator('.letter');
+      await expect(letter).toHaveAttribute('data-letter');
+      await expect(letter.locator('address > *')).toHaveText(ADRESA);
+      // words lie on paper only (DESIGN.md § Materials): the address is written on the envelope's
+      // own Paper, as the documents of DocumentEnvelope are
+      const onPaper = await letter
+        .locator('address')
+        .evaluate((el) => Boolean(el.closest('.m-paper > .m__lift > .m__paper')));
+      expect(onPaper, 'the address lies on Paper').toBe(true);
+      await expect(letter.locator('.letter__stamp')).toHaveCount(1);
+      await expect(letter.locator('.letter__stamp')).toHaveAttribute('aria-hidden', 'true');
+      await expect(letter.locator('.letter__contents')).toHaveAttribute('aria-hidden', 'true');
+      const seal = letter.getByRole('button', { name: 'Otevřít obálku' });
+      await expect(seal).toHaveCount(1);
+      await expect(seal).toHaveClass(/letter__seal/);
+      await expect(seal).toHaveAttribute('aria-expanded', 'false');
+      // the seal is the heart on the flap: drawn there, and the button lies on it
+      const onHeart = await page.evaluate(() => {
+        const heart = document.querySelector('.letter__flap--closed .letter__heart')!;
+        const seal = document.querySelector('.letter__seal')!.getBoundingClientRect();
+        const h = heart.getBoundingClientRect();
+        const x = h.left + h.width / 2;
+        const y = h.top + h.height / 2;
+        return x > seal.left && x < seal.right && y > seal.top && y < seal.bottom;
+      });
+      expect(onHeart, 'the seal lies on the heart').toBe(true);
+    });
+
+    test('hovering the letter opens it', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'a phone has no hover');
+      await openLab(page);
+      const closed = await pose(page);
+      expect(closed.drop).toBe('5.5rem');
+      expect(closed.moved, 'at rest').toBe(0);
+      expect(closed.closedFlap).toBe(1);
+      expect(closed.openFlap).toBe(0);
+      await page.locator('.letter address').hover();
+      await settled(page, '.letter');
+      const open = await pose(page);
+      expect(open.moved, 'the envelope drops by --letter-drop').toBeCloseTo(open.dropPx, 1);
+      expect(open.closedFlap, 'the flap folds away').toBe(0);
+      expect(open.openFlap, 'and lies open above').toBe(-1);
+      for (const item of open.items) {
+        expect(item.found, item.name).toBe(true);
+        expect(item.opacity, item.name).toBe(1);
+        // out of the envelope: a third of it at least above its top edge (the rest may still be
+        // in the pocket, as a letter is half drawn out)
+        expect(open.top - item.top, `${item.name} rises above the envelope`).toBeGreaterThan(
+          item.height / 3,
+        );
+      }
+      // the pointer leaves, the letter closes
+      await page.mouse.move(2, 2);
+      await settled(page, '.letter');
+      expect((await pose(page)).moved).toBe(0);
+    });
+
+    test('the seal opens the letter without a mouse', async ({ page, isMobile }) => {
+      await openLab(page);
+      const state = () =>
+        page.evaluate(() => {
+          const seal = document.querySelector('.letter__seal')!;
+          return {
+            open: document.querySelector('.letter')!.hasAttribute('data-open'),
+            expanded: seal.getAttribute('aria-expanded'),
+            focused: document.activeElement === seal,
+          };
+        });
+      // from the last link of the note beside it, Tab goes to the seal; the focus alone opens
+      // nothing, or Escape could not leave it closed with the focus on the seal
+      await page.locator('#behem-tabora .paper-note a').last().focus();
+      await page.keyboard.press('Tab');
+      expect(await state()).toEqual({ open: false, expanded: 'false', focused: true });
+      await page.keyboard.press('Enter');
+      expect(await state()).toEqual({ open: true, expanded: 'true', focused: true });
+      await settled(page, '.letter');
+      expect((await pose(page)).openFlap, 'open, not only said to be').toBe(-1);
+      await page.keyboard.press('Escape');
+      expect(await state()).toEqual({ open: false, expanded: 'false', focused: true });
+      await settled(page, '.letter');
+      expect((await pose(page)).closedFlap, 'closed again').toBe(1);
+      // the button's other key, and a second press closes it
+      await page.keyboard.press('Space');
+      expect(await state()).toEqual({ open: true, expanded: 'true', focused: true });
+      await page.keyboard.press('Space');
+      expect(await state()).toEqual({ open: false, expanded: 'false', focused: true });
+      if (isMobile) {
+        // a finger taps the heart: open, and again: closed
+        await page.locator('.letter__seal').tap();
+        expect((await state()).open, 'a tap opens it').toBe(true);
+        await page.locator('.letter__seal').tap();
+        expect((await state()).open, 'a second tap closes it').toBe(false);
+      }
+    });
+
+    test('the letter moves nobody else', async ({ page }) => {
+      await openLab(page);
+      const frames = () =>
+        page.evaluate(() =>
+          ['#behem-tabora .paper-note', '#o-tabore'].map((sel) => {
+            const r = document.querySelector(sel)!.getBoundingClientRect();
+            return [r.left, r.top + scrollY, r.width, r.height];
+          }),
+        );
+      const closed = await frames();
+      await page.locator('.letter__seal').click();
+      await settled(page, '.letter');
+      expect(await page.locator('.letter').getAttribute('data-open')).not.toBeNull();
+      // the same frames, to a twentieth of a pixel (a turned note's box wobbles in the 4th decimal)
+      const opened = await frames();
+      closed.forEach((frame, i) =>
+        frame.forEach((value, j) =>
+          expect(opened[i]![j], 'the note beside it and the next block stay put').toBeCloseTo(
+            value,
+            1,
+          ),
+        ),
+      );
+      // the room it opens into is its own: off the note beside it, off the next block, on the sheet
+      const s = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const meets = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const parts = [
+          ...document.querySelectorAll(
+            '.letter__envelope, .letter__flap, .letter__item, .letter__seal',
+          ),
+        ];
+        const note = box(document.querySelector('#behem-tabora .paper-note')!);
+        const next = box(document.querySelector('#o-tabore')!);
+        const sheet = box(document.querySelector('.page-sheet')!);
+        const name = (el: Element) => [...el.classList].join('.');
+        return {
+          onNote: parts.filter((el) => meets(box(el), note)).map(name),
+          onNext: parts.filter((el) => meets(box(el), next)).map(name),
+          offSheet: parts.filter((el) => box(el).top < sheet.top).map(name),
+          wide: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      expect(s.onNote).toEqual([]);
+      expect(s.onNext).toEqual([]);
+      expect(s.offSheet).toEqual([]);
+      expect(s.wide, 'nothing sticks out of the window').toBeLessThanOrEqual(0);
+    });
+
+    test.describe('with reduced motion', () => {
+      test.use({ reducedMotion: 'reduce' });
+      test('reduced motion: the letter opens without moving', async ({ page }) => {
+        await openLab(page);
+        const read = () =>
+          page.evaluate(() => ({
+            envelope: getComputedStyle(document.querySelector('.letter__envelope')!).translate,
+            items: [...document.querySelectorAll('.letter__item')].map((el) => {
+              const css = getComputedStyle(el);
+              return { translate: css.translate, rotate: css.rotate, opacity: css.opacity };
+            }),
+          }));
+        const closed = await read();
+        expect(closed.items).toHaveLength(ITEMS.length);
+        for (const item of closed.items) expect(item.opacity, 'closed, nothing shows').toBe('0');
+        await page.locator('.letter__seal').click();
+        await settled(page, '.letter');
+        const opened = await read();
+        expect(['none', '0px', '0px 0px'], 'the envelope does not drop').toContain(opened.envelope);
+        expect(
+          opened.items.map(({ translate, rotate }) => [translate, rotate]),
+          'what is in it does not travel',
+        ).toEqual(closed.items.map(({ translate, rotate }) => [translate, rotate]));
+        for (const item of opened.items) expect(item.opacity, 'it only shows').toBe('1');
+      });
+    });
+
+    test('the instax holds a drawing, never a photo', async ({ page }) => {
+      await openLab(page);
+      const letter = page.locator('.letter');
+      await expect(letter.locator('img, picture, image, video, canvas')).toHaveCount(0);
+      // one drawing each, inline (the instax's window is a nested svg inside it)
+      for (const item of ITEMS)
+        await expect(letter.locator(`.letter__item--${item} > svg`)).toHaveCount(1);
+      // and no picture through CSS either
+      const pictures = await letter
+        .locator('.letter__contents')
+        .evaluate((el) =>
+          [el, ...el.querySelectorAll('*')]
+            .map((e) => getComputedStyle(e).backgroundImage)
+            .filter((b) => b !== 'none'),
+        );
+      expect(pictures).toEqual([]);
+    });
+  });
 });

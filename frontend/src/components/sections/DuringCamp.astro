@@ -3,12 +3,14 @@
  * "Během tábora": a blue note under the hero, there only on the days of the camp. It ships hidden
  * and scripts/camp-days.ts shows it (the static page does not know the day); without a script it
  * stays hidden, the same contacts are on the Kontakty page. Without the camp's dates it is not
- * rendered at all. The right-hand columns are kept for the envelope with the address (task 7).
+ * rendered at all. Beside the note lies the envelope with the address for letters (ADR 0018), once
+ * the owner gives the address.
  */
 import cs from '../../i18n/cs.json';
 import { routes } from '../../lib/routes';
 import type { SiteData } from '../../lib/schemas';
 import Note from '../Note.astro';
+import Letter from './Letter.astro';
 
 interface Props {
   od?: string;
@@ -22,6 +24,7 @@ interface Props {
 const { od, konec, site, sample = false, seed = 3140 } = Astro.props;
 const instagram = site.socialni.find((s) => s.nazev === 'Instagram');
 const telefon = site.behemTabora?.telefon;
+const adresa = site.behemTabora?.adresa;
 ---
 
 {od && konec && (
@@ -48,8 +51,11 @@ const telefon = site.behemTabora?.telefon;
         </a>
       </p>
     </Note>
-    {/* the envelope of task 7 comes here; empty, it takes no room */}
-    <div class="during-camp__slot"></div>
+    {adresa && (
+      <div class="during-camp__slot">
+        <Letter adresa={adresa} />
+      </div>
+    )}
   </div>
 )}
 
@@ -63,8 +69,7 @@ const telefon = site.behemTabora?.telefon;
     }
 
     /* the author's display would otherwise beat the attribute */
-    .during-camp[hidden],
-    .during-camp__slot:empty {
+    .during-camp[hidden] {
       display: none;
     }
 

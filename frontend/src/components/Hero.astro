@@ -136,12 +136,15 @@ const scene = heroScene(seed);
   import '../scripts/bar-arrived';
   import '../scripts/hero';
   import { revealDuringCamp } from '../scripts/camp-days';
+  import { initLetters } from '../scripts/letter';
   import { loadWeather } from '../scripts/weather';
 
   const hero = document.querySelector<HTMLElement>('.hero');
   if (hero) void loadWeather(hero);
-  // the landing's only module: the block for camp days (hidden until the days of the camp)
+  // the landing's own modules: the block for camp days (hidden until the days of the camp) and
+  // the envelope in it, whose seal opens it without a mouse (ADR 0018)
   revealDuringCamp(document);
+  initLetters(document);
 </script>
 
 <style>
