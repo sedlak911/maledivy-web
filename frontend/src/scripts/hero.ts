@@ -38,13 +38,16 @@ if (first?.querySelector('.hero')) {
       root.classList.add('hero-anim');
 
       const scrub = parseFloat(getComputedStyle(root).getPropertyValue('--hero-scrub'));
-      /** the top edge of the big sheet reaches the top of the window; whole pixels, or a scroll position
-        could never get there and the loops would run on behind the sheet */
+      /** the top edge of the big sheet passes under the bars: from there the window shows no scene,
+        and a jump to an anchor near that edge stops right there, at the page's own scroll padding
+        (larger while the notice is open). Whole pixels, or a scroll position could never get there
+        and the loops would run on behind the sheet */
       const trackEnd = () =>
         Math.floor(
           first.getBoundingClientRect().bottom +
             window.scrollY +
-            parseFloat(getComputedStyle(first).marginBlockEnd),
+            parseFloat(getComputedStyle(first).marginBlockEnd) -
+            (parseFloat(getComputedStyle(root).scrollPaddingBlockStart) || 0),
         );
       const markDone = (self: ScrollTrigger) =>
         first.toggleAttribute('data-hero-done', self.progress >= 1);
@@ -68,9 +71,11 @@ if (first?.querySelector('.hero')) {
       else for (const [selector, end] of LAYERS) timeline.to(selector, end, 0);
       // sky, sea and sun stay behind the big sheet, which rises from behind the beach (ADR 0016); the
       // front stays whole and slides away, as on the old page (review P34): the near clouds thin out
-      // on the way up, and only what is left of the front fades in the last steps of the track
+      // on the way up, and only what is left of the front fades in the last steps of the track. The
+      // track ends where the sheet passes under the bars, short of the window's top, so the fade
+      // starts at 0.88: the front stays whole as far down the page as it did before
       timeline.to('.hero-clouds--near', { autoAlpha: 0, duration: 0.6 }, 0);
-      timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.15 }, 0.85);
+      timeline.to('.hero-group--front', { autoAlpha: 0, duration: 0.12 }, 0.88);
 
       const trigger = timeline.scrollTrigger!;
 
