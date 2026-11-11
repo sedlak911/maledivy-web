@@ -13,7 +13,10 @@ import type { MaterialProps } from './types';
 import { assertLift, castLift, defaultTiltSign, hasRim, materialStyle, pageSeed } from './types';
 import './materials.css';
 
-type Props = MaterialProps;
+type Props = MaterialProps & {
+  /** a piece that is a block of the page is its anchor too (a note on the big sheet) */
+  id?: string | undefined;
+};
 
 const {
   shape,
@@ -29,6 +32,7 @@ const {
   relief = false,
   dogEar = false,
   as: Tag = 'div',
+  id,
   class: className,
 } = Astro.props;
 
@@ -71,6 +75,7 @@ const rim = hasRim(edge) && !cutout;
 ---
 
 <Tag
+  id={id}
   class:list={[
     'm',
     'm-paper',
