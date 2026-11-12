@@ -172,6 +172,20 @@ describe('strip phase (review 4: D3)', () => {
 });
 
 describe('instax gloss band (review 6)', () => {
+  it('a drawn print holds its drawing in the window and no picture', async () => {
+    const html = await container.renderToString(Instax, {
+      props: { alt: '' },
+      slots: { drawing: '<svg class="drawing" viewBox="0 0 100 100"></svg>' },
+    });
+    expect(html).toContain('class="drawing"');
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<picture');
+  });
+
+  it('a print without a photo or a drawing stops the build', async () => {
+    await expect(render(Instax, { alt: 'a' })).rejects.toThrow(/Instax/);
+  });
+
   it('each print places the gloss band by seed: start 30–55 %, alpha .08–.14', async () => {
     const seen = new Set<string>();
     for (const seed of [1, 2, 3, 4, 5, 6]) {
