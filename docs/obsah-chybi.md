@@ -102,11 +102,15 @@ Po potvrzení stačí `draft: true` smazat.
 
 ## Jak přidat fotku
 
-Vybíráš ty, nic jiného se na web nedostane. Originál zůstává jen u tebe: na web jdou zmenšeniny ze sestavení bez EXIF a GPS a sestavení se zastaví, kdyby je některý obrázek ještě nesl. Fotka ve složce, kterou nikde nezapíšeš, se na web nedostane.
+Vybíráš ty, nic jiného se na web nedostane. Originál zůstává jen u tebe: na web jdou zmenšeniny ze sestavení bez EXIF, GPS, XMP a IPTC a sestavení se zastaví, kdyby je některý obrázek ještě nesl. Fotka ve složce, kterou nikde nezapíšeš, se na web nedostane.
 
-1. Fotku dej do `media/<rok>/`, u týmu do `media/tym/`. Složka `media/` je vedle `frontend/` a není v gitu, takže **si ji zálohuj**.
-2. Zapiš ji do `frontend/src/content/gallery.json` jako `2026/nazev.jpg`, u týmu do `team.json`. Fotka v galerii potřebuje `ramecek` a `alt`.
-3. Pořadí určuje JSON: prvních šest instaxů visí na šňůrách, ostatní fotky leží pod nimi ve stejném pořadí.
+1. **Nejdřív album** v `frontend/src/content/gallery.json`. Klíč je `<typ>-<rok>` (`tabor-2026`, `vikendovka-2025`) a album má `nazev`, `typ`, `rok` a případně `externi` (odkaz na Rajče). Špatný klíč nebo článek s neznámým albem zastaví sestavení.
+2. **Fotku dej do `media/<album>/`**, u týmu do `media/tym/`. Složka `media/` je vedle `frontend/` a není v gitu, takže **si ji zálohuj**.
+3. **Řádek do `fotky`** u alba: `soubor` (`tabor-2026/nazev.jpg`) a `alt` (popis pro nevidomé), případně `ramecek` (`instax` nebo `classic`) a `filtr` (`zadny`, `teply`, `vybledly`, `cb`; instax se nefiltruje). Bez nich rozhodne web sám. Nová fotka začíná jako `draft: true` a na web jde, až ji potvrdíš (smažeš `draft`).
+4. Adresa fotky je podle jména souboru (`/galerie/tabor-2026/nazev/`), takže přejmenování souboru adresu změní. Jména `prohlizec`, `kino` a `stahnout` jsou vyhrazená.
+5. Pořadí určuje JSON.
+
+**Dnes** má `tabor-2026` jen koncepty. Dokud nepotvrdíš aspoň jednu fotku, produkce nemá stránku alba: na polici je album jen s odkazem na Rajče.
 
 Formáty: `.jpg`, `.jpeg`, `.png`, `.webp`, i velkými písmeny. HEIC z iPhonu převeď na `.jpg`, sestavení ti to řekne. Zapsaná fotka, která ve složce není, sestavení zastaví a zpráva řekne, kam patří.
 

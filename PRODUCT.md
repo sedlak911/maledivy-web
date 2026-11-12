@@ -31,7 +31,7 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
    - 3C Detaily hero (P7–P18), úvodní obrazovka (P30) s nastavením (P10) a čitelným zdrojem hlavového skriptu (code review G5), textura oblohy (P31). Hotovo: ozubené kolečko s Vzhledem a Animací (ADR 0020), vzhled se pamatuje a platí před vykreslením, jedno pravidlo pro den a noc, úvod se po 4 s sám prolne, moduly hera běží po jednom a po Zpět nebo v dlouho otevřené kartě se srovnají, hero už nesahá do `Paper` (A5), rozpočet CSS hlavní stránky 28 000 B (ADR 0019). Textura oblohy (P31) byla hotová už v `206614f`. Choreografie hero je na 1440 asi o 13 % kratší, majitel to schválil. Zvuky prostředí a cookies přijdou až s nahrávkami a bannerem. Stan s ohněm na telefonu čeká na volbu majitele (P41, nevejde se do 25 vrstev); drobnosti odložené do kroků 6 až 8 jsou v code review § Odloženo z plánu 3C.
    - 3D Nástěnka (P26) a obraz v O nás (P27). Hotovo: `/aktuality/` je táborová nástěnka (karton, lístečky na špendlících, plakátky, hromádky instaxů) s filtrem podle druhu, který funguje bez JS (ADR 0021). Obraz v O nás je hotový jako rám a čeká na fotku od majitele. Lišta hlavní stránky se navíc chová jako ovládání videopřehrávače (P30, majitel 2026-11-12).
 4. Stránka ročníku.
-5. Fotogalerie: police, album, rychlý prohlížeč, kino.
+5. Fotogalerie: police, album, rychlý prohlížeč, kino. Hotovo 5A (police a album, ADR 0022); 5B rychlý prohlížeč a 5C kino čekají na vlastní plány.
 6. Ke stažení, ochrana osobních údajů, průzkum hledaných slov a texty.
 7. Zbytek plánu 2C: přístupnost, výkon, dokumentace.
 8. Review všech commitů od Opusu silnějším modelem.
@@ -133,9 +133,12 @@ Spolu s hlavní stránkou nejnavštěvovanější stránka, proto si na ní nejv
 ### Fotogalerie
 
 - Police s jedním albem na akci (tábor 2026, víkendovka 2025), ne na rok. Akce má navázané album i aktualitu.
-- Album je majitelův výběr nejvýš asi 50 upravených fotek z akce. Vypadá jako skutečné fotoalbum: dvoustrana na počítači, jedna strana na telefonu, nalepené instaxy, kinofilm a klasické fotky s filtry jako ve skutečném albu. Rozložení i filtry vzniknou automaticky při sestavení, u konkrétní fotky jde volba přepsat. Videa později.
+- Album je majitelův výběr nejvýš asi 50 upravených fotek z akce. Vypadá jako skutečné fotoalbum: dvoustrana na počítači, jedna strana na telefonu, nalepené instaxy a klasické fotky 10 × 15 s filtry jako ve skutečném albu (kinofilm patří do kina). Rozložení i filtry vzniknou automaticky při sestavení, u konkrétní fotky jde volba přepsat. Videa později.
 - Čtyři režimy, přepínají je papírové štítky: **Album** (výchozí), **Kino**, **Rychlý prohlížeč**, **Stáhnout**.
 - **Kino:** papírový sál se sedačkami, plátnem a závěsy. Po stisknutí Přehrát se otevře celá obrazovka, ztlumí se světla, otevřou se závěsy, potichu začne hrát hudba a promítají se fotky. Jde pozastavit a odejít. Malá ikonka dole vysune pult zvukaře: na mixpultu hlasitost, na počítači rychlost střídání fotek. Každý ročník má vlastní skladby, ostatní alba jednu výchozí. Skladby s volnou licencí (hledají se přes Openverse) jsou uložené u nás i se zdrojem a licencí, majitel vybírá a může přidat vlastní.
+- **Hotovo v 5A** (ADR 0022): `/galerie/` je police s albem na akci, `/galerie/<album>/` je album s dvoustranami (na telefonu jednou stránkou), fotka má stabilní adresu `/galerie/<album>/<id>/` podle jména souboru. Štítky režimů ukazují Album a Stáhnout (jen když album má odkaz na Rajče). Stránka alba existuje jen se zveřejněnou fotkou; album jen s Rajčetem stojí na polici a vede ven. Na obálkách zatím není fotka ani kresba, majitel se k tomu vyjádří (vkus).
+- **Přijde v 5B:** rychlý prohlížeč, štítek se ukáže, až bude mít stránku `/galerie/<album>/prohlizec/`.
+- **Přijde v 5C:** kino na `/galerie/<album>/kino/`; kinofilmové pásy patří sem, ne do alba. Hudba čeká na výběr skladby majitelem.
 - Ve 0.1 pracují album, kino i rychlý prohlížeč jen s veřejným výběrem. Kompletní sada je mimo server (dnes Rajče), Stáhnout na ni odkazuje. Od 0.2 je kompletní sada za účtem rodiče. Originály na server nejdou, úložiště VPS na ně nestačí.
 
 ## Co rodič musí na webu najít (checklist)
