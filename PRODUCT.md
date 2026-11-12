@@ -27,8 +27,11 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
 2. Menu a přesun obsahu na nové stránky. Hotovo.
 3. Hlavní stránka a stav během tábora, ve třech částech (ADR 0012):
    - 3A Dětský stůl: lampička v noci, stránka vyjede mezi mořem a pláží, předměty na stole. Hotovo. Deska z březové překližky se neosvědčila, stůl byl zase papír (ADR 0013). Nakonec stůl odešel celý: stránka je jeden velký list z tečkovaného recyklovaného papíru (ADR 0016).
-   - 3B Obsah hlavní stránky podle `research/landing-konverze.md` a barevné lístečky přilepené páskou (P35).
+   - 3B Obsah hlavní stránky podle `research/landing-konverze.md` a barevné lístečky přilepené páskou (P35). Hotovo: hlavní stránka jsou lístečky na velkém listu (ADR 0017), blok Během tábora jen ve dnech tábora a obálka s adresou pro dopisy (ADR 0018).
    - 3C Detaily hero (P7–P18), úvodní obrazovka (P30) s nastavením (P10) a čitelným zdrojem hlavového skriptu (code review G5), textura oblohy (P31).
+     - Pro 3C: pás hero teď končí, když hrana listu projde pod lištami, takže choreografie hero je na 1440 asi o 13 % kratší; projít s majitelem.
+     - Pro 3C: z rozpočtu CSS hlavní stránky zbývá asi 497 B.
+     - Pro 3C: `Hero.astro` sahá do `Paper` na čtyřech místech (code review A5, povolené v `tools/paper-reach.test.ts`); opravit při otevření hero.
 4. Stránka ročníku.
 5. Fotogalerie: police, album, rychlý prohlížeč, kino.
 6. Ke stažení, ochrana osobních údajů, průzkum hledaných slov a texty.
