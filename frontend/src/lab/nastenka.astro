@@ -61,6 +61,27 @@ const piles = [
     ],
   }),
   sample({
+    id: 'ukazka-jedna',
+    titulek: 'Ukázka: jedna fotka roku',
+    datum: '2025-08-29',
+    stitek: 'fotky',
+    kind: 'prints',
+    fastener: 'tape',
+    photos: [{ soubor: 'sample-drone.jpg', alt: 'Ukázková fotka: tábořiště z výšky' }],
+  }),
+  sample({
+    id: 'ukazka-dve',
+    titulek: 'Ukázka: dvě fotky roku',
+    datum: '2024-08-31',
+    stitek: 'fotky',
+    kind: 'prints',
+    fastener: 'tape',
+    photos: [
+      { soubor: 'sample-gopro.jpg', alt: 'Ukázková fotka: akce ve vodě' },
+      { soubor: 'sample-instax.jpg', alt: 'Ukázková fotka: západ slunce nad mořem' },
+    ],
+  }),
+  sample({
     id: 'ukazka-kresby',
     titulek: 'Ukázka: fotky, které ještě nejsou',
     datum: '2023-08-27',
@@ -69,6 +90,39 @@ const piles = [
     fastener: 'tape',
   }),
 ];
+
+/**
+ * A board as long as a real one: twelve pieces of every kind, so the lab has a board taller than
+ * any phone. Only the first few hold hardware, the rest are glued: a section is one screen to the
+ * hardware test (≤ 4 pins, ≤ 6 pieces).
+ */
+const KINDS = [
+  ['clanek', 'note'],
+  ['akce', 'poster'],
+  ['fotky', 'prints'],
+] as const;
+const HELD: Record<number, BoardItem['fastener']> = {
+  0: 'pin',
+  1: 'pin',
+  2: 'tape',
+  3: 'pin',
+  4: 'pin',
+  5: 'tape',
+};
+const long = Array.from({ length: 12 }, (_, i) => {
+  const [stitek, kind] = KINDS[i % KINDS.length]!;
+  const day = String(28 - i * 2).padStart(2, '0');
+  return sample({
+    id: `ukazka-dlouha-${i + 1}`,
+    titulek: `Ukázka ${i + 1}: kus dlouhé nástěnky`,
+    datum: `2026-06-${day}`,
+    stitek,
+    kind,
+    size: kind === 'poster' ? 'lg' : i % 2 ? 'sm' : 'md',
+    fastener: HELD[i] ?? 'none',
+    excerpt: kind === 'prints' ? '' : 'Ukázkový úryvek, aby kus měl svou výšku.',
+  });
+});
 
 const notes = [
   sample({
@@ -112,7 +166,7 @@ const notes = [
 
   <section class="lab__section" id="hromadky">
     <h2 class="display-md">
-      Hromádky <small>s ukázkovými fotkami a s kresbami, když fotky roku nejsou</small>
+      Hromádky <small>tři, jedna a dvě ukázkové fotky, kresby, když fotky roku nejsou</small>
     </h2>
     <Board items={piles} />
   </section>
@@ -122,6 +176,13 @@ const notes = [
       Lístečky <small>krátký se špendlíkem a dlouhý s páskou</small>
     </h2>
     <Board items={notes} />
+  </section>
+
+  <section class="lab__section" id="dlouha">
+    <h2 class="display-md">
+      Dlouhá nástěnka <small>dvanáct kusů, deska vyšší než telefon</small>
+    </h2>
+    <Board items={long} />
   </section>
 
   <section class="lab__section" id="prazdna">

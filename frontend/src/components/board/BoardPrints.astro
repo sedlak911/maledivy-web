@@ -5,6 +5,8 @@
  * stick out turned and shifted. With photos of the gallery's year the prints are those photos;
  * without, they are drawings (a beach, a tent, a fire), never both and never a link. Over the foot
  * of the pile lies a paper label with the label, the date and the title on the way to the article.
+ * It lies over the prints and the board alike, more than a quarter of it on the board, so it casts
+ * its shadow down to the board (onLift 3, DESIGN.md § Elevation). Sizes follow the print.
  */
 import { mulberry32 } from '../../../tools/lib/noise';
 import cs from '../../i18n/cs.json';
@@ -19,6 +21,7 @@ import Tent from '../drawings/Tent.astro';
 import Instax from '../materials/Instax.astro';
 import Paper from '../materials/Paper.astro';
 import type { Tilt } from '../materials/types';
+import './board.css';
 
 interface Props {
   item: BoardItem;
@@ -50,10 +53,11 @@ const placement: { tilt: Tilt; tiltSign: 1 | -1; dx: number; dy: number }[] = [
   { tilt: 'lg', tiltSign, dx: -side * (10 + rand() * 6), dy: -2 + rand() * 3 },
 ];
 const pile = prints.map((print, k) => ({ print, ...placement[k]! })).reverse();
-const labelAt = (rand() * 14).toFixed(1);
+/** the label's nudge along the pile, as a share of the print's width */
+const labelAt = ((rand() * 2 - 1) * 0.12).toFixed(3);
 ---
 
-<div class="board-prints" style={`--board-label-at: ${labelAt}%`}>
+<div class="board-prints" style={`--board-label-at: ${labelAt}`}>
   <div class="board-prints__pile">
     {pile.map(({ print, tilt: lean, tiltSign: sign, dx, dy }, k) => {
       const top = k === pile.length - 1;
@@ -100,7 +104,7 @@ const labelAt = (rand() * 14).toFixed(1);
     color="cream"
     lift={5}
     static
-    onLift={4}
+    onLift={3}
     edge="cut"
     tilt="xs"
     tiltSign={tiltSign === 1 ? -1 : 1}
@@ -121,40 +125,3 @@ const labelAt = (rand() * 14).toFixed(1);
     </div>
   </Paper>
 </div>
-
-<style>
-  @layer components {
-    .board-prints {
-      display: grid;
-      justify-items: start;
-    }
-
-    /* the prints lie on one spot; the room around them is for the corners that stick out */
-    .board-prints__pile {
-      display: grid;
-      justify-items: center;
-      inline-size: 100%;
-      padding-block: 7% 9%;
-    }
-
-    .board-prints__print {
-      grid-area: 1 / 1;
-      inline-size: min(66%, 18rem);
-      translate: var(--board-print-dx, 0) var(--board-print-dy, 0);
-    }
-
-    /* the label lies across the foot of the pile, over the chin of the top print */
-    :global(.board-prints__label) {
-      --paper-pad: var(--space-s) var(--space-m);
-
-      inline-size: min(84%, 24rem);
-      margin-block-start: -22%;
-      margin-inline-start: var(--board-label-at, 0%);
-    }
-
-    .board-prints__label-body {
-      display: grid;
-      gap: var(--space-3xs);
-    }
-  }
-</style>

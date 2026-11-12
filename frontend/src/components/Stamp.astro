@@ -4,6 +4,8 @@
  * the paper so its grain comes through the ink; at night in the night's red ink, plain. Two at most
  * on a screen.
  */
+import './stamp.css';
+
 interface Props {
   text: string;
 }
@@ -12,28 +14,3 @@ const { text } = Astro.props;
 ---
 
 <span class="stamp">{text}</span>
-
-<style>
-  @layer components {
-    .stamp {
-      display: inline-block;
-      padding: var(--space-3xs) var(--space-xs);
-      border: 3px solid var(--paper-coral-text);
-      border-radius: var(--rounded-pill);
-      color: var(--paper-coral-text);
-      font-family: var(--font-face-display, var(--font-display)), cursive;
-      font-size: var(--text-body);
-      line-height: 1.2;
-      rotate: 15deg;
-      mix-blend-mode: multiply;
-    }
-
-    /* at night the paper is dark: multiplied into it the coral sank and the word was gone (2 : 1).
-       The night's own red ink stands on it, printed plain */
-    :global(html[data-lighting='night']) .stamp {
-      border-color: var(--ink-danger);
-      color: var(--ink-danger);
-      mix-blend-mode: normal;
-    }
-  }
-</style>

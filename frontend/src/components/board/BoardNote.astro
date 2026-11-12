@@ -16,6 +16,7 @@ import Pin from '../hardware/Pin.astro';
 import { seededHardwareColor } from '../hardware/hardware';
 import Paper from '../materials/Paper.astro';
 import { tapeStyle, TILT_DEG } from '../materials/types';
+import './board.css';
 
 interface Props {
   item: BoardItem;
@@ -68,30 +69,3 @@ const pinColor = tone === 'sky' ? tapeTone : seededHardwareColor(item.seed);
     </span>
   )}
 </Paper>
-
-<style>
-  @layer components {
-    :global(.board-note) {
-      --paper-pad: var(--space-l);
-
-      inline-size: var(--board-w, 100%);
-      margin-inline-start: var(--board-at, 0%);
-    }
-
-    /* a phone keeps the paper for the words, as a note on the landing page does */
-    @media (max-width: 40rem) {
-      :global(.board-note) {
-        --paper-pad: var(--space-m);
-      }
-    }
-
-    .board-note__body {
-      display: grid;
-      gap: var(--space-xs);
-    }
-
-    .board-note__excerpt {
-      margin: 0;
-    }
-  }
-</style>

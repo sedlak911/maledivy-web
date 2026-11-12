@@ -141,3 +141,146 @@ test('at night the stamp still reads on its poster', async ({ page }) => {
   expect(s.blend, 'multiplied into dark paper the ink sinks').toBe('normal');
   expect(s.contrast).toBeGreaterThanOrEqual(3);
 });
+
+test('no tall piece of the board sits in a filter, mask or clip-path', async ({ page }) => {
+  await open(page);
+  // Safari blurs or drops a layer thousands of px tall under any of them (Sheet.astro)
+  const s = await page.evaluate(() => {
+    const out: string[] = [];
+    let tall = 0;
+    for (const board of document.querySelectorAll('.board')) {
+      const surface = board.querySelector('.board__surface');
+      for (const el of board.querySelectorAll('*')) {
+        if (el !== surface && el.getBoundingClientRect().height <= 1500) continue;
+        if (el !== surface) tall++;
+        const css = getComputedStyle(el);
+        for (const [name, value] of [
+          ['filter', css.filter],
+          ['clip-path', css.clipPath],
+          ['mask-image', css.maskImage],
+        ])
+          if (value !== 'none') out.push(`${el.className}: ${name} ${value.slice(0, 40)}`);
+      }
+    }
+    return { tall, out };
+  });
+  expect(s.tall, 'the lab has a board taller than 1500 px').toBeGreaterThan(0);
+  expect(s.out).toEqual([]);
+});
+
+test('two boards on one page never share a radio group', async ({ page }) => {
+  await open(page);
+  const groups = await page.evaluate(() =>
+    [...document.querySelectorAll('.board__filter')].map((filter) => [
+      ...new Set(
+        [...filter.querySelectorAll('input[type="radio"]')].map(
+          (i) => (i as HTMLInputElement).name,
+        ),
+      ),
+    ]),
+  );
+  expect(groups.length).toBeGreaterThanOrEqual(2);
+  for (const names of groups) expect(names).toHaveLength(1);
+  const names = groups.map((g) => g[0]);
+  expect(names[0], 'the page’s first board keeps the plain name').toBe('druh');
+  expect(new Set(names).size).toBe(names.length);
+  const checked = await page.locator('.board__filter input[value="vse"]:checked').count();
+  expect(checked, 'every board starts on all').toBe(groups.length);
+});
+
+test('the pieces keep inside the board whatever their seed', async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    for (const dx of ['-1', '1']) {
+      // the furthest any seed may move a piece: all of --board-shift across, all of --board-drop down
+      const tight = await page.evaluate((dx) => {
+        for (const item of document.querySelectorAll<HTMLElement>('.board__item')) {
+          item.style.setProperty('--board-dx', dx);
+          item.style.setProperty('--board-dy', '1');
+        }
+        const out: string[] = [];
+        for (const surface of document.querySelectorAll('.board__surface')) {
+          const board = surface.querySelector('.m__paper')!.getBoundingClientRect();
+          for (const piece of surface.querySelectorAll(
+            '.board__item > .m, .board__item .m-instax, .board-prints__label',
+          )) {
+            const r = piece.getBoundingClientRect();
+            const room = Math.min(
+              r.left - board.left,
+              board.right - r.right,
+              r.top - board.top,
+              board.bottom - r.bottom,
+            );
+            if (room < 8)
+              out.push(
+                `${piece.className.split(' ').slice(0, 2).join(' ')}: ${room.toFixed(1)} px`,
+              );
+          }
+        }
+        return out;
+      }, dx);
+      expect(tight, `${width} px, ${dx}`).toEqual([]);
+    }
+  }
+});
+
+test('the chosen tag keeps its width, and its underline reads by night too', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('lighting-mode', 'noc'));
+  await open(page);
+  const tags = page.locator('#plakaty .board__tag');
+  const widths = () => tags.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  const before = await widths();
+  await tags.nth(1).click();
+  await expect(page.locator('#plakaty input[value="akce"]')).toBeChecked();
+  const after = await widths();
+  for (const [i, w] of before.entries())
+    expect(Math.abs(after[i]! - w), `tag ${i}`).toBeLessThan(0.5);
+  const contrast = await page.evaluate(() => {
+    const text = document.querySelector('#plakaty .board__tag:has(:checked) > .board__tag-text')!;
+    const paper = text.parentElement!.querySelector('.board__tag-paper')!;
+    const rgb = (css: string) =>
+      css
+        .match(/[\d.]+/g)!
+        .slice(0, 3)
+        .map(Number);
+    const lum = ([r, g, b]: number[]) => {
+      const c = [r, g, b].map((v) => {
+        const x = v / 255;
+        return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    };
+    const line = lum(rgb(getComputedStyle(text).textDecorationColor));
+    const ground = lum(rgb(getComputedStyle(paper).backgroundColor));
+    return (Math.max(line, ground) + 0.05) / (Math.min(line, ground) + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(3);
+});
+
+test('a pile’s label climbs the same share of its print at every width', async ({ page }) => {
+  const climbs: number[][] = [];
+  for (const width of [390, 760, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    climbs.push(
+      await page.locator('#hromadky .board-prints').evaluateAll((piles) =>
+        piles.map((pile) => {
+          const top = [...pile.querySelectorAll('.board-prints__print')]
+            .at(-1)!
+            .getBoundingClientRect();
+          const label = pile.querySelector('.board-prints__label')!.getBoundingClientRect();
+          return (top.bottom - label.top) / top.width;
+        }),
+      ),
+    );
+  }
+  for (const [i, share] of climbs[0]!.entries()) {
+    const all = climbs.map((c) => c[i]!);
+    expect(
+      Math.max(...all) - Math.min(...all),
+      `pile ${i}: ${all.map((v) => v.toFixed(3))}`,
+    ).toBeLessThan(0.03);
+    expect(share).toBeGreaterThan(0.1);
+  }
+});

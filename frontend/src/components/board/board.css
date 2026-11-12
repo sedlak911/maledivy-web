@@ -1,0 +1,330 @@
+/*
+ * The camp board (plan 3D, P26): the filter on the sheet, the cardboard, and the notes, posters
+ * and piles on it. One stylesheet for the family, as materials.css is for the materials: the
+ * pieces style their Paper and Instax roots, which a component's scoped style could reach only
+ * through :global().
+ */
+@layer components {
+  /* the board decides its columns by its own width, as the session card does (DESIGN.md) */
+  .board {
+    /* the furthest a seed moves a piece: across either way, and down */
+    --board-shift: 0.75rem;
+    --board-drop: 1.5rem;
+
+    container: board / inline-size;
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  .board__empty {
+    margin: 0;
+  }
+
+  /* ---------- the filter: paper tags on the big sheet, above the board ---------- */
+  .board__filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-s);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* floated, the legend leaves the fieldset's border and joins the row of tags */
+  .board__legend {
+    float: inline-start;
+    padding: 0;
+    margin-inline-end: var(--space-xs);
+  }
+
+  .board__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) var(--space-xs);
+  }
+
+  /* a tag is a scrap of paper on lift 1: the label moves, the paper and its shadow inside are
+     static and their shadow is switched, never animated (the build of PaperButton) */
+  .board__tag {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding: var(--space-3xs) var(--space-s);
+    isolation: isolate;
+    cursor: pointer;
+    rotate: calc(var(--tilt-xs) * var(--tilt-sign, 1));
+    translate: 0 0;
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+
+  .board__tag-lift {
+    position: absolute;
+    inset: var(--space-3xs) 0;
+    z-index: -1;
+    filter: var(--lift-1);
+    pointer-events: none;
+  }
+
+  .board__tag-paper {
+    position: absolute;
+    inset: 0;
+    background-color: var(--paper-parchment);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--paper-parchment) 75%, transparent) 0 0),
+      var(--tex-grain);
+    background-size: auto, var(--tex-size);
+    background-position:
+      0 0,
+      var(--tex-offset, 0 0);
+    background-blend-mode: normal, var(--tex-blend);
+    clip-path: var(--board-tag-cut);
+  }
+
+  /* as wide as its bold self from the start, so choosing a tag never moves its neighbours */
+  .board__tag-text {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: var(--font-face-ui, var(--font-ui)), system-ui, sans-serif;
+    font-size: var(--text-ui);
+    font-weight: var(--font-weight-body);
+    line-height: var(--leading-ui);
+    color: var(--color-text);
+    white-space: nowrap;
+  }
+
+  .board__tag-text::after {
+    content: attr(data-text);
+    block-size: 0;
+    overflow: hidden;
+    font-weight: 700;
+    visibility: hidden;
+  }
+
+  /* the chosen tag is bold and underlined in coral: never told by a colour alone */
+  .board__tag:has(:checked) > .board__tag-text {
+    font-weight: 700;
+    text-decoration: underline var(--paper-coral-text);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
+  }
+
+  /* on the night's dark tag the coral sinks to 2 : 1; the night's red ink reads, as on the stamp */
+  html[data-lighting='night'] .board__tag:has(:checked) > .board__tag-text {
+    text-decoration-color: var(--ink-danger);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .board__tag:hover {
+      translate: var(--lift-shift);
+    }
+
+    .board__tag:hover > .board__tag-lift {
+      filter: var(--lift-2);
+    }
+  }
+
+  /* the keyboard does what the pointer does, and the ring goes round the tag and its words */
+  .board__tag:has(:focus-visible) {
+    translate: var(--lift-shift);
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .board__tag:has(:focus-visible) > .board__tag-lift {
+    filter: var(--lift-2);
+  }
+
+  .board__tag:active {
+    translate: var(--press-shift);
+    transition-duration: var(--dur-instant);
+  }
+
+  .board__tag:active > .board__tag-lift {
+    filter: var(--lift-0);
+  }
+
+  /* the filter: one kind shows, the rest of the board steps aside */
+  .board:has(input[value='akce']:checked) .board__item:not([data-kind='akce']),
+  .board:has(input[value='fotky']:checked) .board__item:not([data-kind='fotky']),
+  .board:has(input[value='clanek']:checked) .board__item:not([data-kind='clanek']) {
+    display: none;
+  }
+
+  /* without :has() the tags would do nothing: then the board shows everything, and no tags */
+  @supports not selector(:has(*)) {
+    .board__filter {
+      display: none;
+    }
+  }
+
+  /* ---------- the board ---------- */
+  .board__surface {
+    --paper-pad: var(--space-xl);
+  }
+
+  /* the room under the last row is the furthest a seed may drop a piece, so the board's own
+     padding stays whole for the piece's shadow whatever the seeds are */
+  .board__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-l) var(--space-xl);
+    align-items: start;
+    padding-block-end: var(--board-drop);
+  }
+
+  /* a piece sits a little off its place and never moves from there; --board-dx (−1…1) and
+     --board-dy (0…1) come from its seed */
+  .board__item {
+    min-inline-size: 0;
+    translate: calc(var(--board-shift) * var(--board-dx, 0))
+      calc(var(--board-drop) * var(--board-dy, 0));
+  }
+
+  /* on a phone the board keeps its width for the pieces */
+  @container board (max-width: 40rem) {
+    .board__surface {
+      --paper-pad: var(--space-m);
+    }
+  }
+
+  @container board (min-width: 48rem) {
+    .board__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* ---------- what every piece shares ---------- */
+  .board__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-xs);
+    margin: 0;
+  }
+
+  /* what the piece is about, set apart from its date without another colour */
+  .board__label {
+    font-weight: 700;
+  }
+
+  /* a word longer than the note breaks rather than run off the paper */
+  .board__title {
+    overflow-wrap: break-word;
+  }
+
+  /* ---------- a note ---------- */
+  .board-note {
+    --paper-pad: var(--space-l);
+
+    inline-size: var(--board-w, 100%);
+    margin-inline-start: var(--board-at, 0%);
+  }
+
+  .board-note__body {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .board-note__excerpt {
+    margin: 0;
+  }
+
+  /* ---------- a poster: the container of its own height, 1.2 times its width at least ---------- */
+  .board-poster {
+    --board-poster-pad: var(--space-l);
+    --paper-pad: var(--board-poster-pad);
+
+    container-type: inline-size;
+    inline-size: var(--board-w, 100%);
+    margin-inline-start: var(--board-at, 0%);
+  }
+
+  /* a phone keeps the paper for the words, as a note on the landing page does */
+  @media (max-width: 40rem) {
+    .board-note {
+      --paper-pad: var(--space-m);
+    }
+
+    .board-poster {
+      --board-poster-pad: var(--space-m);
+    }
+  }
+
+  .board-poster__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    min-block-size: calc(120cqi - 2 * var(--board-poster-pad));
+  }
+
+  /* the label on the left; on the right the stamp, its turned corners kept inside the row so the
+     title starts clear of them */
+  .board-poster__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+  }
+
+  .board-poster__kind {
+    margin: 0;
+  }
+
+  /* the stamp is turned 15°: its corners reach 14 px past its box, so the room under it is
+     those and the 12 px it keeps from the title */
+  .board-poster__stamp {
+    display: block;
+    margin-block: var(--space-xs) var(--space-m);
+    margin-inline-end: calc(var(--space-2xs) * -1);
+  }
+
+  .board-poster__day {
+    margin: 0;
+  }
+
+  /* the words of a poster gather at its foot, as a poster's small print does */
+  .board-poster__excerpt {
+    margin: auto 0 0;
+  }
+
+  /* ---------- a pile of prints: everything measured by the print, not by the column ---------- */
+  .board-prints {
+    --board-print-w: min(66cqi, 18rem);
+
+    container-type: inline-size;
+    display: grid;
+    justify-items: center;
+  }
+
+  /* the prints lie on one spot; the room around them is for the corners that stick out */
+  .board-prints__pile {
+    display: grid;
+    justify-items: center;
+    inline-size: 100%;
+    padding-block: calc(var(--board-print-w) * 0.1) calc(var(--board-print-w) * 0.12);
+  }
+
+  .board-prints__print {
+    grid-area: 1 / 1;
+    inline-size: var(--board-print-w);
+    translate: var(--board-print-dx, 0) var(--board-print-dy, 0);
+  }
+
+  /* the label lies across the foot of the pile, over the chin of the top print (a fifth of the
+     print's width) and onto the board below: it casts down to the board (DESIGN.md § Elevation) */
+  .board-prints__label {
+    --paper-pad: var(--space-s) var(--space-m);
+
+    inline-size: min(100%, calc(var(--board-print-w) * 1.2));
+    margin-block-start: calc(var(--board-print-w) * -0.32);
+    inset-inline-start: calc(var(--board-print-w) * var(--board-label-at, 0));
+  }
+
+  .board-prints__label-body {
+    display: grid;
+    gap: var(--space-3xs);
+  }
+}

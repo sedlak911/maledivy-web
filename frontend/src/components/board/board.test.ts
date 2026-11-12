@@ -28,6 +28,21 @@ const item = (over: Partial<BoardItem> & { id: string }): BoardItem => ({
 const count = (html: string, needle: RegExp) => (html.match(needle) ?? []).length;
 
 describe('Board', () => {
+  it('the label of a pile lies on the pile and the board alike, so it casts down to the board', async () => {
+    const html = await container.renderToString(BoardPrints, {
+      props: {
+        item: item({ id: 'fotky', stitek: 'fotky', kind: 'prints', size: 'md' }),
+        tilt: 'xs',
+        tiltSign: 1,
+      },
+    });
+    const label = html.match(/<div[^>]*class="[^"]*\bboard-prints__label\b[^"]*"/)![0];
+    expect(label).toMatch(/\blift-5\b/);
+    expect(label, 'over more than a quarter of board: Δ to the board (DESIGN.md)').toMatch(
+      /\bcast-2\b/,
+    );
+  });
+
   it('an empty board says so and draws no cardboard', async () => {
     const html = await container.renderToString(Board, { props: { items: [] } });
     expect(cs.news.prazdna).toBe('Na nástěnce zatím nic nevisí.');
@@ -63,18 +78,30 @@ describe('Board', () => {
           tiltSign: -1,
         },
       });
+    const drawing = /class="[^"]*\bdrawing\b[^"]*"/g;
+    const prints = /class="[^"]*\bm-instax\b/g;
     const drawn = await pile([]);
-    expect(count(drawn, /class="drawing"/g)).toBe(3);
+    expect(count(drawn, drawing)).toBe(3);
+    expect(count(drawn, prints)).toBe(3);
     expect(drawn).not.toContain('<img');
     expect(drawn).not.toContain('<picture');
 
-    const shown = await pile([
+    const photos = [
       { soubor: 'sample-instax.jpg', alt: 'Ukázka: západ slunce' },
       { soubor: 'sample-drone.jpg', alt: 'Ukázka: tábořiště z výšky' },
       { soubor: 'sample-gopro.jpg', alt: 'Ukázka: akce ve vodě' },
-    ]);
+    ];
+    const shown = await pile(photos);
     expect(count(shown, /<img\b/g)).toBe(3);
-    expect(shown).not.toContain('class="drawing"');
+    expect(count(shown, drawing)).toBe(0);
     expect(shown).toContain('alt="Ukázka: tábořiště z výšky"');
+
+    // a year with one or two photos makes a smaller pile, never one filled up with drawings
+    for (const n of [1, 2]) {
+      const small = await pile(photos.slice(0, n));
+      expect(count(small, prints), `${n} photos`).toBe(n);
+      expect(count(small, /<img\b/g), `${n} photos`).toBe(n);
+      expect(count(small, drawing), `${n} photos`).toBe(0);
+    }
   });
 });

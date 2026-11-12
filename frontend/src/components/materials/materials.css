@@ -577,6 +577,105 @@
     pointer-events: none;
   }
 
+  /*
+   * a bought board (edge="straight"): a factory-cut rectangle that may be as tall as a page.
+   * Safari blurs or drops a layer that tall under a filter, mask or clip-path (Sheet.astro), so
+   * none is used here. The paper is not clipped. Each face is a straight strip in its own tone (the
+   * shadow colour mixed in as strongly as the brightness the cut faces get), square at its free
+   * end so that paper and faces fill one rectangle, the very box that casts the shadow (a mitred
+   * free end left a bright notch inside the shadow); where the two faces meet, the corner is
+   * mitred by two drawn triangles. The shadow is the box-shadow twin of the lift, on a static
+   * layer as big as paper and faces together.
+   */
+  .m-cardboard--sheet.edge-straight > .m__lift {
+    filter: none;
+  }
+
+  .m-cardboard--sheet.edge-straight > .m__lift::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--edge-cardboard)) calc(-1 * var(--edge-cardboard));
+    pointer-events: none;
+  }
+
+  .m-cardboard--sheet.edge-straight.cast-0 > .m__lift::before {
+    box-shadow: var(--sheet-lift-0);
+  }
+
+  .m-cardboard--sheet.edge-straight.cast-1 > .m__lift::before {
+    box-shadow: var(--sheet-lift-1);
+  }
+
+  .m-cardboard--sheet.edge-straight.cast-2 > .m__lift::before {
+    box-shadow: var(--sheet-lift-2);
+  }
+
+  .m-cardboard--sheet.edge-straight.cast-3 > .m__lift::before {
+    box-shadow: var(--sheet-lift-3);
+  }
+
+  .m-cardboard--sheet.edge-straight.cast-4 > .m__lift::before {
+    box-shadow: var(--sheet-lift-4);
+  }
+
+  .m-cardboard--sheet.edge-straight.cast-5 > .m__lift::before {
+    box-shadow: var(--sheet-lift-5);
+  }
+
+  .m-cardboard--sheet.edge-straight > .m__lift > .m__paper {
+    clip-path: none;
+  }
+
+  .m-cardboard--sheet.edge-straight > .m__lift > :is(.m__edge-left, .m__edge-bottom) {
+    clip-path: none;
+    filter: none;
+    background-color: var(--face-tone);
+  }
+
+  .m-cardboard--sheet.edge-straight > .m__lift > .m__edge-left {
+    /* about what brightness(--face-left-light) makes of kraft; the light still sets it */
+    --face-tone: color-mix(
+      in srgb,
+      rgb(var(--shadow-rgb)) calc((1 - var(--face-left-light)) * 133%),
+      var(--paper-color)
+    );
+
+    top: 0;
+    bottom: 0;
+  }
+
+  .m-cardboard--sheet.edge-straight > .m__lift > .m__edge-bottom {
+    --face-tone: color-mix(
+      in srgb,
+      rgb(var(--shadow-rgb)) calc((1 - var(--face-bottom-light)) * 133%),
+      var(--paper-color)
+    );
+
+    right: 0;
+    left: 0;
+  }
+
+  /* the corner where the faces meet, split on its diagonal: the left face above, the bottom below */
+  .m-cardboard--sheet.edge-straight > .m__lift > .m__edge-left::after,
+  .m-cardboard--sheet.edge-straight > .m__lift > .m__edge-bottom::before {
+    content: '';
+    position: absolute;
+    width: var(--edge-cardboard);
+    height: var(--edge-cardboard);
+  }
+
+  .m-cardboard--sheet.edge-straight > .m__lift > .m__edge-left::after {
+    top: 100%;
+    left: 0;
+    background-image: linear-gradient(to top left, transparent 50%, var(--face-tone) 50%);
+  }
+
+  .m-cardboard--sheet.edge-straight > .m__lift > .m__edge-bottom::before {
+    bottom: 0;
+    left: calc(-1 * var(--edge-cardboard));
+    background-image: linear-gradient(to top left, var(--face-tone) 50%, transparent 50%);
+  }
+
   /* ---------- photo frames ---------- */
   .m__frame {
     position: relative;

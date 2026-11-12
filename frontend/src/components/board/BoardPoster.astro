@@ -17,6 +17,7 @@ import Stamp from '../Stamp.astro';
 import Pin from '../hardware/Pin.astro';
 import Paper from '../materials/Paper.astro';
 import { tapeStyle, TILT_DEG } from '../materials/types';
+import './board.css';
 
 interface Props {
   item: BoardItem;
@@ -74,60 +75,3 @@ const tapeLook = `${tapeStyle(item.seed, tiltSign * TILT_DEG[tilt])}; --tape-col
     </span>
   )}
 </Paper>
-
-<style>
-  @layer components {
-    /* the poster is the container of its own height: 1.2 times its width at least */
-    :global(.board-poster) {
-      --board-poster-pad: var(--space-l);
-      --paper-pad: var(--board-poster-pad);
-
-      container-type: inline-size;
-      inline-size: var(--board-w, 100%);
-      margin-inline-start: var(--board-at, 0%);
-    }
-
-    @media (max-width: 40rem) {
-      :global(.board-poster) {
-        --board-poster-pad: var(--space-m);
-      }
-    }
-
-    .board-poster__body {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-xs);
-      min-block-size: calc(120cqi - 2 * var(--board-poster-pad));
-    }
-
-    /* the label on the left; on the right the stamp, its turned corners kept inside the row so the
-       title starts clear of them */
-    .board-poster__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-xs);
-    }
-
-    .board-poster__kind {
-      margin: 0;
-    }
-
-    /* the stamp is turned 15°: its corners reach 14 px past its box, so the room under it is
-       those and the 12 px it keeps from the title */
-    .board-poster__stamp {
-      display: block;
-      margin-block: var(--space-xs) var(--space-m);
-      margin-inline-end: calc(var(--space-2xs) * -1);
-    }
-
-    .board-poster__day {
-      margin: 0;
-    }
-
-    /* the words of a poster gather at its foot, as a poster's small print does */
-    .board-poster__excerpt {
-      margin: auto 0 0;
-    }
-  }
-</style>

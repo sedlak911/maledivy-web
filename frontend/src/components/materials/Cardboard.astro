@@ -4,14 +4,30 @@
  * the light, lighter; bottom darker with the flute profile); shapes still use an offset copy
  * until a build-time extrusion exists (lab/hero). Always static (lift 4–5 by default): hero
  * beach and palms, navigation, notice bar, 404. Text never sits on it directly — put a Paper on it.
+ *
+ * `edge="straight"` is a bought board, cut in a factory: a plain rectangle that may be as tall as a
+ * page (the camp board). Safari blurs or drops a layer that tall under a filter, mask or clip-path
+ * (Sheet.astro), so it uses none: no scissor polygon, the two faces are straight strips with a
+ * mixed-in shade, mitred only where they meet, and the shadow is the box-shadow twin
+ * (--sheet-lift-N), as on a print. Sheets only.
  */
 import { cutOutline, cutPolygon } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio } from './shapes';
-import type { MaterialProps } from './types';
-import { assertLift, castLift, defaultTiltSign, materialStyle, pageSeed } from './types';
+import type { Edge, MaterialProps } from './types';
+import {
+  assertLift,
+  castLift,
+  defaultTiltSign,
+  flutePhase,
+  materialStyle,
+  pageSeed,
+} from './types';
 import './materials.css';
 
-type Props = MaterialProps;
+type Props = Omit<MaterialProps, 'edge'> & {
+  /** `straight`: a factory-cut rectangle with no filter, mask or clip-path (sheets only) */
+  edge?: Edge | 'straight';
+};
 
 const {
   shape,
@@ -36,27 +52,38 @@ if (shape !== undefined && !isShapeName(shape)) {
 assertLift(lift, isStatic, 'Cardboard');
 
 const isSheet = !shape && !cutout;
+const straight = edge === 'straight';
+if (straight && !isSheet) {
+  throw new Error('Cardboard: a straight edge is for rectangular sheets only');
+}
+const cutEdge: Edge = straight ? 'cut' : edge;
 const Part = Tag === 'span' ? 'span' : 'div';
 const variant = shape
   ? 'm-cardboard--shape'
   : cutout
     ? 'm-cardboard--cutout'
     : 'm-cardboard--sheet';
-const style = materialStyle({
-  color,
-  tiltSign,
-  seed,
-  edge: 'cut', // board is always scissor-cut; strips are a paper thing
-  cut: cutPolygon,
-  faces: cutOutline,
-  mask: shape
-    ? `url("${shapeDataUri(shape, edge, seed)}")`
-    : cutout
-      ? `url("${cutout}")`
-      : undefined,
-  ratio: shape ? shapeRatio(shape) : undefined,
-  isSheet,
-});
+const style = [
+  materialStyle({
+    color,
+    tiltSign,
+    seed,
+    edge: 'cut', // board is scissor-cut or factory-straight; strips are a paper thing
+    cut: cutPolygon,
+    faces: cutOutline,
+    mask: shape
+      ? `url("${shapeDataUri(shape, cutEdge, seed)}")`
+      : cutout
+        ? `url("${cutout}")`
+        : undefined,
+    ratio: shape ? shapeRatio(shape) : undefined,
+    // a straight sheet has no polygon to clip by, and its faces need none
+    isSheet: isSheet && !straight,
+  }),
+  straight && `--flute-x: ${flutePhase(seed)}px`,
+]
+  .filter(Boolean)
+  .join('; ');
 ---
 
 <Tag

@@ -123,6 +123,24 @@ describe('Cardboard', () => {
     expect(html).toContain('--paper-color: var(--paper-kraft)');
     expect(html).toMatch(/--cut:\s*polygon\(/);
   });
+
+  it('a bought board is cut straight: no scissor polygon, no face polygons, still a flute', async () => {
+    const html = await render(Cardboard, { edge: 'straight', lift: 3, static: true, seed: 9 });
+    expect(html).toMatch(/class="[^"]*\bm-cardboard--sheet\b[^"]*\bedge-straight\b/);
+    expect(html).toContain('m__edge-left');
+    expect(html).toContain('m__edge-bottom');
+    expect(html).not.toContain('--cut:');
+    expect(html).not.toContain('--face-left:');
+    expect(html).not.toContain('--face-bottom:');
+    expect(html).toMatch(/--flute-x:\s*\d+px/);
+    expect(html).toContain('--paper-color: var(--paper-kraft)');
+  });
+
+  it('only a sheet can be cut straight', async () => {
+    await expect(render(Cardboard, { shape: 'beach', edge: 'straight' })).rejects.toThrow(
+      /straight/,
+    );
+  });
 });
 
 describe('seeds (review 2: B13)', () => {
