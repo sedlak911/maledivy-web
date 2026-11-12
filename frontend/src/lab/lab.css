@@ -169,6 +169,33 @@
     grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr));
     column-gap: var(--space-s);
   }
+
+  /* lab/paper #classic: prints at one scale, so a 10 × 15 reads against an instax's 72 mm */
+  .lab-classic {
+    --print-cm: min(1.4rem, 5.6vw);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-xl) var(--space-l);
+  }
+
+  .lab-classic__print {
+    inline-size: calc(15 * var(--print-cm));
+  }
+
+  .lab-classic__print--instax {
+    inline-size: calc(7.2 * var(--print-cm));
+  }
+
+  .lab-classic__print--portrait {
+    inline-size: calc(10 * var(--print-cm));
+  }
+
+  /* the other shapes at the 15 cm of their longer side, or 10 cm wide when they stand */
+  .lab-classic__print--own:last-child {
+    inline-size: calc(11.25 * var(--print-cm));
+  }
 }
 
 /* forced focus state for screenshots; real focus comes from :focus-visible */

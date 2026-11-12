@@ -1949,7 +1949,8 @@ test.describe('gallery preview, other events, references', () => {
   test('the frame follows where the photo comes from', async ({ page }) => {
     await open(page, '/lab/sections/');
     for (const [frame, cls] of [
-      ['instax', '.m-instax'],
+      ['instax', '.m-instax:not(.m-instax--classic)'],
+      ['classic', '.m-instax--classic'],
       ['drone', '.m-drone'],
       ['gopro', '.m-gopro'],
       ['dslr', '.m-dslr'],
@@ -2452,8 +2453,9 @@ test.describe('the gallery', () => {
     const album = page.locator('[data-fixture="rok-mnoho"]');
     await expect(album.locator('.m__fastener--peg')).toHaveCount(6);
     await expect(album.locator('.clothesline')).toHaveCount(3);
-    // eight instax and a classic print, which is drawn as an instax until it has its own frame
+    // eight instax and a classic print, a variant of the same glossy print
     await expect(album.locator('.m-instax')).toHaveCount(9);
+    await expect(album.locator('.m-instax--classic')).toHaveCount(1);
     await expect(album.locator('.year-gallery__rest .m-instax')).toHaveCount(3);
     const links = await album
       .locator('.m__link')

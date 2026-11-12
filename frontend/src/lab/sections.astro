@@ -254,7 +254,7 @@ const cards: Record<string, EventData> = {
   <section class="lab__section" id="frames">
     <h2 class="display-md">Rámečky fotek</h2>
     <div class="lab-sections__frames">
-      {(['instax', 'drone', 'gopro', 'dslr', 'film'] as const).map((ramecek) => (
+      {(['instax', 'classic', 'drone', 'gopro', 'dslr', 'film'] as const).map((ramecek) => (
         <div data-frame={ramecek}>
           <PhotoFrame
             foto={{ soubor: 'sample-drone.jpg', ramecek, alt: `Ukázka: rámeček ${ramecek}` }}

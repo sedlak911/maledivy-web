@@ -257,6 +257,45 @@ export function glossStyle(seed: number): string {
   return `--gloss-at: ${(30 + rand() * 25).toFixed(1)}%; --gloss-alpha: ${(0.08 + rand() * 0.06).toFixed(3)}`;
 }
 
+/** a picture this close to 3 : 2 (or 2 : 3) is printed at exactly that: a crop nobody sees */
+export const CLASSIC_SNAP = 0.02;
+const CLASSIC_SHAPES = [3 / 2, 2 / 3];
+/** the border of a classic print, in parts of its shorter side */
+const CLASSIC_BORDER = 0.04;
+
+export interface ClassicPrint {
+  /** width over height of the picture's window */
+  ratio: number;
+  /** the border on every side, in parts of the print's width (what a padding % is measured by) */
+  border: number;
+  /** width over height of the whole print, border included */
+  frameRatio: number;
+}
+
+/**
+ * A classic print (plan 5A, ruling 4): the picture keeps its own shape, so a phone's 4 : 3 or a
+ * drone's 16 : 9 is never squeezed or cut to 3 : 2; only a picture within 2 % of 3 : 2 or 2 : 3 is
+ * printed at exactly that. One even border runs round it, 4 % of the print's shorter side, no chin.
+ */
+export function classicPrint(width: number, height: number): ClassicPrint {
+  const own = width / height;
+  const ratio = CLASSIC_SHAPES.find((shape) => Math.abs(own / shape - 1) <= CLASSIC_SNAP) ?? own;
+  // on its side the shorter side is the height, which grows by the border itself: b = 4 % of
+  // (h + 2b), with the width as the unit
+  const border =
+    ratio > 1
+      ? CLASSIC_BORDER / ((1 - 2 * CLASSIC_BORDER) * ratio + 2 * CLASSIC_BORDER)
+      : CLASSIC_BORDER;
+  const frameRatio = ratio / (1 - 2 * border + 2 * border * ratio);
+  return { ratio, border, frameRatio };
+}
+
+/** the custom properties materials.css lays a classic print out by; the border is a number of percent */
+export function classicStyle(width: number, height: number): string {
+  const { ratio, border, frameRatio } = classicPrint(width, height);
+  return `--print-ratio: ${ratio.toFixed(4)}; --print-border: ${(border * 100).toFixed(4)}; --print-frame-ratio: ${frameRatio.toFixed(4)}`;
+}
+
 /** the tilt tokens of tokens.css, in degrees, for maths done at build time */
 export const TILT_DEG: Record<Tilt, number> = { none: 0, xs: 0.5, sm: 1.25, md: 2.5, lg: 5 };
 

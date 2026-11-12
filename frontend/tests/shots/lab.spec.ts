@@ -951,3 +951,127 @@ test('the sheet relief paints under the text', async ({ page }) => {
   expect(s.isolation).toBe('isolate');
   expect(s.zIndex).toBe('-1');
 });
+
+/**
+ * Plan 5A, task 4: a classic 10 × 15 print. The window keeps the picture's own shape (a near 3 : 2
+ * is printed at 3 : 2, within 2 %), one even border runs round it at 4 % of the print's shorter
+ * side, there is no chin, and the caption is written on the page under the print.
+ */
+test("a classic print has one even border and its picture's shape", async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const prints = await page.locator('#classic .m-instax--classic').evaluateAll(async (els) => {
+    await Promise.all(
+      els.map((fig) => {
+        const img = fig.querySelector('img')!;
+        img.loading = 'eager';
+        return img.decode().catch(() => undefined);
+      }),
+    );
+    return els.map((fig) => {
+      // measured upright: the tilt would widen every box
+      (fig as HTMLElement).style.rotate = '0deg';
+      const rect = (sel: string) => fig.querySelector(sel)!.getBoundingClientRect();
+      const frame = rect('.m__frame');
+      const photo = rect('.m__photo');
+      const img = fig.querySelector('img')!;
+      const caption = fig.querySelector('.m__caption')?.getBoundingClientRect();
+      const layer = getComputedStyle(fig, '::before');
+      const out = {
+        insets: [
+          photo.left - frame.left,
+          photo.top - frame.top,
+          frame.right - photo.right,
+          frame.bottom - photo.bottom,
+        ],
+        shorter: Math.min(frame.width, frame.height),
+        window: photo.width / photo.height,
+        picture: img.naturalWidth / img.naturalHeight,
+        captionGap: caption ? caption.top - frame.bottom : 0,
+        link: fig.classList.contains('is-link'),
+        layerHeight: parseFloat(layer.height),
+        linkHeight: fig.querySelector('.m__link')?.getBoundingClientRect().height ?? 0,
+        frameHeight: frame.height,
+      };
+      (fig as HTMLElement).style.rotate = '';
+      return out;
+    });
+  });
+  expect(prints.length, 'landscape and portrait, each filter').toBeGreaterThanOrEqual(8);
+  for (const [i, p] of prints.entries()) {
+    for (const inset of p.insets)
+      expect(inset, `print ${i}: one even border, 4 % of the shorter side`).toBeCloseTo(
+        0.04 * p.shorter,
+        0,
+      );
+    expect(Math.abs(p.window / p.picture - 1), `print ${i}: the picture's own shape`).toBeLessThan(
+      0.02,
+    );
+    expect(p.captionGap, `print ${i}: the caption lies under the print`).toBeGreaterThanOrEqual(0);
+    if (p.link) {
+      // the shadow layers and the link are the print, not the caption written under it
+      expect(p.layerHeight, `print ${i}`).toBeCloseTo(p.frameHeight, 0);
+      expect(p.linkHeight, `print ${i}`).toBeCloseTo(p.frameHeight, 0);
+    }
+  }
+  expect(prints.some((p) => p.link)).toBe(true);
+});
+
+/** Plan 5A, ruling 5: a filter is a static CSS filter on the picture, never on the frame or its
+ *  lacquer, and never animated. */
+test('the filter never moves', async ({ page }) => {
+  await page.goto('/lab/paper', { waitUntil: 'networkidle' });
+  const FILTERS: Record<string, string> = {
+    zadny: 'none',
+    teply: 'sepia(0.25) saturate(1.15) hue-rotate(-8deg)',
+    vybledly: 'contrast(0.88) saturate(0.7) brightness(1.06)',
+    cb: 'grayscale(1) contrast(1.08)',
+  };
+  const read = () =>
+    page.locator('#classic .m-instax--classic').evaluateAll((els) =>
+      els.map((fig) => {
+        const photo = fig.querySelector('.m__photo')!;
+        const frame = fig.querySelector('.m__frame')!;
+        const img = photo.querySelector('img')!;
+        const filtr =
+          [...photo.classList].find((c) => c.startsWith('m__photo--'))?.slice(10) ?? 'zadny';
+        // what could carry the filter into motion: a transition of filter, or of all, that takes time
+        const moving = [fig, frame, photo, photo.querySelector('picture'), img].flatMap((el) => {
+          if (!el) return [];
+          const css = getComputedStyle(el);
+          const durations = css.transitionDuration.split(', ').map(parseFloat);
+          return css.transitionProperty
+            .split(', ')
+            .filter((p, i) => /^(all|filter)$/.test(p) && durations[i % durations.length]! > 0);
+        });
+        return {
+          filtr,
+          img: getComputedStyle(img).filter,
+          figure: getComputedStyle(fig).filter,
+          frame: getComputedStyle(frame).filter,
+          coat: getComputedStyle(frame, '::after').filter,
+          photo: getComputedStyle(photo).filter,
+          moving,
+        };
+      }),
+    );
+  const rest = await read();
+  expect(new Set(rest.map((p) => p.filtr))).toEqual(new Set(Object.keys(FILTERS)));
+  for (const p of rest) {
+    expect(p.img, p.filtr).toBe(FILTERS[p.filtr]);
+    expect([p.figure, p.frame, p.coat, p.photo], `${p.filtr}: on the picture only`).toEqual([
+      'none',
+      'none',
+      'none',
+      'none',
+    ]);
+    expect(p.moving, `${p.filtr}: no transition of the filter`).toEqual([]);
+  }
+  // a linked print grows on hover; its picture keeps the very same filter
+  const linked = page.locator('#classic .m-instax--classic.is-link:has(.m__photo--cb)').first();
+  await linked.scrollIntoViewIfNeeded();
+  await linked.locator('.m__link').hover();
+  await page.waitForTimeout(300);
+  expect(await linked.locator('img').evaluate((img) => getComputedStyle(img).filter)).toBe(
+    FILTERS.cb,
+  );
+});

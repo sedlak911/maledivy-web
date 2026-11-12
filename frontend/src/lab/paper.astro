@@ -15,15 +15,33 @@ import Instax from '../components/materials/Instax.astro';
 import Paper from '../components/materials/Paper.astro';
 import Rip from '../components/materials/Rip.astro';
 import type { Edge, Lift, PaperColor, Tilt } from '../components/materials/types';
+import type { Filtr } from '../lib/album';
+import { photoFor } from '../lib/photos';
+import classicSample from '../assets/lab/sample-classic.jpg';
 import droneSample from '../assets/lab/sample-drone.jpg';
 import goproSample from '../assets/lab/sample-gopro.jpg';
 import instaxSample from '../assets/lab/sample-instax.jpg';
+import portraitSample from '../assets/lab/sample-portrait.jpg';
 import './lab.css';
 
 const TEST_SENTENCE = 'Příliš žluťoučký kůň úpěl ďábelské ódy.';
 const GLYPHS = 'ěščřžýáíéůúďťňó ĚŠČŘŽÝÁÍÉÚŮĎŤŇÓ';
 
 const edges: Edge[] = ['cut', 'torn', 'deckle', 'pinking'];
+/** the filters of a real album (plan 5A, ruling 5), with the words the lab writes under them */
+const filters: [Filtr, string][] = [
+  ['zadny', 'bez filtru'],
+  ['teply', 'teplý'],
+  ['vybledly', 'vybledlý'],
+  ['cb', 'černobílý'],
+];
+/** pictures of other shapes than 3 : 2, which a classic print keeps as they are */
+const ownShapes = [
+  { src: droneSample, alt: 'Ukázková fotka: tábořiště z výšky', label: 'dron 16 : 9' },
+  { src: goproSample, alt: 'Ukázková fotka: akce ve vodě', label: '4 : 3' },
+  // a phone stores it on its side and turns it by a tag: it stands 3 : 4
+  { src: photoFor('sample-phone.JPG'), alt: 'Ukázková fotka z telefonu', label: 'telefon 3 : 4' },
+];
 const lifts: Lift[] = [0, 1, 2, 3, 4, 5];
 const tilts: Tilt[] = ['none', 'xs', 'sm', 'md', 'lg'];
 
@@ -152,6 +170,77 @@ const swatches = paperColors.map((color) => {
         />
       </Rip>
     </div>
+  </section>
+
+  <section class="lab__section" id="classic">
+    <h2 class="display-md">
+      Klasická fotka <small>10 × 15 vedle instaxu, filtry skutečného alba</small>
+    </h2>
+    <div class="lab-classic">
+      <div class="lab-classic__print lab-classic__print--instax">
+        <Instax
+          src={instaxSample}
+          alt="Ukázková fotka: západ slunce nad mořem"
+          caption="instax"
+          fastener="tape"
+          tilt="sm"
+          tiltSign={-1}
+        />
+      </div>
+      {filters.map(([filtr, name], i) => (
+        <div class="lab-classic__print lab-classic__print--landscape">
+          <Instax
+            format="classic"
+            filtr={filtr}
+            src={classicSample}
+            alt={`Ukázková fotka na šířku: ${name}`}
+            caption={name}
+            href="#classic"
+            fastener={i === 1 ? 'tape' : 'none'}
+            tilt={i % 2 ? 'xs' : 'sm'}
+            tiltSign={i % 2 ? 1 : -1}
+          />
+        </div>
+      ))}
+    </div>
+    <span class="lab__label">Na šířku 3 : 2, okraj 4 % kratší strany, bez brady</span>
+    <div class="lab-classic">
+      {filters.map(([filtr, name], i) => (
+        <div class="lab-classic__print lab-classic__print--portrait">
+          <Instax
+            format="classic"
+            filtr={filtr}
+            src={portraitSample}
+            alt={`Ukázková fotka na výšku: ${name}`}
+            caption={name}
+            href="#classic"
+            fastener="none"
+            tilt={i % 2 ? 'sm' : 'xs'}
+            tiltSign={i % 2 ? -1 : 1}
+          />
+        </div>
+      ))}
+    </div>
+    <span class="lab__label">Na výšku 2 : 3</span>
+    <div class="lab-classic">
+      {ownShapes.map(({ src, alt, label }, i) => (
+        <div class="lab-classic__print lab-classic__print--own">
+          <Instax
+            format="classic"
+            src={src}
+            alt={alt}
+            caption={label}
+            href="#classic"
+            fastener="none"
+            tilt="xs"
+            tiltSign={i % 2 ? -1 : 1}
+          />
+        </div>
+      ))}
+    </div>
+    <span class="lab__label">
+      Jiný poměr než 3 : 2 zůstane, jak je: nic se neořízne ani nesmáčkne
+    </span>
   </section>
 
   <section class="lab__section" id="edges">

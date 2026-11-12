@@ -5,16 +5,28 @@
  * default photo treatment on the site. A drawing in the `drawing` slot takes the photo's place. The caption is the figure's own <figcaption>, laid over
  * the frame's foot. With `href` the whole print is a link: it lies on lift 2 and on hover it
  * grows around its fastener while two static shadow layers swap their opacity.
+ *
+ * `format="classic"` is a 10 × 15 print from a lab (plan 5A, ruling 4): the same coated paper,
+ * lacquer, shadow, corners and fasteners, but the window keeps the picture's own shape (a near
+ * 3 : 2 is printed at 3 : 2, see classicPrint), one even border of 4 % of the shorter side runs
+ * round it, there is no chin, and the caption is written on the page under the print. Its shape
+ * comes from the picture, so it needs an imported photo, never a URL or a drawing.
+ *
+ * `filtr` is the ageing of a real album: a static CSS filter on the picture alone, never on the
+ * frame or its lacquer, never animated. Only a classic print takes one; an instax has its own look,
+ * so a filter given to a square print is ignored (lib/album.ts never gives it one).
  */
 import { Picture } from 'astro:assets';
 import Clip from '../hardware/Clip.astro';
 import Pin from '../hardware/Pin.astro';
 import { clipStyle, pinStyle, washiPrint, washiStyle } from '../hardware/hardware';
+import type { Filtr } from '../../lib/album';
 import type { PhotoProps } from './types';
 import {
   TILT_DEG,
   assertLift,
   castLift,
+  classicStyle,
   defaultTiltSign,
   glossStyle,
   pageSeed,
@@ -23,7 +35,13 @@ import {
 import './materials.css';
 
 // a print holds a photo (`src`) or, in the `drawing` slot, a drawing; so `src` is optional here only
-type Props = Omit<PhotoProps, 'src'> & { src?: PhotoProps['src'] };
+type Props = Omit<PhotoProps, 'src'> & {
+  src?: PhotoProps['src'];
+  /** an instant print (square window, chin) or a classic print from a lab */
+  format?: 'square' | 'classic';
+  /** the album's ageing of a classic print; ignored on a square one */
+  filtr?: Filtr | undefined;
+};
 
 const {
   src,
@@ -40,6 +58,8 @@ const {
   tiltSign = defaultTiltSign(seed),
   transitionName,
   eager = false,
+  format = 'square',
+  filtr = 'zadny',
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'Instax');
@@ -53,6 +73,15 @@ if (href && lift > 2) {
 if (href && !alt.trim()) {
   throw new Error('Instax: a linked print needs an alt, it names the link');
 }
+const classic = format === 'classic';
+if (classic && (drawn || typeof src !== 'object')) {
+  throw new Error(
+    'Instax: a classic print takes its shape from its picture, so it needs an imported photo, not a URL or a drawing',
+  );
+}
+const shapeStyle = classic && typeof src === 'object' ? classicStyle(src.width, src.height) : '';
+// the album's ageing lies on the picture of a classic print only (plan 5A, ruling 5)
+const filterClass = classic && filtr !== 'zadny' ? `m__photo--${filtr}` : undefined;
 
 const tiltDeg = TILT_DEG[tilt] * tiltSign;
 const isWashi = fastener === 'washi';
@@ -67,6 +96,7 @@ const axisStyle = fastener === 'pin' ? pinStyle(seed) : fastener === 'clip' ? cl
   class:list={[
     'm',
     'm-instax',
+    { 'm-instax--classic': classic },
     `lift-${lift}`,
     `cast-${castLift(lift, onLift)}`,
     `tilt-${tilt}`,
@@ -74,12 +104,12 @@ const axisStyle = fastener === 'pin' ? pinStyle(seed) : fastener === 'clip' ? cl
     { static: isStatic, 'is-link': href },
     className,
   ]}
-  style={`--tilt-sign: ${tiltSign}; ${glossStyle(seed)}; ${fastenerStyle}; ${axisStyle}`}
+  style={`--tilt-sign: ${tiltSign}; ${glossStyle(seed)}; ${shapeStyle && `${shapeStyle}; `}${fastenerStyle}; ${axisStyle}`}
 >
   <div class="m__lift">
     <div class="m__frame">
       <div
-        class="m__photo"
+        class:list={['m__photo', filterClass]}
         style={transitionName ? `view-transition-name: ${transitionName}` : undefined}
       >
         {drawn || src === undefined ? (

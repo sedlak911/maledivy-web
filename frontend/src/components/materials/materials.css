@@ -803,6 +803,65 @@
   }
 
   /*
+   * a classic 10 × 15 print (plan 5A, ruling 4): the same coated paper, lacquer and corners, but
+   * the window keeps the picture's shape and one even border runs round it, 4 % of the shorter
+   * side, no chin. The numbers come from classicPrint (types.ts) as --print-ratio, --print-border
+   * (a number of percent of the width, what a padding % is measured by) and --print-frame-ratio.
+   */
+  .m-instax--classic > .m__lift > .m__frame {
+    padding: calc(var(--print-border) * 1%);
+  }
+
+  .m-instax--classic > .m__lift > .m__frame > .m__photo {
+    aspect-ratio: var(--print-ratio);
+  }
+
+  /* the caption is written on the page under the print, so the figure is taller than the print:
+     the link and its two shadow layers keep to the print itself */
+  .m-instax--classic.is-link::before,
+  .m-instax--classic.is-link::after,
+  .m-instax--classic > .m__link {
+    inset: 0 0 auto;
+    aspect-ratio: var(--print-frame-ratio);
+  }
+
+  .m-instax--classic > .m__caption {
+    position: static;
+    margin-block-start: 0.4em;
+    padding-inline: calc(var(--print-border) * 1%);
+  }
+
+  /* the fasteners sit as on an instax of the same width, whatever the caption adds to the height */
+  .m-instax--classic > .m__fastener--tape {
+    height: 8cqi;
+  }
+
+  .m-instax--classic > .m__fastener--peg {
+    top: -11.5cqi;
+  }
+
+  /* in the middle of the thin top border, as on an instax */
+  .m-instax--classic > .m__fastener--pin {
+    --hw-top: calc(var(--print-border) * 0.5cqi);
+  }
+
+  /*
+   * the ageing of a real album on a classic print: a static filter on the picture alone. The frame
+   * and its lacquer stay white and clean, and nothing ever transitions it (DESIGN.md § Motion)
+   */
+  .m__photo--teply img {
+    filter: sepia(0.25) saturate(1.15) hue-rotate(-8deg);
+  }
+
+  .m__photo--vybledly img {
+    filter: contrast(0.88) saturate(0.7) brightness(1.06);
+  }
+
+  .m__photo--cb img {
+    filter: grayscale(1) contrast(1.08);
+  }
+
+  /*
    * washi tape: one see-through strip (α .55: the frame edge stays readable through it), long
    * edges straight with a faint line where the glue thickens, short ends torn with slanted teeth
    * (one of three whole masks per instance via --tape-mask). The fibre sits on a blended pseudo

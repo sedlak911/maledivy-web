@@ -9,7 +9,8 @@ import GoProShot from './GoProShot.astro';
 import Instax from './Instax.astro';
 import Paper from './Paper.astro';
 import Rip from './Rip.astro';
-import { castLift, normalizePath, pageSeed, sweptHull } from './types';
+import { photoFor } from '../../lib/photos';
+import { castLift, classicPrint, normalizePath, pageSeed, sweptHull } from './types';
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -732,5 +733,102 @@ describe('a page has one address for its seeds', () => {
       pageSeed({ url: new URL(`https://x${path}`), locals: {} as App.Locals });
     expect(seed('/pro-rodice/')).toBe(seed('/pro-rodice'));
     expect(seed('/kontakt/')).not.toBe(seed('/pro-rodice/'));
+  });
+});
+
+describe('a classic print (plan 5A, task 4)', () => {
+  /** the print laid out at a width of 1: its border on every side and its two sides */
+  const measure = (width: number, height: number) => {
+    const { ratio, border, frameRatio } = classicPrint(width, height);
+    const inner = 1 - 2 * border;
+    const printHeight = inner / ratio + 2 * border;
+    return { ratio, border, frameRatio, shorter: Math.min(1, printHeight), printHeight };
+  };
+
+  it("keeps its picture's own shape, and prints a near 3 : 2 picture at 3 : 2", () => {
+    // a camera's 3 : 2 that came out a few pixels off is printed at 3 : 2, a crop nobody sees
+    expect(classicPrint(6000, 3992).ratio).toBe(1.5);
+    expect(classicPrint(3992, 6000).ratio).toBeCloseTo(2 / 3, 10);
+    // a phone's 4 : 3 or a drone's 16 : 9 is not squeezed or cut to 3 : 2: it keeps its shape
+    expect(classicPrint(1600, 1200).ratio).toBeCloseTo(4 / 3, 10);
+    expect(classicPrint(900, 1200).ratio).toBeCloseTo(3 / 4, 10);
+    expect(classicPrint(1600, 900).ratio).toBeCloseTo(16 / 9, 10);
+    expect(classicPrint(1200, 1200).ratio).toBe(1);
+  });
+
+  it('has one even border, 4 % of the shorter side of the print, and no chin', () => {
+    for (const [w, h] of [
+      [1500, 1000],
+      [1000, 1500],
+      [1600, 900],
+      [900, 1200],
+      [1200, 1200],
+    ] as const) {
+      const m = measure(w, h);
+      expect(m.border, `${w}×${h}`).toBeCloseTo(0.04 * m.shorter, 10);
+      expect(m.frameRatio, `${w}×${h}: the print's own shape`).toBeCloseTo(1 / m.printHeight, 10);
+    }
+    // a 10 × 15 print on its side: 4 mm of 100 mm, in parts of its 150 mm width
+    expect(classicPrint(1500, 1000).border).toBeCloseTo(0.04 / 1.46, 10);
+    expect(classicPrint(1000, 1500).border).toBe(0.04);
+  });
+
+  it("a classic print keeps its picture's shape and an even border", async () => {
+    const html = await render(Instax, {
+      src: photoFor('sample-drone.jpg'),
+      alt: 'Ukázka',
+      format: 'classic',
+    });
+    const figure = /<figure class="([^"]*)"[^>]*style="([^"]*)"/.exec(html)!;
+    expect(figure[1]).toMatch(/\bm-instax\b/);
+    expect(figure[1]).toMatch(/\bm-instax--classic\b/);
+    // 1600 × 900: the picture's own 16 : 9, the border 4 % of the print's height
+    expect(figure[2]).toContain('--print-ratio: 1.7778');
+    expect(figure[2]).toMatch(/--print-border: 2\.33\d+;/);
+    expect(figure[2]).toMatch(/--print-frame-ratio: 1\.7\d+/);
+    expect(await render(Instax, { src: '/m.jpg', alt: 'x' })).not.toContain('m-instax--classic');
+  });
+
+  it('takes its shape from the picture, so it needs an imported photo', async () => {
+    await expect(render(Instax, { src: '/m.jpg', alt: 'x', format: 'classic' })).rejects.toThrow(
+      /classic/,
+    );
+  });
+
+  it('a filter lies on the picture only', async () => {
+    const html = await render(Instax, {
+      src: photoFor('sample-drone.jpg'),
+      alt: 'Ukázka',
+      format: 'classic',
+      filtr: 'teply',
+    });
+    expect(html).toMatch(/<div class="m__photo m__photo--teply"/);
+    const figure = /<figure class="([^"]*)"/.exec(html)![1];
+    expect(figure).not.toContain('teply');
+    // no filter, no class
+    const plain = await render(Instax, {
+      src: photoFor('sample-drone.jpg'),
+      alt: 'Ukázka',
+      format: 'classic',
+      filtr: 'zadny',
+    });
+    expect(plain).toContain('<div class="m__photo"');
+  });
+
+  it('no filter on a square print: an instax has its own look, a filter given to it is ignored', async () => {
+    for (const filtr of ['teply', 'vybledly', 'cb']) {
+      const html = await render(Instax, { src: '/m.jpg', alt: 'x', filtr });
+      expect(html, filtr).not.toContain('m__photo--');
+    }
+  });
+
+  it('the caption lies under the border, not on the print', async () => {
+    const html = await render(Instax, {
+      src: photoFor('sample-drone.jpg'),
+      alt: 'Ukázka',
+      caption: 'Borač',
+      format: 'classic',
+    });
+    expect(html).toMatch(/<\/div>\s*<\/div>\s*<figcaption[^>]*class="[^"]*m__caption/);
   });
 });
