@@ -1,88 +1,42 @@
 ---
 /**
- * A photo on a page of its own (DESIGN.md § Fotka): the address can be shared and Back works. The
- * address is the photo's id, never its place in the album (code review A3): confirming a draft or
- * adding a photo moves no other one. The print lies on lift 5 only here: the transition morphs a
- * bitmap, so the 22 px blur is never redrawn while it moves.
+ * A photo on a page of its own (components/album/PhotoPage.astro). The address is the photo's id,
+ * never its place in the album (code review A3): confirming a draft or adding a photo moves no other
+ * one. The print is the one its album lays out for it, worked out once per album.
  */
-import DraftNote from '../../../components/DraftNote.astro';
-import PaperButton from '../../../components/PaperButton.astro';
-import PhotoFrame from '../../../components/PhotoFrame.astro';
-import Sheet from '../../../components/Sheet.astro';
-import Layout from '../../../layouts/Layout.astro';
+import PhotoPage from '../../../components/album/PhotoPage.astro';
+import { albumInput, albumPrints } from '../../../lib/album';
 import { loadGallery } from '../../../lib/load';
-import { photoId, photoTransitionName } from '../../../lib/photos';
-import '../../../styles/view-transitions.css';
+import { photoFor, photoId } from '../../../lib/photos';
 import { routes } from '../../../lib/routes';
 
 export async function getStaticPaths() {
   const albums = await loadGallery();
-  return albums.flatMap((album) =>
-    album.fotky.map((foto, i) => ({
+  return albums.flatMap((album) => {
+    const prints = albumPrints(
+      album.id,
+      album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor))),
+    );
+    return album.fotky.map((foto, i) => ({
       params: { album: album.id, foto: photoId(foto) },
-      props: { album, foto, i },
-    })),
-  );
+      props: { album, foto, i, print: prints.get(photoId(foto))! },
+    }));
+  });
 }
 
-const { album, foto, i } = Astro.props;
-const total = album.fotky.length;
-const n = i + 1;
-const prev = album.fotky[i - 1];
-const next = album.fotky[i + 1];
-const page = (neighbour: { soubor: string; id?: string | undefined }) =>
-  routes.photo(album.id, photoId(neighbour));
+const { album, foto, i, print } = Astro.props;
+const page = (neighbour: { soubor: string; id?: string | undefined } | undefined) =>
+  neighbour && routes.photo(album.id, photoId(neighbour));
 ---
 
-<Layout
-  title={`Fotka ${n} z ${total}, ${album.nazev} — DT Maledivy`}
-  description={foto.alt}
-  noindex
->
-  <Sheet>
-    <h1 class="display-md">
-      Fotka {n} z {total}, {album.nazev}
-    </h1>
-    <div class="photo-page__frame">
-      <PhotoFrame
-        foto={foto}
-        transitionName={photoTransitionName(album.id, photoId(foto))}
-        lift={5}
-      />
-    </div>
-    {foto.draft && <DraftNote />}
-    <nav class="photo-page__nav" aria-label="Další fotky">
-      {prev && (
-        <PaperButton href={page(prev)} variant="secondary" tiltSign={-1}>
-          Předchozí
-        </PaperButton>
-      )}
-      <PaperButton href={routes.album(album.id)} variant="secondary" tiltSign={1}>
-        Zpět do alba
-      </PaperButton>
-      {next && (
-        <PaperButton href={page(next)} variant="secondary" tiltSign={-1}>
-          Další
-        </PaperButton>
-      )}
-    </nav>
-  </Sheet>
-</Layout>
-
-<style>
-  @layer components {
-    .photo-page__frame {
-      inline-size: 100%;
-      /* a print is .85 as wide as it is tall, and the page takes about 20.5rem above it */
-      max-inline-size: min(40rem, max(18rem, (100svh - 20.5rem) * 0.85));
-      margin-inline: auto;
-    }
-
-    .photo-page__nav {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: var(--space-s) var(--space-m);
-    }
-  }
-</style>
+<PhotoPage
+  album={album}
+  foto={{ ...foto, id: photoId(foto) }}
+  n={i + 1}
+  total={album.fotky.length}
+  prev={page(album.fotky[i - 1])}
+  next={page(album.fotky[i + 1])}
+  back={routes.album(album.id)}
+  frame={print.frame}
+  filtr={print.filtr}
+/>

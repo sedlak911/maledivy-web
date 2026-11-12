@@ -1,0 +1,34 @@
+---
+/**
+ * An album as a real one (plan 5A, Task 5): pages of cream paper, laid out at build time by
+ * lib/album.ts, two side by side as an open album from 62 rem and one across the screen below it.
+ * The album has no covers: the pages lie on the big sheet at lift 1, so the prints on them are links
+ * at lift 2 that may lift on hover (DESIGN.md § Components → Fotka); covers at lift 3 would raise
+ * them past what a link may lie on. Leafing through is scrolling: no page turns, no script (ADR 0009).
+ * An album without photos draws nothing; its page leads to Rajče instead.
+ */
+import { albumPages, albumSpreads, type AlbumInput } from '../../lib/album';
+import '../../styles/view-transitions.css';
+import AlbumPage from './AlbumPage.astro';
+import './album.css';
+
+interface Props {
+  /** the album's key in gallery.json: its seed, its address and the names its prints lift by */
+  album: string;
+  photos: AlbumInput[];
+}
+
+const { album, photos } = Astro.props;
+const spreads = albumSpreads(albumPages(album, photos));
+---
+
+{spreads.length > 0 && (
+  <section class="album">
+    {spreads.map(([left, right]) => (
+      <div class="album__spread">
+        <AlbumPage album={album} page={left} side="left" />
+        <AlbumPage album={album} page={right} side="right" />
+      </div>
+    ))}
+  </section>
+)}

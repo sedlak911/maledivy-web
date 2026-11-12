@@ -1,0 +1,105 @@
+---
+/**
+ * A photo on a page of its own (DESIGN.md § Fotka): the address can be shared and Back works. The
+ * print is the one the album lays out for the photo (lib/album.ts albumPrints): the same frame and
+ * filter, so the view transition lifts the print from the album page into this one. It lies on
+ * lift 5 only here: the transition morphs a bitmap, so the 22 px blur is never redrawn while it
+ * moves. The whole print fits on a laptop screen, the tallest one too (a standing classic print
+ * with its caption under it), so its width follows its shape. lab/fotka shows that print.
+ */
+import type { Filtr, Frame } from '../../lib/album';
+import { photoTransitionName } from '../../lib/photo-id';
+import { photoFor } from '../../lib/photos';
+import type { PhotoData } from '../../lib/schemas';
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/view-transitions.css';
+import DraftNote from '../DraftNote.astro';
+import { classicPrint } from '../materials/types';
+import PaperButton from '../PaperButton.astro';
+import PhotoFrame from '../PhotoFrame.astro';
+import Sheet from '../Sheet.astro';
+
+interface Props {
+  album: { id: string; nazev: string };
+  foto: Pick<PhotoData, 'soubor' | 'alt' | 'popisek' | 'draft'> & { id: string };
+  /** its place in the album, from 1 */
+  n: number;
+  total: number;
+  prev?: string | undefined;
+  next?: string | undefined;
+  back: string;
+  /** the print the album chose for it */
+  frame: Frame;
+  filtr: Filtr;
+  /** a lab sample: the page is not to be found by a search engine either way */
+  lab?: boolean;
+}
+
+const { album, foto, n, total, prev, next, back, frame, filtr, lab = false } = Astro.props;
+const src = photoFor(foto.soubor);
+/** width over height of the print, and what lies under it on the page */
+const ratio = frame === 'classic' ? classicPrint(src.width, src.height).frameRatio : 0.85;
+const foot = frame === 'classic' && foto.popisek ? '1.75rem' : '0rem';
+---
+
+<Layout
+  title={`Fotka ${n} z ${total}, ${album.nazev} — DT Maledivy`}
+  description={foto.alt}
+  noindex
+  lab={lab}
+  chrome
+>
+  <Sheet>
+    <h1 class="display-md">
+      Fotka {n} z {total}, {album.nazev}
+    </h1>
+    <div
+      class="photo-page__frame"
+      style={`--print-page-ratio: ${ratio.toFixed(4)}; --print-page-foot: ${foot}`}
+    >
+      <PhotoFrame
+        foto={{ ...foto, ramecek: frame, filtr }}
+        transitionName={photoTransitionName(album.id, foto.id)}
+        lift={5}
+      />
+    </div>
+    {foto.draft && <DraftNote />}
+    <nav class="photo-page__nav" aria-label="Další fotky">
+      {prev && (
+        <PaperButton href={prev} variant="secondary" tiltSign={-1}>
+          Předchozí
+        </PaperButton>
+      )}
+      <PaperButton href={back} variant="secondary" tiltSign={1}>
+        Zpět do alba
+      </PaperButton>
+      {next && (
+        <PaperButton href={next} variant="secondary" tiltSign={-1}>
+          Další
+        </PaperButton>
+      )}
+    </nav>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .photo-page__frame {
+      inline-size: 100%;
+      /* the page takes about 20.5rem above and around the print, and the caption of a classic print
+         its line under it: the print is as wide as its shape lets it be in what is left */
+      max-inline-size: min(
+        40rem,
+        max(18rem, (100svh - 20.5rem - var(--print-page-foot)) * var(--print-page-ratio))
+      );
+      margin-inline: auto;
+    }
+
+    .photo-page__nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-s) var(--space-m);
+    }
+  }
+</style>

@@ -15,12 +15,17 @@ export const labPages = {
   pribeh: () => import('./pribeh.astro'),
   'behem-tabora': () => import('./behem-tabora.astro'),
   nastenka: () => import('./nastenka.astro'),
+  album: () => import('./album.astro'),
+  fotka: () => import('./fotka.astro'),
 } as const;
 
 export type LabPage = keyof typeof labPages;
 
-/** lab pages that bring their own Layout (a hero is a slot of it), so the router adds none */
-export const ownLayout: readonly LabPage[] = ['behem-tabora'];
+/**
+ * lab pages that bring their own Layout (a hero is a slot of it, or the bar and footer of the real
+ * page are part of what is judged), so the router adds none
+ */
+export const ownLayout: readonly LabPage[] = ['behem-tabora', 'album', 'fotka'];
 
 export { isLabEnabled };
 

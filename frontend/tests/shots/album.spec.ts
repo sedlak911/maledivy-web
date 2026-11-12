@@ -1,0 +1,279 @@
+import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { expect, test, type Page } from './base';
+import { labAlbums } from '../../src/lab/album-samples';
+import { photoId } from '../../src/lib/photo-id';
+import { routes } from '../../src/lib/routes';
+
+/**
+ * The album (plan 5A, Task 5): pages of cream paper on the big sheet, two side by side as an open
+ * album from 62 rem and one across the screen below it, prints glued on them and a few taped, each
+ * print leading to its own page. First on the lab's albums (48 photos, 3 and 1), then on the real
+ * album as the lab build shows it, its drafts included.
+ */
+const LAB = '/lab/album/';
+const SPREAD_FROM = 62 * 16;
+
+async function open(page: Page, path = LAB) {
+  await page.goto(path, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** every picture loaded, the lazy ones far down too: a size or ratio is read from them */
+const loadAll = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      [...document.images].map((img) => {
+        img.loading = 'eager';
+        return img.decode().catch(() => undefined);
+      }),
+    ),
+  );
+
+const pagesOf = (page: Page, album: string) =>
+  page.locator(`#${album} .album-page`).evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        top: r.top + scrollY,
+        bottom: r.bottom + scrollY,
+        left: r.left,
+        right: r.right,
+        width: r.width,
+        height: r.height,
+        blank: el.classList.contains('album-page--blank'),
+        shown: el.getClientRects().length > 0,
+      };
+    }),
+  );
+
+test('two pages side by side from 62 rem, one page on a phone', async ({ page }) => {
+  for (const width of [390, SPREAD_FROM - 1, SPREAD_FROM, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    const long = await pagesOf(page, 'album-dlouhe');
+    const album = (await page.locator('#album-dlouhe .album').boundingBox())!;
+    const [left, right] = long;
+    expect(long.length, `${width}`).toBeGreaterThan(10);
+    if (width >= SPREAD_FROM) {
+      expect(Math.abs(left!.top - right!.top), `${width}: one spread`).toBeLessThanOrEqual(1);
+      expect(Math.abs(left!.height - right!.height), `${width}: one height`).toBeLessThanOrEqual(1);
+      expect(Math.abs(right!.left - left!.right), `${width}: they meet at the spine`).toBeLessThan(
+        4,
+      );
+      expect(left!.width, `${width}: half the album each`).toBeGreaterThan(album.width * 0.45);
+      expect(left!.width).toBeLessThan(album.width * 0.55);
+    } else {
+      expect(right!.top, `${width}: one page under the other`).toBeGreaterThan(left!.bottom);
+      expect(left!.width, `${width}: one page across`).toBeGreaterThan(album.width * 0.95);
+    }
+    // a page is a page of an album: it stands taller than it is wide, every one alike
+    for (const p of long.filter((p) => p.shown)) {
+      expect(p.height / p.width, `${width}`).toBeGreaterThanOrEqual(1.3);
+    }
+
+    // the album of one photo: open, its right page is left empty; on a phone there is no spread
+    const one = await pagesOf(page, 'album-jedna');
+    expect(one.filter((p) => !p.blank)).toHaveLength(1);
+    const blank = one.filter((p) => p.blank);
+    expect(blank).toHaveLength(1);
+    expect(blank[0]!.shown, `${width}: the empty right page`).toBe(width >= SPREAD_FROM);
+  }
+});
+
+test('the spine is in shade, deeper on the page turned from the light', async ({ page }) => {
+  await open(page);
+  const shade = (dx?: string) =>
+    page.evaluate((dx) => {
+      if (dx) document.documentElement.style.setProperty('--light-dx', dx);
+      // the alpha the gradient starts at, by the spine
+      const at = (side: string) =>
+        parseFloat(
+          getComputedStyle(
+            document.querySelector(`#album-dlouhe .album-page--${side} .album-page__spine`)!,
+          ).backgroundImage.match(/rgba\([^)]*?([\d.]+)\)/)![1]!,
+        );
+      return { left: at('left'), right: at('right') };
+    }, dx);
+  const day = await shade();
+  expect(day.left, 'in the day the left page slopes away from the light').toBeGreaterThan(
+    day.right,
+  );
+  expect(day.right).toBeGreaterThan(0);
+  const evening = await shade('-0.82');
+  expect(evening.right, 'with the light from the right the pages swap').toBeGreaterThan(
+    evening.left,
+  );
+});
+
+test('every photo leads to its own page and back', async ({ page }) => {
+  await open(page);
+  for (const { key, id, photos } of labAlbums) {
+    const hrefs = await page
+      .locator(`#${id} .album .m__link`)
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+    expect(hrefs).toEqual(photos.map((p) => routes.photo(key, p.id)));
+    expect(new Set(hrefs).size).toBe(photos.length);
+  }
+
+  // the real album, its drafts shown in the lab: a print opens its page, and the page leads back
+  const album = 'tabor-2026';
+  const fotky = JSON.parse(readFileSync('src/content/gallery.json', 'utf8'))[album].fotky as {
+    soubor: string;
+    id?: string;
+  }[];
+  await open(page, routes.album(album));
+  const first = page.locator('.album .m__link').first();
+  await expect(first).toHaveAttribute('href', routes.photo(album, photoId(fotky[0]!)));
+  await first.click();
+  await page.waitForURL(`**${routes.photo(album, photoId(fotky[0]!))}`);
+  const back = page.locator(`main a[href="${routes.album(album)}"]`);
+  await expect(back).toHaveCount(1);
+  await back.click();
+  await page.waitForURL(`**${routes.album(album)}`);
+  await expect(page.locator('.album .m__link')).toHaveCount(fotky.length);
+});
+
+test('the photo page shows the print the album chose', async ({ page }) => {
+  const album = 'tabor-2026';
+  await open(page, routes.album(album));
+  const chosen = await page.locator('.album .m-instax').evaluateAll((prints) =>
+    prints.map((print) => ({
+      href: print.querySelector('.m__link')!.getAttribute('href')!,
+      classic: print.classList.contains('m-instax--classic'),
+      filtr: [...print.querySelector('.m__photo')!.classList].find((c) =>
+        c.startsWith('m__photo--'),
+      ),
+    })),
+  );
+  expect(chosen.length).toBeGreaterThan(0);
+  for (const { href, classic, filtr } of chosen) {
+    await open(page, href);
+    const print = page.locator('main .m.lift-5');
+    await expect(print).toHaveCount(1);
+    expect(await print.evaluate((el) => el.classList.contains('m-instax--classic')), href).toBe(
+      classic,
+    );
+    const own = await print
+      .locator('.m__photo')
+      .evaluate((el) => [...el.classList].find((c) => c.startsWith('m__photo--')));
+    expect(own, href).toBe(filtr);
+  }
+});
+
+test('a standing classic print fits on a laptop screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, '/lab/fotka/');
+  await loadAll(page);
+  const print = page.locator('main .m.lift-5');
+  await expect(print).toHaveClass(/m-instax--classic/);
+  const s = await print.evaluate((el) => {
+    const img = el.querySelector('img')!;
+    return {
+      bottom: el.getBoundingClientRect().bottom,
+      ratio: img.naturalWidth / img.naturalHeight,
+      width: el.getBoundingClientRect().width,
+    };
+  });
+  expect(s.ratio, 'the print stands').toBeLessThan(1);
+  expect(s.bottom, 'the print and its caption above the fold').toBeLessThanOrEqual(900);
+  expect(s.width, 'and is no stamp').toBeGreaterThan(300);
+});
+
+test('nothing tall sits in a filter, mask or clip-path', async ({ page }) => {
+  // Safari blurs or drops a layer thousands of px tall under any of them (Sheet.astro)
+  await open(page);
+  const s = await page.evaluate(() => {
+    const out: string[] = [];
+    let tall = 0;
+    for (const album of document.querySelectorAll('.album')) {
+      for (const el of [album, ...album.querySelectorAll('*')]) {
+        if (el.getBoundingClientRect().height <= 1500) continue;
+        tall++;
+        const css = getComputedStyle(el);
+        for (const [name, value] of [
+          ['filter', css.filter],
+          ['clip-path', css.clipPath],
+          ['mask-image', css.maskImage],
+        ])
+          if (value !== 'none') out.push(`${el.className}: ${name} ${value.slice(0, 40)}`);
+      }
+    }
+    return { tall, out };
+  });
+  expect(s.tall, 'the lab has an album taller than 1500 px').toBeGreaterThan(0);
+  expect(s.out).toEqual([]);
+});
+
+test('a classic print keeps the shape of its picture', async ({ page }) => {
+  await open(page);
+  await loadAll(page);
+  const prints = await page.locator('.album .m-instax--classic img').evaluateAll((imgs) =>
+    imgs.map((img) => {
+      const i = img as HTMLImageElement;
+      return { shown: i.offsetWidth / i.offsetHeight, own: i.naturalWidth / i.naturalHeight };
+    }),
+  );
+  expect(prints.length).toBeGreaterThan(10);
+  expect(
+    prints.some((p) => p.own < 1),
+    'standing prints',
+  ).toBe(true);
+  expect(
+    prints.some((p) => p.own > 1),
+    'prints on their side',
+  ).toBe(true);
+  for (const { shown, own } of prints) {
+    expect(Math.abs(shown / own - 1), `${shown} for ${own}`).toBeLessThanOrEqual(0.02);
+  }
+});
+
+test('focus is visible on a photo', async ({ page }) => {
+  test.skip(test.info().project.name === 'mobile-390', 'a phone has no Tab');
+  await open(page);
+  const first = page.locator('.album .m__link').first();
+  await first.scrollIntoViewIfNeeded();
+  const box = (await first.boundingBox())!;
+  // a strip across the left side of the ring, at the middle of the print
+  const ring = await first.evaluate((a) => {
+    const css = getComputedStyle(a);
+    return { offset: parseFloat(css.outlineOffset), width: parseFloat(css.outlineWidth) };
+  });
+  const at = box.x - ring.offset - ring.width / 2;
+  const clip = { x: at - 8, y: box.y + box.height / 2 - 20, width: 16, height: 40 };
+  const ringPixels = async () => {
+    const { data, info } = await sharp(await page.screenshot({ clip }))
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const color = await page.evaluate(() => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--color-focus-ring)';
+      document.querySelector('.album')!.append(probe);
+      const rgb = getComputedStyle(probe).color.match(/\d+/g)!.map(Number);
+      probe.remove();
+      return rgb;
+    });
+    let n = 0;
+    for (let i = 0; i < data.length; i += info.channels) {
+      const d = Math.hypot(
+        data[i]! - color[0]!,
+        data[i + 1]! - color[1]!,
+        data[i + 2]! - color[2]!,
+      );
+      if (d < 40) n++;
+    }
+    return n;
+  };
+  expect(await ringPixels(), 'no ring before the focus').toBe(0);
+
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press('Tab');
+    if (await page.evaluate(() => document.activeElement?.matches('.album .m__link'))) break;
+  }
+  expect(
+    await page.evaluate(() => document.activeElement === document.querySelector('.album .m__link')),
+    'Tab reaches the first photo',
+  ).toBe(true);
+  await page.waitForTimeout(300);
+  expect(await ringPixels(), 'the ring shows, not cut off by the page').toBeGreaterThan(40);
+});

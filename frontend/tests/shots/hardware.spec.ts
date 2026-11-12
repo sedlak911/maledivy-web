@@ -375,6 +375,9 @@ const SCREENS: {
     clock: '2027-07-15T10:00:00+02:00',
   },
   { path: '/aktuality/', label: '/aktuality/' },
+  // an album of 48 photos: each spread keeps two strips of tape at most (lib/album.ts)
+  { path: '/lab/album/', label: '/lab/album/' },
+  { path: '/galerie/tabor-2026/', label: '/galerie/tabor-2026/' },
   ...(['akce', 'fotky', 'clanek'] as const).map((filter) => ({
     path: '/aktuality/',
     label: `/aktuality/ showing ${filter}`,

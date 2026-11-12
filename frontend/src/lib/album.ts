@@ -1,5 +1,6 @@
 import { mulberry32 } from '../../tools/lib/noise';
 import { hash32 } from '../components/materials/types';
+import { photoId } from './photo-id';
 import type { PhotoData } from './schemas';
 
 /**
@@ -42,6 +43,30 @@ export interface AlbumPage {
 }
 
 export const MAX_TAPE_PER_PAGE = 2;
+/**
+ * An open album shows two pages, and a screen as tall as a tablet's sees up to three spreads, so
+ * two strips a spread keep a screen to six pieces of hardware (DESIGN.md § Hardware).
+ */
+export const MAX_TAPE_PER_SPREAD = 2;
+
+/** a picture this close to square is square: its print is an instax */
+const SQUARE_WITHIN = 0.1;
+
+/** the orientation of a picture by its size, as the caller hands it to albumPages */
+export function orientationOf(width: number, height: number): Orientation {
+  const ratio = width / height;
+  // 1100 / 1000 is 10 % off square, not 10.000000000000009 %
+  if (Math.abs(ratio - 1) <= SQUARE_WITHIN + 1e-9) return 'square';
+  return ratio > 1 ? 'landscape' : 'portrait';
+}
+
+/** a photo of gallery.json as albumPages takes it: by its id, with the shape of its picture */
+export function albumInput(
+  foto: PhotoData,
+  picture: { width: number; height: number },
+): AlbumInput {
+  return { ...foto, id: photoId(foto), orientation: orientationOf(picture.width, picture.height) };
+}
 
 /** the shares of the filters on a classic print: 50 % none, 20 % warm, 20 % faded, 10 % b/w */
 const FILTERS: [Filtr, number][] = [
@@ -144,4 +169,41 @@ export function albumPages(album: string, photos: AlbumInput[]): AlbumPage[] {
     pages.push({ template, slots });
   }
   return pages;
+}
+
+/**
+ * The album as it opens: its pages two by two, a left one and a right one, the last perhaps alone.
+ * A spread keeps two strips of tape at most (MAX_TAPE_PER_SPREAD): each page its first, and a page
+ * that has none leaves its share to the other. A print that loses its tape stays glued; nothing
+ * else changes, and the pages given are not touched.
+ */
+export function albumSpreads(pages: AlbumPage[]): AlbumPage[][] {
+  const spreads: AlbumPage[][] = [];
+  for (let at = 0; at < pages.length; at += 2) {
+    const spread = pages.slice(at, at + 2);
+    const taped = spread.map((page) => page.slots.flatMap((s, i) => (s.tape ? [i] : [])));
+    // first the first strip of every page, then the rest in order, while the spread has room
+    const keep = spread.map(() => new Set<number>());
+    const queue = [
+      ...taped.flatMap((on, p) => on.slice(0, 1).map((i) => [p, i] as const)),
+      ...taped.flatMap((on, p) => on.slice(1).map((i) => [p, i] as const)),
+    ].slice(0, MAX_TAPE_PER_SPREAD);
+    for (const [p, i] of queue) keep[p]!.add(i);
+    spreads.push(
+      spread.map((page, p) => ({
+        ...page,
+        slots: page.slots.map((s, i) => ({ ...s, tape: keep[p]!.has(i) })),
+      })),
+    );
+  }
+  return spreads;
+}
+
+/** every photo's print as its album lays it out, by the photo's id: its own page shows the same */
+export function albumPrints(album: string, photos: AlbumInput[]): Map<string, AlbumSlot> {
+  return new Map(
+    albumPages(album, photos)
+      .flatMap((page) => page.slots)
+      .map((slot) => [slot.photo.id, slot]),
+  );
 }

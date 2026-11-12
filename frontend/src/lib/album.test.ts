@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { albumPages, MAX_TAPE_PER_PAGE, type AlbumInput, type Orientation } from './album';
+import {
+  albumInput,
+  albumPages,
+  albumPrints,
+  albumSpreads,
+  MAX_TAPE_PER_PAGE,
+  MAX_TAPE_PER_SPREAD,
+  orientationOf,
+  type AlbumInput,
+  type Orientation,
+} from './album';
 
 const MIX: Orientation[] = [
   'landscape',
@@ -177,6 +187,96 @@ describe('albumPages', () => {
       const after = albumPages('append', [...input, photo(n)]);
       const keep = before.length - 2;
       expect(after.slice(0, keep)).toEqual(before.slice(0, keep));
+    }
+  });
+});
+
+describe('orientationOf', () => {
+  it('a picture within 10 % of square is square, else it lies on its side or stands', () => {
+    expect(orientationOf(1200, 1200)).toBe('square');
+    expect(orientationOf(1100, 1000)).toBe('square');
+    expect(orientationOf(1000, 1100)).toBe('square');
+    expect(orientationOf(1120, 1000)).toBe('landscape');
+    expect(orientationOf(1600, 900)).toBe('landscape');
+    expect(orientationOf(900, 1200)).toBe('portrait');
+    expect(orientationOf(1000, 1500)).toBe('portrait');
+  });
+});
+
+describe('albumInput', () => {
+  it('a photo of gallery.json goes in by its id and the shape of its picture', () => {
+    const foto = { soubor: 'tabor/Oheň u stanu.JPG', alt: 'Oheň', popisek: 'Večer', draft: true };
+    expect(albumInput(foto, { width: 1000, height: 1500 })).toEqual({
+      ...foto,
+      id: 'ohen-u-stanu',
+      orientation: 'portrait',
+    });
+    const hand = { soubor: 'a.jpg', alt: 'A', id: 'vlastni', ramecek: 'classic', filtr: 'cb' };
+    expect(albumInput(hand as never, { width: 1600, height: 900 })).toMatchObject({
+      id: 'vlastni',
+      ramecek: 'classic',
+      filtr: 'cb',
+      orientation: 'landscape',
+    });
+  });
+});
+
+describe('albumSpreads', () => {
+  const tapes = (pages: ReturnType<typeof albumPages>) =>
+    pages.reduce((n, p) => n + p.slots.filter((s) => s.tape).length, 0);
+
+  it('pairs the pages as the album opens, a left and a right one; the last may stand alone', () => {
+    for (const n of [1, 3, 9, 48]) {
+      const pages = albumPages('spreads', many(n));
+      const spreads = albumSpreads(pages);
+      expect(spreads.map((s) => s.length)).toEqual(
+        Array.from({ length: Math.ceil(pages.length / 2) }, (_, i) =>
+          i * 2 + 1 < pages.length ? 2 : 1,
+        ),
+      );
+      expect(spreads.flat().map((p) => p.slots.map((s) => s.photo.id))).toEqual(
+        pages.map((p) => p.slots.map((s) => s.photo.id)),
+      );
+    }
+  });
+
+  it('a spread holds two strips of tape at most, one on each page while both have one', () => {
+    // a screen shows up to three spreads, so six pieces at most (DESIGN.md § Hardware)
+    expect(MAX_TAPE_PER_SPREAD * 3).toBeLessThanOrEqual(6);
+    const spreads = albumSpreads(albumPages('tape', many(200)));
+    for (const [left, right] of spreads) {
+      const onLeft = left!.slots.filter((s) => s.tape).length;
+      const onRight = right ? right.slots.filter((s) => s.tape).length : 0;
+      expect(onLeft + onRight).toBeLessThanOrEqual(MAX_TAPE_PER_SPREAD);
+      expect(onLeft).toBeGreaterThan(0);
+      if (right) expect(onRight).toBeGreaterThan(0);
+    }
+  });
+
+  it('a strip of tape stays only where the page had one, and nothing else changes', () => {
+    const pages = albumPages('keep', many(60));
+    const spread = albumSpreads(pages).flat();
+    expect(tapes(spread)).toBeLessThan(tapes(pages));
+    spread.forEach((page, i) => {
+      page.slots.forEach((s, k) => {
+        const was = pages[i]!.slots[k]!;
+        if (s.tape) expect(was.tape).toBe(true);
+        expect({ ...s, tape: was.tape }).toEqual(was);
+      });
+      expect(page.template).toBe(pages[i]!.template);
+    });
+    // the pages it was given are left as they were
+    expect(albumPages('keep', many(60))).toEqual(pages);
+  });
+});
+
+describe('albumPrints', () => {
+  it('each photo has the print its album lays out for it, found by its id', () => {
+    const input = many(30);
+    const prints = albumPrints('tabor-2026', input);
+    expect([...prints.keys()]).toEqual(input.map((p) => p.id));
+    for (const slot of flat(albumPages('tabor-2026', input))) {
+      expect(prints.get(slot.photo.id)).toEqual(slot);
     }
   });
 });

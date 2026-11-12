@@ -1,0 +1,28 @@
+---
+/**
+ * lab/fotka — the page of one photo with the tallest print there is, a standing classic print with
+ * a caption under it, on a sample picture. The real albums have none yet; here it shows the print
+ * fits on a laptop screen (tests/shots/album.spec.ts). Its neighbours are photos of the lab's long
+ * album, which have no pages of their own.
+ */
+import PhotoPage from '../components/album/PhotoPage.astro';
+import { routes } from '../lib/routes';
+import { labAlbums, labPhotoPage } from './album-samples';
+
+const { album, foto, frame, filtr } = labPhotoPage;
+const long = labAlbums[0].photos;
+const at = long.findIndex((p) => p.id === foto.id);
+---
+
+<PhotoPage
+  album={album}
+  foto={foto}
+  n={at + 1}
+  total={long.length}
+  prev={routes.photo(album.id, long[at - 1]!.id)}
+  next={routes.photo(album.id, long[at + 1]!.id)}
+  back="/lab/album/"
+  frame={frame}
+  filtr={filtr}
+  lab
+/>

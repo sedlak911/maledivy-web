@@ -1,0 +1,213 @@
+/*
+ * The album (plan 5A, Task 5): spreads of two cream pages from 62 rem, one page across the screen
+ * below it. A page stands 3 : 4, like a page of a real album, and everything on it is measured in
+ * its own width (cqi), so a page on a phone is the page on a desktop, only smaller. Each print is
+ * fitted to the box of its template by its own shape (--album-ratio, from lib/album.ts's choice of
+ * frame), so no picture is cut or squeezed to fit a slot.
+ */
+@layer components {
+  .album {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+
+  .album__spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+
+  /* the empty right page belongs to an open album; a phone shows a page at a time */
+  .album .album-page--blank {
+    display: none;
+  }
+
+  @media (min-width: 62rem) {
+    /* a spread is about a screen tall, so with this gap no screen sees more than three of them:
+       what the tape a spread keeps counts on (lib/album.ts) */
+    .album {
+      gap: var(--space-2xl);
+    }
+
+    /* the two pages meet at the spine */
+    .album__spread {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .album .album-page--blank {
+      display: block;
+    }
+  }
+
+  .album-page {
+    --paper-pad: 0;
+
+    container-type: inline-size;
+  }
+
+  .album-page__body {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto;
+    place-content: center;
+    place-items: center;
+    /* a strip of tape stands above its print: a row under another keeps it 12 px off the print
+       above, a link (DESIGN.md § Hardware) */
+    gap: 11cqi 5cqi;
+    block-size: 100%;
+    min-block-size: calc(100cqi * 4 / 3);
+    padding: 9cqi 6cqi;
+  }
+
+  /*
+   * A print's box: as wide as the template lets it (--album-w) or as wide as its own shape makes it
+   * at the template's height (--album-h), whichever is less. A caption under a classic print takes
+   * its line from that height.
+   */
+  .album-page__slot {
+    --album-foot: 0rem;
+
+    inline-size: min(
+      calc(var(--album-w) * 1cqi),
+      calc((var(--album-h) * 1cqi - var(--album-foot)) * var(--album-ratio))
+    );
+  }
+
+  .album-page__slot--foot {
+    --album-foot: 1.75rem;
+  }
+
+  /* one print on its side, the page to itself with a margin round it */
+  .album-page--jedna .album-page__slot {
+    --album-w: 86;
+    --album-h: 82;
+  }
+
+  /* two on their sides, one under the other, laid a little apart as a hand lays them */
+  .album-page--dve-pod-sebou .album-page__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'a' 'b';
+  }
+
+  .album-page--dve-pod-sebou .album-page__slot {
+    --album-w: 74;
+    --album-h: 46;
+  }
+
+  .album-page--dve-pod-sebou .album-page__slot[data-area='a'] {
+    justify-self: start;
+  }
+
+  .album-page--dve-pod-sebou .album-page__slot[data-area='b'] {
+    justify-self: end;
+  }
+
+  /* two standing or square, side by side; a lone one keeps the page to itself */
+  .album-page--dve-vedle .album-page__body {
+    grid-template-areas: 'a b';
+  }
+
+  .album-page--dve-vedle .album-page__slot {
+    --album-w: 41.5;
+    --album-h: 80;
+  }
+
+  .album-page--dve-vedle.album-page--one .album-page__body {
+    grid-template-areas: 'a';
+  }
+
+  .album-page--dve-vedle.album-page--one .album-page__slot {
+    --album-w: 60;
+    --album-h: 82;
+  }
+
+  /* one on its side across the page, two squares beside each other above or under it */
+  .album-page--tri .album-page__body {
+    grid-template-areas: 'wide wide' 'a b';
+  }
+
+  .album-page--tri.album-page--wide-last .album-page__body {
+    grid-template-areas: 'a b' 'wide wide';
+  }
+
+  .album-page--tri .album-page__slot {
+    --album-w: 41.5;
+    --album-h: 48;
+  }
+
+  .album-page--tri .album-page__slot[data-area='wide'] {
+    --album-w: 74;
+    --album-h: 44;
+  }
+
+  /* four instax prints, two by two */
+  .album-page--ctyri .album-page__body {
+    grid-template-areas: 'a b' 'c d';
+  }
+
+  .album-page--ctyri .album-page__slot {
+    --album-w: 41.5;
+    --album-h: 49;
+  }
+
+  /* side by side, the second sits a little lower: glued by hand, not by a ruler. Never toward a
+     print under it, which would bring that one's tape too near */
+  :is(.album-page--dve-vedle, .album-page--tri:not(.album-page--wide-last), .album-page--ctyri)
+    .album-page__slot:is([data-area='b'], [data-area='d']) {
+    translate: 0 2cqi;
+  }
+
+  /*
+   * The spine: where a page bends into the binding, its inner edge turns from the open album. The
+   * page whose slope faces away from the light (in the day the left one) lies deeper in shade; the
+   * other one catches a little light just beyond its shade, so the fold reads in the moonlight too.
+   * When the evening light comes from the right, the two swap. One static gradient a page, read
+   * from the light tokens: --album-face is how much the page's inner slope faces the light.
+   */
+  .album-page__spine {
+    --album-face: calc(-1 * var(--light-dx));
+    --album-shade: calc((0.16 - 0.09 * var(--album-face)) * var(--shadow-gain, 1));
+    --album-glow: calc(max(0, var(--album-face)) * 0.1 * var(--light-gloss, 1));
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 18cqi;
+    background-image: linear-gradient(
+      to left,
+      rgb(var(--shadow-rgb) / var(--album-shade)),
+      rgb(var(--shadow-rgb) / calc(var(--album-shade) * 0.4)) 9%,
+      rgb(var(--light-rgb) / var(--album-glow)) 26%,
+      rgb(var(--light-rgb) / 0)
+    );
+    pointer-events: none;
+  }
+
+  .album-page--right .album-page__spine {
+    --album-face: var(--light-dx);
+
+    inset-inline: 0 auto;
+    background-image: linear-gradient(
+      to right,
+      rgb(var(--shadow-rgb) / var(--album-shade)),
+      rgb(var(--shadow-rgb) / calc(var(--album-shade) * 0.4)) 9%,
+      rgb(var(--light-rgb) / var(--album-glow)) 26%,
+      rgb(var(--light-rgb) / 0)
+    );
+  }
+
+  /* the chin of an instax holds a line of handwriting; the whole caption is on the photo's page */
+  .album-page .m-instax:not(.m-instax--classic) > .m__caption {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* a page with a photo still waiting for the owner says so in its bottom margin */
+  .album-page__foot {
+    position: absolute;
+    inset: auto 6cqi 2.5cqi;
+  }
+}

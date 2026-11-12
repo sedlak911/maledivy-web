@@ -2296,11 +2296,18 @@ test.describe('the gallery', () => {
     await expect(page.locator('main a[href="/galerie/"]')).toHaveCount(1);
   });
 
-  test('an album with photos hangs them and still leads to Rajče', async ({ page }) => {
+  test('an album with photos lays them in the album and still leads to Rajče', async ({ page }) => {
     await open(page, '/galerie/tabor-2026/');
-    await expect(page.locator('.clothesline .m-instax')).toHaveCount(3);
+    await expect(page.locator('.album .m-instax')).toHaveCount(albumOf('tabor-2026').fotky.length);
+    await expect(page.locator('.clothesline')).toHaveCount(0);
     await expect(page.locator('main a[href*="rajce"]')).toHaveCount(1);
-    await expect(page.locator('main .draft-note')).toHaveCount(draftPhotos('tabor-2026') ? 1 : 0);
+    // a page with a draft on it says so, once
+    const notes = await page
+      .locator('.album-page')
+      .evaluateAll((pages) => pages.map((p) => p.querySelectorAll('.draft-note').length));
+    expect(Math.max(...notes)).toBeLessThanOrEqual(1);
+    if (draftPhotos('tabor-2026')) expect(notes).toContain(1);
+    else expect(notes).not.toContain(1);
   });
 
   test('one page per photo: shareable, with back and neighbours', async ({ page }) => {
@@ -2399,7 +2406,7 @@ test.describe('the gallery', () => {
       });
     });
     await open(page, '/galerie/tabor-2026/');
-    await page.locator('.clothesline .m__link').nth(1).click();
+    await page.locator('.album .m__link').nth(1).click();
     await page.waitForURL('**/galerie/tabor-2026/sample-drone/');
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { ran?: boolean }).ran))
@@ -2415,7 +2422,7 @@ test.describe('the gallery', () => {
       });
     });
     await open(page, '/galerie/tabor-2026/');
-    await page.locator('.clothesline .m__link').nth(1).click();
+    await page.locator('.album .m__link').nth(1).click();
     await page.waitForURL('**/galerie/tabor-2026/sample-drone/');
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { ran?: boolean }).ran))
@@ -2619,35 +2626,40 @@ test.describe('the whole site', () => {
     expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(2048);
   });
 
-  test('three materials on a screen at most', async ({ page }) => {
-    await open(page);
-    const crowded = await page.evaluate(() => {
-      const kinds = {
-        paper: '.m-paper',
-        cardboard: '.m-cardboard',
-        print: '.m-instax',
-        device: '.m-drone, .m-gopro, .m-dslr',
-        film: '.m-film',
-      };
-      const out: { y: number; on: string[] }[] = [];
-      const height = innerHeight;
-      for (let y = 0; y < document.documentElement.scrollHeight; y += height / 2) {
-        window.scrollTo({ top: y, behavior: 'instant' });
-        const on = Object.entries(kinds)
-          .filter(([, selector]) =>
-            [...document.querySelectorAll(selector)].some((el) => {
-              const r = el.getBoundingClientRect();
-              return r.width > 0 && r.bottom > 0 && r.top < height;
-            }),
-          )
-          .map(([kind]) => kind);
-        if (on.length > 3) out.push({ y, on });
-      }
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      return out;
+  // the landing page, and an album of 48 photos under the logo of the bar (plan 5A)
+  for (const path of ['/', '/lab/album/']) {
+    test(`three materials on a screen at most${path === '/' ? '' : `: ${path}`}`, async ({
+      page,
+    }) => {
+      await open(page, path);
+      const crowded = await page.evaluate(() => {
+        const kinds = {
+          paper: '.m-paper',
+          cardboard: '.m-cardboard',
+          print: '.m-instax',
+          device: '.m-drone, .m-gopro, .m-dslr',
+          film: '.m-film',
+        };
+        const out: { y: number; on: string[] }[] = [];
+        const height = innerHeight;
+        for (let y = 0; y < document.documentElement.scrollHeight; y += height / 2) {
+          window.scrollTo({ top: y, behavior: 'instant' });
+          const on = Object.entries(kinds)
+            .filter(([, selector]) =>
+              [...document.querySelectorAll(selector)].some((el) => {
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.bottom > 0 && r.top < height;
+              }),
+            )
+            .map(([kind]) => kind);
+          if (on.length > 3) out.push({ y, on });
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return out;
+      });
+      expect(crowded).toEqual([]);
     });
-    expect(crowded).toEqual([]);
-  });
+  }
 });
 
 test.describe('tapping on a phone', () => {
@@ -2926,33 +2938,37 @@ test.describe('how the page reads', () => {
     expect(width).toBeGreaterThanOrEqual(420);
   });
 
-  for (const path of ['/', '/galerie/tabor-2026/']) {
+  // the prints of the landing's gallery are alike, so one size for all of them; the prints of an
+  // album are as big as their page lets them be, one alone on its page bigger than four together
+  for (const path of ['/', '/galerie/tabor-2026/', '/lab/album/']) {
     test(`a print on a phone can be seen: ${path}`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await open(page, path);
       const prints = await page
-        .locator('.clothesline .m-instax, .gallery-preview .m-instax')
+        .locator('.gallery-preview .m-instax, .album .m-instax')
         .evaluateAll((els) =>
           els.map((el) => ({
             width: el.getBoundingClientRect().width,
-            caption: parseFloat(getComputedStyle(el.querySelector('.m__caption')!).fontSize),
+            caption: parseFloat(getComputedStyle(el.querySelector('.m__caption') ?? el).fontSize),
             right: el.getBoundingClientRect().right,
           })),
         );
       expect(prints.length).toBeGreaterThan(0);
       for (const print of prints) {
         expect(print.width).toBeGreaterThanOrEqual(140);
-        expect(print.width, 'not one size here and another there').toBeLessThanOrEqual(240);
+        if (path === '/')
+          expect(print.width, 'not one size here and another there').toBeLessThanOrEqual(240);
         expect(print.caption).toBeGreaterThanOrEqual(14);
         expect(print.right).toBeLessThanOrEqual(390 - 12);
       }
     });
   }
 
+  // the album has no line any more (plan 5A); the line itself lives on in lab/motion
   for (const width of [390, 1440]) {
     test(`the rope goes through the jaws of two prints at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await open(page, '/galerie/tabor-2026/');
+      await open(page, '/lab/motion/');
       const crossings = await page.evaluate(() =>
         [...document.querySelectorAll('.clothesline:not(.clothesline--single)')].flatMap((line) => {
           const rope = line.querySelector<SVGPathElement>('.clothesline__line path:last-child')!;

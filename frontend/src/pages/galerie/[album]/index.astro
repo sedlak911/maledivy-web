@@ -1,10 +1,12 @@
 ---
-import YearGallery from '../../../components/sections/YearGallery.astro';
+import Album from '../../../components/album/Album.astro';
 import Sheet from '../../../components/Sheet.astro';
 import cs from '../../../i18n/cs.json';
 import Layout from '../../../layouts/Layout.astro';
+import { albumInput } from '../../../lib/album';
 import { albumsWithContent } from '../../../lib/content';
 import { loadGallery } from '../../../lib/load';
+import { photoFor } from '../../../lib/photos';
 import { routes } from '../../../lib/routes';
 
 export async function getStaticPaths() {
@@ -13,6 +15,7 @@ export async function getStaticPaths() {
 }
 
 const { album } = Astro.props;
+const photos = album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor)));
 ---
 
 <Layout
@@ -21,7 +24,14 @@ const { album } = Astro.props;
 >
   <Sheet>
     <h1 class="display-lg">{album.nazev}</h1>
-    <YearGallery album={album} />
+    <Album album={album.id} photos={photos} />
+    {album.externi && (
+      <p>
+        <a class="tap-link" href={album.externi}>
+          {cs.gallery.album}
+        </a>
+      </p>
+    )}
     <p>
       <a class="tap-link" href={routes.gallery}>
         {cs.gallery.vsechnaAlba}
