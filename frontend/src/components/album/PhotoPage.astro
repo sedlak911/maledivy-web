@@ -14,7 +14,7 @@ import type { PhotoData } from '../../lib/schemas';
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/view-transitions.css';
 import DraftNote from '../DraftNote.astro';
-import { classicPrint } from '../materials/types';
+import { CLASSIC_CAPTION_LINE, printFrameRatio } from '../materials/types';
 import PaperButton from '../PaperButton.astro';
 import PhotoFrame from '../PhotoFrame.astro';
 import Sheet from '../Sheet.astro';
@@ -38,8 +38,9 @@ interface Props {
 const { album, foto, n, total, prev, next, back, frame, filtr, lab = false } = Astro.props;
 const src = photoFor(foto.soubor);
 /** width over height of the print, and what lies under it on the page */
-const ratio = frame === 'classic' ? classicPrint(src.width, src.height).frameRatio : 0.85;
-const foot = frame === 'classic' && foto.popisek ? '1.75rem' : '0rem';
+const format = frame === 'classic' ? 'classic' : 'square';
+const ratio = printFrameRatio(format, src.width, src.height);
+const foot = format === 'classic' && foto.popisek ? CLASSIC_CAPTION_LINE : '0rem';
 ---
 
 <Layout

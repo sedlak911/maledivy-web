@@ -42,12 +42,14 @@ export interface AlbumPage {
   slots: AlbumSlot[];
 }
 
-export const MAX_TAPE_PER_PAGE = 2;
 /**
- * An open album shows two pages, and a screen as tall as a tablet's sees up to three spreads, so
- * two strips a spread keep a screen to six pieces of hardware (DESIGN.md § Hardware).
+ * One strip of tape a page, the rest glued. An open album shows two pages, and a screen as tall as a
+ * tablet's sees up to three spreads, so a screen holds six pieces of hardware at most (DESIGN.md §
+ * Hardware). The cap lies here, where every page is laid out, so whoever reads the pages (the
+ * album, the photo page) sees the same tape.
  */
-export const MAX_TAPE_PER_SPREAD = 2;
+export const MAX_TAPE_PER_PAGE = 1;
+export const MAX_TAPE_PER_SPREAD = 2 * MAX_TAPE_PER_PAGE;
 
 /** a picture this close to square is square: its print is an instax */
 const SQUARE_WITHIN = 0.1;
@@ -171,31 +173,10 @@ export function albumPages(album: string, photos: AlbumInput[]): AlbumPage[] {
   return pages;
 }
 
-/**
- * The album as it opens: its pages two by two, a left one and a right one, the last perhaps alone.
- * A spread keeps two strips of tape at most (MAX_TAPE_PER_SPREAD): each page its first, and a page
- * that has none leaves its share to the other. A print that loses its tape stays glued; nothing
- * else changes, and the pages given are not touched.
- */
+/** the album as it opens: its pages two by two, a left one and a right one, the last perhaps alone */
 export function albumSpreads(pages: AlbumPage[]): AlbumPage[][] {
   const spreads: AlbumPage[][] = [];
-  for (let at = 0; at < pages.length; at += 2) {
-    const spread = pages.slice(at, at + 2);
-    const taped = spread.map((page) => page.slots.flatMap((s, i) => (s.tape ? [i] : [])));
-    // first the first strip of every page, then the rest in order, while the spread has room
-    const keep = spread.map(() => new Set<number>());
-    const queue = [
-      ...taped.flatMap((on, p) => on.slice(0, 1).map((i) => [p, i] as const)),
-      ...taped.flatMap((on, p) => on.slice(1).map((i) => [p, i] as const)),
-    ].slice(0, MAX_TAPE_PER_SPREAD);
-    for (const [p, i] of queue) keep[p]!.add(i);
-    spreads.push(
-      spread.map((page, p) => ({
-        ...page,
-        slots: page.slots.map((s, i) => ({ ...s, tape: keep[p]!.has(i) })),
-      })),
-    );
-  }
+  for (let at = 0; at < pages.length; at += 2) spreads.push(pages.slice(at, at + 2));
   return spreads;
 }
 

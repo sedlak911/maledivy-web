@@ -290,6 +290,25 @@ export function classicPrint(width: number, height: number): ClassicPrint {
   return { ratio, border, frameRatio };
 }
 
+/**
+ * The borders of an instax in parts of its width, as materials.css draws them (`padding: 7% 7%
+ * 22%` round a square window): real Instax Square proportions.
+ */
+export const INSTAX_BORDER = { side: 0.07, top: 0.07, chin: 0.22 } as const;
+
+/** width over height of a whole print, borders included: what a page or a screen fits it by */
+export function printFrameRatio(format: 'square' | 'classic', width: number, height: number) {
+  if (format === 'classic') return classicPrint(width, height).frameRatio;
+  const { side, top, chin } = INSTAX_BORDER;
+  return 1 / (top + (1 - 2 * side) + chin);
+}
+
+/**
+ * The line a caption takes under a classic print, at most: --text-note at its largest (1.5rem),
+ * line-height 1, and .4em above it (materials.css).
+ */
+export const CLASSIC_CAPTION_LINE = '2.1rem';
+
 /** the custom properties materials.css lays a classic print out by; the border is a number of percent */
 export function classicStyle(width: number, height: number): string {
   const { ratio, border, frameRatio } = classicPrint(width, height);

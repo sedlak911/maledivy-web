@@ -1,5 +1,5 @@
 /*
- * The album (plan 5A, Task 5): spreads of two cream pages from 62 rem, one page across the screen
+ * The album (plan 5A, Task 5): spreads of two sand pages from 62 rem, one page across the screen
  * below it. A page stands 3 : 4, like a page of a real album, and everything on it is measured in
  * its own width (cqi), so a page on a phone is the page on a desktop, only smaller. Each print is
  * fitted to the box of its template by its own shape (--album-ratio, from lib/album.ts's choice of
@@ -56,7 +56,6 @@
     /* a strip of tape stands above its print: a row under another keeps it 12 px off the print
        above, a link (DESIGN.md § Hardware) */
     gap: 11cqi 5cqi;
-    block-size: 100%;
     min-block-size: calc(100cqi * 4 / 3);
     padding: 9cqi 6cqi;
   }
@@ -64,19 +63,13 @@
   /*
    * A print's box: as wide as the template lets it (--album-w) or as wide as its own shape makes it
    * at the template's height (--album-h), whichever is less. A caption under a classic print takes
-   * its line from that height.
+   * its line (--album-foot, CLASSIC_CAPTION_LINE in materials/types.ts) from that height.
    */
   .album-page__slot {
-    --album-foot: 0rem;
-
     inline-size: min(
       calc(var(--album-w) * 1cqi),
       calc((var(--album-h) * 1cqi - var(--album-foot)) * var(--album-ratio))
     );
-  }
-
-  .album-page__slot--foot {
-    --album-foot: 1.75rem;
   }
 
   /* one print on its side, the page to itself with a margin round it */
@@ -198,16 +191,15 @@
     );
   }
 
+  /* written on the sand page in ink: the muted ink would read only 4.3 : 1 on it at night */
+  .album-page .m-instax--classic > .m__caption {
+    color: var(--color-text);
+  }
+
   /* the chin of an instax holds a line of handwriting; the whole caption is on the photo's page */
   .album-page .m-instax:not(.m-instax--classic) > .m__caption {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-
-  /* a page with a photo still waiting for the owner says so in its bottom margin */
-  .album-page__foot {
-    position: absolute;
-    inset: auto 6cqi 2.5cqi;
   }
 }

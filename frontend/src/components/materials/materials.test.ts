@@ -10,7 +10,16 @@ import Instax from './Instax.astro';
 import Paper from './Paper.astro';
 import Rip from './Rip.astro';
 import { photoFor } from '../../lib/photos';
-import { castLift, classicPrint, normalizePath, pageSeed, sweptHull } from './types';
+import {
+  CLASSIC_CAPTION_LINE,
+  INSTAX_BORDER,
+  castLift,
+  classicPrint,
+  normalizePath,
+  pageSeed,
+  printFrameRatio,
+  sweptHull,
+} from './types';
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -787,6 +796,22 @@ describe('a classic print (plan 5A, task 4)', () => {
     expect(figure[2]).toMatch(/--print-border: 2\.33\d+;/);
     expect(figure[2]).toMatch(/--print-frame-ratio: 1\.7\d+/);
     expect(await render(Instax, { src: '/m.jpg', alt: 'x' })).not.toContain('m-instax--classic');
+  });
+
+  it('one helper gives the shape of every print, from its real borders', () => {
+    // an instax: a square window inside 7 % sides and top and a 22 % chin, in parts of its width
+    expect(INSTAX_BORDER).toEqual({ side: 0.07, top: 0.07, chin: 0.22 });
+    expect(printFrameRatio('square', 1600, 900)).toBeCloseTo(1 / (0.07 + 0.86 + 0.22), 10);
+    expect(printFrameRatio('square', 1200, 1200)).toBe(printFrameRatio('square', 900, 1200));
+    for (const [w, h] of [
+      [1500, 1000],
+      [1000, 1500],
+      [1600, 900],
+    ] as const) {
+      expect(printFrameRatio('classic', w, h)).toBe(classicPrint(w, h).frameRatio);
+    }
+    // the caption under a classic print: --text-note at its largest, line-height 1, .4em above
+    expect(CLASSIC_CAPTION_LINE).toBe('2.1rem');
   });
 
   it('takes its shape from the picture, so it needs an imported photo', async () => {

@@ -222,9 +222,6 @@ describe('albumInput', () => {
 });
 
 describe('albumSpreads', () => {
-  const tapes = (pages: ReturnType<typeof albumPages>) =>
-    pages.reduce((n, p) => n + p.slots.filter((s) => s.tape).length, 0);
-
   it('pairs the pages as the album opens, a left and a right one; the last may stand alone', () => {
     for (const n of [1, 3, 9, 48]) {
       const pages = albumPages('spreads', many(n));
@@ -240,33 +237,33 @@ describe('albumSpreads', () => {
     }
   });
 
-  it('a spread holds two strips of tape at most, one on each page while both have one', () => {
-    // a screen shows up to three spreads, so six pieces at most (DESIGN.md § Hardware)
-    expect(MAX_TAPE_PER_SPREAD * 3).toBeLessThanOrEqual(6);
-    const spreads = albumSpreads(albumPages('tape', many(200)));
-    for (const [left, right] of spreads) {
-      const onLeft = left!.slots.filter((s) => s.tape).length;
-      const onRight = right ? right.slots.filter((s) => s.tape).length : 0;
-      expect(onLeft + onRight).toBeLessThanOrEqual(MAX_TAPE_PER_SPREAD);
-      expect(onLeft).toBeGreaterThan(0);
-      if (right) expect(onRight).toBeGreaterThan(0);
-    }
-  });
-
-  it('a strip of tape stays only where the page had one, and nothing else changes', () => {
+  it('only pairs the pages: nothing on them changes, and the pages given are not touched', () => {
     const pages = albumPages('keep', many(60));
-    const spread = albumSpreads(pages).flat();
-    expect(tapes(spread)).toBeLessThan(tapes(pages));
-    spread.forEach((page, i) => {
-      page.slots.forEach((s, k) => {
-        const was = pages[i]!.slots[k]!;
-        if (s.tape) expect(was.tape).toBe(true);
-        expect({ ...s, tape: was.tape }).toEqual(was);
-      });
-      expect(page.template).toBe(pages[i]!.template);
-    });
-    // the pages it was given are left as they were
-    expect(albumPages('keep', many(60))).toEqual(pages);
+    const copy = structuredClone(pages);
+    expect(albumSpreads(pages).flat()).toEqual(pages);
+    expect(pages).toEqual(copy);
+  });
+});
+
+describe('tape a screen can hold', () => {
+  it('one strip a page, so whoever reads the pages, a spread holds two at most', () => {
+    // a screen shows up to three spreads, so six pieces at most (DESIGN.md § Hardware)
+    expect(MAX_TAPE_PER_SPREAD).toBe(2 * MAX_TAPE_PER_PAGE);
+    expect(MAX_TAPE_PER_SPREAD * 3).toBeLessThanOrEqual(6);
+    const input = many(200);
+    const pages = albumPages('tape', input);
+    for (const page of pages) {
+      expect(page.slots.filter((s) => s.tape)).toHaveLength(MAX_TAPE_PER_PAGE);
+    }
+    for (const [left, right] of albumSpreads(pages)) {
+      const taped = [...left!.slots, ...(right?.slots ?? [])].filter((s) => s.tape);
+      expect(taped.length).toBeLessThanOrEqual(MAX_TAPE_PER_SPREAD);
+    }
+    // the photo page reads the same pages: it never sees another tape
+    const prints = albumPrints('tape', input);
+    for (const slot of pages.flatMap((p) => p.slots)) {
+      expect(prints.get(slot.photo.id)!.tape).toBe(slot.tape);
+    }
   });
 });
 

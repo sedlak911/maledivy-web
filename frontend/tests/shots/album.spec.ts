@@ -23,9 +23,9 @@ async function open(page: Page, path = LAB) {
 const loadAll = (page: Page) =>
   page.evaluate(() =>
     Promise.all(
-      [...document.images].map((img) => {
+      [...document.images].map(async (img) => {
         img.loading = 'eager';
-        return img.decode().catch(() => undefined);
+        await img.decode().catch(() => undefined);
       }),
     ),
   );
@@ -78,6 +78,74 @@ test('two pages side by side from 62 rem, one page on a phone', async ({ page })
     const blank = one.filter((p) => p.blank);
     expect(blank).toHaveLength(1);
     expect(blank[0]!.shown, `${width}: the empty right page`).toBe(width >= SPREAD_FROM);
+  }
+});
+
+test('an album page stands apart from the sheet by day and by night', async ({ page }) => {
+  await open(page);
+  for (const lighting of ['day', 'night']) {
+    const s = await page.evaluate((lighting) => {
+      document.documentElement.dataset.lighting = lighting;
+      /** WCAG 2.x contrast of two computed rgb() colours */
+      const ratio = (a: string, b: string) => {
+        const lum = (css: string) => {
+          const [r, g, bl] = css
+            .match(/[\d.]+/g)!
+            .slice(0, 3)
+            .map((v) => {
+              const c = Number(v) / 255;
+              return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+        };
+        const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+        return (x! + 0.05) / (y! + 0.05);
+      };
+      const bg = (el: Element) => getComputedStyle(el).backgroundColor;
+      const paper = document.querySelector('#album-dlouhe .album-page > .m__lift > .m__paper')!;
+      return {
+        page: ratio(bg(paper), bg(document.body)),
+        // what is written on a page: the captions under classic prints
+        words: [...document.querySelectorAll('#album-dlouhe .m-instax--classic > .m__caption')].map(
+          (c) => ratio(getComputedStyle(c).color, bg(paper)),
+        ),
+        // and on the chin of an instax, on the print's own coated paper
+        chins: [
+          ...document.querySelectorAll(
+            '#album-dlouhe .m-instax:not(.m-instax--classic) > .m__caption',
+          ),
+        ].map((c) =>
+          ratio(getComputedStyle(c).color, bg(c.parentElement!.querySelector('.m__frame')!)),
+        ),
+      };
+    }, lighting);
+    expect(s.page, `${lighting}: the page against the sheet`).toBeGreaterThanOrEqual(1.15);
+    expect(s.words.length).toBeGreaterThan(5);
+    for (const w of s.words)
+      expect(w, `${lighting}: a caption on the page`).toBeGreaterThanOrEqual(4.5);
+    expect(s.chins.length).toBeGreaterThan(5);
+    for (const w of s.chins)
+      expect(w, `${lighting}: a caption on a print`).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('every print has the shape the page fits it by', async ({ page }) => {
+  // the instax shape comes from its real borders (printFrameRatio), as materials.css draws them
+  await open(page);
+  await loadAll(page);
+  const prints = await page.locator('.album .album-page__slot').evaluateAll((slots) =>
+    slots.map((slot) => {
+      const frame = slot.querySelector<HTMLElement>('.m-instax > .m__lift > .m__frame')!;
+      return {
+        fitted: parseFloat(getComputedStyle(slot).getPropertyValue('--album-ratio')),
+        drawn: frame.offsetWidth / frame.offsetHeight,
+        instax: !slot.querySelector('.m-instax--classic'),
+      };
+    }),
+  );
+  expect(prints.filter((p) => p.instax).length).toBeGreaterThan(5);
+  for (const { fitted, drawn } of prints) {
+    expect(Math.abs(drawn / fitted - 1), `${drawn} drawn for ${fitted}`).toBeLessThanOrEqual(0.01);
   }
 });
 
@@ -167,6 +235,8 @@ test('a standing classic print fits on a laptop screen', async ({ page }) => {
   await loadAll(page);
   const print = page.locator('main .m.lift-5');
   await expect(print).toHaveClass(/m-instax--classic/);
+  // the print the album chose for it, its filter too (lab/album-samples.ts)
+  await expect(print.locator('.m__photo')).toHaveClass(/\bm__photo--teply\b/);
   const s = await print.evaluate((el) => {
     const img = el.querySelector('img')!;
     return {
@@ -229,7 +299,7 @@ test('a classic print keeps the shape of its picture', async ({ page }) => {
 });
 
 test('focus is visible on a photo', async ({ page }) => {
-  test.skip(test.info().project.name === 'mobile-390', 'a phone has no Tab');
+  // on a phone too: a keyboard can be paired with one, and there the page is alone across the screen
   await open(page);
   const first = page.locator('.album .m__link').first();
   await first.scrollIntoViewIfNeeded();
@@ -274,6 +344,7 @@ test('focus is visible on a photo', async ({ page }) => {
     await page.evaluate(() => document.activeElement === document.querySelector('.album .m__link')),
     'Tab reaches the first photo',
   ).toBe(true);
-  await page.waitForTimeout(300);
-  expect(await ringPixels(), 'the ring shows, not cut off by the page').toBeGreaterThan(40);
+  await expect
+    .poll(ringPixels, { message: 'the ring shows, not cut off by the page' })
+    .toBeGreaterThan(40);
 });

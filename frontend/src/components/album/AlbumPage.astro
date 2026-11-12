@@ -1,7 +1,9 @@
 ---
 /**
- * One page of an album (plan 5A, Task 5): a sheet of cream paper lying straight on the big sheet
- * (lift 1), with its prints glued on and a few held by a strip of tape. Every print is a link to its
+ * One page of an album (plan 5A, Task 5): a sheet of sand paper lying straight on the big sheet
+ * (lift 1), with its prints glued on and one held by a strip of tape. Sand stands apart from the
+ * cream sheet by day and at night (1.37 and 1.92 : 1, more than the notes' 1.15), where cream on
+ * cream did not show; what is written on it is in ink (album.css). Every print is a link to its
  * own page: it lies on lift 2 over the page (onLift 1) and grows on hover like every linked print
  * (DESIGN.md § Components → Fotka). Which prints, in which frame, filter and lean, and which are
  * taped is lib/album.ts's to say; the page only draws it. Each page is a sheet of its own, so
@@ -15,10 +17,9 @@ import type { AlbumPage } from '../../lib/album';
 import { photoTransitionName } from '../../lib/photo-id';
 import { photoFor } from '../../lib/photos';
 import { routes } from '../../lib/routes';
-import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
 import Paper from '../materials/Paper.astro';
-import { classicPrint } from '../materials/types';
+import { CLASSIC_CAPTION_LINE, printFrameRatio } from '../materials/types';
 import './album.css';
 
 interface Props {
@@ -29,27 +30,24 @@ interface Props {
 
 const { album, page, side } = Astro.props;
 
-/** width over height of an instax with its chin: 7 % borders, 22 % chin, a square window */
-const INSTAX_RATIO = 1 / 1.15;
-
 const slots = (page?.slots ?? []).map((slot) => {
   const src = photoFor(slot.photo.soubor);
-  const classic = slot.frame === 'classic';
+  const format = slot.frame === 'classic' ? 'classic' : 'square';
   return {
     slot,
     src,
-    classic,
+    format,
     // the box the print is fitted to: the print's own shape, so no picture is cut or squeezed
-    ratio: classic ? classicPrint(src.width, src.height).frameRatio : INSTAX_RATIO,
+    ratio: printFrameRatio(format, src.width, src.height),
     // the caption of a classic print is written under it, on the page
-    foot: classic && Boolean(slot.photo.popisek),
-  };
+    foot: format === 'classic' && slot.photo.popisek ? CLASSIC_CAPTION_LINE : '0rem',
+  } as const;
 });
 const wideLast = page?.template === 'tri' && page.slots[0]?.area !== 'wide';
 ---
 
 <Paper
-  color="cream"
+  color="sand"
   lift={1}
   edge="cut"
   class:list={[
@@ -60,17 +58,17 @@ const wideLast = page?.template === 'tri' && page.slots[0]?.area !== 'wide';
   ]}
 >
   <div class="album-page__body" aria-hidden={page ? undefined : 'true'}>
-    {slots.map(({ slot, src, classic, ratio, foot }) => (
+    {slots.map(({ slot, src, format, ratio, foot }) => (
       <div
-        class:list={['album-page__slot', { 'album-page__slot--foot': foot }]}
+        class="album-page__slot"
         data-area={slot.area}
-        style={`grid-area: ${slot.area}; --album-ratio: ${ratio.toFixed(4)}`}
+        style={`grid-area: ${slot.area}; --album-ratio: ${ratio.toFixed(4)}; --album-foot: ${foot}`}
       >
         <Instax
           src={src}
           alt={slot.photo.alt}
           caption={slot.photo.popisek}
-          format={classic ? 'classic' : 'square'}
+          format={format}
           filtr={slot.filtr}
           href={routes.photo(album, slot.photo.id)}
           transitionName={photoTransitionName(album, slot.photo.id)}
@@ -83,10 +81,5 @@ const wideLast = page?.template === 'tri' && page.slots[0]?.area !== 'wide';
       </div>
     ))}
     <span class="album-page__spine" aria-hidden="true"></span>
-    {slots.some(({ slot }) => slot.photo.draft) && (
-      <div class="album-page__foot">
-        <DraftNote />
-      </div>
-    )}
   </div>
 </Paper>

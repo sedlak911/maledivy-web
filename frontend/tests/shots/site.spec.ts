@@ -2301,13 +2301,9 @@ test.describe('the gallery', () => {
     await expect(page.locator('.album .m-instax')).toHaveCount(albumOf('tabor-2026').fotky.length);
     await expect(page.locator('.clothesline')).toHaveCount(0);
     await expect(page.locator('main a[href*="rajce"]')).toHaveCount(1);
-    // a page with a draft on it says so, once
-    const notes = await page
-      .locator('.album-page')
-      .evaluateAll((pages) => pages.map((p) => p.querySelectorAll('.draft-note').length));
-    expect(Math.max(...notes)).toBeLessThanOrEqual(1);
-    if (draftPhotos('tabor-2026')) expect(notes).toContain(1);
-    else expect(notes).not.toContain(1);
+    // a draft says so once, on the sheet above the pages; its own page names it
+    await expect(page.locator('main .draft-note')).toHaveCount(draftPhotos('tabor-2026') ? 1 : 0);
+    await expect(page.locator('.album-page .draft-note')).toHaveCount(0);
   });
 
   test('one page per photo: shareable, with back and neighbours', async ({ page }) => {
@@ -2947,18 +2943,22 @@ test.describe('how the page reads', () => {
       const prints = await page
         .locator('.gallery-preview .m-instax, .album .m-instax')
         .evaluateAll((els) =>
-          els.map((el) => ({
-            width: el.getBoundingClientRect().width,
-            caption: parseFloat(getComputedStyle(el.querySelector('.m__caption') ?? el).fontSize),
-            right: el.getBoundingClientRect().right,
-          })),
+          els.map((el) => {
+            const caption = el.querySelector('.m__caption');
+            return {
+              width: el.getBoundingClientRect().width,
+              caption: caption && parseFloat(getComputedStyle(caption).fontSize),
+              right: el.getBoundingClientRect().right,
+            };
+          }),
         );
       expect(prints.length).toBeGreaterThan(0);
+      expect(prints.some((print) => print.caption !== null)).toBe(true);
       for (const print of prints) {
         expect(print.width).toBeGreaterThanOrEqual(140);
         if (path === '/')
           expect(print.width, 'not one size here and another there').toBeLessThanOrEqual(240);
-        expect(print.caption).toBeGreaterThanOrEqual(14);
+        if (print.caption !== null) expect(print.caption).toBeGreaterThanOrEqual(14);
         expect(print.right).toBeLessThanOrEqual(390 - 12);
       }
     });
