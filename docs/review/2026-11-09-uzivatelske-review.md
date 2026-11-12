@@ -81,8 +81,8 @@ Doplněno týž den večer, po proklikání starého návrhu. Patří ke kroku 3
 
 ## Nástěnka a obraz v O nás (vlastní krok po kroku 3)
 
-- [ ] **P26 · aktuality.** Světlý papír v pozadí nic moc, chybí grafika. Nápad: jako zeď sociální sítě. Článků je málo, vyhledávání zatím ne. **Rozhodnuto:** táborová nástěnka (kartonová nebo korková deska, články jako přišpendlené lístky, fotogalerie jako hromádka instaxů, akce jako plakátek), různé velikosti, nejnovější nahoře, filtr podle druhu jako štítky; na mobilu jeden sloupec. Vlastní krok po kroku 3, před fotogalerií, spolu s P27.
-- [ ] **P27 · obraz v O nás.** Velká společná fotka z tábora jako obraz, jako letos na stanech: špendlík, přes něj provázek, na něm kartonový podklad se svislou fotkou A4 a navrchu kartonový rám, každý rám jiné barvy a tvaru. Fotku vybere majitel.
+- [x] **P26 · aktuality.** Světlý papír v pozadí nic moc, chybí grafika. Nápad: jako zeď sociální sítě. Článků je málo, vyhledávání zatím ne. **Rozhodnuto:** táborová nástěnka (kartonová nebo korková deska, články jako přišpendlené lístky, fotogalerie jako hromádka instaxů, akce jako plakátek), různé velikosti, nejnovější nahoře, filtr podle druhu jako štítky; na mobilu jeden sloupec. Vlastní krok po kroku 3, před fotogalerií, spolu s P27. Hotovo v `d49c890` (pravidlo nástěnky), `2e000e4` a `41bf2ae` (kousky nástěnky) a `193e26e` (`/aktuality/` je nástěnka s filtrem podle druhu, ADR 0021).
+- [ ] **P27 · obraz v O nás.** Velká společná fotka z tábora jako obraz, jako letos na stanech: špendlík, přes něj provázek, na něm kartonový podklad se svislou fotkou A4 a navrchu kartonový rám, každý rám jiné barvy a tvaru. Fotku vybere majitel. Rám hotový v `9a6f340`, čeká na fotku od majitele.
 
 ## Backlog (po 1.0)
 

@@ -20,6 +20,10 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/components/sections/` | Sekce stránek. Které sekce leží na které stránce, říká `PRODUCT.md` § Struktura webu; stránky jsou v `frontend/src/pages/` (`/`, `/tabor/<rok>/`, `/aktuality/`, `/galerie/`, `/o-nas/`, `/kontakty/`, `/ke-stazeni/`, `/pro-rodice/`, `/prihlaska/`). |
 | `frontend/src/components/Note.astro`, `frontend/src/lib/notes.ts` | Lísteček na velkém listu: barevný tón, páska z barevného papíru, náklon. Čtyři tóny papíru (`NOTE_PAPER`) a výběr tónu pásky jsou v `lib/notes.ts`. |
 | `frontend/src/components/sections/Letter.astro` | Obálka s adresou pro dopisy, otevírá se (ADR 0018). Vykreslí se jen s `site.behemTabora.adresa`. |
+| `frontend/src/components/board/`, `frontend/src/lib/board.ts` | Nástěnka na `/aktuality/`: co na kartonu visí a čím je přichycené (špendlík, páska), rozpočet 8 sousedů u každého kousku; pravidlo je v `lib/board.ts` (ADR 0021). |
+| `frontend/src/components/sections/FramedPhoto.astro` | Obraz v O nás: rám se svislou fotkou. Vykreslí se jen s `landing.obraz`. |
+| `frontend/src/components/drawings/` | Kreslené instaxy pro hromádku bez fotek (nikdy skutečná fotka). |
+| `frontend/src/scripts/bar-arrived.ts` | Lišta hlavní stránky se chová jako ovládání videopřehrávače (review P30). |
 | `frontend/src/pages/_landing.astro` | Tělo hlavní stránky (lísteček za lístečkem); sdílí ho `/` a `lab/behem-tabora`. |
 | `frontend/src/scripts/camp-days.ts`, `frontend/src/scripts/letter.ts` | Ukáže blok Během tábora (a obálku) jen od prvního do posledního dne tábora; srdíčko a Escape u obálky. |
 | `frontend/src/components/hero/` | Kusy koláže v hero: slunce a měsíc, mraky, moře, palmy, tábor, loďka, počasí. Choreografie je `frontend/src/scripts/hero.ts`, slabý prohlížeč `frontend/src/scripts/perf.ts`. |
