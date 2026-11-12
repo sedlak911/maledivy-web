@@ -124,4 +124,59 @@ describe('albumPages', () => {
     expect(albumPages('tabor-2026', input)).toEqual(first);
     expect(albumPages('vikendovka-2025', input)).not.toEqual(first);
   });
+
+  it('an instax never takes a filter, not even a hand-picked one', () => {
+    const input = many(40, { orientation: 'square', filtr: 'cb' });
+    const slots = flat(albumPages('a', input));
+    expect(slots.every((s) => s.frame === 'instax' && s.filtr === 'zadny')).toBe(true);
+    const hand = flat(
+      albumPages('a', [photo(0, { orientation: 'landscape', ramecek: 'instax', filtr: 'teply' })]),
+    );
+    expect(hand[0]!.filtr).toBe('zadny');
+  });
+
+  it('page seeds do not collide across albums with digits in their names', () => {
+    // without a separator, ('x', page 11 + k) and ('x1', page 1 + k) shared one seed
+    const input = many(60, { orientation: 'landscape' });
+    const view = (pages: ReturnType<typeof albumPages>) =>
+      JSON.stringify(
+        pages.map((p) => [p.template, p.slots.map((s) => [s.tilt, s.tiltSign, s.tape])]),
+      );
+    expect(view(albumPages('x', input).slice(11, 20))).not.toBe(
+      view(albumPages('x1', input).slice(1, 10)),
+    );
+  });
+
+  describe('degenerate runs', () => {
+    const runs: Record<string, Orientation[]> = {
+      '50 landscapes': Array(50).fill('landscape'),
+      '50 portraits': Array(50).fill('portrait'),
+      'alternating portrait and landscape': Array.from({ length: 50 }, (_, i) =>
+        i % 2 ? 'landscape' : 'portrait',
+      ),
+      'a tail of three portraits': [...Array(6).fill('landscape'), ...Array(3).fill('portrait')],
+    };
+    for (const [name, orientations] of Object.entries(runs)) {
+      it(name, () => {
+        const input = orientations.map((orientation, i) => photo(i, { orientation }));
+        const pages = albumPages('run', input);
+        expect(pages.every((p) => p.slots.length >= 1 && p.slots.length <= 4)).toBe(true);
+        expect(flat(pages).map((s) => s.photo.id)).toEqual(input.map((p) => p.id));
+        for (const page of pages)
+          for (const s of page.slots)
+            if (s.photo.orientation !== 'square' && s.frame === 'instax')
+              expect(page.template === 'ctyri' && s.photo.orientation === 'portrait').toBe(true);
+      });
+    }
+  });
+
+  it('adding a photo at the end changes no page but the last two', () => {
+    for (const n of [5, 17, 50, 81]) {
+      const input = many(n);
+      const before = albumPages('append', input);
+      const after = albumPages('append', [...input, photo(n)]);
+      const keep = before.length - 2;
+      expect(after.slice(0, keep)).toEqual(before.slice(0, keep));
+    }
+  });
 });

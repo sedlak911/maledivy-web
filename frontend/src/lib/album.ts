@@ -95,7 +95,7 @@ export function albumPages(album: string, photos: AlbumInput[]): AlbumPage[] {
   const pages: AlbumPage[] = [];
   let at = 0;
   while (at < photos.length) {
-    const seed = hash32(`${album}${pages.length}`);
+    const seed = hash32(`${album}/${pages.length}`);
     const rand = mulberry32(seed);
     const rest = photos.slice(at, at + 4);
     const options = fitting(rest.map((p) => p.orientation));
@@ -124,7 +124,7 @@ export function albumPages(album: string, photos: AlbumInput[]): AlbumPage[] {
         photo.ramecek ??
         (o === 'square' || (template === 'ctyri' && o === 'portrait') ? 'instax' : 'classic');
       const filtr: Filtr =
-        photo.filtr ?? (frame === 'classic' ? drawFilter(album, photo.id) : 'zadny');
+        frame === 'classic' ? (photo.filtr ?? drawFilter(album, photo.id)) : 'zadny';
       const area =
         template === 'tri' && o === 'landscape'
           ? 'wide'
