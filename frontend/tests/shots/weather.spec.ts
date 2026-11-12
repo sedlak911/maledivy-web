@@ -1,6 +1,6 @@
 import { expect, type Page, test } from './base';
 import { gzipSync } from 'node:zlib';
-import { choose, openSettings } from './helpers';
+import { calm, choose, openSettings } from './helpers';
 
 /**
  * The real weather at Borač in the collage (DESIGN.md § Motion, ADR 0007). Data comes through a
@@ -473,7 +473,7 @@ test.describe('the time of day from the real sun', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect.poll(lighting).toBe('night');
     // while the soft change plays, the page does not take clicks
-    await page.waitForTimeout(600);
+    await calm(page);
     await page.locator('.hero-sun__toggle').click({ force: true });
     await expect.poll(lighting).toBe('day');
     await page.reload({ waitUntil: 'networkidle' });
