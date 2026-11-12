@@ -1,0 +1,120 @@
+/*
+ * The shelf of albums (plan 5A, Task 6, Shelf.astro). One grid holds the boards and the albums:
+ * each board spans its row, each album stands in its row and column over it. How many albums a
+ * shelf holds is the shelf's own width's to say (a container query, as the board decides its
+ * columns), so every album carries its row and column for each count (lib/shelf.ts) and the count
+ * here picks which pair it reads. The first and the last column are empty margins, so the gap
+ * between albums is also the board left round them.
+ */
+@layer components {
+  .shelf {
+    container: shelf / inline-size;
+  }
+
+  .shelf__grid {
+    --album-per-shelf: 2;
+    --album-shelf-gap: var(--space-s);
+
+    display: grid;
+    grid-template-columns: 0 repeat(var(--album-per-shelf), minmax(0, 1fr)) 0;
+    gap: var(--space-l) var(--album-shelf-gap);
+  }
+
+  /* a board as wide as the shelf and as tall as the albums on it; the board holds no words */
+  .shelf__row {
+    display: grid;
+    grid-row: var(--album-shelf);
+    grid-column: 1 / -1;
+  }
+
+  .shelf__board {
+    --paper-pad: 0;
+  }
+
+  /* more room above an album than below it, and its foot on the row's: it stands on the shelf,
+     not in the middle of it, and a cover a long title made taller grows upwards */
+  .shelf__album {
+    container-type: inline-size;
+    grid-row: var(--album-shelf-2);
+    grid-column: var(--album-place-2);
+    align-self: end;
+    min-inline-size: 0;
+    padding-block: var(--space-l) var(--space-s);
+  }
+
+  /* the cover's words lie in its own wrapper, which pads them (tools/paper-reach.test.ts) */
+  .shelf__cover {
+    --paper-pad: 0;
+  }
+
+  /* a closed album stands as tall as its pages do (album.css): 4 : 3 of the cover's width, or
+     taller where its words need it; the title on the top of the cover, the count at its foot.
+     Along the bound edge a band in shade, as a real album's spine, the grain showing through */
+  .shelf__body {
+    --album-pad: var(--space-s);
+    --album-spine: max(0.75rem, 9cqi);
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-2xs);
+    min-block-size: calc(100cqi * 4 / 3);
+    padding: var(--album-pad);
+    padding-inline-start: calc(var(--album-spine) + var(--album-pad));
+    background-image: linear-gradient(
+      to right,
+      rgb(var(--shadow-rgb) / 0.22) var(--album-spine),
+      rgb(var(--shadow-rgb) / 0.4) 0 calc(var(--album-spine) + 1px),
+      transparent 0
+    );
+  }
+
+  /* the title grows with the cover, as a print's caption does with the print: two albums on a
+     phone leave a cover a hundred pixels for words, and "Víkendovka" must fit on one line. A word
+     longer than the cover still breaks rather than run off the paper, whose cut would clip it */
+  .shelf__title {
+    margin: 0;
+    font-size: min(var(--display-sm), 16cqi);
+    overflow-wrap: anywhere;
+  }
+
+  .shelf__count {
+    margin: 0;
+  }
+
+  @container shelf (min-width: 36rem) {
+    .shelf__grid {
+      --album-per-shelf: 3;
+      --album-shelf-gap: var(--space-m);
+    }
+
+    .shelf__album {
+      grid-row: var(--album-shelf-3);
+      grid-column: var(--album-place-3);
+    }
+
+    .shelf__row--spare-3 {
+      display: none;
+    }
+
+    .shelf__body {
+      --album-pad: var(--space-m);
+    }
+  }
+
+  @container shelf (min-width: 56rem) {
+    .shelf__grid {
+      --album-per-shelf: 4;
+      --album-shelf-gap: var(--space-l);
+    }
+
+    .shelf__album {
+      grid-row: var(--album-shelf-4);
+      grid-column: var(--album-place-4);
+    }
+
+    .shelf__row--spare-4 {
+      display: none;
+    }
+  }
+}

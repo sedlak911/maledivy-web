@@ -2,11 +2,13 @@
 /**
  * lab/album — the album of plan 5A on the lab's sample pictures, with the bar and the footer of the
  * real page around it, so a screen here is a screen of /galerie/<album>/ (materials and hardware are
- * counted per screen, tests/shots). Three albums: one as long as a real one (48 photos of every
- * shape), one of three with a draft among them, one of a single photo. The long album is no
- * `lab__section`: tape is counted per screen, not per section, in tests/shots/hardware.spec.ts.
+ * counted per screen, tests/shots), the tabs over each album too. Three albums: one as long as a
+ * real one (48 photos of every shape) with its whole on Rajče, one of three with a draft among them,
+ * one of a single photo. The long album is no `lab__section`: tape is counted per screen, not per
+ * section, in tests/shots/hardware.spec.ts.
  */
 import Album from '../components/album/Album.astro';
+import ModeTabs from '../components/album/ModeTabs.astro';
 import Sheet from '../components/Sheet.astro';
 import Layout from '../layouts/Layout.astro';
 import { orientationOf } from '../lib/album';
@@ -32,9 +34,10 @@ const albums = labAlbums.map((album) => ({
         ukázky.
       </p>
     </header>
-    {albums.map(({ key, id, nazev, photos }, i) => (
+    {albums.map(({ key, id, nazev, externi, photos }, i) => (
       <section class:list={['lab-album', { lab__section: i > 0 }]} id={id}>
         <h2 class="display-md">{nazev}</h2>
+        <ModeTabs album={key} externi={externi} active="album" />
         <Album album={key} photos={photos} />
       </section>
     ))}

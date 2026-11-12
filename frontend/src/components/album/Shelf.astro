@@ -1,0 +1,91 @@
+---
+/**
+ * The shelf of albums on /galerie/ (plan 5A, Task 6): bought boards of kraft cardboard, one for each
+ * row of albums, and the albums standing on them as covers of dark paper, the newest top left. Which
+ * album stands where, its cover and where its title leads is lib/shelf.ts's to say; this only draws
+ * it. A cover is a piece on lift 4, static on the board (lift 3), and never moves: its title is the
+ * link, as on the camp board (ADR 0021). An album without photos of its own has no page and its
+ * title leads out to Rajče, saying so; an album with neither is not on the shelf.
+ *
+ * Boards and covers are siblings in one grid, so a cover lies over its board without being inside
+ * it: the board stays a bare rectangle (`edge="straight"`), and the words lie on the paper alone.
+ * Two albums stand on a shelf on a phone, more on a wider one; the board count is the phone's and
+ * a wider shelf puts away the ones nothing stands on (shelf.css). Its styles are shelf.css.
+ */
+import cs from '../../i18n/cs.json';
+import { formatFotky } from '../../lib/format';
+import type { GalleryData } from '../../lib/schemas';
+import { PER_SHELF, shelfLayout } from '../../lib/shelf';
+import Cardboard from '../materials/Cardboard.astro';
+import Paper from '../materials/Paper.astro';
+import { hash32 } from '../materials/types';
+import './shelf.css';
+
+interface Props {
+  albums: (GalleryData & { id: string })[];
+}
+
+const { albums, boards } = shelfLayout(Astro.props.albums);
+
+/** the grid lines an album stands between at each count on a shelf; the first column is a margin */
+const placeOf = (at: (typeof albums)[number]['at']) =>
+  PER_SHELF.map(
+    (k) => `--album-shelf-${k}: ${at[k].shelf}; --album-place-${k}: ${at[k].place + 1}`,
+  ).join('; ');
+---
+
+{albums.length > 0 && (
+  <section class="shelf">
+    <div class="shelf__grid">
+      {boards.map(({ row, spare }) => (
+        <div
+          class:list={['shelf__row', spare.map((k) => `shelf__row--spare-${k}`)]}
+          style={`--album-shelf: ${row}`}
+        >
+          <Cardboard
+            color="kraft"
+            lift={3}
+            static
+            edge="straight"
+            seed={hash32(`shelf-${row}`)}
+            class="shelf__board"
+          />
+        </div>
+      ))}
+      {albums.map(({ album, at, paper, tiltSign, link }) => (
+        <article class="shelf__album" style={placeOf(at)}>
+          <Paper
+            color={paper}
+            lift={4}
+            static
+            onLift={3}
+            edge="cut"
+            tilt="xs"
+            tiltSign={tiltSign}
+            seed={hash32(`album-${album.id}`)}
+            class="shelf__cover"
+          >
+            <div class="shelf__body on-dark">
+              <h2 class="display-sm shelf__title">
+                {link.outside ? (
+                  <a class="tap-link" href={link.href} rel="noopener">
+                    {album.nazev}
+                    <span class="visually-hidden">{`, ${cs.gallery.naRajceti}`}</span>
+                  </a>
+                ) : (
+                  <a class="tap-link" href={link.href}>
+                    {album.nazev}
+                  </a>
+                )}
+              </h2>
+              {/* where an outside link leads is in its own words already */}
+              <p class="body-sm shelf__count" aria-hidden={link.outside ? 'true' : undefined}>
+                {link.outside ? cs.gallery.jenAlbum : formatFotky(album.fotky.length)}
+              </p>
+            </div>
+          </Paper>
+        </article>
+      ))}
+    </div>
+  </section>
+)}

@@ -1,16 +1,22 @@
 ---
+/**
+ * An album as a real one (components/album/Album.astro), under the tabs of the ways to look at it.
+ * Only an album with photos of its own has this page: one with only Rajče leads there straight from
+ * the shelf (lib/content.ts, albumHasPage).
+ */
 import Album from '../../../components/album/Album.astro';
+import ModeTabs from '../../../components/album/ModeTabs.astro';
 import Sheet from '../../../components/Sheet.astro';
 import cs from '../../../i18n/cs.json';
 import Layout from '../../../layouts/Layout.astro';
 import { albumInput } from '../../../lib/album';
-import { albumsWithContent } from '../../../lib/content';
+import { albumHasPage } from '../../../lib/content';
 import { loadGallery } from '../../../lib/load';
 import { photoFor } from '../../../lib/photos';
 import { routes } from '../../../lib/routes';
 
 export async function getStaticPaths() {
-  const albums = albumsWithContent(await loadGallery());
+  const albums = (await loadGallery()).filter(albumHasPage);
   return albums.map((album) => ({ params: { album: album.id }, props: { album } }));
 }
 
@@ -24,6 +30,7 @@ const photos = album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor))
 >
   <Sheet>
     <h1 class="display-lg">{album.nazev}</h1>
+    <ModeTabs album={album.id} externi={album.externi} active="album" />
     <Album album={album.id} photos={photos} />
     {album.externi && (
       <p>

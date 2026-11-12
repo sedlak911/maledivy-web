@@ -2,7 +2,10 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { albumPages, type AlbumInput, type Orientation } from '../../lib/album';
 import { routes } from '../../lib/routes';
+import type { GalleryData } from '../../lib/schemas';
 import Album from './Album.astro';
+import ModeTabs from './ModeTabs.astro';
+import Shelf from './Shelf.astro';
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -96,5 +99,103 @@ describe('Album', () => {
     const html = await render([]);
     expect(html).not.toContain('album-page');
     expect(html).not.toContain('<section');
+  });
+});
+
+const RAJCE = 'https://www.rajce.idnes.cz/ukazka';
+const shelved = (rok: number, fotky: number, externi?: string): GalleryData & { id: string } => ({
+  id: `tabor-${rok}`,
+  nazev: `Ukázka ${rok}`,
+  typ: 'tabor',
+  rok,
+  ...(externi ? { externi } : {}),
+  fotky: Array.from({ length: fotky }, (_, i) => ({ soubor: `${i}.jpg`, alt: `Ukázka ${i}` })),
+});
+const tagsOf = (html: string, tag: string, cls: string) =>
+  [...html.matchAll(new RegExp(`<${tag} [^>]*class="[^"]*\\b${cls}\\b[^"]*"[^>]*>`, 'g'))].map(
+    ([open]) => open,
+  );
+
+describe('Shelf', () => {
+  const render = (albums: (GalleryData & { id: string })[]) =>
+    container.renderToString(Shelf, { props: { albums } });
+
+  it('the title of an album is its link: to its page, or out to Rajče saying so', async () => {
+    const html = await render([shelved(2099, 3, RAJCE), shelved(2098, 0, RAJCE), shelved(2097, 1)]);
+    const links = [...html.matchAll(/<a class="tap-link" href="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/g)];
+    expect(links.map(([, href]) => href)).toEqual([
+      routes.album('tabor-2099'),
+      RAJCE,
+      routes.album('tabor-2097'),
+    ]);
+    // every link sits in the album's heading
+    expect(html.match(/<h2[^>]*>\s*<a class="tap-link"/g)).toHaveLength(3);
+    const [, rajce] = links;
+    expect(rajce![2]).toMatch(/\brel="noopener"/);
+    expect(rajce![3]!.replace(/<[^>]+>/g, '')).toMatch(/^Ukázka 2098.*na Rajčeti$/);
+    expect(links[0]![2]).not.toMatch(/rel=/);
+    expect(html).toContain('3 fotky');
+    expect(html).toContain('1 fotka');
+    expect(html).toContain('Album na Rajčeti');
+  });
+
+  it('an album with nothing at all is not on the shelf', async () => {
+    const html = await render([shelved(2099, 1), shelved(2098, 0)]);
+    expect(html).toContain('Ukázka 2099');
+    expect(html).not.toContain('Ukázka 2098');
+    expect(await render([shelved(2098, 0)])).not.toMatch(/\bshelf\b/);
+  });
+
+  it('albums stand as covers of paper on bought boards, never moving', async () => {
+    const html = await render([1, 2, 3, 4, 5].map((n) => shelved(2100 - n, n)));
+    const boards = tagsOf(html, 'div', 'shelf__board');
+    // two on a shelf on a phone: three boards for five albums, put away where fewer will do
+    expect(boards).toHaveLength(3);
+    for (const board of boards) {
+      expect(board).toMatch(/\bm-cardboard\b/);
+      expect(board).toMatch(/\bedge-straight\b/);
+      expect(board).toMatch(/\blift-3\b/);
+      expect(board).toMatch(/\bstatic\b/);
+    }
+    const covers = tagsOf(html, 'div', 'shelf__cover');
+    expect(covers).toHaveLength(5);
+    for (const cover of covers) {
+      expect(cover).toMatch(/\bm-paper\b/);
+      expect(cover).toMatch(/\blift-4\b/);
+      expect(cover).toMatch(/\bstatic\b/);
+      expect(cover, 'on the board at lift 3 a cover casts one step').toMatch(/\bcast-1\b/);
+    }
+    // no word lies on a board: the covers stand beside it in the grid, over it
+    const bare = html.match(
+      /\bshelf__board\b[^>]*>\s*<div class="m__lift">(?:\s*<div class="m__edge-(?:left|bottom)"[^>]*><\/div>){2}\s*<div class="m__paper">\s*<\/div>/g,
+    );
+    expect(bare).toHaveLength(3);
+  });
+});
+
+describe('ModeTabs', () => {
+  const render = (props: { album: string; externi?: string }) =>
+    container.renderToString(ModeTabs, { props: { ...props, active: 'album' } });
+  const anchors = (html: string) =>
+    [...html.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, text]) => ({
+      attrs: attrs!,
+      text: text!.replace(/<[^>]+>/g, '').trim(),
+    }));
+
+  it('Album is the current one, Stáhnout leaves for Rajče', async () => {
+    const tabs = anchors(await render({ album: KEY, externi: RAJCE }));
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0]!.text).toBe('Album');
+    expect(tabs[0]!.attrs).toContain(`href="${routes.album(KEY)}"`);
+    expect(tabs[0]!.attrs).toContain('aria-current="page"');
+    expect(tabs[1]!.text).toMatch(/^Stáhnout/);
+    expect(tabs[1]!.attrs).toContain(`href="${RAJCE}"`);
+    expect(tabs[1]!.attrs).toContain('rel="noopener"');
+    expect(tabs[1]!.attrs).not.toContain('aria-current');
+  });
+
+  it('an album without Rajče has nothing to download', async () => {
+    const tabs = anchors(await render({ album: KEY }));
+    expect(tabs.map((t) => t.text)).toEqual(['Album']);
   });
 });

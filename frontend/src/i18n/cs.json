@@ -77,8 +77,15 @@
     "vse": "Zobrazit všechny fotky z roku",
     "rajce": "Fotky na Rajčeti",
     "album": "Celé album na Rajčeti",
-    "jenAlbum": "album na Rajčeti",
-    "vsechnaAlba": "Všechna alba"
+    "jenAlbum": "Album na Rajčeti",
+    "naRajceti": "album na Rajčeti",
+    "vsechnaAlba": "Všechna alba",
+    "rezim": {
+      "nazev": "Režim alba",
+      "album": "Album",
+      "stahnout": "Stáhnout",
+      "stahnoutOdkud": "z Rajčete"
+    }
   },
   "faq": {
     "nenasli": "Nenašli jste odpověď?"

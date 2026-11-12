@@ -1,50 +1,21 @@
 ---
-import Paper from '../../components/materials/Paper.astro';
+/**
+ * The gallery (PRODUCT.md § Fotogalerie): a shelf with one album for each event, the newest top
+ * left (components/album/Shelf.astro, plan 5A). An album with photos of its own leads to its page,
+ * one with only Rajče straight there.
+ */
+import Shelf from '../../components/album/Shelf.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { albumsWithContent } from '../../lib/content';
-import { formatFotky } from '../../lib/format';
 import { loadGallery } from '../../lib/load';
-import { routes } from '../../lib/routes';
 
-const albums = albumsWithContent(await loadGallery());
+const albums = await loadGallery();
 ---
 
 <Layout title="Galerie — DT Maledivy" description="Fotky z táborů Maledivy, akce po akci.">
   <Sheet>
     <h1 class="display-lg">{cs.gallery.nadpis}</h1>
-    <ul class="gallery-years">
-      {albums.map(({ id, nazev, fotky }, i) => (
-        <li>
-          <Paper color="cream" lift={1} tilt="xs" tiltSign={i % 2 ? 1 : -1}>
-            <a class="display-md flat-ink" href={routes.album(id)}>
-              {nazev}
-            </a>
-            <p class="body-sm">
-              {fotky.length > 0 ? formatFotky(fotky.length) : cs.gallery.jenAlbum}
-            </p>
-          </Paper>
-        </li>
-      ))}
-    </ul>
+    <Shelf albums={albums} />
   </Sheet>
 </Layout>
-
-<style>
-  @layer components {
-    .gallery-years {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-      gap: var(--space-l);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .gallery-years :global(.m__paper) {
-      display: grid;
-      gap: var(--space-3xs);
-    }
-  }
-</style>

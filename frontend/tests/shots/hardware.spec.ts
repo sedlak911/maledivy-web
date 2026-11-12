@@ -378,6 +378,9 @@ const SCREENS: {
   // an album of 48 photos: each spread keeps two strips of tape at most (lib/album.ts)
   { path: '/lab/album/', label: '/lab/album/' },
   { path: '/galerie/tabor-2026/', label: '/galerie/tabor-2026/' },
+  // the shelf: boards and covers, and no hardware on them
+  { path: '/galerie/', label: '/galerie/' },
+  { path: '/lab/police/', label: '/lab/police/' },
   ...(['akce', 'fotky', 'clanek'] as const).map((filter) => ({
     path: '/aktuality/',
     label: `/aktuality/ showing ${filter}`,

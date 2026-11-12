@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { expect, test, type Page } from './base';
 import { labAlbums } from '../../src/lab/album-samples';
+import { LAB_EMPTY, labShelf } from '../../src/lab/shelf-samples';
 import { photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
+import type { GalleryData } from '../../src/lib/schemas';
 
 /**
  * The album (plan 5A, Task 5): pages of cream paper on the big sheet, two side by side as an open
@@ -347,4 +349,216 @@ test('focus is visible on a photo', async ({ page }) => {
   await expect
     .poll(ringPixels, { message: 'the ring shows, not cut off by the page' })
     .toBeGreaterThan(40);
+});
+
+/**
+ * The shelf (plan 5A, Task 6): bought boards of cardboard, one for each row of albums, and on them
+ * the albums standing as covers of paper, newest top left. First on the real albums as the lab
+ * build shows them (drafts are photos there), then on the lab's eight (lab/shelf-samples.ts).
+ */
+type Shelved = GalleryData & { id: string };
+const EVENT_ORDER = { tabor: 0, vikendovka: 1 } as const;
+/** what stands on the shelf, in the order it stands: photos or Rajče, the newest first */
+const onTheShelf = (albums: Shelved[]) =>
+  albums
+    .filter((a) => a.fotky.length > 0 || a.externi)
+    .toSorted((a, b) => b.rok - a.rok || EVENT_ORDER[a.typ] - EVENT_ORDER[b.typ]);
+const realAlbums = () =>
+  Object.entries(
+    JSON.parse(readFileSync('src/content/gallery.json', 'utf8')) as Record<string, GalleryData>,
+  ).map(([id, album]) => ({ ...album, id }));
+
+const coversOf = (page: Page) =>
+  page.locator('.shelf__album').evaluateAll((albums) =>
+    albums.map((album) => {
+      const cover = album.querySelector('.shelf__cover')!;
+      const link = album.querySelector('h2 > a')!;
+      // the cover's own box, not the one its lean widens
+      const el = cover as HTMLElement;
+      const r = cover.getBoundingClientRect();
+      return {
+        href: link.getAttribute('href'),
+        rel: link.getAttribute('rel'),
+        text: link.textContent!.replace(/\u00a0/g, ' ').trim(),
+        line: album
+          .querySelector('.shelf__count')!
+          .textContent!.replace(/\u00a0/g, ' ')
+          .trim(),
+        classes: cover.className,
+        top: r.top + scrollY,
+        bottom: r.bottom + scrollY,
+        left: r.left,
+        right: r.right,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+      };
+    }),
+  );
+const boardsOf = (page: Page) =>
+  page.locator('.shelf__board').evaluateAll((boards) =>
+    boards
+      .filter((board) => board.getClientRects().length > 0)
+      .map((board) => {
+        const r = board.getBoundingClientRect();
+        return {
+          classes: board.className,
+          top: r.top + scrollY,
+          bottom: r.bottom + scrollY,
+          left: r.left,
+          right: r.right,
+        };
+      }),
+  );
+
+test('the shelf holds every album, newest first, and an album without photos leads to its Rajče page', async ({
+  page,
+}) => {
+  await open(page, routes.gallery);
+  const expected = onTheShelf(realAlbums());
+  expect(expected.length).toBeGreaterThan(1);
+  const covers = await coversOf(page);
+  expect(covers.map((c) => c.href)).toEqual(
+    expected.map((a) => (a.fotky.length > 0 ? routes.album(a.id) : a.externi)),
+  );
+  covers.forEach((cover, i) => {
+    const album = expected[i]!;
+    if (album.fotky.length > 0) {
+      expect(cover.text).toBe(album.nazev);
+      expect(cover.line).toMatch(/^\d+ fot(ka|ky|ek)$/);
+      expect(cover.rel).toBeNull();
+    } else {
+      // it leaves the site and says so, on the cover and in the words of its link
+      expect(cover.text).toMatch(new RegExp(`^${album.nazev}.* na Rajčeti$`));
+      expect(cover.line).toBe('Album na Rajčeti');
+      expect(cover.rel).toContain('noopener');
+    }
+  });
+  // newest top left: the reading order of the covers is the order of the albums
+  for (let i = 1; i < covers.length; i++) {
+    const [prev, next] = [covers[i - 1]!, covers[i]!];
+    const sameShelf = Math.abs(next.bottom - prev.bottom) < prev.height / 2;
+    expect(sameShelf ? next.left > prev.left : next.top > prev.bottom, `${i}`).toBe(true);
+  }
+  await expect(page.locator('main h1')).toHaveText('Galerie');
+});
+
+test('an album with nothing at all is not on the shelf', async ({ page }) => {
+  await open(page, '/lab/police/');
+  const empty = labShelf.find((a) => a.id === LAB_EMPTY)!;
+  expect(empty.fotky).toHaveLength(0);
+  expect(empty.externi).toBeUndefined();
+  const covers = await coversOf(page);
+  expect(covers.map((c) => c.href)).toEqual(
+    onTheShelf(labShelf).map((a) => (a.fotky.length > 0 ? routes.album(a.id) : a.externi)),
+  );
+  expect(covers.some((c) => c.text.startsWith(empty.nazev))).toBe(false);
+  await expect(page.locator('main')).not.toContainText(empty.nazev);
+});
+
+test('one shelf for each row of albums, two on a phone, every album standing on one', async ({
+  page,
+}) => {
+  await open(page, '/lab/police/');
+  const covers = await coversOf(page);
+  const boards = await boardsOf(page);
+  const n = onTheShelf(labShelf).length;
+  expect(covers).toHaveLength(n);
+  const phone = (page.viewportSize()?.width ?? 0) < 600;
+  const shelfOf = (c: (typeof covers)[number]) =>
+    boards.findIndex((b) => c.top >= b.top && c.bottom <= b.bottom);
+  const on = boards.map((_, i) => covers.filter((c) => shelfOf(c) === i));
+  expect(
+    covers.every((c) => shelfOf(c) >= 0),
+    'every cover lies on a board',
+  ).toBe(true);
+  const perShelf = Math.max(...on.map((row) => row.length));
+  if (phone) expect(perShelf, 'two albums on a shelf on a phone').toBe(2);
+  else expect(perShelf).toBeGreaterThanOrEqual(3);
+  expect(boards, 'a shelf for each row, none empty').toHaveLength(Math.ceil(n / perShelf));
+  on.forEach((row, i) => {
+    expect(row.length, `shelf ${i}`).toBeGreaterThan(0);
+    if (i < on.length - 1) expect(row.length, `shelf ${i} is full`).toBe(perShelf);
+    // they stand on the shelf: their feet on one line, near its bottom
+    for (const c of row) {
+      expect(Math.abs(c.bottom - row[0]!.bottom), `shelf ${i}`).toBeLessThanOrEqual(4);
+      expect(boards[i]!.bottom - c.bottom, `shelf ${i}`).toBeLessThan(c.top - boards[i]!.top + 1);
+    }
+  });
+  for (const { classes } of boards) {
+    expect(classes).toMatch(/\bm-cardboard\b/);
+    expect(classes).toMatch(/\bedge-straight\b/);
+    expect(classes).toMatch(/\blift-3\b/);
+  }
+  for (const c of covers) {
+    expect(c.classes).toMatch(/\bm-paper\b/);
+    expect(c.classes).toMatch(/\blift-4\b/);
+    expect(c.classes).toMatch(/\bstatic\b/);
+    expect(c.classes).toMatch(/\bcast-1\b/);
+    // an album stands taller than it is wide, as its pages do
+    expect(c.height / c.width).toBeGreaterThan(1.2);
+  }
+});
+
+test('the words on a cover read by day and by night', async ({ page }) => {
+  await open(page, '/lab/police/');
+  for (const lighting of ['day', 'night']) {
+    const ratios = await page.evaluate((lighting) => {
+      document.documentElement.dataset.lighting = lighting;
+      const lum = (css: string) => {
+        const [r, g, b] = css
+          .match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map((v) => {
+            const c = Number(v) / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const ratio = (a: string, b: string) => {
+        const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+        return (x! + 0.05) / (y! + 0.05);
+      };
+      return [...document.querySelectorAll('.shelf__cover')].flatMap((cover) => {
+        const paper = getComputedStyle(
+          cover.querySelector(':scope > .m__lift > .m__paper')!,
+        ).backgroundColor;
+        return [...cover.querySelectorAll('h2 a, .shelf__count')].map((el) =>
+          ratio(getComputedStyle(el).color, paper),
+        );
+      });
+    }, lighting);
+    expect(ratios.length).toBeGreaterThan(10);
+    for (const r of ratios) expect(r, lighting).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('the tabs over an album: Album is current, Stáhnout leaves for Rajče', async ({ page }) => {
+  const album = realAlbums().find((a) => a.id === 'tabor-2026')!;
+  expect(album.externi).toBeTruthy();
+  await open(page, routes.album(album.id));
+  const tabs = page.locator('main .mode-tabs a');
+  await expect(tabs).toHaveCount(2);
+  const current = tabs.nth(0);
+  await expect(current).toHaveText('Album');
+  await expect(current).toHaveAttribute('href', routes.album(album.id));
+  await expect(current).toHaveAttribute('aria-current', 'page');
+  const download = tabs.nth(1);
+  await expect(download).toHaveText(/^Stáhnout/);
+  await expect(download).toHaveAttribute('href', album.externi!);
+  await expect(download).toHaveAttribute('rel', /\bnoopener\b/);
+  expect(await download.getAttribute('aria-current')).toBeNull();
+  // the current one is told by more than a colour, as on the board's filter
+  const weights = await tabs.evaluateAll((links) =>
+    links.map((a) => Number(getComputedStyle(a.querySelector('.mode-tabs__text')!).fontWeight)),
+  );
+  expect(weights[0]).toBeGreaterThan(weights[1]!);
+  // over the album, on the big sheet
+  const tabsBox = (await page.locator('main .mode-tabs').boundingBox())!;
+  const albumBox = (await page.locator('main .album').boundingBox())!;
+  expect(tabsBox.y + tabsBox.height).toBeLessThan(albumBox.y);
+  await expect(page.locator('.album .mode-tabs')).toHaveCount(0);
+
+  // an album with no Rajče has nothing to download (lab/album)
+  await open(page);
+  await expect(page.locator('#album-jedna .mode-tabs a')).toHaveText(['Album']);
 });

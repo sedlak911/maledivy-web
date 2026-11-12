@@ -1,0 +1,26 @@
+---
+/**
+ * lab/police — the shelf of plan 5A on the lab's albums (lab/shelf-samples.ts), with the bar and the
+ * footer of the real page around it, so a screen here is a screen of /galerie/ (materials and
+ * hardware are counted per screen, tests/shots). Eight albums of every kind: with photos and Rajče,
+ * with photos only, with only Rajče, a long title, and one with nothing, which the shelf leaves out.
+ */
+import Shelf from '../components/album/Shelf.astro';
+import Sheet from '../components/Sheet.astro';
+import Layout from '../layouts/Layout.astro';
+import { labShelf } from './shelf-samples';
+import './lab.css';
+---
+
+<Layout title="lab / police — Maledivy" lab chrome>
+  <Sheet>
+    <header class="lab__header">
+      <h1 class="display-lg">lab / police</h1>
+      <p>
+        Police s alby: na telefonu dvě alba na polici, na širší polici víc. Všechna alba jsou
+        ukázky.
+      </p>
+    </header>
+    <Shelf albums={labShelf} />
+  </Sheet>
+</Layout>

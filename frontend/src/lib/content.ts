@@ -43,14 +43,21 @@ export function publishedLanding(
   };
 }
 
-/** An album stands on the shelf with photos or a link to Rajče: anything else is an empty page. */
+/** An album stands on the shelf with photos or a link to Rajče; one with neither is left out. */
 export function albumsWithContent<T extends { fotky: unknown[]; externi?: string | undefined }>(
   albums: T[],
 ): T[] {
   return albums.filter((album) => album.fotky.length > 0 || album.externi);
 }
 
-const EVENT_ORDER: Record<GalleryData['typ'], number> = { tabor: 0, vikendovka: 1 };
+/**
+ * An album has a page of its own only with photos of its own. One with only Rajče stands on the
+ * shelf and leads there straight away: its page would be a heading over a link.
+ */
+export const albumHasPage = (album: { fotky: unknown[] }): boolean => album.fotky.length > 0;
+
+/** in a year, the camp first: the order of albums on the shelf, and of the kinds of event */
+export const EVENT_ORDER: Record<GalleryData['typ'], number> = { tabor: 0, vikendovka: 1 };
 
 /** the newest year first, and within a year the camp before the weekend */
 export function albumOrder<T extends Pick<GalleryData, 'rok' | 'typ'>>(albums: T[]): T[] {
@@ -83,13 +90,6 @@ export function otherEvents<T extends EventData>(events: T[], today = pragueDay(
 
 export function eventsWithPage<T extends EventData>(events: T[], today = pragueDay()): T[] {
   return events.filter((e) => !isOver(e, today));
-}
-
-/** Prints on lines: a line has a rope, and the last one may be shorter. */
-export function linesOf<T>(items: T[], perLine: number): T[][] {
-  return Array.from({ length: Math.ceil(items.length / perLine) }, (_, i) =>
-    items.slice(i * perLine, (i + 1) * perLine),
-  );
 }
 
 /**

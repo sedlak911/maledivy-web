@@ -98,12 +98,14 @@ export const labAlbums = [
     key: 'tabor-2098',
     id: 'album-dlouhe',
     nazev: 'Album se 48 fotkami',
+    externi: 'https://www.rajce.idnes.cz/ukazka',
     photos: LONG.map(([id, sample], n) => photo(id, sample, n)),
   },
   {
     key: 'vikendovka-2098',
     id: 'album-tri',
     nazev: 'Album se třemi fotkami, jedna je návrh',
+    externi: undefined,
     photos: [
       photo('molo', 'molo', 1),
       photo('zapad', 'zapad', 2, true),
@@ -114,9 +116,17 @@ export const labAlbums = [
     key: 'tabor-2097',
     id: 'album-jedna',
     nazev: 'Album s jednou fotkou',
+    externi: undefined,
     photos: [photo('molo', 'molo', 1)],
   },
-] as const satisfies readonly { key: string; id: string; nazev: string; photos: LabPhoto[] }[];
+] as const satisfies readonly {
+  key: string;
+  id: string;
+  nazev: string;
+  /** the whole album on Rajče: the tab Stáhnout over it */
+  externi: string | undefined;
+  photos: LabPhoto[];
+}[];
 
 /** the photo page of a standing classic print, the tallest print there is (lab/fotka) */
 export const labPhotoPage = {

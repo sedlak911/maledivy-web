@@ -13,9 +13,11 @@ import GalleryPreview from '../components/sections/GalleryPreview.astro';
 import NewsNote from '../components/sections/NewsNote.astro';
 import Quote from '../components/sections/Quote.astro';
 import References from '../components/sections/References.astro';
-import YearGallery from '../components/sections/YearGallery.astro';
 import Team from '../components/sections/Team.astro';
+import Album from '../components/album/Album.astro';
+import { albumInput } from '../lib/album';
 import { ctaFor, publishedGallery } from '../lib/content';
+import { photoFor } from '../lib/photos';
 import type { EventData, GalleryData } from '../lib/schemas';
 import './lab.css';
 
@@ -56,6 +58,9 @@ const withDraft = album('tabor-2098', [
   { soubor: 'sample-drone.jpg', ramecek: 'instax', alt: 'Ukázka: potvrzená první' },
   { soubor: 'sample-gopro.jpg', ramecek: 'instax', alt: 'Ukázka: potvrzená druhá' },
 ]);
+const withoutDraft = { ...withDraft, ...publishedGallery(withDraft, false), id: 'tabor-2097' };
+/** the photos of an album as its page lays them out */
+const photosOf = (a: GalleryData) => a.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor)));
 
 const cards: Record<string, EventData> = {
   otevrene: sample,
@@ -199,38 +204,14 @@ const cards: Record<string, EventData> = {
     </div>
   </section>
 
-  <section class="lab__section" id="year-many">
-    <h2 class="display-md">Album s mnoha fotkami</h2>
-    <div data-fixture="rok-mnoho">
-      <YearGallery
-        album={album(
-          'tabor-2099',
-          [
-            { soubor: 'sample-drone.jpg', ramecek: 'classic', alt: 'Ukázka: klasická fotka' },
-            ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
-              soubor: 'sample-instax.jpg',
-              // one file eight times: each needs an id of its own (lib/photo-id.ts)
-              id: `ukazka-${n}`,
-              ramecek: 'instax' as const,
-              alt: `Ukázka číslo ${n}`,
-            })),
-          ],
-          'https://www.rajce.idnes.cz/ukazka',
-        )}
-      />
-    </div>
-  </section>
-
   <section class="lab__section" id="album-addresses">
     <h2 class="display-md">Adresy fotek s konceptem a bez něj</h2>
     <div class="lab-sections__albums">
       <div data-fixture="adresy-s-konceptem">
-        <YearGallery album={withDraft} />
+        <Album album={withDraft.id} photos={photosOf(withDraft)} />
       </div>
       <div data-fixture="adresy-bez-konceptu">
-        <YearGallery
-          album={{ ...withDraft, ...publishedGallery(withDraft, false), id: 'tabor-2097' }}
-        />
+        <Album album={withoutDraft.id} photos={photosOf(withoutDraft)} />
       </div>
     </div>
   </section>

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { expect, type Page, test } from './base';
@@ -32,7 +32,13 @@ const preparing = camp.stav === 'pripravujeme';
 const noticeShown = Boolean(
   site.notice && (!site.notice.kdyzStav || site.notice.kdyzStav === camp.stav),
 );
-type Album = { fotky: { soubor: string; id?: string; alt: string; draft?: boolean }[] };
+type Album = {
+  nazev: string;
+  typ: 'tabor' | 'vikendovka';
+  rok: number;
+  externi?: string;
+  fotky: { soubor: string; id?: string; alt: string; ramecek?: string; draft?: boolean }[];
+};
 const albumOf = (id: string) => (content('gallery') as Record<string, Album>)[id]!;
 const draftPhotos = (id: string) => anyDraft(albumOf(id).fotky);
 /** the first of the published articles, newest first, as loadArticles() orders them */
@@ -1875,6 +1881,31 @@ test.describe('gallery preview, other events, references', () => {
     await expect(album.locator('.draft-note')).toHaveCount(draftPhotos('tabor-2026') ? 1 : 0);
   });
 
+  test('the landing preview leads into the album', async ({ page }) => {
+    // the newest album with an instax print of its own, its drafts shown as the lab build shows them
+    const order = { tabor: 0, vikendovka: 1 };
+    const [newest] = Object.entries(content('gallery') as Record<string, Album>)
+      .filter(([, a]) => a.fotky.some((foto) => foto.ramecek === 'instax'))
+      .toSorted(([, a], [, b]) => b.rok - a.rok || order[a.typ] - order[b.typ]);
+    expect(newest![0]).toBe('tabor-2026');
+    await open(page);
+    const hrefs = await page
+      .locator('#galerie a')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+    expect(hrefs.length).toBeGreaterThan(1);
+    for (const href of hrefs) {
+      expect(href).toMatch(new RegExp(`^${routes.album(newest![0])}`));
+      expect((await page.request.get(href)).status(), href).toBe(200);
+    }
+    // and production never leads to an album page it does not build: an album shows in the
+    // preview by photos of its own, and its drafts are not those
+    const DIST = 'node_modules/.cache/dist-prod';
+    const built = readFileSync(`${DIST}/index.html`, 'utf8');
+    for (const [, href] of built.matchAll(/href="(\/galerie\/[^"]+)"/g)) {
+      expect(existsSync(`${DIST}${href}index.html`), href).toBe(true);
+    }
+  });
+
   test('the newest news item is one brown note', async ({ page }) => {
     await open(page);
     const news = page.locator('#nastenka');
@@ -2274,33 +2305,36 @@ test.describe('the gallery', () => {
         .filter((name) => name !== 'none'),
     );
 
-  test('all albums are listed, newest first', async ({ page }) => {
-    await open(page, '/galerie/');
-    await expect(page.locator('h1')).toHaveCount(1);
-    const albums = await page
-      .locator('.gallery-years a')
-      .evaluateAll((links) => links.map((a) => [a.getAttribute('href'), a.textContent!.trim()]));
-    expect(albums).toEqual([
-      ['/galerie/tabor-2026/', 'Tábor 2026'],
-      ['/galerie/tabor-2025/', 'Tábor 2025'],
-      ['/galerie/tabor-2024/', 'Tábor 2024'],
-    ]);
-  });
-
-  test('an album without own photos points to Rajče', async ({ page }) => {
-    await open(page, '/galerie/tabor-2024/');
-    await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('main a[href*="rajce"]')).toHaveCount(1);
-    await expect(page.locator('.clothesline')).toHaveCount(0);
-    await expect(page.locator('main figure')).toHaveCount(0);
-    await expect(page.locator('main a[href="/galerie/"]')).toHaveCount(1);
+  test('an album without photos of its own has no page, in production either', async ({ page }) => {
+    // the shelf leads straight to Rajče instead (album.spec.ts)
+    const albums = Object.entries(content('gallery') as Record<string, Album>);
+    const rajceOnly = albums.filter(([, a]) => a.fotky.length === 0 && a.externi);
+    expect(rajceOnly.length).toBeGreaterThan(0);
+    for (const [id, album] of rajceOnly) {
+      expect((await page.request.get(routes.album(id))).status(), id).toBe(404);
+      await open(page, routes.gallery);
+      await expect(page.locator(`main a[href="${album.externi}"]`), id).toHaveCount(1);
+    }
+    // production leaves the drafts out: an album of drafts alone is one with only Rajče there
+    const DIST = 'node_modules/.cache/dist-prod';
+    const shelf = readFileSync(`${DIST}/galerie/index.html`, 'utf8');
+    const sitemap = readFileSync(`${DIST}/sitemap.xml`, 'utf8');
+    for (const [id, album] of albums) {
+      const own = album.fotky.some((foto) => !foto.draft);
+      expect(existsSync(`${DIST}/galerie/${id}/index.html`), id).toBe(own);
+      expect(sitemap.includes(`${routes.album(id)}<`), id).toBe(own);
+      expect(shelf.includes(`href="${routes.album(id)}"`), id).toBe(own);
+      if (!own && album.externi) expect(shelf, id).toContain(`href="${album.externi}"`);
+    }
   });
 
   test('an album with photos lays them in the album and still leads to Rajče', async ({ page }) => {
     await open(page, '/galerie/tabor-2026/');
     await expect(page.locator('.album .m-instax')).toHaveCount(albumOf('tabor-2026').fotky.length);
     await expect(page.locator('.clothesline')).toHaveCount(0);
-    await expect(page.locator('main a[href*="rajce"]')).toHaveCount(1);
+    // Stáhnout over the album, and the whole album on Rajče under it
+    await expect(page.locator('main .mode-tabs a[href*="rajce"]')).toHaveCount(1);
+    await expect(page.locator('main a[href*="rajce"]')).toHaveCount(2);
     // a draft says so once, on the sheet above the pages; its own page names it
     await expect(page.locator('main .draft-note')).toHaveCount(draftPhotos('tabor-2026') ? 1 : 0);
     await expect(page.locator('.album-page .draft-note')).toHaveCount(0);
@@ -2366,14 +2400,14 @@ test.describe('the gallery', () => {
       await expect(page.locator('main .m.lift-5 img')).toHaveAttribute('alt', alt);
     }
 
-    // and as production builds it, without the drafts (playwright.config.ts builds it first)
-    const built = readFileSync(
-      'node_modules/.cache/dist-prod/galerie/tabor-2026/index.html',
-      'utf8',
-    );
-    await page.setContent(built.replace(/<script[\s\S]*?<\/script>/g, ''));
-    const production = await byPhoto('main');
+    // and as production builds it, without the drafts (playwright.config.ts builds it first); an
+    // album of drafts alone has no page there
+    const file = 'node_modules/.cache/dist-prod/galerie/tabor-2026/index.html';
     const published = albumOf('tabor-2026').fotky.filter((foto) => !foto.draft);
+    expect(existsSync(file)).toBe(published.length > 0);
+    if (published.length === 0) return;
+    await page.setContent(readFileSync(file, 'utf8').replace(/<script[\s\S]*?<\/script>/g, ''));
+    const production = await byPhoto('main');
     expect(Object.keys(production)).toHaveLength(published.length);
     for (const [alt, href] of Object.entries(production)) expect(href, alt).toBe(lab[alt]);
   });
@@ -2449,22 +2483,6 @@ test.describe('the gallery', () => {
       .locator('main .m.lift-5')
       .evaluate((el) => el.getBoundingClientRect().bottom);
     expect(bottom).toBeLessThanOrEqual(900);
-  });
-
-  test('more photos than the budget of pegs lie without one', async ({ page }) => {
-    await open(page, '/lab/sections/');
-    const album = page.locator('[data-fixture="rok-mnoho"]');
-    await expect(album.locator('.m__fastener--peg')).toHaveCount(6);
-    await expect(album.locator('.clothesline')).toHaveCount(3);
-    // eight instax and a classic print, a variant of the same glossy print
-    await expect(album.locator('.m-instax')).toHaveCount(9);
-    await expect(album.locator('.m-instax--classic')).toHaveCount(1);
-    await expect(album.locator('.year-gallery__rest .m-instax')).toHaveCount(3);
-    const links = await album
-      .locator('.m__link')
-      .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
-    expect(new Set(links).size, 'every photo has an address of its own').toBe(9);
-    expect(links).toContain('/galerie/tabor-2099/ukazka-8/');
   });
 });
 
@@ -2622,8 +2640,8 @@ test.describe('the whole site', () => {
     expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(2048);
   });
 
-  // the landing page, and an album of 48 photos under the logo of the bar (plan 5A)
-  for (const path of ['/', '/lab/album/']) {
+  // the landing page, an album of 48 photos and the shelf, under the logo of the bar (plan 5A)
+  for (const path of ['/', '/lab/album/', '/galerie/', '/lab/police/']) {
     test(`three materials on a screen at most${path === '/' ? '' : `: ${path}`}`, async ({
       page,
     }) => {
@@ -3221,17 +3239,6 @@ test.describe('how the page reads', () => {
       expect(m.air).toBeGreaterThanOrEqual(24);
     });
   }
-
-  test('a print lying below the lines is not half as big again on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, '/lab/sections/');
-    const widths = await page
-      .locator('[data-fixture="rok-mnoho"] .year-gallery__rest > *')
-      // its layout width: a tilted print's bounding box is wider than the print
-      .evaluateAll((els) => els.map((el) => (el as HTMLElement).offsetWidth));
-    expect(widths.length).toBeGreaterThan(0);
-    for (const width of widths) expect(width).toBeLessThanOrEqual(262);
-  });
 
   test('nothing hangs out under the footer', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

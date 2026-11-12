@@ -6,7 +6,6 @@ import {
   ctaFor,
   currentDocuments,
   eventsWithPage,
-  linesOf,
   mainEvent,
   NAV_CTA,
   navEntries,
@@ -17,6 +16,7 @@ import {
   publishedGallery,
   publishedLanding,
   yearPages,
+  albumHasPage,
   albumOrder,
   albumProblems,
   albumsWithContent,
@@ -214,14 +214,6 @@ describe('noticeNow', () => {
     const open = { id: 'x', text: 'x', typ: 'info' as const };
     expect(noticeNow(site(open), '2026-11-08')).toBe(open);
     expect(noticeNow(site(), '2026-11-08')).toBeUndefined();
-  });
-});
-
-describe('linesOf', () => {
-  it('fills lines in order and leaves the rest on a shorter one', () => {
-    expect(linesOf([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
-    expect(linesOf([1, 2], 2)).toEqual([[1, 2]]);
-    expect(linesOf([], 2)).toEqual([]);
   });
 });
 
@@ -444,6 +436,17 @@ describe('the albums of the gallery (plan 5A)', () => {
       { id: 'vikendovka-2025', fotky: [] },
     ];
     expect(albumsWithContent(albums).map((a) => a.id)).toEqual(['tabor-2026', 'tabor-2025']);
+  });
+
+  it('only an album with photos of its own has a page: one with only Rajče leads there', () => {
+    const [photos, rajce, empty] = [
+      { fotky: [{ soubor: 'a.jpg', alt: 'a' }] },
+      { externi: 'https://example.com/', fotky: [] },
+      { fotky: [] },
+    ];
+    expect(albumHasPage(photos!)).toBe(true);
+    expect(albumHasPage(rajce!)).toBe(false);
+    expect(albumHasPage(empty!)).toBe(false);
   });
 
   it('the newest year first, and in a year the camp before the weekend', () => {
