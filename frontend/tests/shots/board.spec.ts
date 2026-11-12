@@ -1,8 +1,12 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from './base';
+import { pragueDay } from '../../src/lib/format';
+import { routes } from '../../src/lib/routes';
 
 /**
  * The camp board (P26, plan 3D): a cardboard board, the articles pinned to it as notes, the events
- * as posters, the galleries as piles of prints. Here against the lab's own hand-written pieces.
+ * as posters, the galleries as piles of prints. First against the lab's own hand-written pieces,
+ * then on /aktuality/ with the real articles.
  */
 async function open(page: Page) {
   await page.goto('/lab/nastenka/', { waitUntil: 'networkidle' });
@@ -283,4 +287,136 @@ test('a pile’s label climbs the same share of its print at every width', async
     ).toBeLessThan(0.03);
     expect(share).toBeGreaterThan(0.1);
   }
+});
+
+/** the articles as their files have them, so these tests stay true when the owner adds one */
+const articles = readdirSync('src/content/articles').map((file) => {
+  const head = readFileSync(`src/content/articles/${file}`, 'utf8').split('---')[1]!;
+  const get = (key: string) => head.match(new RegExp(`^${key}: '?([^'\\n]*)'?$`, 'm'))?.[1];
+  return {
+    id: file.replace(/\.md$/, ''),
+    datum: get('datum')!,
+    stitek: get('stitek')!,
+    konani: get('konani'),
+    draft: get('draft') === 'true',
+  };
+});
+
+/** the kinds of the pieces a visitor sees now, in board order */
+const shownKinds = (page: Page) =>
+  page
+    .locator('.board__item')
+    .evaluateAll((els) =>
+      els.filter((el) => el.checkVisibility()).map((el) => (el as HTMLElement).dataset.kind),
+    );
+
+const tag = (page: Page, value: string) =>
+  page.locator('.board__tag').filter({ has: page.locator(`input[value="${value}"]`) });
+
+test.describe('/aktuality/', () => {
+  test('/aktuality/: every article hangs on the board, a coming event first, then newest first', async ({
+    page,
+  }) => {
+    await page.goto('/aktuality/', { waitUntil: 'networkidle' });
+    const pieces = await page.locator('.board .board__item').evaluateAll((els) =>
+      els.map((el) => ({
+        href: el.querySelector('h2 a')!.getAttribute('href')!,
+        coming: el.classList.contains('board__item--coming'),
+      })),
+    );
+    // the lab build shows drafts too: every file is a piece
+    expect(pieces).toHaveLength(articles.length);
+    const byHref = new Map(articles.map((a) => [routes.article(a.id), a]));
+    expect(new Set(pieces.map((p) => p.href))).toEqual(new Set(byHref.keys()));
+
+    const today = pragueDay();
+    const coming = articles.filter((a) => a.stitek === 'akce' && a.konani && a.konani >= today);
+    const flags = pieces.map((p) => p.coming);
+    expect(flags.filter(Boolean)).toHaveLength(coming.length);
+    expect(flags, 'a coming event hangs above everything else').toEqual(
+      [...flags].sort((a, b) => Number(b) - Number(a)),
+    );
+    const soonest = pieces.filter((p) => p.coming).map((p) => byHref.get(p.href)!.konani!);
+    expect(soonest, 'the nearest coming event first').toEqual([...soonest].sort());
+    // a poster's time is the day of its event: the order is the article's own date
+    const past = pieces.filter((p) => !p.coming).map((p) => byHref.get(p.href)!.datum);
+    expect(past.length).toBeGreaterThan(1);
+    expect(past, 'the rest newest first').toEqual([...past].sort().reverse());
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the filter shows one kind without JavaScript', async ({ page }) => {
+      await page.goto('/aktuality/', { waitUntil: 'networkidle' });
+      const all = await shownKinds(page);
+      const events = all.filter((kind) => kind === 'akce').length;
+      expect(events, 'the board has events').toBeGreaterThan(0);
+      expect(events, 'and something besides').toBeLessThan(all.length);
+
+      await tag(page, 'akce').click();
+      await expect(page.locator('.board__filter input[value="akce"]')).toBeChecked();
+      expect(await shownKinds(page)).toEqual(Array(events).fill('akce'));
+
+      await tag(page, 'vse').click();
+      expect(await shownKinds(page)).toEqual(all);
+    });
+  });
+
+  test('the filter is reachable by keyboard and shows its focus', async ({ page }) => {
+    await page.goto('/aktuality/', { waitUntil: 'networkidle' });
+    const focused = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        return el?.matches('.board__filter input') ? (el as HTMLInputElement).value : null;
+      });
+    let value: string | null = null;
+    for (let i = 0; i < 60 && !value; i++) {
+      await page.keyboard.press('Tab');
+      value = await focused();
+    }
+    expect(value, 'Tab comes to the chosen tag').toBe('vse');
+
+    const translate = (v: string) => tag(page, v).evaluate((el) => getComputedStyle(el).translate);
+    const still = await translate('fotky');
+    await page.keyboard.press('ArrowRight');
+    const akce = page.locator('.board__filter input[value="akce"]');
+    await expect(akce).toBeFocused();
+    await expect(akce).toBeChecked();
+    await expect.poll(() => translate('akce'), 'the tag rises toward the light').not.toBe(still);
+    expect(
+      await tag(page, 'akce').evaluate((el) => getComputedStyle(el).outlineStyle),
+      'and draws its ring',
+    ).not.toBe('none');
+    const shown = await shownKinds(page);
+    expect(shown.length).toBeGreaterThan(0);
+    for (const kind of shown) expect(kind).toBe('akce');
+  });
+
+  test('a pile shows no photo until its year has one published', async ({ page }) => {
+    // the content as production has it: the lab build served here shows draft photos too, so this
+    // reads the production build playwright.config.ts makes first
+    const gallery = Object.values(JSON.parse(readFileSync('src/content/gallery.json', 'utf8'))) as {
+      rok: number;
+      fotky: { draft?: boolean }[];
+    }[];
+    const published = (rok: number) =>
+      (gallery.find((year) => year.rok === rok)?.fotky ?? []).filter((photo) => !photo.draft)
+        .length;
+    const built = readFileSync('node_modules/.cache/dist-prod/aktuality/index.html', 'utf8');
+    await page.setContent(built.replace(/<script[\s\S]*?<\/script>/g, ''));
+    const piles = await page.locator('.board__item--prints').evaluateAll((els) =>
+      els.map((el) => ({
+        datum: el.querySelector('time')!.getAttribute('datetime')!,
+        photos: el.querySelectorAll('.m-instax img').length,
+        drawings: el.querySelectorAll('.m-instax .drawing').length,
+      })),
+    );
+    expect(piles).toHaveLength(articles.filter((a) => a.stitek === 'fotky' && !a.draft).length);
+    for (const pile of piles) {
+      const photos = Math.min(3, published(Number(pile.datum.slice(0, 4))));
+      expect(pile.photos, `${pile.datum}: published photos of its year`).toBe(photos);
+      expect(pile.drawings, `${pile.datum}: drawings without them`).toBe(photos ? 0 : 3);
+    }
+  });
 });

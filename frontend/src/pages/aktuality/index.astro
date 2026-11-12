@@ -1,27 +1,16 @@
 ---
-import DraftNote from '../../components/DraftNote.astro';
 import Sheet from '../../components/Sheet.astro';
-import cs from '../../i18n/cs.json';
+import Board from '../../components/board/Board.astro';
 import Layout from '../../layouts/Layout.astro';
-import { isComing, newsOrder } from '../../lib/content';
-import { formatDate } from '../../lib/format';
-import { loadArticles } from '../../lib/load';
-import { routes } from '../../lib/routes';
+import { boardItems } from '../../lib/board';
+import { loadArticles, loadGallery } from '../../lib/load';
 
 /**
- * The news (PRODUCT.md § Stránky): one list, each with its label. An event still to come stands on
- * its own above the years until its day; the rest newest first, so the years come out in order.
+ * The news (PRODUCT.md § Stránky) as the camp board (P26, ADR 0021): every article hangs on one
+ * cardboard, a coming event first, the rest newest first, each piece with its own date. What hangs
+ * there and what holds it is boardItems'; the filter by kind is the board's own.
  */
-const news = newsOrder(await loadArticles());
-const coming = news.filter((item) => isComing(item));
-const past = news.filter((item) => !isComing(item));
-const groups = [
-  ...(coming.length > 0 ? [{ nadpis: cs.news.chystame, items: coming }] : []),
-  ...[...new Set(past.map(({ datum }) => datum.slice(0, 4)))].map((rok) => ({
-    nadpis: rok,
-    items: past.filter(({ datum }) => datum.startsWith(rok)),
-  })),
-];
+const items = boardItems(await loadArticles(), await loadGallery());
 ---
 
 <Layout
@@ -30,72 +19,6 @@ const groups = [
 >
   <Sheet>
     <h1 class="display-lg">Nástěnka</h1>
-    <div class="article-years">
-      {groups.map(({ nadpis, items }) => (
-        <section class="article-year">
-          <h2 class="display-sm">{nadpis}</h2>
-          <ul class="article-list">
-            {items.map(({ id, titulek, datum, stitek, draft }) => (
-              <li>
-                <span class="article-list__meta">
-                  <time class="body-sm" datetime={datum}>
-                    {formatDate(datum)}
-                  </time>
-                  <span class="body-sm article-list__label">{cs.news[stitek]}</span>
-                </span>
-                <a class="body tap-link article-list__title" href={routes.article(id)}>
-                  {titulek}
-                </a>
-                {draft && <DraftNote />}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+    <Board items={items} />
   </Sheet>
 </Layout>
-
-<style>
-  @layer components {
-    /* years in columns: a list of short titles down the left would leave most of the sheet bare */
-    .article-years {
-      columns: 3 16rem;
-      column-gap: var(--space-xl);
-    }
-
-    .article-year {
-      margin-block-end: var(--space-l);
-      break-inside: avoid;
-    }
-
-    .article-list {
-      display: grid;
-      gap: var(--space-xs);
-      margin: var(--space-xs) 0 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .article-list li {
-      display: grid;
-      justify-items: start;
-    }
-
-    .article-list__meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 var(--space-xs);
-      color: var(--color-text-muted);
-    }
-
-    /* what the news is about, set apart from its date without another colour */
-    .article-list__label {
-      font-weight: 700;
-    }
-
-    .article-list__title {
-      font-weight: 700;
-    }
-  }
-</style>

@@ -356,8 +356,16 @@ for (const lab of Object.keys(labPages)) {
   });
 }
 
-/** The same budget on a real page, where nothing but the screen divides the hardware. */
-const SCREENS: { path: string; label: string; clock?: string }[] = [
+/**
+ * The same budget on a real page, where nothing but the screen divides the hardware. The board's
+ * filter puts other pieces side by side, so each of its views is a page of its own here.
+ */
+const SCREENS: {
+  path: string;
+  label: string;
+  clock?: string;
+  filter?: 'akce' | 'fotky' | 'clanek';
+}[] = [
   { path: '/', label: '/' },
   { path: '/pro-rodice/', label: '/pro-rodice/' },
   // the block of camp days visible: the clock inside the lab's sample dates (12.-26. 7. 2027)
@@ -366,17 +374,33 @@ const SCREENS: { path: string; label: string; clock?: string }[] = [
     label: '/lab/behem-tabora/ on a camp day',
     clock: '2027-07-15T10:00:00+02:00',
   },
+  { path: '/aktuality/', label: '/aktuality/' },
+  ...(['akce', 'fotky', 'clanek'] as const).map((filter) => ({
+    path: '/aktuality/',
+    label: `/aktuality/ showing ${filter}`,
+    filter,
+  })),
 ];
-for (const { path, label, clock } of SCREENS) {
-  test(`${label}: every screen keeps to 2 kinds and 6 pieces, 12 px from controls`, async ({
+for (const { path, label, clock, filter } of SCREENS) {
+  test(`${label}: every screen keeps to 2 kinds, 6 pieces and 4 pins, 12 px from controls`, async ({
     page,
   }) => {
     if (clock) await page.clock.setFixedTime(new Date(clock));
     await page.goto(path, { waitUntil: 'networkidle' });
     if (clock) await expect(page.locator('#behem-tabora')).toBeVisible();
+    if (filter) {
+      await page
+        .locator('.board__tag')
+        .filter({ has: page.locator(`input[value="${filter}"]`) })
+        .click();
+      await expect(page.locator(`.board__item[data-kind="${filter}"]`).first()).toBeVisible();
+      await expect(page.locator(`.board__item:not([data-kind="${filter}"])`).first()).toBeHidden();
+    }
     const s = await page.evaluate(() => {
       const pieces: { kind: string; top: number; bottom: number }[] = [];
       const add = (kind: string, el: Element) => {
+        // a piece the filter has put away is on no screen
+        if (el.getClientRects().length === 0) return;
         const r = el.getBoundingClientRect();
         pieces.push({ kind, top: r.top + scrollY, bottom: r.bottom + scrollY });
       };
@@ -405,8 +429,9 @@ for (const { path, label, clock } of SCREENS) {
       for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
         const on = pieces.filter((p) => p.bottom > y && p.top < y + innerHeight);
         const kinds = new Set(on.map((p) => p.kind));
-        if (on.length > 6 || kinds.size > 2)
-          over.push(`${y}: ${on.length} pieces of ${[...kinds].join(' ')}`);
+        const pins = on.filter((p) => p.kind === 'pin').length;
+        if (on.length > 6 || kinds.size > 2 || pins > 4)
+          over.push(`${y}: ${on.length} pieces of ${[...kinds].join(' ')}, ${pins} pins`);
       }
 
       let nearest = Infinity;

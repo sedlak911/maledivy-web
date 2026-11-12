@@ -1974,17 +1974,17 @@ test.describe('pages of their own', () => {
   test('news: newest first, each with its label and its own page', async ({ page }) => {
     await open(page, '/aktuality/');
     await expect(page.locator('h1')).toHaveCount(1);
-    const items = page.locator('.article-list li');
+    const items = page.locator('.board__item');
     await expect(items).toHaveCount(articleCount);
-    const dates = await items
-      .locator('time')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('datetime')!));
-    expect(dates).toEqual([...dates].sort().reverse());
-    const labels = await items.locator('.article-list__label').allTextContents();
+    // after any coming event; the whole order of the board is in board.spec.ts
+    await expect(
+      page.locator('.board__item:not(.board__item--coming) h2 a').first(),
+    ).toHaveAttribute('href', routes.article(newestArticle().id));
+    const labels = await items.locator('.board__label').allTextContents();
     expect(labels).toHaveLength(articleCount);
     for (const label of labels) expect(['Fotky', 'Akce', 'Článek']).toContain(label.trim());
 
-    await items.first().locator('a').first().click();
+    await items.first().locator('h2 a').click();
     await expect(page).toHaveURL(/\/aktuality\/[a-z0-9-]+\/$/);
     await open(page, '/aktuality/po-stopach-borace/');
     await expect(page.locator('h1')).toHaveText('Po stopách borače');
@@ -2969,21 +2969,23 @@ test.describe('how the page reads', () => {
   test('articles use the width of the sheet and a date reads as digits', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/aktuality/');
+    // the column a piece stands in, without the little shift its seed gives it
     const lefts = await page
-      .locator('.article-list li')
-      .evaluateAll(
-        (els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().left))).size,
-      );
+      .locator('.board__item')
+      .evaluateAll((els) => new Set(els.map((el) => (el as HTMLElement).offsetLeft)).size);
     expect(lefts).toBeGreaterThanOrEqual(2);
-    await expect(page.locator('main h2').first()).toHaveText(/^20\d\d$/);
-    for (const path of ['/aktuality/', '/aktuality/kokosy/']) {
-      await open(page, path);
-      const font = await page
-        .locator('main time')
-        .first()
-        .evaluate((el) => getComputedStyle(el).fontFamily);
-      expect(font, path).not.toMatch(/caveat/i);
-    }
+    // every piece carries its own date: the years are no headings any more
+    await expect(page.locator('main h2').filter({ hasText: /^\s*20\d\d\s*$/ })).toHaveCount(0);
+    // the date beside a piece's label, and an article's; a poster's day is its big display line
+    const fonts = async (selector: string) =>
+      page.locator(selector).evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily));
+    const board = await fonts('main .board__meta time');
+    expect(board.length).toBeGreaterThan(0);
+    for (const font of board) expect(font, '/aktuality/').not.toMatch(/caveat/i);
+    await open(page, '/aktuality/kokosy/');
+    const article = await fonts('main time');
+    expect(article.length).toBeGreaterThan(0);
+    for (const font of article) expect(font, '/aktuality/kokosy/').not.toMatch(/caveat/i);
   });
 
   test('the footer is paper too: grain, a scissor cut, a shadow', async ({ page }) => {

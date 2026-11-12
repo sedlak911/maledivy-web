@@ -87,7 +87,7 @@ Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotog
 |---|---|---|
 | Hlavní stránka | `/` | Výtah z ostatních stránek, každý blok vede na svou stránku (§ Hlavní stránka). |
 | Ročník | `/tabor/2027/`; `/tabor/` vede vždy na aktuální | § Stránka ročníku. |
-| Nástěnka | `/aktuality/`, `/aktuality/[slug]/` | Jeden seznam podle data se štítkem Fotky, Akce nebo Článek, bez filtrů. Nadcházející akce visí nahoře, dokud neproběhne. Víkendovky jsou běžné aktuality, samostatná sekce akcí není. Nahrazuje Články. |
+| Nástěnka | `/aktuality/`, `/aktuality/[slug]/` | Táborová nástěnka (ADR 0021): kartonová deska, články jako přišpendlené lístečky, akce jako plakátky, fotogalerie jako hromádky instaxů. Každý kus nese své datum a štítek Fotky, Akce nebo Článek. Nadcházející akce visí nahoře s razítkem Chystáme, dokud neproběhne, ostatní od nejnovější. Nad deskou je filtr podle druhu ze štítků Vše, Akce, Fotky a Články, funguje i bez JS. Na telefonu jeden sloupec. Víkendovky jsou běžné aktuality, samostatná sekce akcí není. Nahrazuje Články. |
 | Fotogalerie | `/galerie/` | § Fotogalerie. |
 | O nás | `/o-nas/` | O táboře, jeden den na táboře, vedoucí s fotkami a popisky, celotáborová fotka, reference. Nábor do týmu ne, na příští rok je vedoucích dost. |
 | Kontakty | `/kontakty/` | Důležití lidé s telefonem a dobou, kdy volat, pořadatel a IČO, sociální sítě. |
