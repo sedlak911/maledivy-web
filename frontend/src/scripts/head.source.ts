@@ -51,13 +51,15 @@ const sunset = SUNSET[month];
 const closedNotices = read(NOTICE_KEY);
 if (closedNotices) data.noticeClosed = closedNotices;
 
-// Coming from another page of the site (a link, or Back), the landing page has no intro: the
-// styles leave the bar alone. A reload has the same referrer, so the type of the navigation tells.
-// ('navigate' and 'back_forward' start with n or b; 'reload' and 'prerender' do not).
-// Where the type is unknown the intro stays on (`undefined` matches nothing).
-const entry = performance.getEntriesByType?.('navigation')[0] as
-  PerformanceNavigationTiming | undefined;
-if (/^[nb]/.test(entry?.type as string) && doc.referrer.startsWith(location.origin + '/')) {
+// Coming from another page of the site, the landing page has no intro: the styles leave the bar
+// alone. Back ('back_forward') always counts: the visitor has been on this page in this history
+// entry, whatever its referrer. A link ('navigate') needs a referrer of this site; a reload keeps
+// its referrer but plays the intro, and 'prerender' too. Where the type is unknown the intro stays
+// on (`undefined` matches nothing).
+const type = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type;
+// ('back_forward' sorts before 'c', 'navigate' after it; getEntriesByType is in every browser that
+// runs this script at all)
+if (/^[nb]/.test(type) && (type < 'c' || doc.referrer.startsWith(location.origin + '/'))) {
   data.arrivedInside = '';
 }
 
@@ -146,7 +148,7 @@ on('click', (event) => {
       // guessing about a weak browser
       // the state is on <html> before the event, for whoever listens (data-motion)
       const paused = value === 'off';
-      write(MOTION_KEY, paused ? '1' : '0');
+      write(MOTION_KEY, +paused + '');
       if (paused) data.motion = 'paused';
       else delete data.motion;
       doc.dispatchEvent(new Event('settings:motion'));

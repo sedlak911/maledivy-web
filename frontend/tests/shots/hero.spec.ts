@@ -1118,7 +1118,22 @@ test.describe('how the landing page was reached', () => {
     expect(await page.evaluate(() => 'arrivedInside' in document.documentElement.dataset)).toBe(
       false,
     );
-    expect(await navBox(page)).toBeLessThanOrEqual(0);
+    // the bar itself is not measured: a load slower than the intro's four seconds would have it in
+  });
+
+  // Back without bfcache: the page keeps the referrer of its own entry (empty here, a direct visit),
+  // and still the visitor has seen the intro of this entry
+  test('Back after a direct visit has the menu from the start', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      location.href = '/o-nas/';
+    });
+    await page.waitForURL((url) => url.pathname === '/o-nas/');
+    await page.goBack({ waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => 'arrivedInside' in document.documentElement.dataset)).toBe(
+      true,
+    );
+    expect(await navBox(page)).toBeGreaterThan(0);
   });
 });
 
@@ -1188,6 +1203,17 @@ test.describe('the intro ends by itself or by the visitor', () => {
       expect((await navBox(page)).top).toBe(0);
       if (noticeShown) expect(await noticeBottom(page)).toBeGreaterThan(72);
     });
+  });
+
+  test('Tab ends the intro with the focused link in plain view, no fade', async ({ page }) => {
+    await openPaused(page);
+    await page.keyboard.press('Tab');
+    // at once: a fade would still hold the bar near nothing
+    const seen = await page.evaluate(() => ({
+      bar: getComputedStyle(document.querySelector('.site-nav')!).opacity,
+      link: document.activeElement?.closest('.site-nav') !== null,
+    }));
+    expect(seen).toEqual({ bar: '1', link: true });
   });
 
   test('moving the mouse does not', async ({ page }) => {

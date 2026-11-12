@@ -188,8 +188,15 @@ const { entries, cta } = Astro.props;
             animation-range: 0 50px;
           }
 
-          /* the intro ended without a scroll: out of nowhere, in place */
-          :global(html[data-bar-came] :is(body:has(.hero) .site-nav, .first-screen__notice)) {
+          /* the intro ended without a scroll: out of nowhere, in place. Not while focus is inside:
+             a Tab brings the bar at once, and its focus ring must not wait for a fade */
+          :global(
+            html[data-bar-came]
+              :is(
+                body:has(.hero) .site-nav:not(:focus-within),
+                .first-screen__notice:not(:focus-within)
+              )
+          ) {
             animation: site-nav-fade var(--dur-slow) var(--ease-out);
           }
         }

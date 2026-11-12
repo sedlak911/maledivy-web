@@ -45,6 +45,10 @@ describe('the head script', () => {
     expect(from('back_forward', inside)).toBe(true);
     // a reload keeps the referrer and plays the intro again
     expect(from('reload', inside)).toBe(false);
+    // Back always counts: the entry has been seen, whatever its own referrer
+    expect(from('back_forward', '')).toBe(true);
+    expect(from('back_forward', 'https://example.org/')).toBe(true);
+    expect(from('prerender', inside)).toBe(false);
     expect(from('navigate', 'https://example.org/o-nas/')).toBe(false);
     expect(from('navigate', 'https://maledivy.example.evil.org/')).toBe(false);
     expect(from('navigate', '')).toBe(false);

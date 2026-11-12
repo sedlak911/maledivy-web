@@ -11,8 +11,12 @@
  */
 const ARRIVED_PX = 50;
 
+/** drops the timer and the listeners of the intro, once it is over */
+let stopIntro: (() => void) | undefined;
+
 function arrived(): void {
   if (window.scrollY < ARRIVED_PX) return;
+  stopIntro?.();
   document.documentElement.dataset.barArrived = '';
   window.removeEventListener('scroll', arrived);
 }
@@ -28,9 +32,13 @@ export function startIntro(doc: Document, delayMs = 4000): void {
   const html = doc.documentElement;
   if ('arrivedInside' in html.dataset || 'barArrived' in html.dataset) return;
   let timer = 0;
-  const end = (): void => {
+  stopIntro = (): void => {
     window.clearTimeout(timer);
     for (const type of ENDS) doc.removeEventListener(type, end, true);
+    stopIntro = undefined;
+  };
+  const end = (): void => {
+    stopIntro?.();
     // a scroll got there first: the bar rode in and there is nothing to fade
     if ('barArrived' in html.dataset) return;
     html.dataset.barCame = '';
