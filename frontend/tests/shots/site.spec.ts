@@ -1223,6 +1223,22 @@ test.describe('the notice bar', () => {
     expect(await display(page, info)).not.toBe('none');
   });
 
+  test('two closed notices both stay closed', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    await page.locator(close).click();
+    await page.locator(`${bar('plno')} [data-notice-close]`).click();
+    await settled(page, info);
+    await settled(page, bar('plno'));
+    expect(await display(page, bar('plno'))).toBe('none');
+    expect(await page.evaluate(() => localStorage.getItem('notice-closed'))).toBe(
+      'ukazka-info ukazka-plno',
+    );
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    expect(await display(page, info)).toBe('none');
+    expect(await display(page, bar('plno'))).toBe('none');
+    expect(await display(page, bar('prihlasky'))).not.toBe('none');
+  });
+
   test('without storage the bar still closes for this page', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {

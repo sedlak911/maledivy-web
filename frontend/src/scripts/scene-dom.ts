@@ -1,5 +1,6 @@
 /** What a scene (scene.ts) does to a page. Importing it does nothing by itself. */
 import { pauseAsWeak } from './motion-toggle';
+import { setLighting } from './lighting';
 import { type Scene, sceneAttributes } from './scene';
 import { applyWeather, weatherScene } from './weather';
 import { sampleWeather, type WeatherSample } from './weather-samples';
@@ -29,10 +30,12 @@ export function applyScene(scene: Scene, doc: Document = document): void {
     const { phase, lighting } = root.dataset;
     applyWeather(hero, sampleWeather(scene.weather));
     if (phase) root.dataset.phase = phase;
-    if (lighting) root.dataset.lighting = lighting;
+    if (lighting === 'day' || lighting === 'night') setLighting(root, lighting, false);
   }
   for (const [name, value] of Object.entries(sceneAttributes(scene))) {
-    if (root.dataset[name] !== value) root.dataset[name] = value;
+    if (name === 'lighting' && (value === 'day' || value === 'night')) {
+      setLighting(root, value, false);
+    } else if (root.dataset[name] !== value) root.dataset[name] = value;
   }
   if (scene.weak && !root.hasAttribute('data-motion-auto')) pauseAsWeak();
 }

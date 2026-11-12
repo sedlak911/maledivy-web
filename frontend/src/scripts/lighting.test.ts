@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { type LightingMode, readMode, resolveLighting } from './lighting';
+
+const NOW = 1_800_000_000_000;
+const HOUR = 3.6e6;
+
+describe('resolveLighting', () => {
+  const modes: LightingMode[] = ['auto', 'den', 'noc'];
+  const base = (mode: LightingMode, clockNight: boolean) =>
+    mode === 'den' ? 'd' : mode === 'noc' ? 'n' : clockNight ? 'n' : 'd';
+  const name = (b: string) => (b === 'n' ? 'night' : 'day');
+
+  for (const mode of modes) {
+    for (const clockNight of [false, true]) {
+      const b = base(mode, clockNight);
+      const other = b === 'n' ? 'd' : 'n';
+      const run = (override: string | null) =>
+        resolveLighting({ mode, clockNight, override, now: NOW });
+      const label = `${mode}, clock ${clockNight ? 'night' : 'day'}`;
+
+      it(`${label}: no choice gives the base`, () => {
+        expect(run(null)).toBe(name(b));
+      });
+      it(`${label}: a fresh choice of the same base flips it`, () => {
+        expect(run(other + b + (NOW - HOUR))).toBe(name(other));
+      });
+      it(`${label}: a choice of another base does not count`, () => {
+        expect(run(other + other + (NOW - HOUR))).toBe(name(b));
+      });
+      it(`${label}: a choice older than 16.7 h does not count`, () => {
+        expect(run(other + b + (NOW - 6e7 - 1))).toBe(name(b));
+      });
+      it(`${label}: a broken choice does not count`, () => {
+        for (const bad of ['', 'zz', 'x', 'nn', other + b + 'abc', other + b]) {
+          expect(run(bad)).toBe(name(b));
+        }
+      });
+    }
+  }
+
+  it('a fixed look holds against the clock', () => {
+    expect(resolveLighting({ mode: 'noc', clockNight: false, override: null, now: NOW })).toBe(
+      'night',
+    );
+    expect(resolveLighting({ mode: 'den', clockNight: true, override: null, now: NOW })).toBe(
+      'day',
+    );
+  });
+});
+
+describe('readMode', () => {
+  const store = (value: string | null) => ({ getItem: () => value });
+  it('reads the two fixed modes', () => {
+    expect(readMode(store('den'))).toBe('den');
+    expect(readMode(store('noc'))).toBe('noc');
+  });
+  it('falls back to auto for missing, unknown and unreadable', () => {
+    expect(readMode(store(null))).toBe('auto');
+    expect(readMode(store('x'))).toBe('auto');
+    expect(readMode(null)).toBe('auto');
+    expect(
+      readMode({
+        getItem: () => {
+          throw new Error('blocked');
+        },
+      }),
+    ).toBe('auto');
+  });
+});

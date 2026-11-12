@@ -366,6 +366,59 @@ test.describe('the time of day from the real sun', () => {
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.dataset.lighting)).toBe('night');
   });
+
+  test('a fixed look wins over the sun times', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('lighting-mode', 'noc'));
+    await openWith(page, CLEAR);
+    await expect(page.locator('.hero__weather')).toBeVisible();
+    const html = () =>
+      page.evaluate(() => ({
+        lighting: document.documentElement.dataset.lighting,
+        mode: document.documentElement.dataset.lightingMode,
+        phase: document.documentElement.dataset.phase,
+      }));
+    expect(await html()).toEqual({ lighting: 'night', mode: 'noc', phase: 'day' });
+  });
+
+  test('the weather changes the look softly', async ({ page }) => {
+    // the head's table says it is still day at 21:15, the real sunset (20:00) says it is night
+    const at = Date.parse('2026-07-15T21:15:00+02:00');
+    await page.addInitScript(() => {
+      const w = window as unknown as { transitions: { before?: string; after?: string }[] };
+      w.transitions = [];
+      const original = document.startViewTransition?.bind(document);
+      document.startViewTransition = ((cb?: () => void) => {
+        const entry: { before?: string; after?: string } = {};
+        w.transitions.push(entry);
+        return original?.(() => {
+          entry.before = document.documentElement.dataset.lighting;
+          cb?.();
+          entry.after = document.documentElement.dataset.lighting;
+        });
+      }) as typeof document.startViewTransition;
+    });
+    await page.clock.setFixedTime(new Date(at));
+    await page.route('**/weather.json', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...CLEAR,
+          cas: at / 1000,
+          zapad: Date.parse('2026-07-15T20:00:00+02:00') / 1000,
+          den: false,
+        }),
+      }),
+    );
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.lighting))
+      .toBe('night');
+    const transitions = await page.evaluate(
+      () => (window as unknown as { transitions: unknown[] }).transitions,
+    );
+    expect(transitions).toEqual([{ before: 'day', after: 'night' }]);
+  });
 });
 
 test.describe('the seasons', () => {

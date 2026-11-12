@@ -3,6 +3,7 @@
  * hour and the browser reads only that: no third party ever sees a visitor. Whatever is wrong with
  * the file, the collage simply stays as it was built, and the hero says why (data-weather-state).
  */
+import { readMode, readOverride, resolveLighting, setLighting } from './lighting';
 import { note } from './diag';
 
 export interface Weather {
@@ -128,12 +129,11 @@ export function seasonOf(date: Date): Season {
   return 'summer';
 }
 
-/** a choice made by a click stays; the head script has already dropped one that has expired */
-function chosen(): boolean {
+function storage(): Storage | null {
   try {
-    return Boolean(localStorage.getItem('lighting'));
+    return localStorage;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -176,7 +176,18 @@ export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): v
   const root = document.documentElement;
   const phase = phaseOf(now, w);
   root.dataset.phase = phase;
-  if (!chosen()) root.dataset.lighting = phase === 'night' ? 'night' : 'day';
+  // the real sun times may disagree with the head's table: the change is then made softly
+  const store = storage();
+  setLighting(
+    root,
+    resolveLighting({
+      mode: readMode(store),
+      clockNight: phase === 'night',
+      override: readOverride(store),
+      now: now.getTime(),
+    }),
+    true,
+  );
   lightUp(hero);
 
   const label = hero.querySelector<HTMLElement>('.hero__weather');

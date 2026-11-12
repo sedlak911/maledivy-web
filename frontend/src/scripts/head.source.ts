@@ -10,6 +10,8 @@ const data = root.dataset;
 
 const NOTICE_KEY = 'notice-closed';
 const LIGHTING_KEY = 'lighting';
+const MODE_KEY = 'lighting-mode';
+const MOTION_KEY = 'motion-paused';
 /** a chosen lighting lasts 16.7 h at most (ADR 0008) */
 const LIGHTING_LIFETIME = 6e7;
 
@@ -39,19 +41,28 @@ const hour = now.getHours() + now.getMinutes() / 60;
 const sunrise = SUNRISE[month];
 const sunset = SUNSET[month];
 
-// Notice the visitor has closed before
+// Notices the visitor has closed before: ids separated by a space (an old single id is a list of one)
 const closedNotices = read(NOTICE_KEY);
 if (closedNotices) data.noticeClosed = closedNotices;
+
+// The stored pause of the hero loops is on before the first paint, so the loops never start
+if (read(MOTION_KEY) === '1') data.motion = 'paused';
 
 // Night is half an hour past sunset until half an hour before sunrise: 'n' or 'd'
 const clock = hour < sunrise - 0.5 || hour > sunset + 0.5 ? 'n' : 'd';
 
-// A chosen lighting is `<chosen><clock then><time>`; it counts only while the clock still says the same
-let lighting = clock;
-const stored = read(LIGHTING_KEY);
-if (stored && stored[1] === clock && +now - +stored.slice(2) < LIGHTING_LIFETIME)
-  lighting = stored[0];
-else if (stored) write(LIGHTING_KEY, '');
+// The look is the base: the visitor's mode, else the clock (lighting.ts holds the same rule)
+const stored = read(MODE_KEY);
+const mode = stored === 'den' || stored === 'noc' ? stored : 'auto';
+data.lightingMode = mode;
+const base = mode === 'den' ? 'd' : mode === 'noc' ? 'n' : clock;
+
+// A chosen lighting is `<chosen><base then><time>`; it counts only while the base is still the same
+let lighting = base;
+const chosen = read(LIGHTING_KEY);
+if (chosen && chosen[1] === base && +now - +chosen.slice(2) < LIGHTING_LIFETIME)
+  lighting = chosen[0];
+else if (chosen) write(LIGHTING_KEY, '');
 
 const paintLighting = () => {
   data.lighting = lighting === 'n' ? 'night' : 'day';
@@ -68,11 +79,13 @@ addEventListener('click', (event) => {
   const close = target.closest?.<HTMLElement>('[data-notice-close]');
   if (close) {
     const id = close.dataset.noticeClose as string;
-    data.noticeClosed = id;
-    write(NOTICE_KEY, id);
+    const list = (data.noticeClosed ?? '').split(' ').filter(Boolean);
+    if (!list.includes(id)) list.push(id);
+    data.noticeClosed = list.join(' ');
+    write(NOTICE_KEY, data.noticeClosed);
   } else if (target.closest?.('[data-lighting-toggle]')) {
     lighting = data.lighting === 'night' ? 'd' : 'n';
-    write(LIGHTING_KEY, lighting + clock + Date.now());
+    write(LIGHTING_KEY, lighting + base + Date.now());
     if (document.startViewTransition) document.startViewTransition(paintLighting);
     else paintLighting();
   } else {
