@@ -82,7 +82,7 @@ const placeOf = (at: (typeof albums)[number]['at']) =>
       ))}
       {albums.map(({ album, at, paper, tiltSign, cover, link }) => {
         const Drawing = cover.kind === 'drawing' ? DRAWINGS[cover.drawing] : undefined;
-        // the print leans with its cover, a little further: neighbours' prints never lean alike
+        // the print leans as its cover does (same tilt, same side), so neighbours' prints never lean alike
         const print = {
           lift: 5,
           static: true,
