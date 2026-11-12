@@ -289,7 +289,7 @@ Drobnosti ze závěrečné revize plánu 5A (police a album). Žádná z nich n�
 
 **Plán 5B (rychlý prohlížeč)**
 
-- [ ] **Z37 · 5B · revize: mapa webu by stránky režimů označila jako stránky fotek.**
+- [x] **Z37 · 5B · revize: mapa webu by stránky režimů označila jako stránky fotek.** Hotovo v d579e52.
   - Vzor v `tools/sitemap.ts:8` (`/galerie/<album>/<cokoli>/`) by vzal i `/galerie/<album>/prohlizec/` a `/kino/`.
   - Vyhrazená jména režimů žijí v `schemas.ts`, ale `CLAUDE.md` je hledá v `photo-id.ts`.
   - Řešení: exportovat `ALBUM_MODES` z `photo-id.ts` a použít je v `schemas.ts` i v `sitemap.ts`.

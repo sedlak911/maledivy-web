@@ -21,7 +21,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/components/Note.astro`, `frontend/src/lib/notes.ts` | Lísteček na velkém listu: barevný tón, páska z barevného papíru, náklon. Čtyři tóny papíru (`NOTE_PAPER`) a výběr tónu pásky jsou v `lib/notes.ts`. |
 | `frontend/src/components/sections/Letter.astro` | Obálka s adresou pro dopisy, otevírá se (ADR 0018). Vykreslí se jen s `site.behemTabora.adresa`. |
 | `frontend/src/components/board/`, `frontend/src/lib/board.ts` | Nástěnka na `/aktuality/`: co na kartonu visí a čím je přichycené (špendlík, páska), rozpočet 8 sousedů u každého kousku; pravidlo je v `lib/board.ts` (ADR 0021). |
-| `frontend/src/components/album/` | Police a album galerie: Album, AlbumPage, PhotoPage, Shelf, ModeTabs (ADR 0022). |
+| `frontend/src/components/album/` | Police a album galerie: Album, AlbumPage, PhotoPage, Shelf, ModeTabs (ADR 0022); QuickViewer s `quick-viewer.css` (rychlý prohlížeč, ADR 0023; kotvy zastavuje `--sheet-stop` z `styles/base.css`). |
 | `frontend/src/lib/album.ts` | `albumPages`: rozložení alba při sestavení (stránky, rámečky, filtry, pásky). |
 | `frontend/src/lib/shelf.ts` | Police: pořadí alb, policová místa, papír obálky. |
 | `frontend/src/lib/photo-id.ts` | `photoId` (jméno souboru → stabilní adresa) a `photoTransitionName`; `ALBUM_MODES`, jediné místo vyhrazených jmen režimů alba (`prohlizec`, `kino`, `stahnout`): odtud je bere schéma (fotka se tak jmenovat nesmí), `routes.mode` i mapa webu. |
