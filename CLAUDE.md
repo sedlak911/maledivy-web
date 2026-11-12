@@ -24,7 +24,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/components/album/` | Police a album galerie: Album, AlbumPage, PhotoPage, Shelf, ModeTabs (ADR 0022). |
 | `frontend/src/lib/album.ts` | `albumPages`: rozložení alba při sestavení (stránky, rámečky, filtry, pásky). |
 | `frontend/src/lib/shelf.ts` | Police: pořadí alb, policová místa, papír obálky. |
-| `frontend/src/lib/photo-id.ts` | `photoId` (jméno souboru → stabilní adresa) a `photoTransitionName`; vyhrazená `prohlizec`, `kino`, `stahnout`. |
+| `frontend/src/lib/photo-id.ts` | `photoId` (jméno souboru → stabilní adresa) a `photoTransitionName`; `ALBUM_MODES`, jediné místo vyhrazených jmen režimů alba (`prohlizec`, `kino`, `stahnout`): odtud je bere schéma (fotka se tak jmenovat nesmí), `routes.mode` i mapa webu. |
 | `frontend/src/components/paper-tag.css` | Jeden styl papírového štítku pro filtr nástěnky i štítky režimů alba. |
 | `frontend/src/components/sections/FramedPhoto.astro` | Obraz v O nás: rám se svislou fotkou. Vykreslí se jen s `landing.obraz`. |
 | `frontend/src/components/drawings/` | Kreslené instaxy pro hromádku bez fotek (nikdy skutečná fotka). |

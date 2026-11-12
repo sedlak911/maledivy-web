@@ -381,6 +381,8 @@ const SCREENS: {
   // the shelf: boards and covers, and no hardware on them
   { path: '/galerie/', label: '/galerie/' },
   { path: '/lab/police/', label: '/lab/police/' },
+  // the quick viewer of those 48 photos: prints glued on the sheet, no tape on any of them
+  { path: '/lab/prohlizec/', label: '/lab/prohlizec/' },
   ...(['akce', 'fotky', 'clanek'] as const).map((filter) => ({
     path: '/aktuality/',
     label: `/aktuality/ showing ${filter}`,

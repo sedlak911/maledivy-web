@@ -215,8 +215,10 @@ describe('Shelf', () => {
 });
 
 describe('ModeTabs', () => {
-  const render = (props: { album: string; externi?: string }) =>
-    container.renderToString(ModeTabs, { props: { ...props, active: 'album' } });
+  const render = (
+    props: { album: string; externi?: string },
+    active: 'album' | 'prohlizec' = 'album',
+  ) => container.renderToString(ModeTabs, { props: { ...props, active } });
   const anchors = (html: string) =>
     [...html.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, text]) => ({
       attrs: attrs!,
@@ -225,14 +227,23 @@ describe('ModeTabs', () => {
 
   it('Album is the current one, Stáhnout leaves for Rajče', async () => {
     const tabs = anchors(await render({ album: KEY, externi: RAJCE }));
-    expect(tabs).toHaveLength(2);
+    expect(tabs).toHaveLength(3);
     expect(tabs[0]!.text).toBe('Album');
     expect(tabs[0]!.attrs).toContain(`href="${routes.album(KEY)}"`);
     expect(tabs[0]!.attrs).toContain('aria-current="page"');
-    expect(tabs[1]!.text).toMatch(/^Stáhnout/);
-    expect(tabs[1]!.attrs).toContain(`href="${RAJCE}"`);
-    expect(tabs[1]!.attrs).toContain('rel="noopener"');
+    expect(tabs[1]!.text).toBe('Rychlý prohlížeč');
+    expect(tabs[1]!.attrs).toContain(`href="${routes.mode(KEY, 'prohlizec')}"`);
     expect(tabs[1]!.attrs).not.toContain('aria-current');
+    expect(tabs[2]!.text).toMatch(/^Stáhnout/);
+    expect(tabs[2]!.attrs).toContain(`href="${RAJCE}"`);
+    expect(tabs[2]!.attrs).toContain('rel="noopener"');
+    expect(tabs[2]!.attrs).not.toContain('aria-current');
+  });
+
+  it('over the quick viewer, Rychlý prohlížeč is the current one', async () => {
+    const tabs = anchors(await render({ album: KEY, externi: RAJCE }, 'prohlizec'));
+    expect(tabs.map((t) => t.text)).toEqual(['Album', 'Rychlý prohlížeč', 'Stáhnout z Rajčete']);
+    expect(tabs.map((t) => t.attrs.includes('aria-current="page"'))).toEqual([false, true, false]);
   });
 
   it("the tabs are the paper tags of the board's filter, built in one place", async () => {
@@ -257,7 +268,7 @@ describe('ModeTabs', () => {
       },
     });
     for (const [name, html, tag, many] of [
-      ['tabs', tabs, 'a', 2],
+      ['tabs', tabs, 'a', 3],
       ['board', board, 'label', 4],
     ] as const) {
       expect(count(html, new RegExp(`<${tag} class="[^"]*\\bpaper-tag\\b`, 'g')), name).toBe(many);
@@ -275,6 +286,6 @@ describe('ModeTabs', () => {
 
   it('an album without Rajče has nothing to download', async () => {
     const tabs = anchors(await render({ album: KEY }));
-    expect(tabs.map((t) => t.text)).toEqual(['Album']);
+    expect(tabs.map((t) => t.text)).toEqual(['Album', 'Rychlý prohlížeč']);
   });
 });

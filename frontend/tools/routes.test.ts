@@ -69,6 +69,13 @@ describe('the addresses of the site', () => {
   });
 });
 
+describe('routes.mode', () => {
+  it('a way to view an album lies next to its photos, and has its page', () => {
+    expect(routes.mode('tabor-2026', 'prohlizec')).toBe('/galerie/tabor-2026/prohlizec/');
+    expect(existsSync(join(PAGES, 'galerie', '[album]', 'prohlizec.astro'))).toBe(true);
+  });
+});
+
 describe('routes.parentsBlock', () => {
   it('routes.parentsBlock points into Pro rodiče', () => {
     expect(routes.parentsBlock('platba')).toBe('/pro-rodice/#pro-rodice-platba');

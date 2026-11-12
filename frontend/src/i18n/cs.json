@@ -83,6 +83,7 @@
     "rezim": {
       "nazev": "Režim alba",
       "album": "Album",
+      "prohlizec": "Rychlý prohlížeč",
       "stahnout": "Stáhnout",
       "stahnoutOdkud": "z Rajčete"
     }

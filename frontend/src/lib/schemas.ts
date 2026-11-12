@@ -1,5 +1,5 @@
 import { z } from 'astro/zod';
-import { photoId } from './photo-id';
+import { ALBUM_MODES, photoId } from './photo-id';
 
 /**
  * What the content collections may hold (PRODUCT.md § Obsah a data). Plain Zod with no Astro
@@ -17,8 +17,8 @@ const link = z.object({ text: z.string().min(1), href: z.string().min(1) }).stri
  */
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG_RULE = 'a-z and 0-9, words joined by single dashes';
-/** plans 5B and 5C put the ways to view an album next to its photos: /galerie/<album>/<mode>/ */
-const ALBUM_MODES = new Set(['prohlizec', 'kino', 'stahnout']);
+/** the ways to view an album lie next to its photos, /galerie/<album>/<mode>/ (lib/photo-id.ts) */
+const albumModes = new Set<string>(ALBUM_MODES);
 
 const eventStates = z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probehlo']);
 /** a camp or a weekend: an event, and the album of its photos */
@@ -169,10 +169,10 @@ export const gallerySchema = z
           message: `${foto.soubor} has no letter or digit in its name: give it an id`,
           path: ['fotky', i, 'id'],
         });
-      } else if (ALBUM_MODES.has(id)) {
+      } else if (albumModes.has(id)) {
         ctx.addIssue({
           code: 'custom',
-          message: `${foto.soubor} would be "${id}", the name of a way to view the album: give it another id`,
+          message: `${foto.soubor} would be "${id}", the name of a way to view the album (ALBUM_MODES in lib/photo-id.ts): give it another id`,
           path: ['fotky', i, 'id'],
         });
       } else if (first !== undefined) {

@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { expect, type Page, test } from './base';
 import { formatDate, formatKc, formatTermin } from '../../src/lib/format';
-import { photoId } from '../../src/lib/photo-id';
+import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { animatedProps, clickInBar, settled } from './helpers';
@@ -2363,6 +2363,43 @@ test.describe('the gallery', () => {
     }
   });
 
+  test('a quick viewer exists for an album with a page and carries noindex', async ({ page }) => {
+    // plan 5B: /galerie/<album>/prohlizec/ is there for every album with a page of its own, and
+    // only for those; the lab build served here shows the drafts, so tabor-2026 has one
+    const albums = Object.entries(content('gallery') as Record<string, Album>);
+    for (const [id, album] of albums) {
+      const status = (await page.request.get(routes.mode(id, 'prohlizec'))).status();
+      expect(status, id).toBe(album.fotky.length > 0 ? 200 : 404);
+    }
+    const viewer = routes.mode('tabor-2026', 'prohlizec');
+    await open(page, viewer);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /\bnoindex\b/);
+    await expect(page.locator('main h1')).toHaveText(albumOf('tabor-2026').nazev);
+    await expect(page.locator('main .quick-viewer li')).toHaveCount(
+      albumOf('tabor-2026').fotky.length,
+    );
+    // all the albums under it, as under an album
+    await expect(page.locator(`main a[href="${routes.gallery}"]`)).toHaveText(
+      cs.gallery.vsechnaAlba,
+    );
+    // CSS only (ADR 0009): no script but the head one
+    const scripts = await page.evaluate(() =>
+      [...document.scripts].map((script) => script.getAttribute('src')),
+    );
+    expect(scripts).toEqual([null]);
+
+    // production leaves the drafts out: an album has a viewer there only with a published photo,
+    // and today none has one, so none is built; and the sitemap never lists a viewer
+    const DIST = 'node_modules/.cache/dist-prod';
+    for (const [id, album] of albums) {
+      const own = album.fotky.some((foto) => !foto.draft);
+      expect(existsSync(`${DIST}/galerie/${id}/prohlizec/index.html`), id).toBe(own);
+    }
+    const sitemap = readFileSync(`${DIST}/sitemap.xml`, 'utf8');
+    expect(sitemap).toContain(`${routes.gallery}<`);
+    for (const mode of ALBUM_MODES) expect(sitemap, mode).not.toContain(`/${mode}/`);
+  });
+
   test('the production shelf never shows a draft', async ({ page }) => {
     // plan 5B, Task 1: a cover carries its album's first published photo, or a drawing where there
     // is none. Today every album on the shelf is Rajče alone or drafts alone there, so all three
@@ -2736,8 +2773,9 @@ test.describe('the whole site', () => {
     expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(2048);
   });
 
-  // the landing page, an album of 48 photos and the shelf, under the logo of the bar (plan 5A)
-  for (const path of ['/', '/lab/album/', '/galerie/', '/lab/police/']) {
+  // the landing page, an album of 48 photos, the shelf and the quick viewer of those 48, under the
+  // logo of the bar (plans 5A and 5B)
+  for (const path of ['/', '/lab/album/', '/galerie/', '/lab/police/', '/lab/prohlizec/']) {
     test(`three materials on a screen at most${path === '/' ? '' : `: ${path}`}`, async ({
       page,
     }) => {

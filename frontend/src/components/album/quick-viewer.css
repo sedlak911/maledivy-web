@@ -1,0 +1,46 @@
+/*
+ * The quick viewer (plan 5B, Task 2): one strip of prints down the column of the big sheet. A print
+ * is as wide as the column, 48 rem at most, and no taller than the window leaves it: its shape
+ * (--print-viewer-ratio, the whole print's width over its height, from QuickViewer) times what is
+ * left of the window under the stop of a jump (--sheet-stop), less --space-m under the print and
+ * its caption's line (--print-viewer-foot). QuickViewer tells `sizes` the same.
+ *
+ * A jump to …/prohlizec/#<id> needs no scroll-margin of its own: the page already stops every
+ * anchor at --sheet-stop, under the sticky bar and under an open notice (base.css,
+ * NoticeBar.astro), and a margin here would add to it and push a standing print out at the bottom.
+ */
+@layer components {
+  .quick-viewer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-m);
+  }
+
+  .quick-viewer__strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-xl);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* the floor is only for a window too short to hold a print at all */
+  .quick-viewer__photo {
+    inline-size: min(
+      100%,
+      48rem,
+      max(
+        6rem,
+        (100svh - var(--sheet-stop) - var(--space-m) - var(--print-viewer-foot)) *
+          var(--print-viewer-ratio)
+      )
+    );
+  }
+
+  @media (max-width: 40rem) {
+    .quick-viewer__strip {
+      gap: var(--space-l);
+    }
+  }
+}

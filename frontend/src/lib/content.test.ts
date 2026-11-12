@@ -28,6 +28,7 @@ import {
   nurseOf,
   splitReferences,
 } from './content';
+import { ALBUM_MODES } from './photo-id';
 import {
   eventSchema,
   type EventData,
@@ -408,6 +409,19 @@ describe('the albums of the gallery (plan 5A)', () => {
       expect(fits({ soubor: 'a.jpg', alt: 'a', id: mode }), mode).toBe(false);
     }
     expect(fits({ soubor: '2026/kino-v-lese.jpg', alt: 'a' })).toBe(true);
+  });
+
+  it('the mode names live in one place', () => {
+    // lib/photo-id.ts holds them (code review Z37): the schema takes them from there, and says where
+    expect(ALBUM_MODES).toEqual(['prohlizec', 'kino', 'stahnout']);
+    for (const mode of ALBUM_MODES) {
+      expect(fits({ soubor: 'a.jpg', alt: 'a', id: mode }), mode).toBe(false);
+      expect(messages([{ soubor: 'a.jpg', alt: 'a', id: mode }]).join(), mode).toMatch(
+        /ALBUM_MODES/,
+      );
+    }
+    const schemas = readFileSync('src/lib/schemas.ts', 'utf8');
+    for (const mode of ALBUM_MODES) expect(schemas, mode).not.toContain(`'${mode}'`);
   });
 
   it('an id goes into an address: a-z, 0-9 and a dash, and never empty', () => {

@@ -4,6 +4,16 @@
  */
 
 /**
+ * The ways to view an album, each a page next to its photos at /galerie/<album>/<mode>/ (plans 5B
+ * and 5C), so no photo may go by one of these names: lib/schemas.ts stops the build on it, the
+ * addresses are routes.mode and the sitemap leaves them out (tools/sitemap.ts). Stáhnout leads to
+ * Rajče and has no page, but its name is kept for one. The one place these names are written
+ * (code review Z37).
+ */
+export const ALBUM_MODES = ['prohlizec', 'kino', 'stahnout'] as const;
+export type AlbumMode = (typeof ALBUM_MODES)[number];
+
+/**
  * A photo's id, and so its address (routes.photo): the name of its file, not its place in the
  * album, so confirming or adding a photo moves no other one. The file name without its folder and
  * extension, in lower case, with Czech letters stripped of their marks (`oheň` → `ohen`) and every

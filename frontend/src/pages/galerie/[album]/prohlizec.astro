@@ -1,0 +1,46 @@
+---
+/**
+ * The quick viewer of an album (components/album/QuickViewer.astro): every photo one under another,
+ * under the tabs of the ways to look at it. Only an album with a page of its own has one
+ * (lib/content.ts, albumHasPage). Search engines leave it alone, and the sitemap leaves it out
+ * (tools/sitemap.ts): these are children, and the album is listed already. The name of this page is
+ * one of lib/photo-id.ts's ALBUM_MODES, so no photo's page can take its address.
+ */
+import ModeTabs from '../../../components/album/ModeTabs.astro';
+import QuickViewer from '../../../components/album/QuickViewer.astro';
+import Sheet from '../../../components/Sheet.astro';
+import cs from '../../../i18n/cs.json';
+import Layout from '../../../layouts/Layout.astro';
+import { albumHasPage } from '../../../lib/content';
+import { loadGallery } from '../../../lib/load';
+import { photoFor, photoId } from '../../../lib/photos';
+import { routes } from '../../../lib/routes';
+
+export async function getStaticPaths() {
+  const albums = (await loadGallery()).filter(albumHasPage);
+  return albums.map((album) => ({ params: { album: album.id }, props: { album } }));
+}
+
+const { album } = Astro.props;
+const photos = album.fotky.map((foto) => ({
+  foto: { ...foto, id: photoId(foto) },
+  image: photoFor(foto.soubor),
+}));
+---
+
+<Layout
+  title={`${cs.gallery.rezim.prohlizec}: ${album.nazev} — DT Maledivy`}
+  description={`Všechny fotky z akce ${album.nazev} pod sebou.`}
+  noindex
+>
+  <Sheet>
+    <h1 class="display-lg">{album.nazev}</h1>
+    <ModeTabs album={album.id} externi={album.externi} active="prohlizec" />
+    <QuickViewer album={album.id} photos={photos} />
+    <p>
+      <a class="tap-link" href={routes.gallery}>
+        {cs.gallery.vsechnaAlba}
+      </a>
+    </p>
+  </Sheet>
+</Layout>

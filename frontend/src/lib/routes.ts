@@ -1,3 +1,5 @@
+import type { AlbumMode } from './photo-id';
+
 /**
  * Every address of the site, written once (code review A1): a page that moves changes here and
  * nowhere else, and tools/routes.test.ts holds the rest of src/ to it. Addresses end in a slash
@@ -15,6 +17,8 @@ export const routes = {
   album: (album: string) => `/galerie/${album}/`,
   /** a photo by its id, never by its place in the album (lib/photo-id.ts) */
   photo: (album: string, id: string) => `/galerie/${album}/${id}/`,
+  /** a way to view an album, next to its photos; Stáhnout leads to Rajče and has no page */
+  mode: (album: string, mode: Exclude<AlbumMode, 'stahnout'>) => `/galerie/${album}/${mode}/`,
   about: '/o-nas/',
   team: '/o-nas/#tym',
   contacts: '/kontakty/',
