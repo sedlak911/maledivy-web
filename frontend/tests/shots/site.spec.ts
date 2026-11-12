@@ -3147,6 +3147,49 @@ test.describe('during the camp (the block under the hero on camp days)', () => {
     }
   });
 
+  // the notice leads to /#termin, and the block appears above it, some 900 px on a phone. The page
+  // must not need scroll anchoring to land there, for WebKit (an iPhone) has none: the module shows
+  // the block before the browser jumps to the anchor, which both engines do only once the parser is
+  // done and the deferred module has run. Here the anchoring is taken away, and a block that came
+  // in after the jump would leave the target a screen too low
+  for (const id of ['termin', 'nastenka']) {
+    test(`opening at #${id} on a camp day lands on it, without scroll anchoring too`, async ({
+      page,
+    }) => {
+      await page.clock.setFixedTime(at('2027-07-15T10:00:00+02:00'));
+      await page.addInitScript(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('html, body { overflow-anchor: none }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      });
+      await open(page, `${LAB}#${id}`);
+      await expect(page.locator('#behem-tabora')).toBeVisible();
+      // the hero looks in every frame for a second after load (scripts/hero.ts)
+      await page.waitForTimeout(1200);
+      const s = await page.evaluate((id) => {
+        const root = document.documentElement;
+        return {
+          anchoring: getComputedStyle(document.body).overflowAnchor,
+          top: document.getElementById(id)!.getBoundingClientRect().top,
+          padding: parseFloat(getComputedStyle(root).scrollPaddingBlockStart),
+          height: innerHeight,
+          atEnd: scrollY >= root.scrollHeight - innerHeight - 1,
+          front: getComputedStyle(document.querySelector('.hero-group--front')!).visibility,
+        };
+      }, id);
+      expect(s.anchoring, 'WebKit stood in for').toBe('none');
+      // at the scroll padding, under the bars; the last note may lie lower where the page ends first
+      if (s.atEnd) {
+        expect(s.top).toBeGreaterThanOrEqual(s.padding - 1);
+        expect(s.top).toBeLessThan(s.height / 2);
+      } else {
+        expect(Math.abs(s.top - s.padding), `top ${s.top}, padding ${s.padding}`).toBeLessThan(1);
+      }
+      // and the hero's front is gone, as on any jump past it (tests/shots/hero.spec.ts)
+      expect(s.front).toBe('hidden');
+    });
+  }
+
   test.describe('in another zone', () => {
     test.use({ timezoneId: 'America/New_York' });
     // 2027-07-26 22:30 in New York is 04:30 on the 27th in Prague: the camp is over there
