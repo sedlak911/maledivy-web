@@ -1250,6 +1250,33 @@ test.describe('the intro ends by itself or by the visitor', () => {
     expect(seen).toEqual({ bar: '1', link: true });
   });
 
+  test('tabbing out of the bar after Tab ended the intro does not blink', async ({ page }) => {
+    await openPaused(page);
+    await page.keyboard.press('Tab');
+    const opacities = () =>
+      page.evaluate(() =>
+        ['.site-nav', '.first-screen__notice']
+          .map((sel) => document.querySelector(sel))
+          .filter((el) => el !== null)
+          .map((el) => +getComputedStyle(el).opacity),
+      );
+    const seen: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      seen.push(...(await opacities()));
+      const outside = await page.evaluate(
+        () => !document.activeElement?.closest('.site-nav, .first-screen__notice'),
+      );
+      if (outside) break;
+      await page.keyboard.press('Tab');
+    }
+    // a few frames after the focus has left, where the fade used to run
+    for (let i = 0; i < 6; i++) {
+      seen.push(...(await opacities()));
+      await page.waitForTimeout(60);
+    }
+    expect(Math.min(...seen)).toBe(1);
+  });
+
   test('moving the mouse does not', async ({ page }) => {
     await openPaused(page);
     await page.clock.runFor(1000);

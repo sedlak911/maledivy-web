@@ -5,7 +5,7 @@
  * view of the page, that the bar has come; without it the bar simply waits again at the top.
  *
  * The intro (review P30) also ends without a scroll: after four seconds, or at once by a tap, a
- * click or any key (Tab too), and then the bar and the notice fade in (`data-bar-came`). Moving
+ * click or any key (Tab too); all but a key then fade the bar and the notice in (`data-bar-came`). Moving
  * the mouse does not end it. A visitor who came from another page of the site has no intro: the
  * head script marks that (`data-arrived-inside`) and the styles leave the bar alone.
  */
@@ -40,11 +40,13 @@ export function startIntro(doc: Document, delayMs = 4000): void {
     for (const type of ENDS) doc.removeEventListener(type, end, true);
     stopIntro = undefined;
   };
-  const end = (): void => {
+  const end = (event?: Event): void => {
     stopIntro?.();
     // a scroll got there first: the bar rode in and there is nothing to fade
     if ('barArrived' in html.dataset) return;
-    html.dataset.barCame = '';
+    // a key brings the bar at once through :focus-within; asking for the fade as well would make
+    // it blink the moment focus leaves the bar
+    if (event?.type !== 'keydown') html.dataset.barCame = '';
     html.dataset.barArrived = '';
   };
   timer = window.setTimeout(end, delayMs);
