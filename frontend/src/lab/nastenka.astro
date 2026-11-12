@@ -1,12 +1,16 @@
 ---
 /**
  * lab/nastenka — the pieces of the camp board (plan 3D, P26), each kind on a small board of its own:
- * posters, piles of prints, notes, and the empty board. Every piece is a hand-written sample, not
- * content, and each section keeps to the hardware budget of a screen (DESIGN.md § Hardware).
+ * posters, piles of prints, notes, and the empty board; and the picture for the page about us (P27),
+ * which hangs there only once the owner chooses its photo, so here on samples. Every piece is a
+ * hand-written sample, not content, and each section keeps to the hardware budget of a screen
+ * (DESIGN.md § Hardware).
  */
 import Board from '../components/board/Board.astro';
 import { hash32 } from '../components/materials/types';
+import FramedPhoto from '../components/sections/FramedPhoto.astro';
 import type { BoardItem } from '../lib/board';
+import { photoFor } from '../lib/photos';
 import './lab.css';
 
 type Sample = Partial<BoardItem> &
@@ -124,6 +128,13 @@ const long = Array.from({ length: 12 }, (_, i) => {
   });
 });
 
+/** seeds for the three windows, each frame its own colour, neighbours askew both ways */
+const pictures = [
+  { seed: 5, soubor: 'sample-drone.jpg', alt: 'Ukázková fotka: tábořiště z výšky' },
+  { seed: 12, soubor: 'sample-instax.jpg', alt: 'Ukázková fotka: západ slunce nad mořem' },
+  { seed: 9, soubor: 'sample-gopro.jpg', alt: 'Ukázková fotka: akce ve vodě' },
+];
+
 const notes = [
   sample({
     id: 'ukazka-kratky',
@@ -189,6 +200,19 @@ const notes = [
     <h2 class="display-md">Prázdná nástěnka</h2>
     <Board items={[]} />
   </section>
+
+  <section class="lab__section" id="obraz">
+    <h2 class="display-md">
+      Obraz z O nás <small>rám obdélníkový, s obloukem a oválný, na ukázkových fotkách</small>
+    </h2>
+    <div class="lab-nastenka__pictures">
+      {pictures.map(({ seed, soubor, alt }) => (
+        <div class="lab-nastenka__picture">
+          <FramedPhoto src={photoFor(soubor)} {alt} {seed} />
+        </div>
+      ))}
+    </div>
+  </section>
 </div>
 
 <style>
@@ -198,6 +222,18 @@ const notes = [
       justify-self: center;
       inline-size: 100%;
       max-inline-size: calc(72rem - 2 * var(--sheet-pad-inline));
+    }
+
+    /* two to a row where a picture gets its full 24 rem, one under another on a phone */
+    .lab-nastenka__pictures {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+      gap: var(--space-2xl) var(--space-xl);
+    }
+
+    .lab-nastenka__picture {
+      display: grid;
+      justify-items: center;
     }
   }
 </style>

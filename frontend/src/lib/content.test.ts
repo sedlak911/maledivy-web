@@ -26,7 +26,7 @@ import {
   nurseOf,
   splitReferences,
 } from './content';
-import { eventSchema, type EventData, type SiteData, teamSchema } from './schemas';
+import { eventSchema, type EventData, landingSchema, type SiteData, teamSchema } from './schemas';
 
 const event = (over: Partial<EventData> = {}): EventData => ({
   typ: 'tabor',
@@ -241,6 +241,27 @@ describe('the schema refuses what would mislead a parent', () => {
   });
   it('an unknown field is a typo', () => {
     expect(eventSchema.safeParse({ ...event(), cenna: 1 }).success).toBe(false);
+  });
+});
+
+describe('the picture on the page about us waits for its photo (P27)', () => {
+  const landing = { oTabore: { uvod: ['x'], body: [] }, proRodice: [] };
+  const obraz = { soubor: 'obraz/spolecna.jpg', alt: 'Ukázka: společná fotka z tábora' };
+  const ok = (over: object) => landingSchema.safeParse({ ...landing, ...over }).success;
+
+  it('can be left out until the owner chooses its photo', () => {
+    expect(ok({})).toBe(true);
+    expect(ok({ obraz })).toBe(true);
+  });
+  it('a photo without words for those who cannot see it does not pass', () => {
+    expect(ok({ obraz: { ...obraz, alt: '' } })).toBe(false);
+    expect(ok({ obraz: { ...obraz, alt: '   ' } })).toBe(false);
+    expect(ok({ obraz: { ...obraz, soubor: '' } })).toBe(false);
+    expect(ok({ obraz: { ...obraz, popis: 'x' } }), 'a typo').toBe(false);
+  });
+  it('reaches the page through the loader', () => {
+    expect(publishedLanding({ ...landing, obraz }, false).obraz).toEqual(obraz);
+    expect(publishedLanding(landing, false).obraz).toBeUndefined();
   });
 });
 

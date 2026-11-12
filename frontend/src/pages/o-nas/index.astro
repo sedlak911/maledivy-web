@@ -1,12 +1,14 @@
 ---
 import AboutCamp from '../../components/sections/AboutCamp.astro';
 import DayTimeline from '../../components/sections/DayTimeline.astro';
+import FramedPhoto from '../../components/sections/FramedPhoto.astro';
 import References from '../../components/sections/References.astro';
 import Team from '../../components/sections/Team.astro';
 import Sheet from '../../components/Sheet.astro';
 import Layout from '../../layouts/Layout.astro';
 import { splitReferences } from '../../lib/content';
 import { loadLanding, loadReferences, loadTeam } from '../../lib/load';
+import { photoFor } from '../../lib/photos';
 
 /** the camp and its people (PRODUCT.md § Stránky): what it is, a day there, the team */
 const [landing, team, references] = await Promise.all([
@@ -32,6 +34,12 @@ const hasDay = (landing.den?.polozky.length ?? 0) > 0;
           </div>
         )}
       </div>
+      {/* the picture from the camp, framed as on the tents (P27): only once the owner chose it */}
+      {landing.obraz && (
+        <div class="about-us__picture">
+          <FramedPhoto src={photoFor(landing.obraz.soubor)} alt={landing.obraz.alt} />
+        </div>
+      )}
       <Team team={team} />
       {/* the first quote is on the landing page, by the card */}
       <References references={splitReferences(references).others} />
@@ -52,6 +60,19 @@ const hasDay = (landing.den?.polozky.length ?? 0) > 0;
       display: grid;
       gap: var(--space-2xl) var(--space-xl);
       align-items: start;
+    }
+
+    /* on a phone in the middle, 80 % of the column wide (the picture's own measure) */
+    .about-us__picture {
+      display: grid;
+      justify-items: center;
+    }
+
+    /* on a wide page it hangs in the right third, under the day, as a picture beside a text */
+    @media (min-width: 62rem) {
+      .about-us__picture {
+        justify-items: end;
+      }
     }
 
     /* the day lays itself out by the room it gets here */

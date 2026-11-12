@@ -1,0 +1,347 @@
+---
+/**
+ * FramedPhoto — the picture on the page about us (P27), made as the pictures on the tents were in
+ * the summer: a pin in the wall, a string over it to the two top corners of a kraft backing, an
+ * upright A4 photo printed on gloss paper and glued to the backing, and on top a frame cut from
+ * coloured cardboard. The pin is the only hardware; the string belongs to the picture.
+ *
+ * Backing on lift 3, print on 4, frame on 5, each casting the step it stands above the one under
+ * it. The frame's window is a static mask on its face, never on its lift, so the frame's own shadow
+ * falls into the window; inside the window show the cut walls of the cardboard, the two the board
+ * shows outside it (left and bottom) seen from the other side (right and top). The seed chooses
+ * the window (rectangle, arch, oval), the frame's colour, and how the hand laid it all out.
+ */
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+import { mulberry32 } from '../../../tools/lib/noise';
+import Pin from '../hardware/Pin.astro';
+import type { HardwareColor } from '../hardware/hardware';
+import Cardboard from '../materials/Cardboard.astro';
+import Paper from '../materials/Paper.astro';
+import { pageSeed, svgMask, type PaperColor } from '../materials/types';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  seed?: number;
+}
+
+const { src, alt, seed = pageSeed(Astro) } = Astro.props;
+
+const rand = mulberry32(seed * 73 + 29);
+const between = (lo: number, hi: number) => lo + rand() * (hi - lo);
+const pick = <T,>(items: readonly T[]): T => items[Math.floor(rand() * items.length)]!;
+/** two decimals: the same number in the CSS box and in the viewBox of its mask */
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+const WINDOWS = ['rect', 'arch', 'oval'] as const;
+/**
+ * Never kraft, the backing's own colour; never sun, the colour of the buttons; never deep, which in
+ * the night is a hole with no walls to its window.
+ */
+const FRAMES = ['coral', 'sea', 'palm', 'wine'] as const satisfies readonly PaperColor[];
+/** the pin goes into the big sheet itself, where a sea head is lost on the cream and in the night */
+const PINS: readonly HardwareColor[] = ['coral', 'palm', 'wine'];
+
+const shape = pick(WINDOWS);
+const frameColor = pick(FRAMES);
+const pinColor = pick(PINS.filter((color) => color !== frameColor));
+/** a picture on a string settles a little askew */
+const hang = r2((rand() < 0.5 ? -1 : 1) * between(0.3, 1));
+
+/*
+ * Every length is in hundredths of the picture's width (cqi). The print is an upright A4 glued
+ * with an even margin of kraft round it; the frame is laid on by hand, a little off on every side
+ * and a little turned, always over the edges of the print; its window has a heavier foot, as a mat
+ * has, and always lies on the photo.
+ */
+const PRINT_INSET = 7;
+const printW = 100 - 2 * PRINT_INSET;
+const backingH = r2((printW * 297) / 210 + 2 * PRINT_INSET);
+const off = () => r2(between(3.2, 4.4));
+const frame = { left: off(), top: off(), right: off(), bottom: off() };
+const frameW = r2(100 - frame.left - frame.right);
+const frameH = r2(backingH - frame.top - frame.bottom);
+const frameTurn = r2(between(-0.5, 0.5));
+const side = between(8.5, 9.5);
+const box = {
+  x0: side + between(-0.4, 0.4),
+  x1: frameW - side + between(-0.4, 0.4),
+  y0: between(8.5, 9.5),
+  y1: frameH - between(11, 12.5),
+};
+
+type Point = [number, number];
+const TAU = 2 * Math.PI;
+const nudge = () => between(-0.35, 0.35);
+
+/** scissors follow a curve in short snips, never with a compass: a slow wobble and a quicker one */
+function wobble(): (t: number) => number {
+  const [p1, p2] = [rand() * TAU, rand() * TAU];
+  const [a1, a2] = [between(0.004, 0.008), between(0.002, 0.004)];
+  return (t) => 1 + a1 * Math.sin(2 * t + p1) + a2 * Math.sin(5 * t + p2);
+}
+
+function windowOutline(): Point[] {
+  const { x0, x1, y0, y1 } = box;
+  if (shape === 'rect') {
+    // a knife along a ruler: four cuts that never quite meet square
+    return [
+      [x0 + nudge(), y0 + nudge()],
+      [x1 + nudge(), y0 + nudge()],
+      [x1 + nudge(), y1 + nudge()],
+      [x0 + nudge(), y1 + nudge()],
+    ];
+  }
+  const w = wobble();
+  const cx = (x0 + x1) / 2;
+  const rx = (x1 - x0) / 2;
+  if (shape === 'oval') {
+    const cy = (y0 + y1) / 2;
+    const ry = (y1 - y0) / 2;
+    return Array.from({ length: 72 }, (_, i): Point => {
+      const t = (i / 72) * TAU;
+      return [cx + rx * w(t) * Math.cos(t), cy + ry * w(t) * Math.sin(t)];
+    });
+  }
+  // an arch: two straight sides, a half circle over them
+  const cy = y0 + rx;
+  const arc = Array.from({ length: 37 }, (_, i): Point => {
+    const t = Math.PI + (i / 36) * Math.PI;
+    return [cx + rx * w(t) * Math.cos(t), cy + rx * w(t) * Math.sin(t)];
+  });
+  return [[x0 + nudge(), y1 + nudge()], ...arc, [x1 + nudge(), y1 + nudge()]];
+}
+
+const outline = windowOutline();
+const xs = outline.map(([x]) => x);
+const ys = outline.map(([, y]) => y);
+const bounds = {
+  x: r2(Math.min(...xs)),
+  y: r2(Math.min(...ys)),
+  w: r2(Math.max(...xs) - Math.min(...xs)),
+  h: r2(Math.max(...ys) - Math.min(...ys)),
+};
+const path = (dx = 0, dy = 0) =>
+  `M${outline.map(([x, y]) => `${r2(x - dx)} ${r2(y - dy)}`).join('L')}Z`;
+/** the frame's face: the whole board less its window (Cardboard's windowMask) */
+const face = svgMask(`M0 0H${frameW}V${frameH}H0Z${path()}`, frameW, frameH, 'evenodd');
+/** the window alone, in its own box: the walls are this shape less itself moved by the thickness */
+const opening = svgMask(path(bounds.x, bounds.y), bounds.w, bounds.h);
+
+const style = [
+  `--picture-hang: ${hang}deg`,
+  `--picture-backing: ${backingH}cqi`,
+  `--picture-print-inset: ${PRINT_INSET}cqi`,
+  `--picture-print: ${printW}cqi`,
+].join('; ');
+const matStyle = [
+  `--picture-frame-x: ${frame.left}cqi`,
+  `--picture-frame-y: ${frame.top}cqi`,
+  `--picture-frame-w: ${frameW}cqi`,
+  `--picture-frame-h: ${frameH}cqi`,
+  `--picture-frame-turn: ${frameTurn}deg`,
+  `--picture-window-x: ${bounds.x}cqi`,
+  `--picture-window-y: ${bounds.y}cqi`,
+  `--picture-window-w: ${bounds.w}cqi`,
+  `--picture-window-h: ${bounds.h}cqi`,
+  `--picture-window: ${opening}`,
+  `--picture-wall: var(--paper-${frameColor})`,
+].join('; ');
+---
+
+<figure class:list={['framed-photo', `framed-photo--${shape}`]} style={style}>
+  <div class="framed-photo__hang">
+    <svg
+      class="framed-photo__string"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <line x1="50" y1="0" x2="2" y2="100" vector-effect="non-scaling-stroke"></line>
+      <line x1="50" y1="0" x2="98" y2="100" vector-effect="non-scaling-stroke"></line>
+    </svg>
+    <Cardboard color="kraft" lift={3} static seed={seed} class="framed-photo__backing">
+      <Paper color="gloss" lift={4} static onLift={3} seed={seed + 1} class="framed-photo__print">
+        <Picture
+          src={src}
+          alt={alt}
+          loading="lazy"
+          formats={['avif', 'webp']}
+          widths={[320, 480, 640, 960]}
+          sizes="(max-width: 30rem) 70vw, 21rem"
+        />
+        <span class="framed-photo__sheen" aria-hidden="true"></span>
+      </Paper>
+      <div class="framed-photo__mat" style={matStyle}>
+        <span class="framed-photo__wall" aria-hidden="true"></span>
+        <Cardboard
+          color={frameColor}
+          lift={5}
+          static
+          onLift={4}
+          seed={seed + 2}
+          windowMask={face}
+          class="framed-photo__frame"
+        />
+      </div>
+    </Cardboard>
+  </div>
+  <span class="framed-photo__nail">
+    <Pin seed={seed} color={pinColor} />
+  </span>
+</figure>
+
+<style>
+  @layer components {
+    /* every length inside is a share of the picture's width (cqi) */
+    .framed-photo {
+      /* where the pin goes into the wall, under the top of the picture's box */
+      --picture-nail: 0.5rem;
+
+      container-type: inline-size;
+      position: relative;
+      inline-size: min(24rem, 80%);
+      margin: 0;
+    }
+
+    /* the string, the backing and all on it hang from the pin, a little askew */
+    .framed-photo__hang {
+      /* from the pin down to the top of the backing, and how far behind it the string is tied */
+      --picture-drop: 22cqi;
+      --picture-tuck: 2cqi;
+
+      position: relative;
+      padding-block-start: var(--picture-drop);
+      rotate: var(--picture-hang);
+      transform-origin: 50% var(--picture-nail);
+    }
+
+    /* from the pin to near the two top corners, where it goes behind the backing to be tied */
+    .framed-photo__string {
+      position: absolute;
+      inset-block-start: var(--picture-nail);
+      inset-inline-start: 0;
+      inline-size: 100%;
+      block-size: calc(var(--picture-drop) + var(--picture-tuck) - var(--picture-nail));
+      overflow: visible;
+      fill: none;
+      stroke: var(--paper-wood);
+      stroke-width: 1.5px;
+      stroke-linecap: round;
+      filter: var(--lift-1);
+    }
+
+    /* the pin goes in where the string turns, and does not hang askew with the rest */
+    .framed-photo__nail {
+      --hw-top: 0;
+
+      position: absolute;
+      inset-block-start: var(--picture-nail);
+      inset-inline-start: 50%;
+    }
+
+    /* three pieces, none with words on it: no padding inside */
+    .framed-photo :global(:is(.framed-photo__backing, .framed-photo__print, .framed-photo__frame)) {
+      --paper-pad: 0;
+    }
+
+    .framed-photo :global(.framed-photo__backing) {
+      block-size: var(--picture-backing);
+    }
+
+    /* an upright A4, the photo cropped to it */
+    .framed-photo :global(.framed-photo__print) {
+      position: absolute;
+      inset-block-start: var(--picture-print-inset);
+      inset-inline-start: var(--picture-print-inset);
+      inline-size: var(--picture-print);
+      aspect-ratio: 210 / 297;
+    }
+
+    .framed-photo :global(.framed-photo__print picture) {
+      display: contents;
+    }
+
+    /* above the paper's grain: a print is clean */
+    .framed-photo :global(.framed-photo__print img) {
+      position: relative;
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    /* the coating of a photo print: a soft sheen from the side of the light */
+    .framed-photo__sheen {
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        var(--light-angle-local),
+        rgb(var(--light-rgb) / 0.16),
+        rgb(var(--light-rgb) / 0) 45%
+      );
+      pointer-events: none;
+    }
+
+    /* the frame and the walls of its window, laid on together */
+    .framed-photo__mat {
+      position: absolute;
+      inset-block-start: var(--picture-frame-y);
+      inset-inline-start: var(--picture-frame-x);
+      inline-size: var(--picture-frame-w);
+      block-size: var(--picture-frame-h);
+      rotate: var(--picture-frame-turn);
+    }
+
+    .framed-photo :global(.framed-photo__frame) {
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    /*
+     * The cut walls inside the window: the window less itself moved by the board's thickness
+     * toward its lower left, as the board's own faces lie. The right wall faces the light as the
+     * board's left face does, the top one is in shade as its bottom face is; on a curve the two
+     * blend.
+     */
+    .framed-photo__wall {
+      --picture-wall-lit: color-mix(
+        in srgb,
+        rgb(var(--shadow-rgb)) calc((1 - var(--face-left-light)) * 133%),
+        var(--picture-wall)
+      );
+      --picture-wall-shade: color-mix(
+        in srgb,
+        rgb(var(--shadow-rgb)) calc((1 - var(--face-bottom-light)) * 133%),
+        var(--picture-wall)
+      );
+
+      position: absolute;
+      inset-block-start: var(--picture-window-y);
+      inset-inline-start: var(--picture-window-x);
+      inline-size: var(--picture-window-w);
+      block-size: var(--picture-window-h);
+      background-image: linear-gradient(
+        to top left,
+        var(--picture-wall-lit) 50%,
+        var(--picture-wall-shade) 50%
+      );
+      mask-image: var(--picture-window), var(--picture-window);
+      mask-position:
+        0 0,
+        calc(-1 * var(--edge-cardboard)) var(--edge-cardboard);
+      mask-size: 100% 100%;
+      mask-repeat: no-repeat;
+      mask-composite: subtract;
+    }
+
+    .framed-photo:is(.framed-photo--arch, .framed-photo--oval) .framed-photo__wall {
+      background-image: linear-gradient(
+        to top left,
+        var(--picture-wall-lit) 38%,
+        var(--picture-wall-shade) 62%
+      );
+    }
+  }
+</style>

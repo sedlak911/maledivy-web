@@ -38,6 +38,7 @@ export function publishedLanding(
     oTabore: { ...landing.oTabore, body: published(landing.oTabore.body, showDrafts) },
     den: keep(landing.den),
     proRodice: published(landing.proRodice, showDrafts),
+    obraz: landing.obraz,
   };
 }
 

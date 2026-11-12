@@ -577,6 +577,14 @@
     pointer-events: none;
   }
 
+  /* a window cut out of a sheet (a picture's frame): a still mask on the face, never on the lift,
+     so the board's own shadow falls into the window */
+  .m-cardboard--window > .m__lift > .m__paper {
+    mask-image: var(--mask-window);
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+  }
+
   /*
    * a bought board (edge="straight"): a factory-cut rectangle that may be as tall as a page.
    * Safari blurs or drops a layer that tall under a filter, mask or clip-path (Sheet.astro), so

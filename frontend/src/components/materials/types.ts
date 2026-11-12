@@ -22,6 +22,8 @@ export type PaperColor =
   | 'wine'
   | 'wood'
   | 'kraft'
+  /** coated photo paper, as a print's frame is made of: a photo printed on a sheet of it */
+  | 'gloss'
   /** the four tones of the notes on the big sheet (ADR 0017) */
   | 'note-yellow'
   | 'note-sky'

@@ -141,6 +141,18 @@ describe('Cardboard', () => {
       /straight/,
     );
   });
+
+  it('a window is cut out of a scissor-cut sheet only (a picture frame)', async () => {
+    const windowMask = `url("data:image/svg+xml,x")`;
+    const html = await render(Cardboard, { color: 'coral', lift: 5, seed: 3, windowMask });
+    expect(html).toMatch(/class="[^"]*\bm-cardboard--sheet\b[^"]*\bm-cardboard--window\b/);
+    expect(html).toContain(`--mask-window: ${windowMask}`.replace(/"/g, '&quot;'));
+    expect(await render(Cardboard, { seed: 3 })).not.toContain('m-cardboard--window');
+    // a bought board is too tall for a mask in Safari, a shape has a mask of its own already
+    for (const other of [{ edge: 'straight', lift: 3 }, { shape: 'beach' }]) {
+      await expect(render(Cardboard, { ...other, windowMask })).rejects.toThrow(/window/);
+    }
+  });
 });
 
 describe('seeds (review 2: B13)', () => {

@@ -209,6 +209,14 @@ export const landingSchema = z
         })
         .strict(),
     ),
+    /**
+     * The picture on the page about us (P27): a group photo from the camp, upright, framed as on
+     * the tents. Until the owner chooses one it stays out, and no picture hangs on the page.
+     */
+    obraz: z
+      .object({ soubor: z.string().min(1), alt: z.string().trim().min(1) })
+      .strict()
+      .optional(),
   })
   .strict();
 

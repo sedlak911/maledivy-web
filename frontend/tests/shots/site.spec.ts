@@ -1756,6 +1756,97 @@ test.describe('about, one day and the team', () => {
   }
 });
 
+test.describe('the picture on the page about us (P27)', () => {
+  test('/o-nas/ shows no picture until the owner chooses its photo', async ({ page }) => {
+    // the lab hangs three on sample photos, so the page below is looked at for the right thing
+    await open(page, '/lab/nastenka/');
+    await expect(page.locator('#obraz .framed-photo')).toHaveCount(3);
+    await open(page, '/o-nas/');
+    const picture = page.locator('.framed-photo');
+    await expect(picture).toHaveCount(landing.obraz ? 1 : 0);
+    if (!landing.obraz) return;
+    // between the camp with its day and the team; from 62 rem in the right third of the column
+    const s = await picture.evaluate((el) => {
+      const follows = (a: Element, b: Element) =>
+        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const column = document.querySelector('.about-us')!.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        order:
+          follows(document.querySelector('.about-pair')!, el) &&
+          follows(el, document.querySelector('#tym')!),
+        centre: (box.left + box.width / 2 - column.left) / column.width,
+        wide: innerWidth >= 62 * 16,
+      };
+    });
+    expect(s.order).toBe(true);
+    if (s.wide) expect(s.centre).toBeGreaterThan(2 / 3);
+  });
+
+  test('the picture: its window is a still mask on the face of the frame, whose shadow falls in', async ({
+    page,
+  }) => {
+    await open(page, '/lab/nastenka/');
+    const frames = await page.locator('#obraz .framed-photo__frame').evaluateAll((els) =>
+      els.map((frame) => {
+        const lift = getComputedStyle(frame.querySelector(':scope > .m__lift')!);
+        const face = getComputedStyle(frame.querySelector(':scope > .m__lift > .m__paper')!);
+        return {
+          liftMask: lift.maskImage,
+          liftFilter: lift.filter,
+          faceMask: face.maskImage,
+          faceTransition: face.transitionProperty + face.transitionDuration,
+          faceAnimation: face.animationName,
+        };
+      }),
+    );
+    expect(frames).toHaveLength(3);
+    for (const f of frames) {
+      expect(f.liftMask, 'never on the lift, or the shadow would not fall into the window').toBe(
+        'none',
+      );
+      expect(f.liftFilter).toContain('drop-shadow');
+      expect(f.faceMask).toContain('url(');
+      expect(f.faceTransition).toBe('all0s');
+      expect(f.faceAnimation).toBe('none');
+    }
+  });
+
+  test('the picture is at most 24 rem wide, 80 % of the column on a phone, its print A4 upright', async ({
+    page,
+  }) => {
+    await open(page, '/lab/nastenka/');
+    const s = await page.locator('#obraz .framed-photo').evaluateAll((els) =>
+      els.map((el) => {
+        const figure = el as HTMLElement;
+        const room = figure.parentElement!.clientWidth;
+        const print = figure.querySelector('.framed-photo__print') as HTMLElement;
+        // the frame with the walls of its window: it and the print lie on the backing's face
+        const mat = figure.querySelector('.framed-photo__mat') as HTMLElement;
+        const img = figure.querySelector('.framed-photo__print img')!;
+        return {
+          width: figure.offsetWidth,
+          room,
+          ratio: print.offsetHeight / print.offsetWidth,
+          inside:
+            print.offsetLeft > mat.offsetLeft &&
+            print.offsetTop > mat.offsetTop &&
+            print.offsetLeft + print.offsetWidth < mat.offsetLeft + mat.offsetWidth &&
+            print.offsetTop + print.offsetHeight < mat.offsetTop + mat.offsetHeight,
+          fit: getComputedStyle(img).objectFit,
+        };
+      }),
+    );
+    expect(s).toHaveLength(3);
+    for (const f of s) {
+      expect(f.width).toBeCloseTo(Math.min(24 * 16, 0.8 * f.room), 0);
+      expect(f.ratio, 'A4 on its side would be a landscape').toBeCloseTo(297 / 210, 2);
+      expect(f.inside, 'the edges of the print lie under the frame').toBe(true);
+      expect(f.fit).toBe('cover');
+    }
+  });
+});
+
 test.describe('gallery preview, other events, references', () => {
   test('the album is prints lying on the sheet', async ({ page }) => {
     await open(page);

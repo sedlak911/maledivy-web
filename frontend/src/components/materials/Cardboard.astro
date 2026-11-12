@@ -10,6 +10,10 @@
  * (Sheet.astro), so it uses none: no scissor polygon, the two faces are straight strips with a
  * mixed-in shade, mitred only where they meet, and the shadow is the box-shadow twin
  * (--sheet-lift-N), as on a print. Sheets only.
+ *
+ * `windowMask` cuts a window out of a scissor-cut sheet, as out of a picture's frame (FramedPhoto):
+ * a CSS mask image of the face, the window transparent. It lies still on the face, never on the
+ * lift, so the board's own shadow falls into the window.
  */
 import { cutOutline, cutPolygon } from '../../../tools/lib/cut';
 import { isShapeName, shapeDataUri, shapeRatio } from './shapes';
@@ -27,6 +31,8 @@ import './materials.css';
 type Props = Omit<MaterialProps, 'edge'> & {
   /** `straight`: a factory-cut rectangle with no filter, mask or clip-path (sheets only) */
   edge?: Edge | 'straight';
+  /** a window cut out of the face: a CSS mask image, transparent where the window is (sheets) */
+  windowMask?: string;
 };
 
 const {
@@ -41,6 +47,7 @@ const {
   tiltSign = defaultTiltSign(seed),
   static: isStatic = true,
   as: Tag = 'div',
+  windowMask,
   class: className,
 } = Astro.props;
 
@@ -55,6 +62,9 @@ const isSheet = !shape && !cutout;
 const straight = edge === 'straight';
 if (straight && !isSheet) {
   throw new Error('Cardboard: a straight edge is for rectangular sheets only');
+}
+if (windowMask && (!isSheet || straight)) {
+  throw new Error('Cardboard: a window is cut out of a scissor-cut sheet only');
 }
 const cutEdge: Edge = straight ? 'cut' : edge;
 const Part = Tag === 'span' ? 'span' : 'div';
@@ -81,6 +91,7 @@ const style = [
     isSheet: isSheet && !straight,
   }),
   straight && `--flute-x: ${flutePhase(seed)}px`,
+  windowMask && `--mask-window: ${windowMask}`,
 ]
   .filter(Boolean)
   .join('; ');
@@ -95,7 +106,7 @@ const style = [
     `cast-${castLift(lift, onLift)}`,
     `tilt-${tilt}`,
     `edge-${edge}`,
-    { static: isStatic },
+    { static: isStatic, 'm-cardboard--window': windowMask },
     className,
   ]}
   style={style}
