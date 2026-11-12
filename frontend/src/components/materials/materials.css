@@ -850,7 +850,7 @@
    * and its lacquer stay white and clean, and nothing ever transitions it (DESIGN.md § Motion)
    */
   .m__photo--teply img {
-    filter: sepia(0.25) saturate(1.15) hue-rotate(-8deg);
+    filter: sepia(0.3) saturate(1.1);
   }
 
   .m__photo--vybledly img {

@@ -1022,7 +1022,7 @@ test('the filter never moves', async ({ page }) => {
   await page.goto('/lab/paper', { waitUntil: 'networkidle' });
   const FILTERS: Record<string, string> = {
     zadny: 'none',
-    teply: 'sepia(0.25) saturate(1.15) hue-rotate(-8deg)',
+    teply: 'sepia(0.3) saturate(1.1)',
     vybledly: 'contrast(0.88) saturate(0.7) brightness(1.06)',
     cb: 'grayscale(1) contrast(1.08)',
   };
