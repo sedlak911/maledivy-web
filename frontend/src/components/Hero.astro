@@ -512,8 +512,9 @@ const scene = heroScene(seed);
       block-size: 100%;
     }
 
-    .hero-beach :global(.m-cardboard--cutout > .m__lift > :is(.m__paper, .m__edge)) {
-      mask-size: 100% 100%;
+    /* the beach is cut to the stretched box it fills, so its mask is stretched with it */
+    .hero-beach :global(.m-cardboard--cutout) {
+      --mask-fit: 100% 100%;
     }
 
     /* no stacking context of its own: the logo lies under the near clouds, the words over them */
@@ -556,8 +557,8 @@ const scene = heroScene(seed);
       display: none;
     }
 
-    .hero__weather :global(.m-paper--sheet > .m__lift > .m__paper) {
-      padding: var(--space-3xs) var(--space-xs);
+    .hero__weather :global(.m-paper--sheet) {
+      --paper-pad: var(--space-3xs) var(--space-xs);
     }
 
     .hero__weather p {
@@ -636,10 +637,7 @@ const scene = heroScene(seed);
       max-inline-size: 36rem;
       text-align: center;
       text-wrap: balance;
-    }
-
-    .hero :global(.hero__slogan > .m__lift > .m__paper) {
-      padding: var(--space-2xs) var(--space-m);
+      --paper-pad: var(--space-2xs) var(--space-m);
     }
 
     .hero__actions {

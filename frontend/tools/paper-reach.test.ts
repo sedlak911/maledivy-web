@@ -8,10 +8,8 @@ const REACH = /\.m__lift\s*>\s*(:global\(|:is\()?\.m__paper/g;
 
 // Today's reaches into Paper's inner sheet, per file. Nothing is added here:
 // a new component sets --paper-pad and lays out its content in its own wrapper in the slot.
-// Hero.astro is fixed in plan 3C, which opens the hero.
 const ALLOWED: Record<string, number> = {
   'src/components/DocumentEnvelope.astro': 3,
-  'src/components/Hero.astro': 4,
   'src/components/InfoMenu.astro': 2,
   'src/components/NoticeBar.astro': 1,
   'src/components/brand/brand.css': 1,

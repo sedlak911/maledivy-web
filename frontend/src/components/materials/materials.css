@@ -395,7 +395,7 @@
     > .m__lift
     > :is(.m__paper, .m__edge) {
     mask-image: var(--mask);
-    mask-size: contain;
+    mask-size: var(--mask-fit, contain);
     mask-repeat: no-repeat;
     mask-position: center;
     mask-mode: alpha;
