@@ -38,8 +38,8 @@ ADR 0022 nechalo obálku alba jen s názvem a počtem fotek. Majitel chce na ob�
 
 ## Důsledky
 
-- Kresba se mění jen s klíčem alba nebo se sousedem před ním. Dvě stejné vedle sebe by vypadaly jako jedna kresba vytištěná dvakrát, a to váží víc než kresba, která svůj motiv drží. Svisle sousedí kresby, které se mohou shodovat; hlídá se jen sousedství v řadě.
-- Prohlížeč s 48 fotkami stáhne při otevření jen první a `sizes` mírně přeceňuje, když je otevřené oznámení (nejvýš o 8 %), nikdy nepodceňuje.
+- Kresba se mění jen s klíčem alba nebo se sousedem před ním. Dvě stejné vedle sebe by vypadaly jako jedna kresba vytištěná dvakrát, a to váží víc než kresba, která svůj motiv drží. Hlídá se sousedství v pořadí police (i poslední album řady a první další); kresby nad sebou se shodovat mohou.
+- Prohlížeč s 48 fotkami stáhne při otevření jen první a `sizes` mírně přeceňuje, když je otevřené oznámení (asi o 8 % na 900 px vysokém okně, na nižším víc), nikdy nepodceňuje.
 - Šířka 48 rem a zastavení kotvy jsou ve CSS i v `QuickViewer.astro` dvakrát. Rozejít se mohou jen při ruční změně jedné z nich.
 - Fotka, jejíž `id` je zároveň `id` prvku stránky (například `site-menu`), by rozbila svou kotvu.
 - Kino (5C) bere už vyhrazené jméno `kino` a svůj štítek mezi Prohlížeč a Stáhnout.
