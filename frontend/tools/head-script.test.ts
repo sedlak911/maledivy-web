@@ -17,6 +17,9 @@ function run(time: string, stored: Record<string, string> = {}) {
       setItem: (key: string, value: string) => {
         storage[key] = value;
       },
+      removeItem: (key: string) => {
+        delete storage[key];
+      },
     },
     () => undefined,
   );
@@ -91,5 +94,149 @@ describe('the head script', () => {
     expect(run(noon, { 'motion-paused': '1' }).motion).toBe('paused');
     expect(run(noon, { 'motion-paused': '0' }).motion).toBeUndefined();
     expect(run(noon).motion).toBeUndefined();
+  });
+});
+
+/**
+ * the head script on a page with both copies of the settings (the bar, the phone's menu): what a
+ * change in one of them does to <html>, the storage and the other copy
+ */
+function page(time: string, stored: Record<string, string> = {}) {
+  vi.useFakeTimers({ now: new Date(time) });
+  const dataset: Record<string, string> = {};
+  const storage: Record<string, string> = { ...stored };
+  const listeners: Record<string, ((event: object) => void)[]> = {};
+  const events: { type: string; detail: unknown }[] = [];
+  const copy = () => {
+    const form = {
+      matches: (selector: string) => selector === 'form[data-settings]',
+      vzhled: { value: '' },
+      animace: { value: '' },
+    };
+    return form;
+  };
+  const forms = [copy(), copy()];
+  new Function('document', 'localStorage', 'addEventListener', source)(
+    {
+      documentElement: { dataset },
+      querySelectorAll: (selector: string) => (selector === 'form[data-settings]' ? forms : []),
+      dispatchEvent: (event: CustomEvent) => {
+        events.push({ type: event.type, detail: event.detail });
+        return true;
+      },
+    },
+    {
+      getItem: (key: string) => storage[key] ?? null,
+      setItem: (key: string, value: string) => {
+        storage[key] = String(value);
+      },
+      removeItem: (key: string) => {
+        delete storage[key];
+      },
+    },
+    (type: string, listener: (event: object) => void) => {
+      (listeners[type] ??= []).push(listener);
+    },
+  );
+  const fire = (type: string, event: object) => {
+    for (const listener of listeners[type] ?? []) listener(event);
+  };
+  /** a choice in the first copy, as the browser reports it */
+  const choose = (name: 'vzhled' | 'animace', value: string) => {
+    forms[0]![name].value = value;
+    fire('change', { target: { name, value, form: forms[0] } });
+  };
+  return { dataset, storage, events, forms, fire, choose, done: () => vi.useRealTimers() };
+}
+
+describe('the settings in the head script', () => {
+  const noon = new Date(2026, 5, 15, 12);
+
+  it('a look chosen in the settings is the new base and forgets the sun', () => {
+    // a fresh click on the sun has made this noon a night
+    const p = page(noon.toISOString(), { lighting: `nd${noon.getTime() - 60_000}` });
+    expect(p.dataset.lighting).toBe('night');
+    expect('lightingChosen' in p.dataset).toBe(true);
+
+    p.choose('vzhled', 'den');
+    expect(p.dataset.lighting).toBe('day');
+    expect(p.dataset.lightingMode).toBe('den');
+    expect(p.storage['lighting-mode']).toBe('den');
+    expect(p.storage.lighting, "the sun's choice is gone").toBeUndefined();
+    expect('lightingChosen' in p.dataset, 'the weather may move the look again').toBe(false);
+
+    p.choose('vzhled', 'noc');
+    expect(p.dataset.lighting).toBe('night');
+    expect(p.storage['lighting-mode']).toBe('noc');
+
+    p.choose('vzhled', 'auto');
+    expect(p.dataset.lighting).toBe('day');
+    expect(p.dataset.lightingMode).toBe('auto');
+    expect('lighting-mode' in p.storage, 'by the sun is no stored mode at all').toBe(false);
+    p.done();
+  });
+
+  it('Podle slunce follows the real sun the page knows, not only the table', () => {
+    const p = page(noon.toISOString(), { 'lighting-mode': 'den' });
+    // the weather has found the sun already down (weather.ts sets the phase from it)
+    p.dataset.phase = 'night';
+    p.choose('vzhled', 'auto');
+    expect(p.dataset.lighting).toBe('night');
+    p.done();
+  });
+
+  it('a click on the sun after a choice keeps the new base', () => {
+    const p = page(noon.toISOString());
+    p.choose('vzhled', 'noc');
+    p.fire('click', {
+      target: { closest: (s: string) => (s === '[data-lighting-toggle]' ? {} : null) },
+    });
+    expect(p.dataset.lighting).toBe('day');
+    expect(p.storage.lighting?.slice(0, 2), 'a day chosen over the night base').toBe('dn');
+    p.done();
+  });
+
+  it('Vypnuté and Zapnuté pause the loops, remember it and tell the hero', () => {
+    const p = page(noon.toISOString());
+    p.choose('animace', 'off');
+    expect(p.dataset.motion).toBe('paused');
+    expect(p.storage['motion-paused']).toBe('1');
+    p.choose('animace', 'on');
+    expect(p.dataset.motion).toBeUndefined();
+    expect(p.storage['motion-paused']).toBe('0');
+    expect(p.events).toEqual([
+      { type: 'settings:motion', detail: { paused: true } },
+      { type: 'settings:motion', detail: { paused: false } },
+    ]);
+    p.done();
+  });
+
+  it('both copies show what the page holds, after a change and when opened', () => {
+    const p = page(noon.toISOString(), { 'lighting-mode': 'noc', 'motion-paused': '1' });
+    p.fire('beforetoggle', { newState: 'open' });
+    for (const form of p.forms) {
+      expect(form.vzhled.value).toBe('noc');
+      expect(form.animace.value).toBe('off');
+    }
+    p.choose('vzhled', 'den');
+    p.choose('animace', 'on');
+    expect(p.forms[1]!.vzhled.value, 'the other copy follows').toBe('den');
+    expect(p.forms[1]!.animace.value).toBe('on');
+    // a weak browser has paused the loops by itself since (motion-toggle.ts): opened, they say so
+    p.dataset.motion = 'paused';
+    p.fire('beforetoggle', { newState: 'open' });
+    for (const form of p.forms) expect(form.animace.value).toBe('off');
+    p.done();
+  });
+
+  it('a change outside the settings is none of their business', () => {
+    const p = page(noon.toISOString());
+    p.fire('change', {
+      target: { name: 'vzhled', value: 'noc', form: { matches: () => false } },
+    });
+    p.fire('change', { target: { name: 'x', value: 'y', form: null } });
+    expect(p.dataset.lightingMode).toBe('auto');
+    expect(p.storage).toEqual({});
+    p.done();
   });
 });

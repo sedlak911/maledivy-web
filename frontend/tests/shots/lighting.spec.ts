@@ -1,5 +1,5 @@
-import { expect, type Page, test } from './base';
-import { clickInBar } from './helpers';
+import { expect, type Locator, type Page, test } from './base';
+import { calm, choose, GEAR, openSettings } from './helpers';
 
 /**
  * Day and night (DESIGN.md § Osvětlení, ADR 0008). The clock decides how the page starts, a click on
@@ -313,35 +313,243 @@ test.describe('the sun as a switch', () => {
   });
 });
 
-test.describe('the switch everywhere else', () => {
-  test('the bar has one on every page', async ({ page }) => {
+test.describe('the settings', () => {
+  const settings = (page: Page) => page.locator('#site-settings');
+  const mode = (page: Page) =>
+    page.evaluate(() => document.documentElement.getAttribute('data-lighting-mode'));
+  const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+  const checked = (form: Locator, name: string) =>
+    form.evaluate(
+      (el, n) => (el.querySelector(`input[name="${n}"]:checked`) as HTMLInputElement | null)?.value,
+      name,
+    );
+
+  test('every page has the gear next to Přihlášení and no sun button in the bar', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const path of ['/', '/kontakty/', '/pro-rodice/', '/o-nas/']) {
+    for (const path of ['/', '/o-nas/', '/kontakty/']) {
       await openAt(page, NOON, path);
-      // the landing page's bar comes in with the first bit of scrolling (review P30)
       if (path === '/')
         await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
-      const toggle = page.locator('.site-nav [data-lighting-toggle]').filter({ visible: true });
-      await expect(toggle, path).toHaveCount(1);
-      const box = (await toggle.boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      await clickInBar(page, toggle);
-      await expect.poll(() => lighting(page), path).toBe('night');
-      await clickInBar(page, toggle);
-      await expect.poll(() => lighting(page), path).toBe('day');
+      const gear = page.locator(GEAR);
+      await expect(gear, path).toBeVisible();
+      await expect(gear, path).toHaveAttribute('aria-label', 'Nastavení');
+      const box = (await gear.boundingBox())!;
+      expect(box.width, path).toBeGreaterThanOrEqual(44);
+      expect(box.height, path).toBeGreaterThanOrEqual(44);
+      const cta = (await page.locator('.site-nav__cta').boundingBox())!;
+      expect(box.x + box.width, `${path}: left of Přihlášení`).toBeLessThanOrEqual(cta.x);
+      expect(cta.x - (box.x + box.width), `${path}: next to it`).toBeLessThanOrEqual(24);
+      // the sun stays a switch in the scene, and only there
+      await expect(page.locator('.site-nav [data-lighting-toggle]'), path).toHaveCount(0);
+      await expect(page.locator('[data-lighting-toggle]:not(.hero-sun__toggle)'), path).toHaveCount(
+        0,
+      );
     }
   });
 
-  test('a phone has it in the menu', async ({ page, hasTouch }) => {
-    test.skip(!hasTouch, 'phone only');
+  test('a phone has the settings in the menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAt(page, NOON, '/kontakty/');
+    await expect(page.locator(GEAR)).toBeHidden();
+    await page.locator('.site-nav__toggle').click();
+    const form = page.locator('#site-menu form[data-settings]');
+    await expect(form).toBeVisible();
+    await expect(form.getByRole('group', { name: 'Vzhled' })).toBeVisible();
+    await expect(form.getByRole('group', { name: 'Animace' })).toBeVisible();
+    await choose(form, 'Noc');
+    await expect.poll(() => lighting(page)).toBe('night');
+  });
+
+  test('the gear opens the settings and Escape closes them, focus back on the gear', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON, '/o-nas/');
+    await page.locator(GEAR).focus();
+    await page.keyboard.press('Enter');
+    await expect(settings(page)).toBeVisible();
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(() => Boolean(document.activeElement?.closest('#site-settings'))),
+    ).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(settings(page)).toBeHidden();
+    expect(
+      await page.evaluate(() => document.activeElement?.matches('[popovertarget="site-settings"]')),
+    ).toBe(true);
+  });
+
+  test('the radios move with the arrow keys', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON, '/o-nas/');
+    await page.locator(GEAR).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    const focused = () =>
+      page.evaluate(() => {
+        const el = document.activeElement as HTMLInputElement;
+        return `${el.name}=${el.value}${el.checked ? '' : ' (not checked)'}`;
+      });
+    expect(await focused()).toBe('vzhled=auto');
+    await page.keyboard.press('ArrowRight');
+    expect(await focused()).toBe('vzhled=den');
+    await expect.poll(() => mode(page)).toBe('den');
+    await page.keyboard.press('ArrowRight');
+    expect(await focused()).toBe('vzhled=noc');
+    await expect.poll(() => lighting(page)).toBe('night');
+    await page.keyboard.press('Tab');
+    expect(await focused()).toBe('animace=on');
+    await page.keyboard.press('ArrowRight');
+    expect(await focused()).toBe('animace=off');
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+  });
+
+  test('choosing Noc darkens every page and survives a reload', async ({ page }) => {
+    await openAt(page, NOON, '/o-nas/');
+    await choose(await openSettings(page), 'Noc');
+    await expect.poll(() => lighting(page)).toBe('night');
+    expect(await mode(page)).toBe('noc');
+    expect(await stored(page, 'lighting-mode')).toBe('noc');
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect.poll(() => lighting(page), 'after a reload').toBe('night');
+    for (const path of ['/kontakty/', '/']) {
+      await openAt(page, NOON, path);
+      await expect.poll(() => lighting(page), path).toBe('night');
+      expect(await mode(page), path).toBe('noc');
+    }
+  });
+
+  test('choosing Den holds the day at midnight', async ({ page }) => {
+    await openAt(page, LATE, '/o-nas/');
+    await expect.poll(() => lighting(page)).toBe('night');
+    await choose(await openSettings(page), 'Den');
+    await expect.poll(() => lighting(page)).toBe('day');
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect.poll(() => lighting(page)).toBe('day');
+    await openAt(page, LATE, '/');
+    await expect.poll(() => lighting(page), 'the landing too, weather or not').toBe('day');
+  });
+
+  test("Podle slunce brings the clock back and forgets the sun's choice", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON);
+    const form = await openSettings(page);
+    await choose(form, 'Noc');
+    await expect.poll(() => lighting(page)).toBe('night');
+    await page.keyboard.press('Escape');
+    // the sun turns the fixed night into a day for now
+    await calm(page);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('day');
+    expect(await stored(page, 'lighting')).toBeTruthy();
+    await choose(await openSettings(page), 'Podle slunce');
+    await expect.poll(() => mode(page)).toBe('auto');
+    expect(await lighting(page)).toBe('day');
+    expect(await stored(page, 'lighting'), "the sun's choice is gone").toBeNull();
+    expect(await stored(page, 'lighting-mode')).toBeNull();
+    await expect(page.locator('html')).not.toHaveAttribute('data-lighting-chosen');
+    // the evening comes by the clock again, no choice of the sun holds it
+    await openAt(page, LATE);
+    await expect.poll(() => lighting(page)).toBe('night');
+  });
+
+  test('a choice in the settings wipes what the sun chose', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('night');
+    await choose(await openSettings(page), 'Den');
+    await expect.poll(() => lighting(page)).toBe('day');
+    expect(await stored(page, 'lighting')).toBeNull();
+    await expect(page.locator('html')).not.toHaveAttribute('data-lighting-chosen');
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect.poll(() => lighting(page)).toBe('day');
+  });
+
+  test('the sun in the scene still switches, for now', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON);
+    await choose(await openSettings(page), 'Den');
+    await page.keyboard.press('Escape');
+    await calm(page);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('night');
+    const form = await openSettings(page);
+    expect(await checked(form, 'vzhled'), 'the base is still the day').toBe('den');
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect.poll(() => lighting(page), 'the sun holds for now').toBe('night');
+  });
+
+  test('the bar and the phone menu show the same settings', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openAt(page, NOON, '/kontakty/');
     await page.locator('.site-nav__toggle').click();
-    const toggle = page.locator('#site-menu [data-lighting-toggle]');
-    await expect(toggle).toBeVisible();
-    await toggle.click();
+    const menu = page.locator('#site-menu form[data-settings]');
+    await choose(menu, 'Noc');
+    await choose(menu, 'Vypnuté');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const bar = await openSettings(page);
+    expect(await checked(bar, 'vzhled')).toBe('noc');
+    expect(await checked(bar, 'animace')).toBe('off');
+    await choose(bar, 'Den');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('.site-nav__toggle').click();
+    await expect(menu).toBeVisible();
+    expect(await checked(menu, 'vzhled')).toBe('den');
+    expect(await checked(menu, 'animace')).toBe('off');
+    // two copies, two groups each: a choice in one never unchecks the other
+    const groups = await page
+      .locator('form[data-settings]')
+      .evaluateAll((forms) => forms.map((form) => form.querySelectorAll('input:checked').length));
+    expect(groups).toEqual([2, 2]);
+  });
+
+  test('the settings work where the browser keeps nothing', async ({ page }) => {
+    await page.addInitScript(() => {
+      const refuse = () => {
+        throw new Error('storage is off');
+      };
+      Storage.prototype.getItem = refuse;
+      Storage.prototype.setItem = refuse;
+      Storage.prototype.removeItem = refuse;
+    });
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await openAt(page, NOON);
+    let form = await openSettings(page);
+    await choose(form, 'Noc');
     await expect.poll(() => lighting(page)).toBe('night');
+    await choose(form, 'Vypnuté');
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+    await page.keyboard.press('Escape');
+    form = await openSettings(page);
+    expect(await checked(form, 'vzhled')).toBe('noc');
+    expect(await checked(form, 'animace')).toBe('off');
+    await choose(form, 'Podle slunce');
+    await expect.poll(() => lighting(page)).toBe('day');
+    expect(errors).toEqual([]);
+  });
+
+  test('no script, no gear', async ({ browser }, testInfo) => {
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    await page.goto('/kontakty/', { waitUntil: 'networkidle' });
+    await expect(page.locator('form[data-settings]').filter({ visible: true })).toHaveCount(0);
+    // the menu opens without a script, and has no settings in it then
+    await page.locator('.site-nav__toggle').click();
+    await expect(page.locator('#site-menu')).toBeVisible();
+    await expect(page.locator('#site-menu form[data-settings]')).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator(GEAR)).toBeHidden();
+    await context.close();
   });
 
   test('the whole thing runs under the production CSP', async ({ page }) => {
@@ -351,6 +559,8 @@ test.describe('the switch everywhere else', () => {
     });
     await openAt(page, LATE);
     await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('day');
+    await choose(await openSettings(page), 'Den');
     expect(violations).toEqual([]);
   });
 });

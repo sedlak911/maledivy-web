@@ -2437,7 +2437,8 @@ test.describe('the whole site', () => {
     const inlined = [...built.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, css]) => css);
     expect(linked.length, 'the production page links its CSS').toBeGreaterThan(0);
     const gzipped = [...linked, ...inlined].reduce((sum, css) => sum + gzipSync(css).length, 0);
-    expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(25_000);
+    // ADR 0019: the settings in the bar of every page and the letter on the landing page
+    expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(28_000);
     // ADR 0002: GSAP for the hero and nothing else, 60 kB on the landing page
     for (const src of found.external) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
     const scripts = await Promise.all(
@@ -2659,6 +2660,50 @@ test.describe('a browser without popover', () => {
       .locator('.info-menu__panel')
       .evaluate((el) => el.getBoundingClientRect().bottom);
     expect(bottom, 'nothing of the page under it').toBeLessThanOrEqual(firstText);
+  });
+
+  // the settings (P10): the gear would do nothing, so they lie in the page as the menu does
+  const gear = '.site-nav__bar [popovertarget="site-settings"]';
+
+  for (const width of [390, 1024]) {
+    test(`at ${width} px they lie in the menu in the page, showing what holds`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => localStorage.setItem('lighting-mode', 'noc'));
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, '/kontakty/');
+      await withoutPopover(page);
+      await expect(page.locator(gear), 'it would do nothing').toBeHidden();
+      const form = page.locator('#site-menu form[data-settings]');
+      await expect(form).toBeVisible();
+      await expect(form.getByRole('radio', { name: 'Noc' })).toBeChecked();
+      await form.getByRole('radio', { name: 'Den' }).check();
+      await expect(page.locator('html')).toHaveAttribute('data-lighting', 'day');
+    });
+  }
+
+  test('on a desktop they lie under the bar, clear of Informace', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('motion-paused', '1'));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/o-nas/');
+    await withoutPopover(page);
+    await expect(page.locator(gear), 'it would do nothing').toBeHidden();
+    const form = page.locator('#site-settings form[data-settings]');
+    await expect(form).toBeVisible();
+    await expect(form.getByRole('radio', { name: 'Vypnuté' })).toBeChecked();
+    const box = (selector: string) =>
+      page.locator(selector).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+      });
+    const slip = await box('#site-settings .m-paper');
+    const info = await box('.info-menu__panel');
+    const main = await box('main');
+    expect(slip.top, 'under the bar').toBeGreaterThanOrEqual(72);
+    expect(slip.bottom, 'nothing of the page under it').toBeLessThanOrEqual(main.top);
+    expect(slip.right, 'beside the cartons of Informace').toBeLessThanOrEqual(info.left);
+    await form.getByRole('radio', { name: 'Zapnuté' }).check();
+    await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
   });
 });
 

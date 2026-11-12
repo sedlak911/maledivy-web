@@ -1,0 +1,345 @@
+---
+/**
+ * The settings (DESIGN.md § Components → Nastavení, ADR 0020, review P10): Vzhled (by the sun, day,
+ * night) and Animace (on, off) on a paper slip. In the bar a gear next to Přihlášení opens it, a
+ * native popover hung on two strings from the bar and centred under the gear by CSS anchor
+ * positioning, as Informace is (InfoMenu.astro): Esc, a click outside and the focus coming back
+ * need no script. A phone shows the same settings right on the sheet of its menu: that is the
+ * `menu` variant, which the bar's slip carries too.
+ *
+ * Each copy is a form of its own, so its radios never join the other's. What they do belongs to
+ * the head script (head.source.ts), which runs on every page and before the first paint: it stores
+ * a change, sets <html>, brings the other copy along and checks the radios of a copy as it opens.
+ * Without a script there is nothing to set, and the settings are not there at all.
+ */
+import cs from '../i18n/cs.json';
+import Paper from './materials/Paper.astro';
+import PaperButton from './PaperButton.astro';
+
+interface Props {
+  /** the bar has a gear that opens a slip with them; a phone's menu shows them as they are */
+  variant: 'bar' | 'menu';
+  class?: string;
+}
+
+const { variant, class: className } = Astro.props;
+const bar = variant === 'bar';
+const SIDES = ['start', 'end'] as const;
+/** the names and values the head script reads (head.source.ts) */
+const GROUPS = [
+  {
+    name: 'vzhled',
+    legend: cs.settings.vzhled,
+    options: [
+      ['auto', cs.settings.podleSlunce],
+      ['den', cs.settings.den],
+      ['noc', cs.settings.noc],
+    ],
+  },
+  {
+    name: 'animace',
+    legend: cs.settings.animace,
+    options: [
+      ['on', cs.settings.zapnute],
+      ['off', cs.settings.vypnute],
+    ],
+  },
+] as const;
+---
+
+{bar ? (
+  <div class:list={['site-settings', 'site-settings--bar', className]}>
+    <PaperButton
+      class="site-settings__gear"
+      variant="secondary"
+      popovertarget="site-settings"
+      ariaLabel={cs.settings.nazev}
+      tiltSign={1}
+    >
+      {/* a gear cut by hand: eight teeth and a hole */}
+      <svg class="site-settings__icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill-rule="evenodd"
+          d="M9.8 4.2 10.2 1.2 13.8 1 14.2 4.3 16.1 4.9 18.7 3.1 21.2 5.5 19.2 8 20.1 9.9 23.3 10.3 23.1 13.7 20.1 14.1 19.3 16 21.1 18.4 18.7 21 16.2 18.9 14.1 19.9 13.8 22.9 10.2 22.9 9.9 19.7 7.8 19 5.3 20.9 2.9 18.6 4.7 16 3.9 14.1.8 13.7.8 10.3 3.8 9.9 4.9 7.9 2.8 5.5 5.3 3.1 7.8 5.1ZM12 8.7 9.7 9.5 8.6 11.4 8.9 13.6 10.8 15.1 13.2 15 15.1 13.7 15.6 11.4 14.2 9.4Z"
+        />
+      </svg>
+    </PaperButton>
+    <div id="site-settings" popover class="site-settings__panel">
+      <div class="site-settings__fall">
+        {SIDES.map((side) => (
+          <svg
+            class={`site-settings__string site-settings__string--${side}`}
+            viewBox="0 0 4 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              class="site-settings__string-shade"
+              d="M2 0V100"
+              vector-effect="non-scaling-stroke"
+            />
+            <path d="M2 0V100" vector-effect="non-scaling-stroke" />
+          </svg>
+        ))}
+        {/* the same settings as the menu's, on a slip of their own */}
+        <Paper color="sand" lift={2} class="site-settings__slip">
+          <Astro.self variant="menu" />
+        </Paper>
+      </div>
+    </div>
+  </div>
+) : (
+  <div class:list={['site-settings', 'site-settings--menu', className]}>
+    {/* method="dialog": a form outside a dialog that is sent goes nowhere */}
+    <form
+      class="site-settings__form"
+      data-settings
+      method="dialog"
+      autocomplete="off"
+      aria-label={cs.settings.nazev}
+    >
+      {GROUPS.map(({ name, legend, options }) => (
+        <fieldset class={`site-settings__group site-settings__group--${name}`}>
+          <legend class="note site-settings__legend">{legend}</legend>
+          <div class="site-settings__options">
+            {options.map(([value, text]) => (
+              <label class="site-settings__option">
+                <input type="radio" {name} {value} />
+                <span>{text}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </form>
+  </div>
+)}
+
+<style>
+  @layer components {
+    /* without a script nothing would answer the radios */
+    :global(html:not([data-season])) .site-settings {
+      display: none;
+    }
+
+    .site-settings--bar {
+      display: flex;
+      flex: none;
+    }
+
+    .site-settings :global(.site-settings__gear) {
+      flex: none;
+      min-inline-size: 48px;
+      min-block-size: 44px;
+      padding: 10px 12px;
+      anchor-name: --ui-settings-anchor;
+    }
+
+    .site-settings__icon {
+      display: block;
+      inline-size: 22px;
+      block-size: 22px;
+      fill: var(--ink-navy);
+    }
+
+    /*
+     * The panel only fades; the slip falls into place with its strings, its shadow on the static
+     * lift inside Paper. It hangs from the bar's lower edge centred under the gear; a browser
+     * without anchor positioning hangs it under the right end of the bar. The anchor has a block of
+     * its own: a shorthand with anchor() in it would be dropped whole there (InfoMenu.astro).
+     */
+    .site-settings__panel {
+      --space-settings-drop: 0.9rem;
+      /* how far a slip falls into place, as a carton of Informace does */
+      --space-settings-fall: 1.25rem;
+
+      position: fixed;
+      inset: 72px max(var(--sheet-pad-inline), (100vw - 90rem) / 2 + var(--sheet-pad-inline)) auto
+        auto;
+      display: none;
+      max-inline-size: calc(100vw - 2 * var(--space-s));
+      margin: 0;
+      padding: var(--space-settings-drop) var(--space-s) var(--space-s);
+      border: 0;
+      background: none;
+      color: var(--color-text);
+      overflow: visible;
+      opacity: 0;
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        display var(--dur-fast) allow-discrete,
+        overlay var(--dur-fast) allow-discrete;
+    }
+
+    @supports (justify-self: anchor-center) {
+      .site-settings__panel {
+        position-anchor: --ui-settings-anchor;
+        inset-inline: auto;
+        justify-self: anchor-center;
+      }
+    }
+
+    .site-settings__panel:popover-open {
+      display: block;
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    .site-settings__panel .site-settings__fall {
+      position: relative;
+      translate: 0 0;
+      transition: translate var(--dur-base) var(--ease-out);
+
+      @starting-style {
+        translate: 0 calc(-1 * var(--space-settings-fall));
+      }
+    }
+
+    /* two strings from the bar hold the slip level; their ends go behind it */
+    .site-settings__string {
+      position: absolute;
+      inset-block-end: calc(100% - 0.6rem);
+      inline-size: 4px;
+      block-size: calc(var(--space-settings-drop) + 0.6rem);
+      overflow: visible;
+      fill: none;
+      stroke: var(--paper-wood);
+      stroke-width: 1.5;
+    }
+
+    .site-settings__string--start {
+      inset-inline-start: calc(25% - 2px);
+    }
+
+    .site-settings__string--end {
+      inset-inline-start: calc(75% - 2px);
+    }
+
+    .site-settings__string-shade {
+      stroke: rgb(var(--shadow-rgb) / 0.22);
+      translate: calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px);
+    }
+
+    .site-settings :global(.site-settings__slip) {
+      --paper-pad: var(--space-s);
+
+      position: relative;
+      z-index: 1;
+    }
+
+    /* in a phone's menu they lie on the sheet under the links, from where the tags hang */
+    .site-settings--menu {
+      padding: var(--space-xs) var(--space-m) var(--space-s);
+    }
+
+    .site-settings--bar .site-settings--menu {
+      padding: 0;
+    }
+
+    .site-settings__form {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .site-settings__group {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .site-settings__legend {
+      padding: 0;
+    }
+
+    .site-settings__options {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: var(--space-2xs);
+    }
+
+    /* a whole thumb's room around each choice: its words are part of it. Each group takes one row
+       on a phone of 390 px; a narrower one wraps it */
+    .site-settings__option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      min-block-size: 44px;
+      padding-inline: 0 var(--space-3xs);
+      border-radius: var(--rounded-soft);
+      font-family: var(--font-face-ui, var(--font-ui)), system-ui, sans-serif;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    /* a ring drawn in ink, a dot of ink in it when chosen */
+    .site-settings__option input {
+      flex: none;
+      inline-size: 20px;
+      block-size: 20px;
+      margin: 0;
+      border: 2px solid var(--ink-navy);
+      border-radius: var(--rounded-pill);
+      background-color: transparent;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .site-settings__option input:checked {
+      background-image: radial-gradient(circle, var(--ink-navy) 0 4px, transparent 4.5px);
+    }
+
+    /* the ring of the focus goes round the choice and its words */
+    .site-settings__option:has(:focus-visible) {
+      outline: var(--focus-width) solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+
+    .site-settings__option input:focus-visible {
+      outline: none;
+    }
+
+    /* forced colours drop the drawn dot: the browser's own radio says it then */
+    @media (forced-colors: active) {
+      .site-settings__option input {
+        appearance: auto;
+      }
+    }
+
+    /* under reduced motion nothing loops, so there is nothing to switch off (WCAG 2.2.2) */
+    @media (prefers-reduced-motion: reduce) {
+      .site-settings__group--animace {
+        display: none;
+      }
+    }
+
+    /* without popover the gear does nothing: from 75 rem the slip lies under the left end of the
+       bar, beside the cartons of Informace (SiteNav.astro makes the room), below that in the menu */
+    @supports not selector(:popover-open) {
+      .site-settings__panel {
+        position: absolute;
+        inset: 72px auto auto var(--sheet-pad-inline);
+        display: block;
+        justify-self: auto;
+        opacity: 1;
+      }
+
+      .site-settings__panel .site-settings__fall {
+        transition: none;
+      }
+
+      .site-settings :global(.site-settings__gear) {
+        display: none;
+      }
+
+      .site-settings--bar .site-settings__form {
+        grid-auto-flow: column;
+        gap: var(--space-m);
+      }
+    }
+  }
+</style>

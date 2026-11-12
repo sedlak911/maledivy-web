@@ -26,10 +26,18 @@
   "lighting": {
     "toggle": "Přepnout světlý a tmavý režim"
   },
+  "settings": {
+    "nazev": "Nastavení",
+    "vzhled": "Vzhled",
+    "podleSlunce": "Podle slunce",
+    "den": "Den",
+    "noc": "Noc",
+    "animace": "Animace",
+    "zapnute": "Zapnuté",
+    "vypnute": "Vypnuté"
+  },
   "hero": {
-    "proRodice": "Informace pro rodiče",
-    "zastavit": "Zastavit animace",
-    "spustit": "Spustit animace"
+    "proRodice": "Informace pro rodiče"
   },
   "event": {
     "kdy": "Kdy",

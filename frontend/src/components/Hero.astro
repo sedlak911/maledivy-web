@@ -120,18 +120,13 @@ const scene = heroScene(seed);
         <p class="body-sm"></p>
       </Paper>
     </div>
-    <div class="hero__motion" data-pause={cs.hero.zastavit} data-resume={cs.hero.spustit} hidden>
-      <Paper color="cream" lift={2} tilt="xs" tiltSign={1} class="hero__motion-tag" />
-      <button type="button" class="body-sm">
-        {cs.hero.zastavit}
-      </button>
-    </div>
   </div>
 </section>
 
 <script>
-  // one tag: a small one of its own could end up inline, and the CSP would stop it. The toggle goes
-  // first, so a pause is on before any loop can start
+  // one tag: a small one of its own could end up inline, and the CSP would stop it. The motion goes
+  // first: a weak browser is paused before the hero builds its timeline (the visitor's own pause is
+  // on from the head script, before the first paint)
   import '../scripts/motion-toggle';
   import '../scripts/bar-arrived';
   import '../scripts/hero';
@@ -544,58 +539,12 @@ const scene = heroScene(seed);
       pointer-events: auto;
     }
 
-    .hero__motion[hidden],
     .hero__weather[hidden] {
       display: none;
     }
 
     .hero__weather :global(.m-paper--sheet > .m__lift > .m__paper) {
       padding: var(--space-3xs) var(--space-xs);
-    }
-
-    /* a small tag like the label beside it, with a whole thumb's room around its words */
-    .hero__motion {
-      position: relative;
-    }
-
-    .hero__motion :global(.hero__motion-tag) {
-      position: absolute;
-      inset: 6px 0;
-      transition: translate var(--dur-fast) var(--ease-out);
-    }
-
-    .hero__motion :global(.hero__motion-tag > .m__lift),
-    .hero__motion :global(.hero__motion-tag > .m__lift > .m__paper) {
-      block-size: 100%;
-      min-block-size: 0;
-      padding: 0;
-    }
-
-    .hero__motion button {
-      position: relative;
-      display: block;
-      min-block-size: 44px;
-      padding: 0 var(--space-xs);
-      border: 0;
-      background: none;
-      color: var(--color-text);
-      font-family: var(--font-face-ui, var(--font-ui)), system-ui, sans-serif;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .hero__motion:has(button:hover) :global(.hero__motion-tag) {
-        translate: var(--lift-shift);
-      }
-    }
-
-    .hero__motion:has(button:focus-visible) :global(.hero__motion-tag) {
-      translate: var(--lift-shift);
-    }
-
-    .hero__motion:has(button:active) :global(.hero__motion-tag) {
-      translate: var(--press-shift);
     }
 
     .hero__weather p {
@@ -618,7 +567,8 @@ const scene = heroScene(seed);
       }
     }
 
-    /* the label and the toggle do not fit one row on the narrowest phones */
+    /* the narrowest phones keep the second row of the corner, where the pause tag stood beside the
+       label until it went into the settings (P10): the words stay where the owner has seen them */
     @media (min-height: 30rem) and (max-width: 26rem) {
       .hero__content {
         padding-block-end: calc(2 * 44px + 2 * var(--space-m) + var(--space-s));

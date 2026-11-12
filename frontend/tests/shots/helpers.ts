@@ -50,3 +50,44 @@ export async function clickInBar(page: Page, target: string | Locator) {
   const box = (await control.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
+
+/** no cross-fade of day and night lies over the page: a click during one lands on the fade */
+export async function calm(page: Page) {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) => !(a.effect as KeyframeEffect | null)?.pseudoElement?.includes('view-transition'),
+      ),
+  );
+}
+
+/** the gear in the bar (P10), which a phone keeps in its menu instead */
+export const GEAR = '.site-nav__bar [popovertarget="site-settings"]';
+
+/**
+ * Opens the settings as a hand does and returns the form shown: behind the gear in the bar, or on
+ * a phone in the menu. On the landing page the bar first comes in with a little scrolling (P30).
+ */
+export async function openSettings(page: Page): Promise<Locator> {
+  if (new URL(page.url()).pathname === '/') {
+    await page.evaluate(() => {
+      if (window.scrollY < 120) window.scrollTo({ top: 120, behavior: 'instant' });
+    });
+  }
+  const inBar = await page.locator(GEAR).isVisible();
+  const popover = page.locator(inBar ? '#site-settings' : '#site-menu');
+  if (!(await popover.evaluate((el) => el.matches(':popover-open')))) {
+    await calm(page);
+    await clickInBar(page, inBar ? GEAR : '.site-nav__toggle');
+  }
+  const form = popover.locator('form[data-settings]');
+  await expect(form).toBeVisible();
+  return form;
+}
+
+/** one choice in an open copy of the settings, by its words */
+export async function choose(form: Locator, name: string) {
+  await calm(form.page());
+  await form.getByRole('radio', { name, exact: true }).check();
+}

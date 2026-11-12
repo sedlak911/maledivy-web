@@ -1,5 +1,6 @@
 import { expect, type Page, test } from './base';
 import { gzipSync } from 'node:zlib';
+import { choose, openSettings } from './helpers';
 
 /**
  * The real weather at Borač in the collage (DESIGN.md § Motion, ADR 0007). Data comes through a
@@ -141,7 +142,7 @@ test.describe('the sky', () => {
 });
 
 test.describe('what falls', () => {
-  test('rain falls, and stops with the toggle', async ({ page }) => {
+  test('rain falls, and stops with the settings', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openWith(page, { ...CLEAR, kod: 61, oblacnost: 100 });
     const rain = page.locator('.hero-rain--near');
@@ -149,7 +150,7 @@ test.describe('what falls', () => {
     const state = () =>
       rain.evaluate((el) => el.getAnimations().map((animation) => animation.playState));
     await expect.poll(state).toEqual(['running']);
-    await page.locator('.hero__motion button').click();
+    await choose(await openSettings(page), 'Vypnuté');
     await expect.poll(state).toEqual(['paused']);
   });
 
@@ -269,14 +270,14 @@ test.describe('the label', () => {
     [1440, 900],
     [844, 390],
   ] as const) {
-    test(`stays clear of the buttons and the toggle at ${width}×${height}`, async ({ page }) => {
+    test(`stays clear of the buttons at ${width}×${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await openWith(page, { ...CLEAR, kod: 95, oblacnost: 100, teplota: -12 });
       await expect(label(page)).toBeVisible();
       const box = (await label(page).boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
-      for (const selector of ['.hero__actions', '.hero__motion button']) {
+      for (const selector of ['.hero__actions']) {
         const other = (await page.locator(selector).boundingBox())!;
         const apart = Math.max(
           box.x - (other.x + other.width),

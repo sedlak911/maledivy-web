@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from './base';
 import sharp from 'sharp';
-import { clickInBar } from './helpers';
+import { choose, clickInBar, GEAR, openSettings } from './helpers';
 
 /**
  * The first screen of the landing page. What the content says is in site.spec.ts; here is the
@@ -141,9 +141,9 @@ test.describe('the still collage', () => {
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
 
-  test('no script, no pause toggle', async ({ page }) => {
+  test('no script, no gear for the settings', async ({ page }) => {
     await open(page);
-    await expect(page.locator('.hero__motion')).toBeHidden();
+    await expect(page.locator(GEAR)).toBeHidden();
   });
 });
 
@@ -668,17 +668,6 @@ const seek = (page: Page, selector: string, time: 'start' | 'end') =>
     { selector, time },
   );
 
-const gap = (
-  a: { x: number; y: number; width: number; height: number },
-  b: { x: number; y: number; width: number; height: number },
-) =>
-  Math.max(
-    a.x - (b.x + b.width),
-    b.x - (a.x + a.width),
-    a.y - (b.y + b.height),
-    b.y - (a.y + a.height),
-  );
-
 test.describe('the idle loops', () => {
   test('everything named in DESIGN.md loops at its speed', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -809,26 +798,59 @@ test.describe('the idle loops', () => {
     await expect.poll(running).toBeGreaterThan(0);
   });
 
-  test('the toggle stops and resumes the loops', async ({ page }) => {
+  test('the hero has no pause tag any more', async ({ page }) => {
     await open(page);
-    const button = page.locator('.hero__motion button');
-    await expect(button).toHaveText('Zastavit animace');
-    await button.click();
+    await expect(page.locator('.hero__motion')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /animace/i })).toHaveCount(0);
+  });
+
+  test('Vypnuté in the settings stops the loops, Zapnuté starts them again', async ({ page }) => {
+    await open(page);
+    const form = await openSettings(page);
+    await choose(form, 'Vypnuté');
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
-    await expect(button).toHaveText('Spustit animace');
     expect((await loops(page)).every((loop) => loop.state === 'paused')).toBe(true);
-    await button.click();
+    await choose(form, 'Zapnuté');
     await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
-    await expect(button).toHaveText('Zastavit animace');
     expect((await loops(page)).some((loop) => loop.state === 'running')).toBe(true);
+  });
+
+  test('Vypnuté stops the loops before they start, on the next page too', async ({ page }) => {
+    await open(page, '/o-nas/');
+    await choose(await openSettings(page), 'Vypnuté');
+    expect(await page.evaluate(() => localStorage.getItem('motion-paused'))).toBe('1');
+    await open(page);
+    const all = await page.evaluate(() =>
+      document
+        .querySelector('.first-screen')!
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect!.getComputedTiming().iterations === Infinity)
+        .map((a) => ({ state: a.playState, time: Number(a.currentTime) })),
+    );
+    expect(all.length).toBeGreaterThan(0);
+    // paused from their very first frame: none of them has moved on at all
+    expect(all.filter((a) => a.state !== 'paused' || a.time > 0)).toEqual([]);
+  });
+
+  test('Zapnuté starts them again', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('motion-paused', '1'));
+    await open(page);
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+    const form = await openSettings(page);
+    await expect(form.getByRole('radio', { name: 'Vypnuté' })).toBeChecked();
+    await choose(form, 'Zapnuté');
+    await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
+    await expect
+      .poll(async () => (await loops(page)).some((loop) => loop.state === 'running'))
+      .toBe(true);
+    expect(await page.evaluate(() => localStorage.getItem('motion-paused'))).toBe('0');
   });
 
   test('a pause survives a reload and a trip down the page', async ({ page }) => {
     await open(page);
-    await page.locator('.hero__motion button').click();
+    await choose(await openSettings(page), 'Vypnuté');
     await open(page);
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
-    await expect(page.locator('.hero__motion button')).toHaveText('Spustit animace');
     const allPaused = async () => (await loops(page)).every((loop) => loop.state === 'paused');
     expect(await allPaused()).toBe(true);
     await scrollTrack(page, 1);
@@ -836,9 +858,11 @@ test.describe('the idle loops', () => {
     await scrollTrack(page, 0);
     await page.waitForTimeout(800);
     expect(await allPaused()).toBe(true);
+    const form = await openSettings(page);
+    await expect(form.getByRole('radio', { name: 'Vypnuté' })).toBeChecked();
   });
 
-  test('the toggle works where the browser keeps nothing', async ({ page }) => {
+  test('the pause works where the browser keeps nothing', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript(() => {
@@ -850,33 +874,20 @@ test.describe('the idle loops', () => {
       Storage.prototype.removeItem = refuse;
     });
     await open(page);
-    await page.locator('.hero__motion button').click();
+    const form = await openSettings(page);
+    await choose(form, 'Vypnuté');
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
-    await page.locator('.hero__motion button').click();
+    await choose(form, 'Zapnuté');
     await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
     expect(errors).toEqual([]);
   });
 
-  for (const [width, height] of SCREENS) {
-    test(`the toggle is a real target out of the way at ${width}×${height}`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
-      await open(page);
-      const toggle = page.locator('.hero__motion button');
-      const box = (await toggle.boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      for (const selector of ['.hero__slogan', '.hero__actions']) {
-        const other = (await page.locator(selector).boundingBox())!;
-        expect(gap(box, other), selector).toBeGreaterThanOrEqual(12);
-      }
-      await toggle.click({ trial: true, timeout: 3000 });
-    });
-  }
-
-  test('reduced motion: no toggle and no loops', async ({ page }) => {
+  test('reduced motion: no Animace in the settings and no loops', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
-    await expect(page.locator('.hero__motion')).toBeHidden();
+    const form = await openSettings(page);
+    await expect(form.getByRole('group', { name: 'Vzhled' })).toBeVisible();
+    await expect(form.getByRole('group', { name: 'Animace' })).toBeHidden();
     expect(await loops(page)).toEqual([]);
   });
 });
@@ -914,20 +925,15 @@ test.describe('the palm', () => {
     test(`the words win over the palm at ${width}×${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await open(page);
-      const wins = await page
-        .locator('.hero__actions .paper-button, .hero__motion button')
-        .evaluateAll((buttons) =>
-          buttons.map((button) => {
-            button.scrollIntoView({ block: 'center', behavior: 'instant' });
-            const box = button.getBoundingClientRect();
-            const hit = document.elementFromPoint(
-              box.left + box.width / 2,
-              box.top + box.height / 2,
-            );
-            return button.contains(hit);
-          }),
-        );
-      expect(wins).toEqual([true, true, true]);
+      const wins = await page.locator('.hero__actions .paper-button').evaluateAll((buttons) =>
+        buttons.map((button) => {
+          button.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const box = button.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return button.contains(hit);
+        }),
+      );
+      expect(wins).toEqual([true, true]);
     });
   }
 

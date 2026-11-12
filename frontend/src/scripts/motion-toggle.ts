@@ -1,20 +1,18 @@
 /**
- * The pause of the hero's loops (WCAG 2.2.2, DESIGN.md § Components). It needs no GSAP: the loops
- * are CSS and read html[data-motion]. Under reduced motion nothing runs, so there is nothing to
- * pause and the toggle stays hidden. A weak browser pauses by itself (perf.ts), which is marked
- * apart and not remembered; the visitor's choice, either way, is remembered and always wins.
+ * The pause of the hero's loops (WCAG 2.2.2, DESIGN.md § Components → Nastavení). It needs no GSAP:
+ * the loops are CSS and read html[data-motion]. The visitor's own pause is Animace in the settings,
+ * which the head script stores and puts on <html> before the first paint (head.source.ts), and it
+ * tells this module of every change (SETTINGS_MOTION_EVENT). What is left here is a weak browser:
+ * it pauses by itself (perf.ts), marked apart and not remembered, unless the visitor has chosen;
+ * the visitor's choice, either way, always wins.
  */
 import { note } from './diag';
 import { browserSigns, WEAK_EVENT, watchFrames, weakByNature } from './perf';
 
 const KEY = 'motion-paused';
+/** what the head script sends on a change of Animace in the settings */
+export const SETTINGS_MOTION_EVENT = 'settings:motion';
 const root = document.documentElement;
-const wrapper = document.querySelector<HTMLElement>('.hero__motion');
-const button = wrapper?.querySelector('button');
-
-export function motionPaused(): boolean {
-  return root.dataset.motion === 'paused';
-}
 
 /** what the visitor said, if anything */
 function remembered(): boolean | null {
@@ -26,20 +24,9 @@ function remembered(): boolean | null {
   }
 }
 
-function remember(paused: boolean): void {
-  try {
-    localStorage.setItem(KEY, paused ? '1' : '0');
-  } catch {
-    // a browser that keeps nothing still pauses, for this visit
-  }
-}
-
 function show(paused: boolean): void {
   if (paused) root.dataset.motion = 'paused';
   else delete root.dataset.motion;
-  if (button && wrapper) {
-    button.textContent = (paused ? wrapper.dataset.resume : wrapper.dataset.pause) ?? '';
-  }
 }
 
 /** a weak browser pauses by itself; the dev panel calls it to play one (src/dev/) */
@@ -49,7 +36,8 @@ export function pauseAsWeak(): void {
   document.dispatchEvent(new Event(WEAK_EVENT));
 }
 
-if (wrapper && button) {
+// only a page with the hero has loops to pause
+if (document.querySelector('.hero')) {
   const motionAllowed = window.matchMedia('(prefers-reduced-motion: no-preference)');
   const choice = remembered();
   let decided = choice !== null;
@@ -71,17 +59,11 @@ if (wrapper && button) {
     }
   }
 
-  button.addEventListener('click', () => {
-    const paused = !motionPaused();
+  // the head script has set <html> already; from now on the choice is the visitor's, not a guess
+  document.addEventListener(SETTINGS_MOTION_EVENT, (event) => {
+    const { paused } = (event as CustomEvent<{ paused: boolean }>).detail;
     decided = true;
     root.removeAttribute('data-motion-auto');
-    show(paused);
-    remember(paused);
+    note('motion', paused ? 'paused: the visitor chose it' : 'runs: the visitor chose it');
   });
-
-  const offer = () => {
-    wrapper.hidden = !motionAllowed.matches;
-  };
-  offer();
-  motionAllowed.addEventListener('change', offer);
 }

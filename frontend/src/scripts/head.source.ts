@@ -5,15 +5,19 @@
  * This is the readable source. `make head` (tools/generate-head.ts) builds the shipped
  * `head.inline.js` from it and writes its CSP hash into ops/nginx/security-headers.conf.
  */
-const root = document.documentElement;
-const data = root.dataset;
+const doc = document;
+const on = addEventListener;
+const data = doc.documentElement.dataset;
 
 const NOTICE_KEY = 'notice-closed';
 const LIGHTING_KEY = 'lighting';
 const MODE_KEY = 'lighting-mode';
 const MOTION_KEY = 'motion-paused';
+/** both copies of the settings (SiteSettings.astro): the bar's and the one in a phone's menu */
+const SETTINGS = 'form[data-settings]';
 /** a chosen lighting lasts 16.7 h at most (ADR 0008) */
 const LIGHTING_LIFETIME = 6e7;
+const NIGHT = 'night';
 
 /** Sunrise and sunset at Borač (decimal hours, local time), one value per month, January first. */
 const SUNRISE = [7.8, 7.1, 6.2, 6.1, 5.3, 4.9, 5.2, 5.9, 6.6, 7.4, 7.2, 7.8];
@@ -24,12 +28,14 @@ const read = (key: string) => {
   try {
     return localStorage.getItem(key);
   } catch {
-    return null;
+    // nothing, as if it had never been stored
   }
 };
-const write = (key: string, value: string) => {
+/** writes a value, or with none removes the key */
+const write = (key: string, value?: string) => {
   try {
-    localStorage.setItem(key, value);
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
   } catch {
     // the choice then holds until the page is closed
   }
@@ -53,9 +59,11 @@ const clock = hour < sunrise - 0.5 || hour > sunset + 0.5 ? 'n' : 'd';
 
 // The look is the base: the visitor's mode, else the clock (lighting.ts holds the same rule)
 const stored = read(MODE_KEY);
-const mode = stored === 'den' || stored === 'noc' ? stored : 'auto';
-data.lightingMode = mode;
-const base = mode === 'den' ? 'd' : mode === 'noc' ? 'n' : clock;
+data.lightingMode = stored === 'den' || stored === 'noc' ? stored : 'auto';
+/** the letter of the base of a fixed mode; by the sun it is the clock's */
+const BASE: Record<string, string> = { den: 'd', noc: 'n' };
+// the settings change it while the page is open
+let base = BASE[data.lightingMode] ?? clock;
 
 // A chosen lighting is `<chosen><base then><time>`; it counts only while the base is still the same
 let lighting = base;
@@ -64,19 +72,26 @@ if (chosen && chosen[1] === base && +now - +chosen.slice(2) < LIGHTING_LIFETIME)
   lighting = chosen[0];
   // weather.ts leaves a look alone while this is on <html>: the head honoured the choice, so must it
   data.lightingChosen = '';
-} else if (chosen) write(LIGHTING_KEY, '');
+} else if (chosen) write(LIGHTING_KEY);
 
+const look = () => (lighting === 'n' ? NIGHT : 'day');
 const paintLighting = () => {
-  data.lighting = lighting === 'n' ? 'night' : 'day';
+  data.lighting = look();
 };
 paintLighting();
+/** a change of the look while the page is open cross-fades where the browser can */
+const repaint = () => {
+  if (data.lighting === look()) return;
+  if (doc.startViewTransition) doc.startViewTransition(paintLighting);
+  else paintLighting();
+};
 
 data.phase =
-  clock === 'n' ? 'night' : hour < sunrise + 2 ? 'morning' : hour > sunset - 2 ? 'evening' : 'day';
+  clock === 'n' ? NIGHT : hour < sunrise + 2 ? 'morning' : hour > sunset - 2 ? 'evening' : 'day';
 data.season =
   month > 10 || month < 2 ? 'winter' : month > 7 ? 'autumn' : month < 5 ? 'spring' : 'summer';
 
-addEventListener('click', (event) => {
+on('click', (event) => {
   const target = event.target as Element;
   const close = target.closest?.<HTMLElement>('[data-notice-close]');
   if (close) {
@@ -86,13 +101,51 @@ addEventListener('click', (event) => {
     data.noticeClosed = list.join(' ');
     write(NOTICE_KEY, data.noticeClosed);
   } else if (target.closest?.('[data-lighting-toggle]')) {
-    lighting = data.lighting === 'night' ? 'd' : 'n';
+    lighting = data.lighting === NIGHT ? 'd' : 'n';
     data.lightingChosen = '';
     write(LIGHTING_KEY, lighting + base + Date.now());
-    if (document.startViewTransition) document.startViewTransition(paintLighting);
-    else paintLighting();
+    repaint();
   } else {
     // a link inside a popover closes it
     target.closest?.('a')?.closest<HTMLElement>('[popover]')?.hidePopover?.();
   }
 });
+
+// The settings: each copy is a form of its own, and both show what the page holds
+const showSettings = () => {
+  for (const form of doc.querySelectorAll<HTMLFormElement>(SETTINGS)) {
+    form.vzhled.value = data.lightingMode;
+    form.animace.value = data.motion ? 'off' : 'on';
+  }
+};
+
+on('change', (event) => {
+  const { name, value, form } = event.target as HTMLInputElement;
+  if (!form?.matches(SETTINGS)) return;
+  if (name === 'vzhled') {
+    // the new base: a fixed mode is stored, by the sun is no stored mode at all. A choice of the
+    // sun made over the old base is gone, and the weather may move the look again (weather.ts
+    // leaves it alone while data-lighting-chosen is there)
+    write(MODE_KEY, BASE[value] && value);
+    write(LIGHTING_KEY);
+    delete data.lightingChosen;
+    data.lightingMode = value;
+    base = BASE[value] ?? clock;
+    // by the sun is the real sun where the weather has told the page of it (data-phase)
+    lighting = BASE[value] ?? (data.phase === NIGHT ? 'n' : 'd');
+    repaint();
+  } else {
+    // the other group, Animace: the hero's loops. motion-toggle.ts hears of it and stops guessing
+    // about a weak browser
+    const paused = value === 'off';
+    write(MOTION_KEY, paused ? '1' : '0');
+    if (paused) data.motion = 'paused';
+    else delete data.motion;
+    doc.dispatchEvent(new CustomEvent('settings:motion', { detail: { paused } }));
+  }
+  showSettings();
+});
+// a copy that opens shows what holds now (a weak browser may have paused the loops since); without
+// popover nothing opens, so they show it from the start too
+on('beforetoggle', showSettings, true);
+on('DOMContentLoaded', showSettings);

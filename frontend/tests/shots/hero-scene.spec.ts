@@ -317,10 +317,11 @@ test.describe('after the graphic review', () => {
 
   test('paused, the bolts hang still and the sky does not flash', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    // the pause the settings keep (Vypnuté); a lab page has no bar to choose it in
+    await page.addInitScript(() => localStorage.setItem('motion-paused', '1'));
     await open(page, '/lab/hero/?pocasi=bourka');
     await expect(page.locator('.hero-cloud--near .hero-bolt')).toBeVisible();
-    await page.getByRole('button', { name: 'Zastavit animace' }).click();
-    await expect(page.getByRole('button', { name: 'Spustit animace' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
     const still = await page.evaluate(() => ({
       bolts: [...document.querySelectorAll<HTMLElement>('.hero-storm')]
         .filter((el) => getComputedStyle(el).display !== 'none')
@@ -461,21 +462,6 @@ test.describe('after the graphic review', () => {
       );
       expect(Math.max(one!.left, two!.left)).toBeLessThan(Math.min(one!.right, two!.right) + 12);
     }
-  });
-
-  test('the pause is a small tag, not a third main button', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await open(page);
-    await expect(page.locator('.hero__motion .paper-button')).toHaveCount(0);
-    await expect(page.locator('.hero__motion .m-paper')).toHaveCount(1);
-    const m = await page.evaluate(() => {
-      const tag = document.querySelector('.hero__motion .m__paper')!.getBoundingClientRect();
-      const main = document.querySelector('.hero__actions .paper-button')!.getBoundingClientRect();
-      const button = document.querySelector('.hero__motion button')!.getBoundingClientRect();
-      return { tag: tag.height, main: main.height, button: button.height };
-    });
-    expect(m.button).toBeGreaterThanOrEqual(44);
-    expect(m.tag).toBeLessThan(m.main);
   });
 });
 

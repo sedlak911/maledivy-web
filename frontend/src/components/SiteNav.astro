@@ -12,9 +12,9 @@ import cs from '../i18n/cs.json';
 import { isNavGroup, type NavEntry, type NavLink } from '../lib/content';
 import InfoMenu from './InfoMenu.astro';
 import Logo from './brand/Logo.astro';
-import LightingToggle from './LightingToggle.astro';
 import PaperButton from './PaperButton.astro';
 import PaperMenu from './PaperMenu.astro';
+import SiteSettings from './SiteSettings.astro';
 
 interface Props {
   /** the menu of the coming year (lib/content.ts, chromeOf), worked out by Layout */
@@ -51,7 +51,7 @@ const { entries, cta } = Astro.props;
         ))}
       </ul>
     </nav>
-    <LightingToggle class="site-nav__lighting" />
+    <SiteSettings variant="bar" class="site-nav__settings" />
     <PaperButton class="site-nav__cta" href={cta.href} tiltSign={-1}>
       {cta.text}
     </PaperButton>
@@ -68,7 +68,7 @@ const { entries, cta } = Astro.props;
     </PaperButton>
   </div>
   <PaperMenu id="site-menu" label={cs.nav.ariaMain} items={entries}>
-    <LightingToggle class="site-nav__lighting-menu" />
+    <SiteSettings variant="menu" class="site-nav__settings-menu" />
   </PaperMenu>
 </header>
 
@@ -242,11 +242,12 @@ const { entries, cta } = Astro.props;
       }
     }
 
-    /* without popover the cartons of Info lie under the bar (InfoMenu.astro): room for them */
+    /* without popover the cartons of Info and the settings lie under the bar (InfoMenu.astro,
+       SiteSettings.astro): room for them */
     @supports not selector(:popover-open) {
       @media (min-width: 75rem) {
         .site-nav {
-          padding-block-end: 6.5rem;
+          padding-block-end: 8.5rem;
         }
       }
     }
@@ -261,20 +262,20 @@ const { entries, cta } = Astro.props;
       }
     }
 
-    /* the switch is in the bar where there is room for it, otherwise in the menu */
-    .site-nav :global(.site-nav__lighting-menu) {
+    /* the settings are behind the gear in the bar where there is room for it, otherwise in the menu */
+    .site-nav :global(.site-nav__settings-menu) {
       display: none;
     }
 
     /* a phone has room for the three of them only if the logo and the button give way: the word
        on the button may take two lines, the logo stays one size down from its 46 px */
     @media (max-width: 30rem) {
-      .site-nav :global(.site-nav__lighting) {
+      .site-nav :global(.site-nav__settings) {
         display: none;
       }
 
-      .site-nav :global(.site-nav__lighting-menu) {
-        display: inline-flex;
+      .site-nav :global(.site-nav__settings-menu) {
+        display: block;
       }
 
       .site-nav__bar {
@@ -309,6 +310,24 @@ const { entries, cta } = Astro.props;
 
       .site-nav :global(.site-nav__cta) {
         padding-inline: 8px;
+      }
+    }
+
+    /* without popover the gear does nothing: below 75 rem the settings lie in the menu, which lies
+       in the page; from 75 rem the slip lies under the bar (SiteSettings.astro) */
+    @supports not selector(:popover-open) {
+      .site-nav :global(.site-nav__settings) {
+        display: none;
+      }
+
+      .site-nav :global(.site-nav__settings-menu) {
+        display: block;
+      }
+
+      @media (min-width: 75rem) {
+        .site-nav :global(.site-nav__settings) {
+          display: flex;
+        }
       }
     }
   }

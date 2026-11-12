@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './base';
+import { choose, openSettings } from './helpers';
 
 /** a browser that says it is weak, and has not been told anything by the visitor */
 const weakBrowser = (page: Page, choice: string | null = null) =>
@@ -22,8 +23,9 @@ test.describe('a weak browser', () => {
     await expect(html(page)).toHaveAttribute('data-motion-auto', /.*/);
     // nothing of it is remembered as the visitor's own choice
     expect(await page.evaluate(() => localStorage.getItem('motion-paused'))).toBeNull();
-    // and the visitor can see that, and has the way to start them again
-    await expect(page.locator('.hero__motion button')).toHaveText('Spustit animace');
+    // and the visitor can see that in the settings, and has the way to start them again
+    const form = await openSettings(page);
+    await expect(form.getByRole('radio', { name: 'Vypnuté' })).toBeChecked();
   });
 
   test('with ?debug the page notes why the loops stopped', async ({ page }) => {
@@ -42,20 +44,25 @@ test.describe('a weak browser', () => {
   test("the visitor's choice wins", async ({ page }) => {
     await weakBrowser(page, '0');
     await page.goto('/');
-    await expect(page.locator('.hero__motion button')).toHaveText('Zastavit animace');
     await expect(html(page)).not.toHaveAttribute('data-motion', 'paused');
     await expect(html(page)).not.toHaveAttribute('data-motion-auto', /.*/);
+    const form = await openSettings(page);
+    await expect(form.getByRole('radio', { name: 'Zapnuté' })).toBeChecked();
   });
 
   test('starting them again is remembered, and stops the guessing', async ({ page }) => {
     await weakBrowser(page);
     await page.goto('/');
-    await page.locator('.hero__motion button').click();
+    await expect(html(page)).toHaveAttribute('data-motion-auto', /.*/);
+    await choose(await openSettings(page), 'Zapnuté');
     await expect(html(page)).not.toHaveAttribute('data-motion', 'paused');
     await expect(html(page)).not.toHaveAttribute('data-motion-auto', /.*/);
+    expect(await page.evaluate(() => localStorage.getItem('motion-paused'))).toBe('0');
     await page.reload();
-    await expect(page.locator('.hero__motion button')).toHaveText('Zastavit animace');
     await expect(html(page)).not.toHaveAttribute('data-motion', 'paused');
+    await expect(html(page)).not.toHaveAttribute('data-motion-auto', /.*/);
+    const form = await openSettings(page);
+    await expect(form.getByRole('radio', { name: 'Zapnuté' })).toBeChecked();
   });
 
   test('keeps the fade and drops the parallax', async ({ page }) => {

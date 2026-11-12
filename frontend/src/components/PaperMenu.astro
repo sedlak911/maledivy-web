@@ -3,7 +3,9 @@
  * The menu of a phone: a torn sheet dropping from under the navigation, each item a tag pegged to
  * its own string. A native popover: Esc, a click outside and the focus coming back to the button
  * need no script; a link inside it closes it through the head script (ADR 0005). A group (Info) is
- * a note on the sheet with its links as rows under it; the rows count on through it.
+ * a note on the sheet with its links as rows under it; the rows count on through it. What the slot
+ * brings (the settings on a phone, SiteNav.astro) lies on the sheet under the rows, above its torn
+ * edge.
  */
 import { isNavGroup, type NavEntry } from '../lib/content';
 
@@ -141,6 +143,8 @@ const rows: Row[] = items.flatMap((entry): Row[] =>
       /* seven rows do not fit a phone held sideways */
       max-block-size: calc(100svh - 72px - var(--space-m));
       overflow: clip auto;
+      /* the torn edge takes the bottom of the sheet, under the rows and whatever the slot brings */
+      padding-block-end: var(--edge-torn-depth);
       background-color: var(--paper-cream);
       mask-image: linear-gradient(#000 0 0), var(--edge-torn-bottom-1);
       mask-size:
@@ -154,7 +158,7 @@ const rows: Row[] = items.flatMap((entry): Row[] =>
 
     .paper-menu__list {
       margin: 0;
-      padding: var(--space-m) var(--space-m) calc(var(--space-s) + var(--edge-torn-depth));
+      padding: var(--space-m) var(--space-m) var(--space-s);
       list-style: none;
     }
 

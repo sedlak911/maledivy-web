@@ -1098,6 +1098,50 @@ test.describe('mobile menu', () => {
   });
 });
 
+test.describe('the settings', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/o-nas/', { waitUntil: 'networkidle' });
+  });
+
+  test('the slip falls in on its strings and fades, its shadow sits still', async ({ page }) => {
+    await slowMotion(page);
+    await page.click('.site-nav__bar [popovertarget="site-settings"]');
+    await expect.poll(() => animatedProps(page, '#site-settings')).toContain('translate');
+    const props = await animatedProps(page, '#site-settings');
+    expect(props).toContain('opacity');
+    for (const prop of props) expect(ALLOWED).toContain(prop);
+    const still = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('#site-settings .m__lift')].flatMap((el) =>
+          el.getAnimations(),
+        ).length,
+    );
+    expect(still, 'the filter of the paper does not move').toBe(0);
+  });
+
+  test('a choice moves nothing on the slip', async ({ page }) => {
+    await page.click('.site-nav__bar [popovertarget="site-settings"]');
+    await settled(page, '#site-settings');
+    await slowMotion(page);
+    await page.locator('#site-settings').getByRole('radio', { name: 'Vypnuté' }).check();
+    expect(await animatedProps(page, '#site-settings')).toEqual([]);
+  });
+
+  test('reduced motion: the slip is there at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.click('.site-nav__bar [popovertarget="site-settings"]');
+    const durations = await page.evaluate(() =>
+      [...document.querySelectorAll('#site-settings, #site-settings *')].flatMap((el) =>
+        getComputedStyle(el)
+          .transitionDuration.split(',')
+          .map((d) => parseFloat(d)),
+      ),
+    );
+    expect(Math.max(...durations)).toBeLessThan(0.02);
+  });
+});
+
 test.describe('field', () => {
   const control = '#fields .field:nth-of-type(1) .field__control';
   const line = '#fields .field:nth-of-type(1) .field__line';
