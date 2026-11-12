@@ -64,6 +64,8 @@ colors:
   season-spring-sky: "#DDF0F2"
   # slova na žlutém tlačítku jsou tmavá i v noci
   ink-on-cta: "#2B1D14"
+  # popisek na bradě tisku je psaný na jeho lesklém papíře, který zůstává světlý i v noci (night-ink-on-gloss)
+  ink-on-gloss: "#5A4636"
   # noc: papíry v měsíčním světle, html[data-lighting="night"] v tokens.css je dosadí za denní
   night-paper-cream: "#1E2937"
   night-paper-parchment: "#283648"
@@ -90,6 +92,7 @@ colors:
   night-ink-soft: "#BFC3C6"
   night-ink-navy: "#CFE3F3"
   night-ink-danger: "#F3A99F"
+  night-ink-on-gloss: "#3F4654"
   night-on-dark: "#FBF3E0"
   # sémantické
   text: "{colors.ink}"
@@ -355,7 +358,7 @@ Paleta vychází ze skutečných barevných papírů ze starého dema (`default-
 - **paper-coral `#D8453A`** je vlajka, razítko, chyba. Pro razítka, obrysy a anotace používáme tmavší **paper-coral-text `#C23B30`** (na cream jen 4,8 : 1, proto nikdy jako běžný text). Chybové hlášky a jiný červený text mají vlastní inkoust **ink-danger `#85241C`** (sémantické `danger`; 8,4 : 1 na cream, 7,3 na parchment).
 - **paper-wine `#7A1F3D`** je pečeť a stužka. **paper-wood `#8A5A33`** je kmen, truhla, provaz.
 - **paper-rim `#FFFBF2`** je bílé jádro utrženého okraje. Objevuje se jen jako 2–3 px lem za utrženým papírem.
-- **ink `#2B1D14`** je teplá černá na text; čistou `#000` nepoužíváme. **ink-soft** je doplňkový text, **ink-navy** jsou nadpisy a odkazy na světlém papíru.
+- **ink `#2B1D14`** je teplá černá na text; čistou `#000` nepoužíváme. **ink-soft** je doplňkový text, **ink-navy** jsou nadpisy a odkazy na světlém papíru. **ink-on-gloss `#5A4636`** je popisek na bradě instaxu: píše se na lesklý papír tisku, který zůstává světlý i v noci, takže má vlastní noční inkoust `night-ink-on-gloss` `#3F4654` (ve dne 8,7 : 1, v noci 6,3 : 1 na `night-paper-gloss`; hlídá to `tools/night-contrast.test.ts`).
 
 **Kontrast (WCAG 2.x, spočteno):** ink na cream 14,7 : 1, na parchment 12,8, na sand 10,8, na sky 12,7, na sea 10,0, na sun 10,0. Cream na deep 9,9, na wine 9,1, na coral-text 4,8, na wood 5,3. Ink na palm 5,2 (jen AA, bez navy). Bílý text na coral `#D8453A` je 4,3 a na sea 3,7, proto na ně nikdy nepíšeme body text.
 

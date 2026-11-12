@@ -49,6 +49,7 @@
     --color-season-blossom: #F2C4CE;
     --color-season-spring-sky: #DDF0F2;
     --ink-on-cta: #2B1D14;
+    --ink-on-gloss: #5A4636;
     --color-night-paper-cream: #1E2937;
     --color-night-paper-parchment: #283648;
     --color-night-paper-sand: #57534A;
@@ -74,6 +75,7 @@
     --color-night-ink-soft: #BFC3C6;
     --color-night-ink-navy: #CFE3F3;
     --color-night-ink-danger: #F3A99F;
+    --color-night-ink-on-gloss: #3F4654;
     --color-night-on-dark: #FBF3E0;
     --color-text: var(--ink);
     --color-text-muted: var(--ink-soft);

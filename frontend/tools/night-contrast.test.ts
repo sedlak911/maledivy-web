@@ -29,6 +29,18 @@ describe('words at night', () => {
     );
   });
 
+  // a caption is written on the print's own coated paper, which stays light in the moonlight
+  it('the caption on the chin of a print reads by day and at night', () => {
+    expect(contrastRatio(color('ink-on-gloss'), color('paper-gloss'))).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(color('night-ink-on-gloss'), color('night-paper-gloss')),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the ink on a print switches to its night at night', () => {
+    expect(css).toContain('--ink-on-gloss: var(--color-night-ink-on-gloss)');
+  });
+
   for (const paper of ['night-paper-deep', 'night-paper-wine', 'night-paper-coral-text']) {
     it(`the light words on ${paper} read`, () => {
       expect(contrastRatio(color('night-on-dark'), color(paper))).toBeGreaterThanOrEqual(4.5);

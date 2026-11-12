@@ -726,7 +726,8 @@
     inline-size: 100%;
   }
 
-  /* real Instax Square proportions: 7 % sides, 22 % chin (15 % left the caption on the photo) */
+  /* real Instax Square proportions: 7 % sides, 22 % chin (15 % left the caption on the photo);
+     INSTAX_BORDER in types.ts holds the same numbers, for what fits a print by its shape */
   .m-instax > .m__lift > .m__frame {
     padding: 7% 7% 22%;
     border-radius: var(--rounded-print);
@@ -799,7 +800,8 @@
     font-size: clamp(0.875rem, 8.5cqi, var(--text-note));
     line-height: 1;
     text-align: center;
-    color: var(--color-text-muted);
+    /* written on the print's coated paper, which stays light in the moonlight */
+    color: var(--ink-on-gloss);
   }
 
   /*
@@ -825,8 +827,10 @@
     aspect-ratio: var(--print-frame-ratio);
   }
 
+  /* written on the page under the print, in the ink of the page */
   .m-instax--classic > .m__caption {
     position: static;
+    color: var(--color-text-muted);
     margin-block-start: 0.4em;
     padding-inline: calc(var(--print-border) * 1%);
   }

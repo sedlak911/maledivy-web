@@ -214,6 +214,7 @@
     --ink-soft: var(--color-night-ink-soft);
     --ink-navy: var(--color-night-ink-navy);
     --ink-danger: var(--color-night-ink-danger);
+    --ink-on-gloss: var(--color-night-ink-on-gloss);
     --color-on-cta: var(--ink-on-cta);
     --color-on-dark: var(--color-night-on-dark);
     --color-focus-ring: var(--paper-sun);
