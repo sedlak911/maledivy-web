@@ -2,7 +2,7 @@
 FRONTEND := npm --prefix frontend run
 COMPOSE  := docker compose
 
-.PHONY: help install dev build preview lint format test shots check merge hooks tokens textures edges motion weather brand og assets up down logs
+.PHONY: help install dev build preview lint format test shots check merge hooks tokens textures edges motion weather brand head og assets up down logs
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -65,10 +65,13 @@ motion: ## regenerate the swing easing token
 brand: ## regenerate the logo (nav, hero, flat SVG, metadata)
 	$(FRONTEND) brand
 
+head: ## the head script from head.source.ts, with its hash in the CSP (ADR 0020)
+	$(FRONTEND) head
+
 og: ## the picture of a shared link, a photo of the production page: not in assets, run by hand
 	cd frontend && node tools/generate-og.mjs
 
-assets: tokens textures edges motion brand ## regenerate every build-time asset
+assets: tokens textures edges motion brand head ## regenerate every build-time asset
 
 up: ## start the web container (and any COMPOSE_PROFILES set in .env)
 	$(COMPOSE) up -d --build

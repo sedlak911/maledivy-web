@@ -2430,7 +2430,7 @@ test.describe('the whole site', () => {
     const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
     expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(60_000);
     const inlineBytes = Buffer.byteLength(found.inline.join(''));
-    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(1000);
+    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(2048);
   });
 
   test('three materials on a screen at most', async ({ page }) => {

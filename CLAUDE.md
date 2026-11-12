@@ -43,7 +43,8 @@ make merge     # make check, pak fast-forward main na aktuální větev (nikdy n
 make hooks     # .githooks/: make check před pushem a merge commitem
 make brand     # logo: nav, hero, logo-flat.svg, metadata (tools/generate-logo.ts)
 make motion    # křivka zhoupnutí --ease-swing (tools/generate-motion.ts)
-make assets    # tokens + textures + edges + motion + brand (vše generované, deterministické)
+make head      # hlavový skript: head.inline.js a jeho hash v CSP ze head.source.ts (tools/generate-head.ts, ADR 0020)
+make assets    # tokens + textures + edges + motion + brand + head (vše generované, deterministické)
 make up/down   # docker compose (šablona docker-compose.yaml.dist → docker-compose.yaml)
 ```
 
