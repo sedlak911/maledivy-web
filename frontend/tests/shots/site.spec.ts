@@ -1883,10 +1883,11 @@ test.describe('gallery preview, other events, references', () => {
   });
 
   test('the landing preview leads into the album', async ({ page }) => {
-    // the newest album with an instax print of its own, its drafts shown as the lab build shows them
+    // the newest album with photos of its own, whatever frame they name or leave to the album, its
+    // drafts shown as the lab build shows them
     const order = { tabor: 0, vikendovka: 1 };
     const [newest] = Object.entries(content('gallery') as Record<string, Album>)
-      .filter(([, a]) => a.fotky.some((foto) => foto.ramecek === 'instax'))
+      .filter(([, a]) => a.fotky.length > 0)
       .toSorted(([, a], [, b]) => b.rok - a.rok || order[a.typ] - order[b.typ]);
     expect(newest![0]).toBe('tabor-2026');
     await open(page);
@@ -1905,6 +1906,38 @@ test.describe('gallery preview, other events, references', () => {
     for (const [, href] of built.matchAll(/href="(\/galerie\/[^"]+)"/g)) {
       expect(existsSync(`${DIST}${href}index.html`), href).toBe(true);
     }
+  });
+
+  test('the landing and the shelf agree on the newest album with photos of its own', async ({
+    page,
+  }) => {
+    // the album the landing leads into is the first one on the shelf with a page of its own
+    const SHELF = '.shelf__title a';
+    const LANDING = '.gallery-preview__note a';
+    const first = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluateAll(
+          (links) =>
+            links
+              .map((a) => a.getAttribute('href')!)
+              .find((href) => href.startsWith('/galerie/')) ?? null,
+        );
+    // the lab build shows the drafts, so an album of drafts has its page there
+    await open(page, routes.gallery);
+    const onShelf = await first(SHELF);
+    expect(onShelf).toBe(routes.album('tabor-2026'));
+    await open(page);
+    expect(await first(LANDING)).toBe(onShelf);
+    // production leaves the drafts out and the two still agree (an album of drafts alone, as
+    // tabor-2026 is today, leads both to Rajče)
+    const DIST = 'node_modules/.cache/dist-prod';
+    const built = async (file: string, selector: string) => {
+      const html = readFileSync(`${DIST}/${file}`, 'utf8');
+      await page.setContent(html.replace(/<script[\s\S]*?<\/script>/g, ''));
+      return first(selector);
+    };
+    expect(await built('index.html', LANDING)).toBe(await built('galerie/index.html', SHELF));
   });
 
   test('the newest news item is one brown note', async ({ page }) => {
@@ -1949,6 +1982,7 @@ test.describe('gallery preview, other events, references', () => {
   });
 
   test('one photo lies alone on the sheet', async ({ page }) => {
+    // its photo names no frame: the album chooses one, and the landing lays the album's print
     await open(page, '/lab/sections/');
     const album = page.locator('[data-fixture="galerie-jedna"]');
     await expect(album.locator('.m-instax')).toHaveCount(1);

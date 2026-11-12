@@ -1,12 +1,17 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { photoFor } from '../../lib/photos';
-import { documentSchema, teamSchema } from '../../lib/schemas';
+import { albumInput, albumPrints } from '../../lib/album';
+import { albumOrder } from '../../lib/content';
+import { photoFor, photoId, photoTransitionName } from '../../lib/photos';
+import { routes } from '../../lib/routes';
+import { documentSchema, gallerySchema, teamSchema, type GalleryData } from '../../lib/schemas';
+import { shelfLayout } from '../../lib/shelf';
 import DocumentEnvelope from '../DocumentEnvelope.astro';
 import DraftNote from '../DraftNote.astro';
 import Hero from '../Hero.astro';
 import Organizer from '../Organizer.astro';
 import FramedPhoto from './FramedPhoto.astro';
+import GalleryPreview from './GalleryPreview.astro';
 import TeamCard from './TeamCard.astro';
 
 let container: AstroContainer;
@@ -146,5 +151,89 @@ describe('the picture on the page about us (P27)', () => {
     expect(looks.some((l) => l.window !== looks[0]!.window || l.frame !== looks[0]!.frame)).toBe(
       true,
     );
+  });
+});
+
+describe('the landing preview follows the album, whatever frame a photo has (review of 5A)', () => {
+  const RAJCE = 'https://www.rajce.idnes.cz/ukazka';
+  /** photos as the owner may write them: a file and an alt, the frame left to the album */
+  const plain = [
+    { soubor: 'sample-instax.jpg', alt: 'Ukázka: čtverec' },
+    { soubor: 'sample-drone.jpg', alt: 'Ukázka: na šířku', popisek: 'Ukázka' },
+    { soubor: 'sample-portrait.jpg', alt: 'Ukázka: na výšku' },
+    { soubor: 'sample-classic.jpg', alt: 'Ukázka: čtvrtá' },
+  ];
+  const album = (
+    typ: GalleryData['typ'],
+    rok: number,
+    fotky: GalleryData['fotky'],
+    externi?: string,
+  ): GalleryData & { id: string } => ({
+    id: `${typ}-${rok}`,
+    ...gallerySchema.parse({ nazev: `Ukázka ${rok}`, typ, rok, externi, fotky }),
+  });
+  /** in the order loadGallery gives them: the newest first */
+  const preview = (albums: (GalleryData & { id: string })[]) =>
+    container.renderToString(GalleryPreview, { props: { albums: albumOrder(albums) } });
+  /** each print in the order it lies: its shape, the filter on its picture, where it leads */
+  const prints = (html: string) =>
+    (html.match(/<figure\b[\s\S]*?<\/figure>/g) ?? [])
+      .filter((figure) => /^<figure\b[^>]*class="[^"]*\bm-instax\b/.test(figure))
+      .map((figure) => ({
+        frame: /^<figure\b[^>]*class="[^"]*\bm-instax--classic\b/.test(figure)
+          ? 'classic'
+          : 'instax',
+        filtr: figure.match(/class="m__photo m__photo--([a-z]+)"/)?.[1] ?? 'zadny',
+        href: figure.match(/class="m__link" href="([^"]+)"/)?.[1],
+        name: figure.match(/view-transition-name: ([^;"]+)/)?.[1],
+      }));
+  /** the way to the whole album on the note */
+  const albumLink = (html: string) => html.match(/href="(\/galerie\/[^/"]+\/)"/)?.[1];
+
+  it('an album whose photos name no frame still lies on the landing', async () => {
+    const tabor = album('tabor', 2096, plain);
+    const html = await preview([tabor]);
+    expect(albumLink(html)).toBe(routes.album(tabor.id));
+    // the first three prints as the album lays them out, so the landing print, the album print
+    // and the photo page print are one print and the view transition morphs equal shapes
+    const laid = albumPrints(
+      tabor.id,
+      tabor.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor))),
+    );
+    const expected = [...laid.values()].slice(0, 3).map((slot) => ({
+      frame: slot.frame,
+      filtr: slot.filtr,
+      href: routes.photo(tabor.id, slot.photo.id),
+      name: photoTransitionName(tabor.id, slot.photo.id),
+    }));
+    expect(prints(html)).toEqual(expected);
+    expect(
+      expected.map((print) => print.frame),
+      'the fixture shows both prints',
+    ).toEqual(expect.arrayContaining(['instax', 'classic']));
+  });
+
+  it('the newest album with photos of its own, the one the shelf leads into first', async () => {
+    const albums = [
+      album('tabor', 2094, plain.slice(0, 1)),
+      album('tabor', 2096, [], RAJCE),
+      album('vikendovka', 2095, plain.slice(1, 3)),
+      album('tabor', 2095, [], RAJCE),
+    ];
+    const html = await preview(albums);
+    const shelf = shelfLayout(albums).albums.find(({ link }) => !link.outside)!;
+    expect(shelf.album.id).toBe('vikendovka-2095');
+    expect(albumLink(html)).toBe(shelf.link.href);
+    expect(prints(html).map((print) => print.href)).toEqual(
+      shelf.album.fotky.map((foto) => routes.photo(shelf.album.id, photoId(foto))),
+    );
+  });
+
+  it('without photos only the way to Rajče, without an album nothing', async () => {
+    const html = await preview([album('tabor', 2096, [], RAJCE)]);
+    expect(albumLink(html)).toBeUndefined();
+    expect(prints(html)).toEqual([]);
+    expect(html).toContain(`href="${RAJCE}"`);
+    expect((await preview([])).trim()).toBe('');
   });
 });

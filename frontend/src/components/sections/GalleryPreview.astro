@@ -1,11 +1,17 @@
 ---
 /**
- * A taste of the newest album that has prints of its own (ADR 0016): a blue note with the heading
- * and the way to the whole album, and up to three prints taped on the sheet beside it. Without
- * photos only the way to Rajče stays, and without an album nothing at all.
+ * A taste of the newest album that has a page of its own (ADR 0016): a blue note with the heading
+ * and the way to the whole album, and its first three prints taped on the sheet beside it. Which
+ * album that is follows the shelf's rule (lib/content.ts albumHasPage), and each print is the one
+ * the album lays out for its photo (lib/album.ts albumPrints): the same frame and filter as on the
+ * album page and the photo's own page, so the view transition morphs between equal shapes, whatever
+ * frame the photo names or leaves to the album. Without such an album only the way to Rajče stays,
+ * and without an album nothing at all.
  */
 import cs from '../../i18n/cs.json';
-import { photoFor, photoId, photoTransitionName } from '../../lib/photos';
+import { albumInput, albumPrints } from '../../lib/album';
+import { albumHasPage } from '../../lib/content';
+import { photoFor, photoTransitionName } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
 import '../../styles/view-transitions.css';
 import DraftNote from '../DraftNote.astro';
@@ -21,16 +27,21 @@ interface Props {
 }
 
 const { albums, seed = 3120 } = Astro.props;
-const album = albums.find((a) => a.fotky.some((foto) => foto.ramecek === 'instax'));
-// only instax prints lie here
-const photos = album
-  ? album.fotky
-      .filter((foto) => foto.ramecek === 'instax')
+const album = albums.find(albumHasPage);
+const prints = album
+  ? [
+      ...albumPrints(
+        album.id,
+        album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor))),
+      ).values(),
+    ]
       .slice(0, 3)
-      .map((foto) => ({
-        ...foto,
-        href: routes.photo(album.id, photoId(foto)),
-        name: photoTransitionName(album.id, photoId(foto)),
+      .map((slot) => ({
+        photo: slot.photo,
+        format: slot.frame === 'classic' ? ('classic' as const) : ('square' as const),
+        filtr: slot.filtr,
+        href: routes.photo(album.id, slot.photo.id),
+        name: photoTransitionName(album.id, slot.photo.id),
       }))
   : [];
 const rajce = albums.find((a) => a.externi)?.externi;
@@ -48,7 +59,7 @@ const rajce = albums.find((a) => a.externi)?.externi;
       tape={false}
       class="gallery-preview__note"
     >
-      {photos.some((foto) => foto.draft) && <DraftNote />}
+      {prints.some(({ photo }) => photo.draft) && <DraftNote />}
       <h2 class="display-md">{cs.gallery.nadpis}</h2>
       {album && (
         <a class="tap-link body" href={routes.album(album.id)}>
@@ -61,16 +72,18 @@ const rajce = albums.find((a) => a.externi)?.externi;
         </a>
       )}
     </Note>
-    {photos.length > 0 && (
+    {prints.length > 0 && (
       <div class="gallery-preview__prints">
-        {photos.map((foto, i) => (
+        {prints.map(({ photo, format, filtr, href, name }, i) => (
           <Instax
-            src={photoFor(foto.soubor)}
-            alt={foto.alt}
-            caption={foto.popisek}
+            src={photoFor(photo.soubor)}
+            alt={photo.alt}
+            caption={photo.popisek}
+            format={format}
+            filtr={filtr}
             fastener="tape"
-            href={foto.href}
-            transitionName={foto.name}
+            href={href}
+            transitionName={name}
             tilt="sm"
             tiltSign={i % 2 ? 1 : -1}
             seed={seed + 1 + i}
