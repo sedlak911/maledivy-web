@@ -32,6 +32,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Před verzí 0.2 | B1–B5 (B5 ovlivňuje už přihlášku ke stažení ve 0.1) |
 | Odloženo z plánu 3C ([oddíl 8](#8-odloženo-z-plánu-3c)) | Z1, Z2, Z21 (krok 6); Z3–Z7, Z22–Z26 (krok 7); Z8–Z20 (krok 8) |
 | Odloženo z plánu 3D ([oddíl 9](#9-odloženo-z-plánu-3d)) | Z27–Z31 (krok 7); Z32–Z34 (krok 8) |
+| Odloženo z plánu 5A ([oddíl 10](#10-odloženo-z-plánu-5a)) | Z37 (5B); Z35, Z38, Z39 (krok 7); Z36 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -281,6 +282,34 @@ Drobnosti z revizí plánu 3D (nástěnka, obraz v O nás, lišta jako přehráv
   - `stopClock` v `hero.spec.ts` stojí na tom, jak Playwright instaluje falešné hodiny.
   - Testy s mezipamětí prohlížeče umí při plné zátěži ztratit `browser.newContext`. Fixture by měl i to zkusit znovu, jako už to dělá při startu.
 - [ ] **Z34 · krok 8 · revize: `bar-arrived.ts` spoléhá na to, že každé „držení“ lišty má událost, která ho uvolní a zavolá `calm()`.** Platí to pro myš, fokus i popovery. Budoucí dialog by potřeboval vlastní uvolnění. Napsat k `held()` komentář.
+
+## 10. Odloženo z plánu 5A
+
+Drobnosti ze závěrečné revize plánu 5A (police a album). Žádná z nich návštěvníka nezastaví. Odškrtni je s hashem commitu.
+
+**Plán 5B (rychlý prohlížeč)**
+
+- [ ] **Z37 · 5B · revize: mapa webu by stránky režimů označila jako stránky fotek.**
+  - Vzor v `tools/sitemap.ts:8` (`/galerie/<album>/<cokoli>/`) by vzal i `/galerie/<album>/prohlizec/` a `/kino/`.
+  - Vyhrazená jména režimů žijí v `schemas.ts`, ale `CLAUDE.md` je hledá v `photo-id.ts`.
+  - Řešení: exportovat `ALBUM_MODES` z `photo-id.ts` a použít je v `schemas.ts` i v `sitemap.ts`.
+
+**Krok 7 (přístupnost, výkon, dokumentace)**
+
+- [ ] **Z35 · krok 7 · revize: páska v albu je vždy právě jedna, kód i test to říkají jinak.**
+  - Výpočet v `lib/album.ts:131-132` dá vždy 1.
+  - Test v `album.test.ts` se jmenuje „at most two strips of tape on a page“ a ADR 0022 píše „nejvýš jeden“.
+  - Sjednotit na „právě jeden“, nebo dovolit 0–1.
+- [ ] **Z38 · krok 7 · revize: rozložení `ctyri` udělá z fotky na výšku čtverec a třetinu z ní ořízne.**
+  - Ruční `ramecek: 'classic'` tomu zabrání.
+  - `docs/obsah-chybi.md` to majiteli neříká. Doplnit jednu větu.
+- [ ] **Z39 · krok 7 · revize: zastaralý komentář v `album.spec.ts:11`** („pages of cream paper“; stránky jsou od 609baac pískové).
+
+**Krok 8 (review commitů)**
+
+- [ ] **Z36 · krok 8 · revize: `CLASSIC_CAPTION_LINE = '2.1rem'` v `materials/types.ts` je ručně opsané z `--text-note`.**
+  - Test kontroluje jen samotný řetězec.
+  - Odvodit hodnotu z tokenu, nebo ji změřit v Playwrightu.
 
 ## Co zachovat
 
