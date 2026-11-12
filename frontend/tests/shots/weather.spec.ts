@@ -616,14 +616,18 @@ test.describe('the cost', () => {
     expect(shift).toBeLessThanOrEqual(0.05);
   });
 
-  // what falls for the season rests on a phone while the weather has a layer of its own
-  for (const [season, date] of [
-    ['summer', '2026-07-15T12:00:00+02:00'],
-    ['autumn', '2026-10-15T12:00:00+02:00'],
-    ['spring', '2026-04-15T12:00:00+02:00'],
+  // what falls for the season rests on a phone while the weather has a layer of its own. Rain and
+  // snow are one layer each, and winter drops nothing of its own: its falling case is snow (P41)
+  const rain = ['rain', 61, '.hero-rain--near'] as const;
+  const snow = ['snow', 73, '.hero-snow--near'] as const;
+  for (const [season, date, falling] of [
+    ['summer', '2026-07-15T12:00:00+02:00', rain],
+    ['autumn', '2026-10-15T12:00:00+02:00', rain],
+    ['spring', '2026-04-15T12:00:00+02:00', rain],
+    ['winter', '2026-01-15T12:00:00+01:00', snow],
   ] as const) {
     for (const [what, kod, layer] of [
-      ['rain', 61, '.hero-rain--near'],
+      falling,
       ['fog', 45, '.hero-fog--near'],
       // the bolts flicker and the sky flashes: three layers more (the owner, 2026-11-10)
       ['a storm', 95, '.hero-cloud--near .hero-bolt'],
@@ -642,6 +646,7 @@ test.describe('the cost', () => {
         });
         await expect(page.locator(layer)).toBeVisible();
         const layers = await movingLayers(page);
+        test.info().annotations.push({ type: 'moving layers', description: String(layers) });
         expect(layers).toBeLessThanOrEqual(25);
       });
     }
