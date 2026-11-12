@@ -31,6 +31,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Krok 8: review commitů | G6, A9, A10, C5, C6, C7, U1–U6 |
 | Před verzí 0.2 | B1–B5 (B5 ovlivňuje už přihlášku ke stažení ve 0.1) |
 | Odloženo z plánu 3C ([oddíl 8](#8-odloženo-z-plánu-3c)) | Z1, Z2, Z21 (krok 6); Z3–Z7, Z22–Z26 (krok 7); Z8–Z20 (krok 8) |
+| Odloženo z plánu 3D ([oddíl 9](#9-odloženo-z-plánu-3d)) | Z27–Z31 (krok 7); Z32–Z34 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -244,6 +245,42 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 - [ ] **Z24 · krok 7 · revize: ADR 0020 nezapisuje, jak se pozná „přišel zevnitř“** (`head.source.ts:62`: Zpět vždy uvnitř, odkaz jen se stejným původem, reload nikdy). Doplnit větu do § Rozhodnutí.
 - [ ] **Z25 · krok 7 · revize: `DESIGN.md` § Den a noc říká, že hlavní stránka dohání, ale ne že ostatní ne** (Z2). Doplnit jednu větu.
 - [ ] **Z26 · krok 7 · revize: komentáře se rozešly s kódem.** `motion-toggle.ts:33` (`pauseAsWeak` volá i `scene-dom.ts` pro lab) a `weather.ts:60` vs `head.source.ts:22` (tabulku drží `weather.ts`, ne `lighting.ts`); odkázat na `head-script.test.ts`.
+
+## 9. Odloženo z plánu 3D
+
+Drobnosti z revizí plánu 3D (nástěnka, obraz v O nás, lišta jako přehrávač). Žádná z nich návštěvníka nezastaví. Odškrtni je s hashem commitu.
+
+**Krok 7 (přístupnost, výkon, dokumentace)**
+
+- [ ] **Z27 · krok 7 · revize: dokumentace o úvodu se rozešla s lištou jako přehrávačem.**
+  - `PRODUCT.md` v odrážce 3C ještě píše, že se úvod po 4 s sám prolne.
+  - Komentáře v `head.source.ts:54-57` popisují úvod, který hlavní stránka „hraje“. Úprava komentáře `head.inline.js` nezmění.
+  - `DESIGN.md` § Navigace tvrdí, že `data-bar-shown` má hodnotu `fade`, „když se prolíná“. Ve skutečnosti ji drží po celou dobu, kdy byla lišta ukázaná myší nebo scrollem.
+- [ ] **Z28 · krok 7 · revize: ve filtru se sousední kusy nástěnky můžou naklánět stejně.**
+  - `Board.astro` střídá náklon podle pořadí v plném výpisu. Ve filtru Akce proto tři plakátky po sobě míří na stejnou stranu.
+  - Filtr čistě v CSS náklon ve výpisu jednoho druhu střídat neumí.
+  - Řešení: zapsat to do nového ADR jako cenu rozhodnutí 3 z ADR 0021, nebo střídat náklon uvnitř druhu.
+- [ ] **Z29 · krok 7 · revize: hromádka s fotkami v konceptu nemá poznámku „Návrh, čeká na potvrzení“.** Týká se jen labu, produkce koncepty fotek nedostane. Doplnit `DraftNote`, jako ho má článek v konceptu.
+- [ ] **Z30 · krok 7 · revize: `/o-nas/` nese asi 2 KB CSS obrazu, i když obraz ještě nevisí.** Až majitel vybere fotku, přestane to být zbytečné. Do té doby jde o drobnou cenu.
+- [ ] **Z31 · krok 7 · revize: umístění obrazu na O nás se testuje, až když existuje `landing.obraz`.**
+  - Do té doby rozložení nic nehlídá.
+  - Řešení: přidat lab fixture se stránkou O nás a obrazem.
+  - V téže komponentě vysvětlit komentářem, proč vyhrává `--paper-pad: 0` přes `:global`.
+
+**Krok 8 (review commitů)**
+
+- [ ] **Z32 · krok 8 · revize: test rozpočtu nástěnky nehlídá pořadí náhrad.**
+  - `board.test.ts` ověří jen to, že limity drží. Nezachytí chybu, kdy by se všude zvolilo `none`.
+  - Doplnit kontrolu na 30 plakátcích: první kusy mají špendlík, pak pásku a pak nic.
+  - Přidat dvě drobnosti:
+    - v `board.ts` vynechat zdvojenou možnost `tape` u hromádky;
+    - v `Instax.astro` zalomit dlouhý řádek komentáře.
+- [ ] **Z33 · krok 8 · revize: křehké pomocníky v testech.**
+  - `board.spec.ts` čte front matter regulárním výrazem.
+  - Test hromádek bez produkčního sestavení spadne na ENOENT místo srozumitelné hlášky.
+  - `stopClock` v `hero.spec.ts` stojí na tom, jak Playwright instaluje falešné hodiny.
+  - Testy s mezipamětí prohlížeče umí při plné zátěži ztratit `browser.newContext`. Fixture by měl i to zkusit znovu, jako už to dělá při startu.
+- [ ] **Z34 · krok 8 · revize: `bar-arrived.ts` spoléhá na to, že každé „držení“ lišty má událost, která ho uvolní a zavolá `calm()`.** Platí to pro myš, fokus i popovery. Budoucí dialog by potřeboval vlastní uvolnění. Napsat k `held()` komentář.
 
 ## Co zachovat
 
