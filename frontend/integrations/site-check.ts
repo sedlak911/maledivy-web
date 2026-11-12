@@ -21,6 +21,7 @@ import {
   checkBuiltSite,
   checkPageHeads,
   devTraces,
+  metadataKinds,
   redirectsPage,
   themeTraces,
   unusedFonts,
@@ -66,7 +67,7 @@ export default function siteCheck(): AstroIntegration {
           imagesIn(root).map(async (file) => ({
             path: `/${file.slice(root.length)}`,
             hash: hashOf(file),
-            hasExif: (await sharp(file).metadata()).exif !== undefined,
+            metadata: metadataKinds(await sharp(file).metadata()),
           })),
         );
         fail(checkBuiltImages(images, new Set(imagesIn(media).map(hashOf))));

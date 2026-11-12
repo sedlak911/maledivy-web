@@ -14,7 +14,25 @@ export interface BuiltPage {
 export interface BuiltImage {
   path: string;
   hash: string;
-  hasExif: boolean;
+  /** Kinds of privacy-relevant metadata the file keeps, see metadataKinds. */
+  metadata: string[];
+}
+
+/** The part of sharp's metadata() that can carry who, where and when; an ICC profile is colour only. */
+export interface ImageMetadata {
+  exif?: Buffer | undefined;
+  xmp?: Buffer | undefined;
+  iptc?: Buffer | undefined;
+  tifftagPhotoshop?: Buffer | undefined;
+}
+
+export function metadataKinds(m: ImageMetadata): string[] {
+  return [
+    ...(m.exif ? ['EXIF'] : []),
+    ...(m.xmp ? ['XMP'] : []),
+    ...(m.iptc ? ['IPTC'] : []),
+    ...(m.tifftagPhotoshop ? ['Photoshop'] : []),
+  ];
 }
 
 /** The scene panel of the dev toolbar (integrations/dev-panel.ts) lives only on the dev server. */
@@ -49,12 +67,12 @@ export function themeTraces(files: { path: string; text: string }[], theme: Year
 }
 
 /**
- * Photos of children: EXIF says where and when they were taken, and an original is far more than a
+ * Photos of children: EXIF, XMP and IPTC say where, when and by whom they were taken, and an original is far more than a
  * page needs. Holds for a lab build as well, drafts are shown on purpose there but this never is.
  */
 export function checkBuiltImages(images: BuiltImage[], originals: Set<string>): string[] {
-  return images.flatMap(({ path, hash, hasExif }) => [
-    ...(hasExif ? [`${path}: keeps its EXIF`] : []),
+  return images.flatMap(({ path, hash, metadata }) => [
+    ...metadata.map((kind) => `${path}: keeps its ${kind}`),
     ...(originals.has(hash) ? [`${path}: a copy of an original from media/`] : []),
   ]);
 }

@@ -1,9 +1,11 @@
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import {
   checkBuiltImages,
   checkBuiltSite,
   checkPageHeads,
   devTraces,
+  metadataKinds,
   redirectsPage,
   themeTraces,
   unusedFonts,
@@ -88,16 +90,46 @@ describe('checkBuiltSite: what must never reach a visitor', () => {
 });
 
 describe('checkBuiltImages: what a photo must not carry to a visitor', () => {
-  const image = (path: string, hash: string, hasExif = false) => ({ path, hash, hasExif });
+  const image = (path: string, hash: string, metadata: string[] = []) => ({
+    path,
+    hash,
+    metadata,
+  });
 
   it('passes a clean image', () => {
     expect(checkBuiltImages([image('/_astro/a.webp', 'small')], new Set(['big']))).toEqual([]);
   });
 
   it('flags an image that keeps its EXIF: a phone writes where the child was', () => {
-    expect(checkBuiltImages([image('/_astro/a.jpg', 'small', true)], new Set())).toEqual([
+    expect(checkBuiltImages([image('/_astro/a.jpg', 'small', ['EXIF'])], new Set())).toEqual([
       '/_astro/a.jpg: keeps its EXIF',
     ]);
+  });
+
+  it('names every kind of metadata an image keeps', () => {
+    expect(checkBuiltImages([image('/_astro/a.jpg', 'small', ['XMP', 'IPTC'])], new Set())).toEqual(
+      ['/_astro/a.jpg: keeps its XMP', '/_astro/a.jpg: keeps its IPTC'],
+    );
+  });
+
+  it('an image that keeps XMP or IPTC stops the build, an ICC profile does not', async () => {
+    const base = () => sharp({ create: { width: 8, height: 8, channels: 3, background: '#fff' } });
+    const xmp = await base()
+      .withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><creator>Jana Nováková</creator></x:xmpmeta>')
+      .jpeg()
+      .toBuffer();
+    const icc = await base().withIccProfile('srgb').jpeg().toBuffer();
+    const plain = await base().jpeg().toBuffer();
+    const kinds = async (buffer: Buffer) => metadataKinds(await sharp(buffer).metadata());
+    expect(await kinds(xmp)).toEqual(['XMP']);
+    expect((await sharp(icc).metadata()).icc).toBeDefined();
+    expect(await kinds(icc)).toEqual([]);
+    expect(await kinds(plain)).toEqual([]);
+    expect(metadataKinds({ exif: Buffer.from('x'), iptc: Buffer.from('x') } as never)).toEqual([
+      'EXIF',
+      'IPTC',
+    ]);
+    expect(metadataKinds({ tifftagPhotoshop: Buffer.from('x') } as never)).toEqual(['Photoshop']);
   });
 
   it('flags a copy of an original', () => {
