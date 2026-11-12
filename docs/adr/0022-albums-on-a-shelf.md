@@ -1,6 +1,6 @@
 # ADR 0022: Alba na polici, fotky podle jména
 
-Datum: 2026-11-12. Stav: přijato. Mění řádek Fotogalerie v `PRODUCT.md` § Stránky (dosud galerie po letech) a upřesňuje `DESIGN.md` § Components → Fotka (adresa fotky) a § Colors (kdo je textová plocha). Rozhodl plán 5A za majitele a upravila ho rozhodnutí z provádění. Majitel chce, aby se pokračovalo bez ptaní, a každé z rozhodnutí se dá změnit.
+Datum: 2026-11-12. Stav: přijato. Mění `PRODUCT.md` § Fotogalerie (dosud galerie po letech) a § Pořadí prací a upřesňuje `DESIGN.md` § Components → Fotka (adresa fotky) a § Colors (kdo je textová plocha). Rozhodl plán 5A za majitele a upravila ho rozhodnutí z provádění. Majitel chce, aby se pokračovalo bez ptaní, a každé z rozhodnutí se dá změnit.
 
 ## Kontext
 
@@ -47,6 +47,6 @@ Přitom platí:
 - Dnes má `tabor-2026` jen koncepty, takže produkce zatím nemá stránku alba, dokud majitel nepotvrdí aspoň jednu fotku. Police na něj přesto ukáže odkaz na Rajče.
 - Přejmenování souboru fotky mění její adresu. U fotky, jejíž odkaz už je venku, je třeba napsat `id` ručně.
 - Rozpočet hardwaru je v datech: víc fotek znamená víc nalepených tisků, ne víc pásek.
-- Přestavba klíčů alb přerušuje staré adresy `/galerie/<rok>/`. Web ještě neběží, tak se to nepočítá; přesměrování se přidá jen tam, kam vede `ops/redirects.map`.
+- Přestavba klíčů alb přerušuje staré adresy `/galerie/<rok>/`. Web ještě neběží, tak se to nepočítá; `ops/redirects.map` proto žádné přesměrování galerie nemá.
 - Obálka bez fotky je prostší, než majitel možná čekal (bod 9). Kdyby ji chtěl s fotkou, je to nový ADR.
 - Kino (5C) a Rychlý prohlížeč (5B) mají už vyhrazená jména stránek a štítky, jen se zapnou.
