@@ -1,7 +1,8 @@
 ---
 /**
  * A rubber stamp (DESIGN.md § Štítky a razítka): an oval line in coral ink, 15° off, printed over
- * the paper so its grain comes through the ink. Two at most on a screen.
+ * the paper so its grain comes through the ink; at night in the night's red ink, plain. Two at most
+ * on a screen.
  */
 interface Props {
   text: string;
@@ -25,6 +26,14 @@ const { text } = Astro.props;
       line-height: 1.2;
       rotate: 15deg;
       mix-blend-mode: multiply;
+    }
+
+    /* at night the paper is dark: multiplied into it the coral sank and the word was gone (2 : 1).
+       The night's own red ink stands on it, printed plain */
+    :global(html[data-lighting='night']) .stamp {
+      border-color: var(--ink-danger);
+      color: var(--ink-danger);
+      mix-blend-mode: normal;
     }
   }
 </style>

@@ -14,6 +14,7 @@ export const labPages = {
   hero: () => import('./hero.astro'),
   pribeh: () => import('./pribeh.astro'),
   'behem-tabora': () => import('./behem-tabora.astro'),
+  nastenka: () => import('./nastenka.astro'),
 } as const;
 
 export type LabPage = keyof typeof labPages;

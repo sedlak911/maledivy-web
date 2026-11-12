@@ -60,7 +60,7 @@ export default {
       { message: 'Class names: lowercase, dashes, optional __element and --modifier' },
     ],
     'custom-property-pattern': [
-      '^(swing|stagger|press|wave|film|paper|ink|color|tex|light|ambient|shadow|lift|sheet-lift|depth|tilt|edge|tape|font|text|display|leading|tracking|measure|space|section|sheet|dur|ease|loop|sway|breathe|hero|reveal|z|focus|rounded|note|body|ui|strip|ratio|mask|btn|cut|face|flute|gloss|relief|rip|spec|cast|flap|marker|heading|device|object|plastic|hw|washi|peg|table|lamp|desk|letter)(-[a-z0-9]+)*$',
+      '^(swing|stagger|press|wave|film|paper|ink|color|tex|light|ambient|shadow|lift|sheet-lift|depth|tilt|edge|tape|font|text|display|leading|tracking|measure|space|section|sheet|dur|ease|loop|sway|breathe|hero|reveal|z|focus|rounded|note|body|ui|strip|ratio|mask|btn|cut|face|flute|gloss|relief|rip|spec|cast|flap|marker|heading|device|object|plastic|hw|washi|peg|table|lamp|desk|letter|board)(-[a-z0-9]+)*$',
       { message: 'Custom property prefix must be one of the DESIGN.md token groups' },
     ],
     // tokens.css legitimately defines the raw palette; everything else must reference it

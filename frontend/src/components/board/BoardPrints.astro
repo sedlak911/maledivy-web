@@ -1,0 +1,160 @@
+---
+/**
+ * A gallery on the board (plan 3D): a pile of instax prints, static on the cardboard. The top one
+ * lies straight-ish and holds the pile by its tape when boardItems gave it one; the two under it
+ * stick out turned and shifted. With photos of the gallery's year the prints are those photos;
+ * without, they are drawings (a beach, a tent, a fire), never both and never a link. Over the foot
+ * of the pile lies a paper label with the label, the date and the title on the way to the article.
+ */
+import { mulberry32 } from '../../../tools/lib/noise';
+import cs from '../../i18n/cs.json';
+import type { BoardItem, BoardPhoto } from '../../lib/board';
+import { formatDate } from '../../lib/format';
+import { photoFor } from '../../lib/photos';
+import { routes } from '../../lib/routes';
+import DraftNote from '../DraftNote.astro';
+import Beach from '../drawings/Beach.astro';
+import Campfire from '../drawings/Campfire.astro';
+import Tent from '../drawings/Tent.astro';
+import Instax from '../materials/Instax.astro';
+import Paper from '../materials/Paper.astro';
+import type { Tilt } from '../materials/types';
+
+interface Props {
+  item: BoardItem;
+  tilt: 'xs' | 'sm';
+  tiltSign: 1 | -1;
+}
+
+const { item, tilt, tiltSign } = Astro.props;
+const DRAWINGS = [Beach, Tent, Campfire];
+
+type Print = { photo: BoardPhoto } | { drawing: number };
+/** the top print first; drawings start from the seed so two piles are not the same pile */
+const prints: Print[] =
+  item.photos.length > 0
+    ? item.photos.map((photo) => ({ photo }))
+    : [0, 1, 2].map((k) => ({ drawing: (item.seed + k) % DRAWINGS.length }));
+
+/**
+ * Where each print lies in the pile: the top one in the middle with the piece's own lean, the one
+ * under it shifted to one side and turned the other way, the bottom one to the other side and turned
+ * further. The side comes from the seed.
+ */
+const rand = mulberry32(item.seed * 83 + 5);
+const side = rand() < 0.5 ? 1 : -1;
+const flip = tiltSign === 1 ? -1 : 1;
+const placement: { tilt: Tilt; tiltSign: 1 | -1; dx: number; dy: number }[] = [
+  { tilt, tiltSign, dx: 0, dy: 0 },
+  { tilt: 'md', tiltSign: flip, dx: side * (12 + rand() * 6), dy: 3 + rand() * 4 },
+  { tilt: 'lg', tiltSign, dx: -side * (10 + rand() * 6), dy: -2 + rand() * 3 },
+];
+const pile = prints.map((print, k) => ({ print, ...placement[k]! })).reverse();
+const labelAt = (rand() * 14).toFixed(1);
+---
+
+<div class="board-prints" style={`--board-label-at: ${labelAt}%`}>
+  <div class="board-prints__pile">
+    {pile.map(({ print, tilt: lean, tiltSign: sign, dx, dy }, k) => {
+      const top = k === pile.length - 1;
+      const style = `--board-print-dx: ${dx.toFixed(1)}%; --board-print-dy: ${dy.toFixed(1)}%`;
+      const fastener = top && item.fastener === 'tape' ? 'tape' : 'none';
+      const seed = item.seed + pile.length - 1 - k;
+      if ('photo' in print) {
+        return (
+          <div class="board-prints__print" style={style}>
+            <Instax
+              src={photoFor(print.photo.soubor)}
+              alt={print.photo.alt}
+              lift={4}
+              static
+              onLift={3}
+              tilt={lean}
+              tiltSign={sign}
+              fastener={fastener}
+              seed={seed}
+            />
+          </div>
+        );
+      }
+      const Drawing = DRAWINGS[print.drawing]!;
+      return (
+        <div class="board-prints__print" style={style}>
+          <Instax
+            alt=""
+            lift={4}
+            static
+            onLift={3}
+            tilt={lean}
+            tiltSign={sign}
+            fastener={fastener}
+            seed={seed}
+          >
+            <Drawing slot="drawing" />
+          </Instax>
+        </div>
+      );
+    })}
+  </div>
+  <Paper
+    color="cream"
+    lift={5}
+    static
+    onLift={4}
+    edge="cut"
+    tilt="xs"
+    tiltSign={tiltSign === 1 ? -1 : 1}
+    seed={item.seed + 7}
+    class="board-prints__label"
+  >
+    <div class="board-prints__label-body">
+      {item.draft && <DraftNote />}
+      <p class="body-sm board__meta">
+        <span class="board__label">{cs.news[item.stitek]}</span>
+        <time datetime={item.datum}>{formatDate(item.datum)}</time>
+      </p>
+      <h2 class="display-sm board__title">
+        <a class="tap-link" href={routes.article(item.id)}>
+          {item.titulek}
+        </a>
+      </h2>
+    </div>
+  </Paper>
+</div>
+
+<style>
+  @layer components {
+    .board-prints {
+      display: grid;
+      justify-items: start;
+    }
+
+    /* the prints lie on one spot; the room around them is for the corners that stick out */
+    .board-prints__pile {
+      display: grid;
+      justify-items: center;
+      inline-size: 100%;
+      padding-block: 7% 9%;
+    }
+
+    .board-prints__print {
+      grid-area: 1 / 1;
+      inline-size: min(66%, 18rem);
+      translate: var(--board-print-dx, 0) var(--board-print-dy, 0);
+    }
+
+    /* the label lies across the foot of the pile, over the chin of the top print */
+    :global(.board-prints__label) {
+      --paper-pad: var(--space-s) var(--space-m);
+
+      inline-size: min(84%, 24rem);
+      margin-block-start: -22%;
+      margin-inline-start: var(--board-label-at, 0%);
+    }
+
+    .board-prints__label-body {
+      display: grid;
+      gap: var(--space-3xs);
+    }
+  }
+</style>

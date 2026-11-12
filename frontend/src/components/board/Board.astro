@@ -1,0 +1,311 @@
+---
+/**
+ * The camp board (P26, plan 3D): one kraft cardboard over the width of the column, on lift 3, and
+ * pinned to it the pieces boardItems() returns, in its order: articles as notes, events as posters,
+ * galleries as piles of prints. Above it, on the big sheet, a filter by kind made of radios and
+ * `:has()`, so it works without a script; a browser without `:has()` hides it and shows everything.
+ * Each piece leans and sits a little off its place by its seed, neighbours lean opposite ways. The
+ * pieces never move (lift 4 is static): their titles are the links. An empty board is a sentence.
+ */
+import { mulberry32 } from '../../../tools/lib/noise';
+import cs from '../../i18n/cs.json';
+import type { BoardItem } from '../../lib/board';
+import Cardboard from '../materials/Cardboard.astro';
+import { cutPolygon } from '../../../tools/lib/cut';
+import { defaultTiltSign, texOffset } from '../materials/types';
+import BoardNote from './BoardNote.astro';
+import BoardPoster from './BoardPoster.astro';
+import BoardPrints from './BoardPrints.astro';
+
+interface Props {
+  items: BoardItem[];
+  /** the tags that show one kind; `false` for a board too short to need them */
+  filter?: boolean;
+}
+
+const { items, filter = true } = Astro.props;
+
+// two boards on one page would share one radio group and uncheck each other's "all"
+const index = (Astro.locals.boardIndex ?? 0) + 1;
+Astro.locals.boardIndex = index;
+const group = index === 1 ? 'druh' : `druh-${index}`;
+
+const FILTERS = [
+  ['vse', cs.news.filtr.vse],
+  ['akce', cs.news.filtr.akce],
+  ['fotky', cs.news.filtr.fotky],
+  ['clanek', cs.news.filtr.clanek],
+] as const;
+
+const PIECES = { note: BoardNote, poster: BoardPoster, prints: BoardPrints };
+
+/** the lean of the first piece; every next one leans the other way */
+const first = items[0] ? defaultTiltSign(items[0].seed) : 1;
+
+/**
+ * Where a piece lies in its cell, from its seed: up to ±0.75 rem across and 0–1.5 rem down, a small
+ * note 70–85 % of the column wide and somewhere along it, a poster 80–92 %, a pile all of it.
+ */
+const placed = items.map((item, i) => {
+  const rand = mulberry32(item.seed * 89 + 7);
+  const dx = rand() * 1.5 - 0.75;
+  const dy = rand() * 1.5;
+  const tilt: 'xs' | 'sm' = rand() < 0.5 ? 'xs' : 'sm';
+  const width =
+    item.kind === 'prints'
+      ? 100
+      : item.kind === 'poster'
+        ? 80 + rand() * 12
+        : item.size === 'sm'
+          ? 70 + rand() * 15
+          : 100;
+  const at = (100 - width) * rand();
+  const style = [
+    `--board-dx: ${dx.toFixed(3)}rem`,
+    `--board-dy: ${dy.toFixed(3)}rem`,
+    `--board-w: ${width.toFixed(1)}%`,
+    `--board-at: ${at.toFixed(1)}%`,
+  ].join('; ');
+  const tiltSign: 1 | -1 = i % 2 === 0 ? first : first === 1 ? -1 : 1;
+  return { item, style, tilt, tiltSign, Piece: PIECES[item.kind] };
+});
+---
+
+<section class="board">
+  {items.length === 0 ? (
+    <p class="body board__empty">{cs.news.prazdna}</p>
+  ) : (
+    <>
+      {filter && (
+        <fieldset class="board__filter">
+          <legend class="note board__legend">{cs.news.filtr.legenda}</legend>
+          <div class="board__tags">
+            {FILTERS.map(([value, text], k) => (
+              <label
+                class="board__tag"
+                style={`--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(index * 31 + k)}; --board-tag-cut: ${cutPolygon(index * 31 + k)}`}
+              >
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  name={group}
+                  value={value}
+                  checked={value === 'vse'}
+                />
+                <span class="board__tag-lift" aria-hidden="true">
+                  <span class="board__tag-paper" />
+                </span>
+                <span class="board__tag-text">{text}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <Cardboard color="kraft" lift={3} static edge="cut" class="board__surface">
+        <div class="board__grid">
+          {placed.map(({ item, style, tilt, tiltSign, Piece }) => (
+            <article
+              class:list={[
+                'board__item',
+                `board__item--${item.kind}`,
+                { 'board__item--coming': item.coming },
+              ]}
+              data-kind={item.stitek}
+              style={style}
+            >
+              <Piece item={item} tilt={tilt} tiltSign={tiltSign} />
+            </article>
+          ))}
+        </div>
+      </Cardboard>
+    </>
+  )}
+</section>
+
+<style>
+  @layer components {
+    /* the board decides its columns by its own width, as the session card does (DESIGN.md) */
+    .board {
+      container: board / inline-size;
+      display: grid;
+      gap: var(--space-m);
+    }
+
+    .board__empty {
+      margin: 0;
+    }
+
+    /* ---------- the filter: paper tags on the big sheet, above the board ---------- */
+    .board__filter {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2xs) var(--space-s);
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    /* floated, the legend leaves the fieldset's border and joins the row of tags */
+    .board__legend {
+      float: inline-start;
+      padding: 0;
+      margin-inline-end: var(--space-xs);
+    }
+
+    .board__tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2xs) var(--space-xs);
+    }
+
+    /* a tag is a scrap of paper on lift 1: the label moves, the paper and its shadow inside are
+       static and their shadow is switched, never animated (the build of PaperButton) */
+    .board__tag {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+      padding: var(--space-3xs) var(--space-s);
+      isolation: isolate;
+      cursor: pointer;
+      rotate: calc(var(--tilt-xs) * var(--tilt-sign, 1));
+      translate: 0 0;
+      transition: translate var(--dur-fast) var(--ease-out);
+    }
+
+    .board__tag-lift {
+      position: absolute;
+      inset: var(--space-3xs) 0;
+      z-index: -1;
+      filter: var(--lift-1);
+      pointer-events: none;
+    }
+
+    .board__tag-paper {
+      position: absolute;
+      inset: 0;
+      background-color: var(--paper-parchment);
+      background-image:
+        linear-gradient(color-mix(in srgb, var(--paper-parchment) 75%, transparent) 0 0),
+        var(--tex-grain);
+      background-size: auto, var(--tex-size);
+      background-position:
+        0 0,
+        var(--tex-offset, 0 0);
+      background-blend-mode: normal, var(--tex-blend);
+      clip-path: var(--board-tag-cut);
+    }
+
+    .board__tag-text {
+      font-family: var(--font-face-ui, var(--font-ui)), system-ui, sans-serif;
+      font-size: var(--text-ui);
+      font-weight: var(--font-weight-body);
+      line-height: var(--leading-ui);
+      color: var(--color-text);
+      white-space: nowrap;
+    }
+
+    /* the chosen tag is bold and underlined in coral: never told by a colour alone */
+    .board__tag:has(:checked) > .board__tag-text {
+      font-weight: 700;
+      text-decoration: underline var(--paper-coral-text);
+      text-decoration-thickness: 3px;
+      text-underline-offset: 5px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .board__tag:hover {
+        translate: var(--lift-shift);
+      }
+
+      .board__tag:hover > .board__tag-lift {
+        filter: var(--lift-2);
+      }
+    }
+
+    /* the keyboard does what the pointer does, and the ring goes round the tag and its words */
+    .board__tag:has(:focus-visible) {
+      translate: var(--lift-shift);
+      outline: var(--focus-width) solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+
+    .board__tag:has(:focus-visible) > .board__tag-lift {
+      filter: var(--lift-2);
+    }
+
+    .board__tag:active {
+      translate: var(--press-shift);
+      transition-duration: var(--dur-instant);
+    }
+
+    .board__tag:active > .board__tag-lift {
+      filter: var(--lift-0);
+    }
+
+    /* the filter: one kind shows, the rest of the board steps aside */
+    .board:has(input[value='akce']:checked) .board__item:not([data-kind='akce']),
+    .board:has(input[value='fotky']:checked) .board__item:not([data-kind='fotky']),
+    .board:has(input[value='clanek']:checked) .board__item:not([data-kind='clanek']) {
+      display: none;
+    }
+
+    /* without :has() the tags would do nothing: then the board shows everything, and no tags */
+    @supports not selector(:has(*)) {
+      .board__filter {
+        display: none;
+      }
+    }
+
+    /* ---------- the board ---------- */
+    .board :global(.board__surface) {
+      --paper-pad: var(--space-xl);
+    }
+
+    .board__grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-l) var(--space-xl);
+      align-items: start;
+    }
+
+    /* a piece sits a little off its place and never moves from there */
+    .board__item {
+      min-inline-size: 0;
+      translate: var(--board-dx, 0) var(--board-dy, 0);
+    }
+
+    /* on a phone the board keeps its width for the pieces */
+    @container board (max-width: 40rem) {
+      .board :global(.board__surface) {
+        --paper-pad: var(--space-m);
+      }
+    }
+
+    @container board (min-width: 48rem) {
+      .board__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* ---------- what every piece shares ---------- */
+    .board :global(.board__meta) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-xs);
+      margin: 0;
+    }
+
+    /* what the piece is about, set apart from its date without another colour */
+    .board :global(.board__label) {
+      font-weight: 700;
+    }
+
+    /* a word longer than the note breaks rather than run off the paper */
+    .board :global(.board__title) {
+      overflow-wrap: break-word;
+    }
+  }
+</style>

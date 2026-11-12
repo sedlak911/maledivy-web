@@ -1,0 +1,133 @@
+---
+/**
+ * An event on the board (plan 3D): a poster of parchment or sand on lift 4, static on the cardboard,
+ * upright (at least 1 : 1.2). A big title on the way to the article, the day of the event large
+ * under it, then the start of its text. An event still to come carries the stamp "Chystáme" in its
+ * top right corner, clear of the title. Held by a pin, a strip of paper tape or nothing, as
+ * boardItems decided.
+ */
+import { mulberry32 } from '../../../tools/lib/noise';
+import cs from '../../i18n/cs.json';
+import type { BoardItem } from '../../lib/board';
+import { formatDate } from '../../lib/format';
+import { noteTape } from '../../lib/notes';
+import { routes } from '../../lib/routes';
+import DraftNote from '../DraftNote.astro';
+import Stamp from '../Stamp.astro';
+import Pin from '../hardware/Pin.astro';
+import Paper from '../materials/Paper.astro';
+import { tapeStyle, TILT_DEG } from '../materials/types';
+
+interface Props {
+  item: BoardItem;
+  tilt: 'xs' | 'sm';
+  tiltSign: 1 | -1;
+}
+
+const { item, tilt, tiltSign } = Astro.props;
+const color = mulberry32(item.seed * 97 + 3)() < 0.5 ? 'parchment' : 'sand';
+const day = item.konani ?? item.datum;
+// a poster is never blue paper, so its tape may take any of the three tones
+const tapeLook = `${tapeStyle(item.seed, tiltSign * TILT_DEG[tilt])}; --tape-color: var(--paper-${noteTape('white', item.seed)})`;
+---
+
+<Paper
+  color={color}
+  lift={4}
+  static
+  onLift={3}
+  edge="cut"
+  tilt={tilt}
+  tiltSign={tiltSign}
+  seed={item.seed}
+  class="board-poster"
+>
+  {item.fastener === 'pin' && <Pin seed={item.seed} />}
+  <div class="board-poster__body">
+    {item.draft && <DraftNote />}
+    <div class="board-poster__head">
+      <p class="body-sm board__label board-poster__kind">{cs.news[item.stitek]}</p>
+      {item.coming && (
+        <span class="board-poster__stamp">
+          <Stamp text={cs.news.chystame} />
+        </span>
+      )}
+    </div>
+    <h2 class="display-md board__title">
+      <a class="tap-link" href={routes.article(item.id)}>
+        {item.titulek}
+      </a>
+    </h2>
+    <p class="display-sm board-poster__day">
+      <time datetime={day}>{formatDate(day)}</time>
+    </p>
+    {item.excerpt && <p class="body board-poster__excerpt">{item.excerpt}</p>}
+  </div>
+  {item.fastener === 'tape' && (
+    <span
+      slot="hardware"
+      class="m__fastener m__fastener--tape m__fastener--paper"
+      style={tapeLook}
+      aria-hidden="true"
+    >
+      <span class="m__tape" />
+    </span>
+  )}
+</Paper>
+
+<style>
+  @layer components {
+    /* the poster is the container of its own height: 1.2 times its width at least */
+    :global(.board-poster) {
+      --board-poster-pad: var(--space-l);
+      --paper-pad: var(--board-poster-pad);
+
+      container-type: inline-size;
+      inline-size: var(--board-w, 100%);
+      margin-inline-start: var(--board-at, 0%);
+    }
+
+    @media (max-width: 40rem) {
+      :global(.board-poster) {
+        --board-poster-pad: var(--space-m);
+      }
+    }
+
+    .board-poster__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-block-size: calc(120cqi - 2 * var(--board-poster-pad));
+    }
+
+    /* the label on the left; on the right the stamp, its turned corners kept inside the row so the
+       title starts clear of them */
+    .board-poster__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .board-poster__kind {
+      margin: 0;
+    }
+
+    /* the stamp is turned 15°: its corners reach 14 px past its box, so the room under it is
+       those and the 12 px it keeps from the title */
+    .board-poster__stamp {
+      display: block;
+      margin-block: var(--space-xs) var(--space-m);
+      margin-inline-end: calc(var(--space-2xs) * -1);
+    }
+
+    .board-poster__day {
+      margin: 0;
+    }
+
+    /* the words of a poster gather at its foot, as a poster's small print does */
+    .board-poster__excerpt {
+      margin: auto 0 0;
+    }
+  }
+</style>

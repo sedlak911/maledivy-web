@@ -1,0 +1,142 @@
+---
+/**
+ * lab/nastenka — the pieces of the camp board (plan 3D, P26), each kind on a small board of its own:
+ * posters, piles of prints, notes, and the empty board. Every piece is a hand-written sample, not
+ * content, and each section keeps to the hardware budget of a screen (DESIGN.md § Hardware).
+ */
+import Board from '../components/board/Board.astro';
+import { hash32 } from '../components/materials/types';
+import type { BoardItem } from '../lib/board';
+import './lab.css';
+
+type Sample = Partial<BoardItem> &
+  Pick<BoardItem, 'id' | 'titulek' | 'datum' | 'stitek' | 'kind' | 'fastener'>;
+const sample = (over: Sample): BoardItem => ({
+  coming: false,
+  size: 'md',
+  seed: hash32(`lab/nastenka/${over.id}`),
+  excerpt: '',
+  photos: [],
+  ...over,
+});
+
+const posters = [
+  sample({
+    id: 'ukazka-vikendovka',
+    titulek: 'Ukázka: jarní víkendovka',
+    datum: '2026-11-01',
+    konani: '2027-03-12',
+    stitek: 'akce',
+    kind: 'poster',
+    size: 'lg',
+    coming: true,
+    fastener: 'pin',
+    excerpt: 'Ukázkový úryvek pozvánky: kdy se jede, kde se sejdeme a co si vzít s sebou.',
+  }),
+  sample({
+    id: 'ukazka-brigada',
+    titulek: 'Ukázka: brigáda na tábořišti',
+    datum: '2025-04-20',
+    konani: '2025-05-03',
+    stitek: 'akce',
+    kind: 'poster',
+    size: 'lg',
+    fastener: 'tape',
+    excerpt: 'Ukázkový úryvek: akce už proběhla, plakátek visí dál bez razítka.',
+  }),
+];
+
+const piles = [
+  sample({
+    id: 'ukazka-fotky',
+    titulek: 'Ukázka: fotky z léta',
+    datum: '2026-08-30',
+    stitek: 'fotky',
+    kind: 'prints',
+    fastener: 'tape',
+    photos: [
+      { soubor: 'sample-instax.jpg', alt: 'Ukázková fotka: západ slunce nad mořem' },
+      { soubor: 'sample-drone.jpg', alt: 'Ukázková fotka: tábořiště z výšky' },
+      { soubor: 'sample-gopro.jpg', alt: 'Ukázková fotka: akce ve vodě' },
+    ],
+  }),
+  sample({
+    id: 'ukazka-kresby',
+    titulek: 'Ukázka: fotky, které ještě nejsou',
+    datum: '2023-08-27',
+    stitek: 'fotky',
+    kind: 'prints',
+    fastener: 'tape',
+  }),
+];
+
+const notes = [
+  sample({
+    id: 'ukazka-kratky',
+    titulek: 'Ukázka: krátký lísteček',
+    datum: '2026-10-05',
+    stitek: 'clanek',
+    kind: 'note',
+    size: 'sm',
+    fastener: 'pin',
+    draft: true,
+    excerpt: 'Ukázka krátkého úryvku.',
+  }),
+  sample({
+    id: 'ukazka-dlouhy',
+    titulek: 'Ukázka dlouhého nadpisu, který se na lístečku nevejde ani na dva řádky',
+    datum: '2026-09-14',
+    stitek: 'clanek',
+    kind: 'note',
+    fastener: 'tape',
+    excerpt:
+      'Ukázkový úryvek článku: tolik textu se z článku vejde na lísteček, než ho nástěnka utne třemi tečkami a zbytek si rodiče dočtou až v článku…',
+  }),
+];
+---
+
+<div class="lab lab-nastenka">
+  <header class="lab__header">
+    <p class="display-lg">lab / nastenka</p>
+    <p>
+      Kusy táborové nástěnky na kartonu: plakátky, hromádky fotek a lístečky. Všechno jsou ukázky.
+    </p>
+  </header>
+
+  <section class="lab__section" id="plakaty">
+    <h2 class="display-md">
+      Plakátky <small>nadcházející akce s razítkem, proběhlá bez něj</small>
+    </h2>
+    <Board items={posters} />
+  </section>
+
+  <section class="lab__section" id="hromadky">
+    <h2 class="display-md">
+      Hromádky <small>s ukázkovými fotkami a s kresbami, když fotky roku nejsou</small>
+    </h2>
+    <Board items={piles} />
+  </section>
+
+  <section class="lab__section" id="listecky">
+    <h2 class="display-md">
+      Lístečky <small>krátký se špendlíkem a dlouhý s páskou</small>
+    </h2>
+    <Board items={notes} />
+  </section>
+
+  <section class="lab__section" id="prazdna">
+    <h2 class="display-md">Prázdná nástěnka</h2>
+    <Board items={[]} />
+  </section>
+</div>
+
+<style>
+  @layer lab {
+    /* a board as wide as the page's column, not the lab's */
+    .lab-nastenka > .lab__section {
+      justify-self: center;
+      inline-size: 100%;
+      max-inline-size: calc(72rem - 2 * var(--sheet-pad-inline));
+    }
+  }
+</style>

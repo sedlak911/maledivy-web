@@ -17,7 +17,15 @@
     "akce": "Akce",
     "clanek": "Článek",
     "chystame": "Chystáme",
-    "cela": "Celá nástěnka"
+    "cela": "Celá nástěnka",
+    "prazdna": "Na nástěnce zatím nic nevisí.",
+    "filtr": {
+      "legenda": "Ukázat",
+      "vse": "Vše",
+      "akce": "Akce",
+      "fotky": "Fotky",
+      "clanek": "Články"
+    }
   },
   "notice": {
     "label": "Oznámení",

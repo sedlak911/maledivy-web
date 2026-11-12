@@ -1,0 +1,97 @@
+---
+/**
+ * An article on the board (plan 3D): a note of coloured paper on lift 4, static on the cardboard
+ * (lift 3), so it casts the shadow of one step. Its label and date, its title on the way to the
+ * article, the start of its text. What holds it is boardItems' decision, not this one's: a pin in
+ * the middle of the top edge, a strip of paper tape over it, or nothing where the screen's hardware
+ * budget is spent and the note is glued down.
+ */
+import cs from '../../i18n/cs.json';
+import type { BoardItem } from '../../lib/board';
+import { formatDate } from '../../lib/format';
+import { NOTE_PAPER, noteTape, type NoteTone } from '../../lib/notes';
+import { routes } from '../../lib/routes';
+import DraftNote from '../DraftNote.astro';
+import Pin from '../hardware/Pin.astro';
+import { seededHardwareColor } from '../hardware/hardware';
+import Paper from '../materials/Paper.astro';
+import { tapeStyle, TILT_DEG } from '../materials/types';
+
+interface Props {
+  item: BoardItem;
+  tilt: 'xs' | 'sm';
+  tiltSign: 1 | -1;
+}
+
+const { item, tilt, tiltSign } = Astro.props;
+const TONES = Object.keys(NOTE_PAPER) as NoteTone[];
+const tone = TONES[item.seed % TONES.length]!;
+const tapeTone = noteTape(tone, item.seed);
+const tapeLook = `${tapeStyle(item.seed, tiltSign * TILT_DEG[tilt])}; --tape-color: var(--paper-${tapeTone})`;
+// a sea pin on a blue note would vanish into it, as sea tape would: there it takes the tape's tone
+const pinColor = tone === 'sky' ? tapeTone : seededHardwareColor(item.seed);
+---
+
+<Paper
+  color={NOTE_PAPER[tone]}
+  lift={4}
+  static
+  onLift={3}
+  edge="cut"
+  tilt={tilt}
+  tiltSign={tiltSign}
+  seed={item.seed}
+  class="board-note"
+>
+  {item.fastener === 'pin' && <Pin seed={item.seed} color={pinColor} />}
+  <div class="board-note__body">
+    {item.draft && <DraftNote />}
+    <p class="body-sm board__meta">
+      <span class="board__label">{cs.news[item.stitek]}</span>
+      <time datetime={item.datum}>{formatDate(item.datum)}</time>
+    </p>
+    <h2 class="display-sm board__title">
+      <a class="tap-link" href={routes.article(item.id)}>
+        {item.titulek}
+      </a>
+    </h2>
+    {item.excerpt && <p class="body board-note__excerpt">{item.excerpt}</p>}
+  </div>
+  {item.fastener === 'tape' && (
+    <span
+      slot="hardware"
+      class="m__fastener m__fastener--tape m__fastener--paper"
+      style={tapeLook}
+      aria-hidden="true"
+    >
+      <span class="m__tape" />
+    </span>
+  )}
+</Paper>
+
+<style>
+  @layer components {
+    :global(.board-note) {
+      --paper-pad: var(--space-l);
+
+      inline-size: var(--board-w, 100%);
+      margin-inline-start: var(--board-at, 0%);
+    }
+
+    /* a phone keeps the paper for the words, as a note on the landing page does */
+    @media (max-width: 40rem) {
+      :global(.board-note) {
+        --paper-pad: var(--space-m);
+      }
+    }
+
+    .board-note__body {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .board-note__excerpt {
+      margin: 0;
+    }
+  }
+</style>
