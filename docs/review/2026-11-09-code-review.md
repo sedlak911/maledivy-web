@@ -33,6 +33,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 3C ([oddíl 8](#8-odloženo-z-plánu-3c)) | Z1, Z2, Z21 (krok 6); Z3–Z7, Z22–Z26 (krok 7); Z8–Z20 (krok 8) |
 | Odloženo z plánu 3D ([oddíl 9](#9-odloženo-z-plánu-3d)) | Z27–Z31 (krok 7); Z32–Z34 (krok 8) |
 | Odloženo z plánu 5A ([oddíl 10](#10-odloženo-z-plánu-5a)) | Z37 (5B); Z35, Z38, Z39 (krok 7); Z36 (krok 8) |
+| Odloženo z plánu 5B ([oddíl 11](#11-odloženo-z-plánu-5b)) | Z40, Z41 (krok 7); Z42, Z43 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -310,6 +311,30 @@ Drobnosti ze závěrečné revize plánu 5A (police a album). Žádná z nich n�
 - [ ] **Z36 · krok 8 · revize: `CLASSIC_CAPTION_LINE = '2.1rem'` v `materials/types.ts` je ručně opsané z `--text-note`.**
   - Test kontroluje jen samotný řetězec.
   - Odvodit hodnotu z tokenu, nebo ji změřit v Playwrightu.
+
+## 11. Odloženo z plánu 5B
+
+Drobnosti z revizí plánu 5B (fotka na obálce, rychlý prohlížeč). Žádná z nich návštěvníka nezastaví. Odškrtni je s hashem commitu.
+
+**Krok 7 (přístupnost, výkon, dokumentace)**
+
+- [ ] **Z40 · krok 7 · revize: `sizes` se hlídá jen na 390 a 1440.**
+  - Obálka na polici má jedno `7.5rem` pro tři rozložení. Kolem 640 px se třemi alby na polici přeceňuje asi 1,4×.
+  - Prohlížeč má 48 rem a zastávku pod lištou (`STOP_REM`) zapsané v CSS i v TS. Test s tolerancí 1,25 rozjetí obou míst nezachytí.
+  - Řešení: sonda `sizes` na ~640 px pro obálku i prohlížeč, nebo test, který obě kopie porovná.
+- [ ] **Z41 · krok 7 · revize: test kotvy v prohlížeči neměří trhlou hranu lišty a stav se zavřeným oznámením.**
+  - Rezerva je dnes 8 px.
+  - `sizes` počítá s `vh`, CSS s `svh`. Jen přeceňuje.
+
+**Krok 8 (review commitů)**
+
+- [ ] **Z42 · krok 8 · revize: id fotky stejné jako id prvku stránky rozbije její kotvu v prohlížeči.**
+  - Jde například o `site-menu`.
+  - Řešení: schéma odmítne id prvků lišty, nebo test najde v sestavených stránkách zdvojená id.
+- [ ] **Z43 · krok 8 · revize: drobné mezery v testech.**
+  - Žádný test nehlídá, že `Instax` bez `widths` a `sizes` zůstal u `[320, 640, 960]` a `(max-width: 640px) 90vw, 420px`.
+  - Strop 1500 px v prohlížeči se netestuje na vysokém okně.
+  - Kresby na obálkách se hlídají jen v pořadí police, ne nad sebou (ADR 0023).
 
 ## Co zachovat
 
