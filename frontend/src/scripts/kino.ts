@@ -19,16 +19,21 @@
  *   is `still`: everything is at once where it goes and the show waits for the visitor.
  * - The controls come and go as the bar of the landing page (bar-arrived.ts): a move of the mouse,
  *   a tap or a key brings them, three calm seconds take them away; the pointer over them, focus
- *   from the keyboard in them or the open desk holds them. While the show plays the focus stays in
- *   the hall: Tab goes round the controls, and the row and Přehrát are out of reach.
+ *   from the keyboard in them or the open desk holds them. Focus a click left in them goes back to
+ *   the hall with them, so a later Space pauses instead of pressing that control again.
+ * - While the show runs the focus stays in the hall: Tab goes round the controls (nowhere while the
+ *   curtains close), the row and Přehrát are out of reach, and the page behind the hall is `inert`,
+ *   for a screen reader too.
  */
-import { step, type Interval, type Show, type ShowEvent } from '../lib/kino';
+import { SPEED, SPEEDS, step, type Interval, type Show, type ShowEvent } from '../lib/kino';
 import { SETTINGS_MOTION_EVENT } from './motion-toggle';
 
 const CALM_MS = 3000;
 /** a mouse that only trembles has not moved */
 const TREMOR_PX = 4;
-const SPEEDS: readonly number[] = [3, 5, 8, 12] satisfies Interval[];
+/** a speed the desk offers, read from a radio's value */
+const speedOf = (value: string | undefined): Interval | undefined =>
+  SPEEDS.find((speed) => String(speed) === value);
 
 /** how the controls come: fading in, or simply there for a key */
 type Coming = 'fade' | 'at once';
@@ -49,7 +54,7 @@ export function initCinema(doc: Document): void {
   const toggle = box.querySelector<HTMLElement>('[data-action="toggle"]');
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => reduced.matches || root.dataset.motion === 'paused';
-  const chosen = Number(
+  const chosen = speedOf(
     box.querySelector<HTMLInputElement>('[name="cinema-speed"]:checked')?.value,
   );
 
@@ -57,7 +62,7 @@ export function initCinema(doc: Document): void {
     phase: 'idle',
     at: 0,
     count: photos.length,
-    interval: (SPEEDS.includes(chosen) ? chosen : 5) as Interval,
+    interval: chosen ?? SPEED,
     still: still(),
   };
   /** the one timer of the show: the curtains on their way, or the photo's time on the screen */
@@ -70,6 +75,22 @@ export function initCinema(doc: Document): void {
   let pointer = '';
   /** where the mouse was when it last counted */
   let last: { x: number; y: number } | undefined;
+  /** what the show made inert behind the hall, to give back when it ends */
+  let behind: Element[] = [];
+
+  /** the page round the hall out of reach, or back in reach: every sibling up its ancestors */
+  const shut = (shut: boolean) => {
+    for (const el of behind) el.removeAttribute('inert');
+    behind = [];
+    if (!shut) return;
+    for (let el: Element | null = hall; el && el !== doc.body; el = el.parentElement) {
+      for (const sibling of el.parentElement?.children ?? []) {
+        if (sibling === el || sibling.hasAttribute('inert')) continue;
+        sibling.setAttribute('inert', '');
+        behind.push(sibling);
+      }
+    }
+  };
 
   const matches = (el: Element | null, selector: string) => {
     try {
@@ -129,14 +150,19 @@ export function initCinema(doc: Document): void {
     if (toggle) toggle.hidden = show.still;
   };
 
-  /** the hall back at rest, the page where it was and the focus on Přehrát */
-  const finish = () => {
+  /**
+   * The hall back at rest, the page where it was and the focus on Přehrát: once the full screen is
+   * left, so the hall at rest never shows on the whole screen, or at once when the page goes away
+   * (a page frozen into the back-forward cache keeps what it left, and no promise after it).
+   */
+  const finish = (atOnce = false) => {
     win.clearTimeout(calm);
     calm = 0;
     if (deskOpen()) desk?.hidePopover();
     const done = () => {
       // the full screen may have been left already for a show that has started again since
       if (show.phase !== 'idle') return;
+      shut(false);
       hall.dataset.show = 'idle';
       delete hall.dataset.controls;
       hall.removeAttribute('tabindex');
@@ -153,16 +179,20 @@ export function initCinema(doc: Document): void {
       win.scrollTo({ top: scroll, behavior: 'instant' });
       play.focus({ preventScroll: true });
     };
-    if (doc.fullscreenElement) doc.exitFullscreen().then(done, done);
-    else done();
+    const full = doc.fullscreenElement ? doc.exitFullscreen() : undefined;
+    if (full && !atOnce) full.then(done, done);
+    else {
+      full?.catch(() => undefined);
+      done();
+    }
   };
 
-  const dispatch = (event: ShowEvent) => {
+  const dispatch = (event: ShowEvent, atOnce = false) => {
     const before = show;
     show = step(show, event);
     if (show === before) return;
     arm();
-    if (show.phase === 'idle') finish();
+    if (show.phase === 'idle') finish(atOnce);
     else draw(before);
   };
 
@@ -177,6 +207,7 @@ export function initCinema(doc: Document): void {
     hall.tabIndex = -1;
     reel.removeAttribute('tabindex');
     box.hidden = false;
+    shut(true);
     dispatch({ type: 'play' });
     play.hidden = true;
     hall.focus({ preventScroll: true });
@@ -200,6 +231,8 @@ export function initCinema(doc: Document): void {
     // what holds them starts the calm again when it ends
     if (held()) return;
     delete hall.dataset.controls;
+    // focus a click left in them (a ring would hold them) goes with them, back to the hall
+    if (box.contains(doc.activeElement)) hall.focus({ preventScroll: true });
   };
 
   /** what Tab goes round while the show plays: the controls shown, and the speed in an open desk */
@@ -218,7 +251,7 @@ export function initCinema(doc: Document): void {
         // a control takes its own press
         if (target?.closest('button, input')) return;
         event.preventDefault();
-        if (!show.still) dispatch({ type: show.phase === 'paused' ? 'resume' : 'pause' });
+        dispatch({ type: show.phase === 'paused' ? 'resume' : 'pause' });
         return;
       case 'ArrowLeft':
       case 'ArrowRight':
@@ -234,6 +267,11 @@ export function initCinema(doc: Document): void {
         dispatch({ type: 'leave' });
         return;
       case 'Tab': {
+        // the curtains are closing and the controls gone: the focus stays where it is
+        if (show.phase === 'closing') {
+          event.preventDefault();
+          return;
+        }
         const stops = tabbable();
         if (stops.length === 0) return;
         event.preventDefault();
@@ -255,10 +293,8 @@ export function initCinema(doc: Document): void {
   });
   box.addEventListener('change', (event) => {
     const input = event.target as HTMLInputElement;
-    const interval = Number(input.value);
-    if (input.name === 'cinema-speed' && SPEEDS.includes(interval)) {
-      dispatch({ type: 'speed', interval: interval as Interval });
-    }
+    const interval = input.name === 'cinema-speed' ? speedOf(input.value) : undefined;
+    if (interval) dispatch({ type: 'speed', interval });
   });
   doc.addEventListener('keydown', onKey);
 
@@ -303,10 +339,10 @@ export function initCinema(doc: Document): void {
       dispatch({ type: 'closed' });
     }
   });
-  // leaving the page ends the show, so Back finds the hall at rest
+  // leaving the page ends the show at once, so Back finds the hall at rest
   win.addEventListener('pagehide', () => {
-    dispatch({ type: 'leave' });
-    dispatch({ type: 'closed' });
+    dispatch({ type: 'leave' }, true);
+    dispatch({ type: 'closed' }, true);
   });
 
   // reduced motion chosen while the show plays: it stops moving on by itself, or starts again

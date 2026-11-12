@@ -8,11 +8,16 @@
  *     └── closed ── closing ◀──── leave ──────┘   (leave from opening, playing or paused)
  *
  * `still` is reduced motion (the system's or Animace off): nothing may move by itself, so there are
- * no curtains to wait for (play goes straight to playing, leave straight to idle) and no tick moves
- * the show on; the visitor steps through it. An event that means nothing in a phase leaves the
+ * no curtains to wait for (play goes straight to playing, leave straight to idle), no tick moves
+ * the show on and there is nothing to pause or resume; the visitor steps through it. A speed chosen
+ * then is kept for when the motion comes back. An event that means nothing in a phase leaves the
  * show as it is, the same object, so the caller can tell nothing happened.
  */
-export type Interval = 3 | 5 | 8 | 12;
+/** how many seconds a photo may stay on the screen, as the visitor chooses on the desk */
+export const SPEEDS = [3, 5, 8, 12] as const;
+export type Interval = (typeof SPEEDS)[number];
+/** the speed a show starts with */
+export const SPEED: Interval = 5;
 
 export type Show = {
   phase: 'idle' | 'opening' | 'playing' | 'paused' | 'closing';
@@ -58,9 +63,9 @@ export function step(show: Show, event: ShowEvent): Show {
     case 'tick':
       return phase === 'playing' && !show.still ? around(show, 1) : show;
     case 'pause':
-      return phase === 'playing' ? { ...show, phase: 'paused' } : show;
+      return phase === 'playing' && !show.still ? { ...show, phase: 'paused' } : show;
     case 'resume':
-      return phase === 'paused' ? { ...show, phase: 'playing' } : show;
+      return phase === 'paused' && !show.still ? { ...show, phase: 'playing' } : show;
     case 'next':
       return on ? around(show, 1) : show;
     case 'prev':

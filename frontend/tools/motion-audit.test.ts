@@ -57,6 +57,78 @@ function keyframed(css: string): string[] {
   );
 }
 
+/**
+ * Every block of a stylesheet with its own declarations, nested or not, under the selector of the
+ * style rule it belongs to: a nested rule's `&` is its parent, a rule without `&` lies in it, and
+ * an at-rule (@layer, @media, @supports, @starting-style) keeps the selector round it. A parent's
+ * declarations next to its nested rules are a block of their own under the parent's selector.
+ */
+function blocksOf(css: string): { selector: string; body: string }[] {
+  const blocks: { selector: string; body: string }[] = [];
+  const stack: { selector: string; body: string }[] = [{ selector: '', body: '' }];
+  let text = '';
+  for (const ch of css) {
+    const open = stack.at(-1)!;
+    if (ch === '{') {
+      // what came before the brace since the last declaration is the prelude of a nested block
+      const cut = text.lastIndexOf(';') + 1;
+      open.body += text.slice(0, cut);
+      const prelude = text.slice(cut).trim();
+      text = '';
+      stack.push({
+        selector: prelude.startsWith('@') ? open.selector : nest(open.selector, prelude),
+        body: '',
+      });
+    } else if (ch === '}') {
+      const closed = stack.pop()!;
+      closed.body += text;
+      text = '';
+      blocks.push(closed);
+    } else text += ch;
+  }
+  return blocks;
+}
+
+/** a nested selector under its parent's, as CSS nesting reads it */
+function nest(parent: string, child: string): string {
+  if (!parent) return child;
+  const outer = topLevel(parent).length > 1 ? `:is(${parent})` : parent;
+  return topLevel(child)
+    .map((one) => (one.includes('&') ? one.replaceAll('&', outer) : `${outer} ${one}`))
+    .join(', ');
+}
+
+/** the last compound selector of a complex one: what the rule styles */
+function lastCompound(selector: string): string {
+  let depth = 0;
+  let start = 0;
+  for (const [i, ch] of [...selector].entries()) {
+    if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth--;
+    else if (depth === 0 && /[\s>+~]/.test(ch)) start = i + 1;
+  }
+  return selector.slice(start).trim();
+}
+
+/** each transition of a stylesheet with the selector of the rule that declares it */
+function hallMoves(css: string): { selector: string; property: string }[] {
+  return blocksOf(css).flatMap(({ selector, body }) =>
+    transitioned(body).map((property) => ({ selector, property })),
+  );
+}
+
+/** the curtain itself, maybe in a state of its own, and nothing in it or next to it */
+const CURTAIN = /^\.cinema__curtain(--[a-z0-9-]+)?(:[a-z-]+(\([^)]*\))?)*$/;
+
+/** what moves in the hall that may not: translate off the curtains, anything but a fade */
+function outOfLine(css: string) {
+  return hallMoves(css).filter(({ selector, property }) =>
+    property === 'translate'
+      ? !topLevel(selector).every((one) => CURTAIN.test(lastCompound(one)))
+      : !['opacity', 'display', 'overlay', 'none'].includes(property),
+  );
+}
+
 describe('what may animate (spec § 4.8)', () => {
   it('walks every stylesheet and component', () => {
     expect(files.map(([f]) => f)).toContain('components/PaperButton.astro');
@@ -81,22 +153,51 @@ describe('what may animate (spec § 4.8)', () => {
    * curtains of the cinema (plan 5C, decision 7), which ride off the screen by translate. Nothing
    * else of the hall moves: the lights, the photos and the controls only fade.
    */
-  it('in the cinema only the curtains travel, by translate; the rest of the hall only fades', () => {
-    const css = files.find(([f]) => f === 'components/album/cinema.css')![1];
-    const moves = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].flatMap(([, selector, body]) =>
-      transitioned(body!).map((property) => ({ selector: selector!.trim(), property })),
-    );
-    expect(moves.map((m) => m.property)).toContain('translate');
-    for (const { selector, property } of moves) {
-      if (property === 'translate') {
-        expect(selector, 'the curtains alone travel').toMatch(/^[^,]*\.cinema__curtain\b[^,]*$/);
-      } else {
-        expect(['opacity', 'display', 'overlay', 'none'], `${selector}: ${property}`).toContain(
-          property,
-        );
+  describe('the cinema', () => {
+    const cinema = () => files.find(([f]) => f === 'components/album/cinema.css')![1];
+
+    it('in the cinema only the curtains travel, by translate; the rest of the hall only fades', () => {
+      const css = cinema();
+      expect(hallMoves(css).map((m) => m.property)).toContain('translate');
+      expect(outOfLine(css)).toEqual([]);
+      expect(keyframed(css), 'no loop in the hall').toEqual([]);
+    });
+
+    it('a move among nested rules is read under its own selector', () => {
+      // the reviewer's hole: the declarations of a rule that has nested rules in it as well
+      const css = cinema().replace(
+        'overscroll-behavior: none;',
+        'overscroll-behavior: none; transition: translate 1s, rotate 1s;',
+      );
+      expect(css).not.toBe(cinema());
+      expect(outOfLine(css).map((m) => m.property)).toEqual(['translate', 'rotate']);
+    });
+
+    it('only the curtain itself may travel, not what is in it or next to it', () => {
+      for (const selector of [
+        '.cinema__curtain .cinema__folds',
+        '.cinema:has(.cinema__curtain)',
+        '.cinema__curtain > span',
+        '.cinema__curtain, .cinema__reel',
+        '.cinema__curtain ~ .cinema__screen',
+      ]) {
+        const css = `${selector} { transition: translate 1s; }`;
+        expect(outOfLine(css), selector).toHaveLength(1);
       }
-    }
-    expect(keyframed(css), 'no loop in the hall').toEqual([]);
+      for (const selector of [
+        '.cinema__curtain',
+        '.cinema .cinema__curtain--left',
+        '.cinema__curtain:hover',
+      ]) {
+        expect(outOfLine(`${selector} { transition: translate 1s; }`), selector).toEqual([]);
+      }
+      // nested under the hall, `&` or not
+      expect(outOfLine('.cinema { & .cinema__curtain { transition: translate 1s; } }')).toEqual([]);
+      expect(outOfLine('.cinema__curtain { &:hover { transition: translate 1s; } }')).toEqual([]);
+      expect(
+        outOfLine('.cinema__curtain { & .cinema__folds { transition: translate 1s; } }'),
+      ).toHaveLength(1);
+    });
   });
 
   it('the hero has no runtime randomness: the scene is seeded at build (DESIGN.md § Motion)', () => {

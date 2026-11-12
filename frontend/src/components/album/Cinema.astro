@@ -32,6 +32,7 @@ import type { ImageMetadata } from 'astro';
 import { Picture } from 'astro:assets';
 import { cutPolygon } from '../../../tools/lib/cut';
 import cs from '../../i18n/cs.json';
+import { SPEED, SPEEDS } from '../../lib/kino';
 import type { PhotoData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
@@ -51,9 +52,6 @@ const t = cs.gallery.kino;
 
 /** the pictures a photo may fetch: the quick viewer's, so the build makes none of its own */
 const WIDTHS = [480, 800, 1200, 1600];
-/** how many seconds a photo stays on the screen, as the visitor may choose; 5 s at first */
-const SPEEDS = [3, 5, 8, 12] as const;
-const SPEED = 5;
 /** the seats in the row along the bottom of the hall */
 const SEATS = 12;
 /** the controls of the show, in their order (scripts/kino.ts reads them by `data-action`) */

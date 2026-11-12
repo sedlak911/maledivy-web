@@ -241,6 +241,11 @@
     --cinema-side: clamp(var(--space-s), 6vw, 7rem);
     --cinema-top: clamp(var(--space-s), 4vh, var(--space-xl));
     --cinema-bottom: clamp(var(--space-xl), 9vh, 5.5rem);
+    /* a window so tall that the screen would pass 1472 px (its curtains 1496): the screen's paper
+       and the curtains lie under a clip-path and a filter, where nothing may be taller than
+       1500 px, so the rest is wall, half above the screen and half under the seats. A percentage
+       of the hall's height, read where it is used: every user is placed in the hall */
+    --cinema-spare: max(0px, (100% - var(--cinema-top) - var(--cinema-bottom) - 1472px) / 2);
 
     position: fixed;
     inset: 0;
@@ -290,7 +295,8 @@
 
     & .cinema__screen {
       position: absolute;
-      inset: var(--cinema-top) var(--cinema-side) var(--cinema-bottom);
+      inset: calc(var(--cinema-top) + var(--cinema-spare)) var(--cinema-side)
+        calc(var(--cinema-bottom) + var(--cinema-spare));
       aspect-ratio: auto;
       isolation: auto;
     }
@@ -334,8 +340,8 @@
     /* closed over the screen, half each and a little over the middle; they open from there */
     & .cinema__curtain {
       position: absolute;
-      inset-block: calc(var(--cinema-top) - var(--space-xs))
-        calc(var(--cinema-bottom) - var(--space-xs));
+      inset-block: calc(var(--cinema-top) + var(--cinema-spare) - var(--space-xs))
+        calc(var(--cinema-bottom) + var(--cinema-spare) - var(--space-xs));
       z-index: 4;
       inline-size: calc(50% + var(--space-s));
       margin: 0;
@@ -366,7 +372,7 @@
     & .cinema__seats {
       position: absolute;
       inset-inline: var(--cinema-side);
-      inset-block-end: 0;
+      inset-block-end: var(--cinema-spare);
       z-index: 1;
       justify-self: stretch;
       align-items: flex-end;

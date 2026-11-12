@@ -3,6 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { labAlbums, type LabPhoto } from '../../lab/album-samples';
 import { albumPages, type AlbumInput, type Orientation } from '../../lib/album';
+import { SPEED, SPEEDS } from '../../lib/kino';
 import { photoFor } from '../../lib/photos';
 import { routes } from '../../lib/routes';
 import type { GalleryData } from '../../lib/schemas';
@@ -431,6 +432,15 @@ describe('Cinema', () => {
     for (const part of ['cinema__play', 'cinema__controls"', 'cinema__controls-template']) {
       expect(html.indexOf(part), part).toBeGreaterThan(hall);
     }
+  });
+
+  it('the desk offers the speeds of the show, its own first one chosen', async () => {
+    const html = await render(LONG.photos);
+    const radios = [...html.matchAll(/<input [^>]*name="cinema-speed"[^>]*>/g)].map(([tag]) => tag);
+    expect(radios.map((tag) => Number(tag.match(/value="(\d+)"/)![1]))).toEqual([...SPEEDS]);
+    const checked = radios.filter((tag) => /\schecked\b/.test(tag));
+    expect(checked).toHaveLength(1);
+    expect(checked[0]).toContain(`value="${SPEED}"`);
   });
 
   it('an album without photos draws no hall', async () => {

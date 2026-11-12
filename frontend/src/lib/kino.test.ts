@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { step, type Show, type ShowEvent } from './kino';
+import { SPEED, SPEEDS, step, type Show, type ShowEvent } from './kino';
 
 /** a show of an album of `count` photos, at rest, 5 s a photo, with motion allowed */
 const idle = (over: Partial<Show> = {}): Show => ({
@@ -118,6 +118,25 @@ describe('step: the show of the cinema', () => {
     }
     const show = idle({ phase: 'playing', at: 4, interval: 8 });
     expect(step(show, { type: 'speed', interval: 8 })).toBe(show);
+    // the speeds the visitor may choose, 5 s at first, written once
+    expect(SPEEDS).toEqual([3, 5, 8, 12]);
+    expect(SPEED).toBe(5);
+    expect(SPEEDS).toContain(SPEED);
+  });
+
+  it('a still show has nothing to pause, and a speed starts no ticks', () => {
+    // the show waits for the visitor anyway: pause and resume mean nothing
+    const playing = idle({ phase: 'playing', at: 2, still: true });
+    expect(step(playing, { type: 'pause' })).toBe(playing);
+    // paused before the motion stopped: it stays as it is, and the visitor still steps through
+    const paused = idle({ phase: 'paused', at: 2, still: true });
+    expect(step(paused, { type: 'resume' })).toBe(paused);
+    expect(step(paused, { type: 'next' })).toEqual(idle({ phase: 'paused', at: 3, still: true }));
+    // a speed is kept for when the motion comes back, and moves nothing now
+    const faster = step(playing, { type: 'speed', interval: 3 });
+    expect(faster).toEqual(idle({ phase: 'playing', at: 2, interval: 3, still: true }));
+    expect(step(faster, { type: 'tick' })).toBe(faster);
+    expect(after(faster, 'tick', 'tick', 'tick')).toBe(faster);
   });
 
   it('an album of one photo never moves', () => {
