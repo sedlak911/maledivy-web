@@ -2363,6 +2363,66 @@ test.describe('the gallery', () => {
     }
   });
 
+  test('the production shelf never shows a draft', async ({ page }) => {
+    // plan 5B, Task 1: a cover carries its album's first published photo, or a drawing where there
+    // is none. Today every album on the shelf is Rajče alone or drafts alone there, so all three
+    // covers are drawings; the first confirmed photo makes its album's cover a print of it
+    const albums = Object.entries(content('gallery') as Record<string, Album>);
+    const stem = (soubor: string) => soubor.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
+    const published = albums.map(([id, a]) => ({
+      ...a,
+      id,
+      fotky: a.fotky.filter((f) => !f.draft),
+    }));
+    const shown = new Set(published.flatMap((a) => a.fotky.map((f) => stem(f.soubor))));
+    const drafts = albums
+      .flatMap(([, a]) => a.fotky.filter((f) => f.draft).map((f) => stem(f.soubor)))
+      .filter((name) => !shown.has(name));
+    const EVENT_ORDER = { tabor: 0, vikendovka: 1 } as const;
+    const expected = published
+      .filter((a) => a.fotky.length > 0 || a.externi)
+      .toSorted((a, b) => b.rok - a.rok || EVENT_ORDER[a.typ] - EVENT_ORDER[b.typ]);
+
+    const DIST = 'node_modules/.cache/dist-prod';
+    const html = readFileSync(`${DIST}/galerie/index.html`, 'utf8');
+    await page.setContent(html.replace(/<script[\s\S]*?<\/script>/g, ''));
+    const covers = await page.locator('.shelf__album').evaluateAll((els) =>
+      els.map((album) => ({
+        title: album
+          .querySelector('h2')!
+          .textContent!.replace(/\u00a0/g, ' ')
+          .trim(),
+        prints: album.querySelectorAll('.m-instax').length,
+        drawing: Boolean(album.querySelector('.m-instax svg.drawing')),
+        // every picture a browser may fetch for the print, whichever width and format it picks
+        files: [...album.querySelectorAll('.m-instax :is(img, source)')].flatMap((el) => [
+          ...(el.getAttribute('src') ? [el.getAttribute('src')!] : []),
+          ...(el.getAttribute('srcset') ?? '')
+            .split(',')
+            .map((candidate) => candidate.trim().split(/\s+/)[0]!)
+            .filter(Boolean),
+        ]),
+      })),
+    );
+    expect(covers).toHaveLength(expected.length);
+    covers.forEach((cover, i) => {
+      const album = expected[i]!;
+      expect(cover.title, album.id).toContain(album.nazev);
+      expect(cover.prints, album.id).toBe(1);
+      const first = album.fotky[0];
+      if (first) {
+        expect(cover.drawing, album.id).toBe(false);
+        expect(cover.files.length, album.id).toBeGreaterThan(0);
+        for (const file of cover.files) expect(file, album.id).toContain(`/${stem(first.soubor)}.`);
+      } else {
+        expect(cover.drawing, `${album.id}: a drawing`).toBe(true);
+        expect(cover.files, album.id).toEqual([]);
+      }
+    });
+    // nowhere on the page, under any name the build gave it
+    for (const name of drafts) expect(html, name).not.toContain(`/${name}.`);
+  });
+
   test('an album with photos lays them in the album and still leads to Rajče', async ({ page }) => {
     await open(page, '/galerie/tabor-2026/');
     await expect(page.locator('.album .m-instax')).toHaveCount(albumOf('tabor-2026').fotky.length);

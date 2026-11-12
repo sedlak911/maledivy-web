@@ -1,23 +1,28 @@
 /**
  * The lab's shelf (plan 5A, Task 6): albums under keys no real one has, in no order, each kind the
- * shelf knows: with photos and Rajče, with photos only, with only Rajče, and one with nothing at all,
- * which the shelf leaves out. Never content. Plain data, so the Playwright tests read the same list
- * lab/police draws.
+ * shelf knows: with photos and Rajče, with photos only, with only Rajče, one whose first photo is a
+ * draft (its cover shows it in the lab, plan 5B), and one with nothing at all, which the shelf leaves
+ * out. Each album opens on another sample picture, wide, upright or square, so the print on its
+ * cover (plan 5B, Task 1) tells them apart. Never content. Plain data, so the Playwright tests read
+ * the same list lab/police draws.
  */
 import type { GalleryData } from '../lib/schemas';
 
 export const LAB_RAJCE = 'https://www.rajce.idnes.cz/ukazka';
 
 /** n photos of one sample picture, each under an id of its own (lib/photo-id.ts) */
-const photos = (n: number): GalleryData['fotky'] =>
+const photos = (n: number, soubor = 'sample-instax.jpg'): GalleryData['fotky'] =>
   Array.from({ length: n }, (_, i) => ({
-    soubor: 'sample-instax.jpg',
+    soubor,
     id: `ukazka-${i + 1}`,
     alt: `Ukázka číslo ${i + 1}`,
   }));
 
 /** the album with nothing at all: no photos, no Rajče */
 export const LAB_EMPTY = 'vikendovka-2098';
+
+/** the album whose first photo nobody has confirmed: the lab shows it, the shelf says so once */
+export const LAB_DRAFT_FIRST = 'vikendovka-2097';
 
 export const labShelf: (GalleryData & { id: string })[] = [
   {
@@ -26,7 +31,7 @@ export const labShelf: (GalleryData & { id: string })[] = [
     nazev: 'Ukázka: Víkendovka 2095',
     typ: 'vikendovka',
     rok: 2095,
-    fotky: photos(12),
+    fotky: photos(12, 'sample-portrait.jpg'),
   },
   {
     id: LAB_EMPTY,
@@ -41,7 +46,7 @@ export const labShelf: (GalleryData & { id: string })[] = [
     typ: 'tabor',
     rok: 2099,
     externi: LAB_RAJCE,
-    fotky: photos(48),
+    fotky: photos(48, 'sample-drone.jpg'),
   },
   {
     id: 'tabor-2096',
@@ -56,7 +61,7 @@ export const labShelf: (GalleryData & { id: string })[] = [
     nazev: 'Ukázka: podzimní víkendovka s dlouhým názvem',
     typ: 'vikendovka',
     rok: 2099,
-    fotky: photos(1),
+    fotky: photos(1, 'sample-classic.jpg'),
   },
   {
     id: 'tabor-2097',
@@ -65,6 +70,16 @@ export const labShelf: (GalleryData & { id: string })[] = [
     rok: 2097,
     externi: LAB_RAJCE,
     fotky: photos(3),
+  },
+  {
+    id: LAB_DRAFT_FIRST,
+    nazev: 'Ukázka: víkendovka 2097',
+    typ: 'vikendovka',
+    rok: 2097,
+    fotky: [
+      { soubor: 'sample-gopro.jpg', id: 'koncept', alt: 'Ukázka: koncept', draft: true },
+      ...photos(2, 'sample-phone.JPG'),
+    ],
   },
   {
     id: 'tabor-2098',

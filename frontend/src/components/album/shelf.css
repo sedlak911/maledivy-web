@@ -7,8 +7,11 @@
  * between albums is also the board left round them.
  */
 @layer components {
+  /* a draft on a cover, which only the lab shows, is said over the shelf, on the sheet */
   .shelf {
     container: shelf / inline-size;
+    display: grid;
+    gap: var(--space-m);
   }
 
   .shelf__grid {
@@ -80,6 +83,14 @@
 
   .shelf__count {
     margin: 0;
+  }
+
+  /* the print glued in the middle of the cover, three fifths of it (cqi: the album's width, which
+     the cover fills), between the title and the count */
+  .shelf__print {
+    flex: none;
+    align-self: center;
+    inline-size: 60cqi;
   }
 
   @container shelf (min-width: 36rem) {

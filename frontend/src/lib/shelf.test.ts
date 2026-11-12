@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { routes } from './routes';
 import type { GalleryData } from './schemas';
-import { COVER_PAPERS, PER_SHELF, shelfLayout } from './shelf';
+import { COVER_DRAWINGS, COVER_PAPERS, PER_SHELF, shelfLayout } from './shelf';
 
 const RAJCE = 'https://www.rajce.idnes.cz/ukazka';
 const album = (
@@ -104,5 +104,68 @@ describe('shelfLayout', () => {
     const after = shelfLayout([album('tabor', 2026), ...older]).albums.map(({ paper }) => paper);
     expect(before).toEqual(['deep', 'wine', 'deep']);
     expect(after).toEqual(['deep', 'wine', 'deep', 'wine']);
+  });
+
+  it('a cover shows the first photo of its album', () => {
+    const { albums } = shelfLayout(SEVEN);
+    const withPhotos = albums.filter(({ album }) => album.fotky.length > 0);
+    expect(withPhotos.map(({ album }) => album.id)).toEqual([
+      'tabor-2099',
+      'vikendovka-2099',
+      'tabor-2097',
+      'tabor-2095',
+    ]);
+    for (const { album, cover } of withPhotos) {
+      expect(cover.kind, album.id).toBe('photo');
+      // the album's own photo, not a copy of it: its id, alt and draft go with it
+      if (cover.kind === 'photo') expect(cover.foto, album.id).toBe(album.fotky[0]);
+    }
+  });
+
+  it('an album with only Rajče gets a drawing, the same one on every build', () => {
+    /** the cover an album gets standing alone, so no neighbour has a say in it */
+    const alone = (rok: number) =>
+      shelfLayout([album('tabor', rok, { fotky: 0, externi: RAJCE })]).albums[0]!.cover;
+    const covers = Object.fromEntries(
+      shelfLayout(SEVEN).albums.map(({ album, cover }) => [album.id, cover]),
+    );
+    for (const rok of [2098, 2096, 2094]) {
+      const cover = covers[`tabor-${rok}`]!;
+      expect(cover.kind, `${rok}`).toBe('drawing');
+      // its key alone picks it: among albums with photos it is the one it gets alone
+      expect(cover, `${rok}`).toEqual(alone(rok));
+    }
+    // two builds, in whatever order the albums come, draw the same
+    const drawn = (albums: typeof SEVEN) => shelfLayout(albums).albums.map(({ cover }) => cover);
+    expect(drawn(SEVEN.toReversed())).toEqual(drawn(SEVEN));
+    expect(drawn(SEVEN)).toEqual(drawn(SEVEN));
+    // and the keys differ in it: each drawing is some album's
+    expect(COVER_DRAWINGS).toEqual(['beach', 'tent', 'campfire']);
+    const many = Array.from({ length: 12 }, (_, i) => alone(2070 + i));
+    expect(new Set(many.map((c) => (c.kind === 'drawing' ? c.drawing : c.kind)))).toEqual(
+      new Set(COVER_DRAWINGS),
+    );
+  });
+
+  it('two neighbours on a shelf do not get the same drawing', () => {
+    // nine years with only Rajče, side by side on every count of albums on a shelf
+    const years = Array.from({ length: 9 }, (_, i) => 2080 + i);
+    const drawingOf = (cover: ReturnType<typeof shelfLayout>['albums'][number]['cover']) =>
+      cover.kind === 'drawing' ? cover.drawing : undefined;
+    const alone = (rok: number) =>
+      drawingOf(shelfLayout([album('tabor', rok, { fotky: 0, externi: RAJCE })]).albums[0]!.cover);
+    const { albums } = shelfLayout(
+      years.map((rok) => album('tabor', rok, { fotky: 0, externi: RAJCE })),
+    );
+    const drawings = albums.map(({ cover }) => drawingOf(cover));
+    // their keys alone would put two alike side by side, so the rule has something to do here
+    const wanted = albums.map(({ album }) => alone(album.rok));
+    expect(wanted.some((d, i) => i > 0 && d === wanted[i - 1])).toBe(true);
+    for (let i = 1; i < drawings.length; i++) {
+      expect(drawings[i], `${albums[i]!.album.id}`).toBeDefined();
+      expect(drawings[i], `${albums[i]!.album.id}`).not.toBe(drawings[i - 1]);
+    }
+    // an album whose neighbour did not take its drawing keeps its own
+    expect(drawings[0]).toBe(wanted[0]);
   });
 });

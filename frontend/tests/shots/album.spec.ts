@@ -354,7 +354,7 @@ test('focus is visible on a photo', async ({ page }) => {
 /**
  * The shelf (plan 5A, Task 6): bought boards of cardboard, one for each row of albums, and on them
  * the albums standing as covers of paper, newest top left. First on the real albums as the lab
- * build shows them (drafts are photos there), then on the lab's eight (lab/shelf-samples.ts).
+ * build shows them (drafts are photos there), then on the lab's (lab/shelf-samples.ts).
  */
 type Shelved = GalleryData & { id: string };
 const EVENT_ORDER = { tabor: 0, vikendovka: 1 } as const;
@@ -607,6 +607,177 @@ test('focus is visible on the title of a cover, not cut by its paper', async ({ 
   await expect
     .poll(ringPixels, { message: 'the ring shows on both sides, not cut off by the cover' })
     .toBeGreaterThan(20);
+});
+
+/**
+ * A print on every cover (plan 5B, Task 1): the album's first photo as a square instax without a
+ * caption, glued on, or a drawing where the album has no photos of its own. It lies still on its
+ * cover and leads nowhere: the title does. First on the real albums as the lab build shows them
+ * (drafts are photos there), then on the lab's.
+ */
+const printsOf = (page: Page) =>
+  page.locator('.shelf__album').evaluateAll((albums) =>
+    albums.map((album) => {
+      const box = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+      };
+      /** where the letters of the title are: not the heading's whole line, nor the words only a
+          screen reader gets (.visually-hidden), which lie wherever they are put */
+      const title = () => {
+        const lines = [...album.querySelector('h2 > a')!.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .flatMap((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [...range.getClientRects()];
+          });
+        return {
+          top: Math.min(...lines.map((r) => r.top)),
+          bottom: Math.max(...lines.map((r) => r.bottom)),
+        };
+      };
+      /** the width `sizes` tells the browser the picture shows at, at this viewport */
+      const sizesPx = (sizes: string | null) => {
+        if (!sizes) return null;
+        for (const entry of sizes.split(/,(?![^(]*\))/).map((e) => e.trim())) {
+          const media = entry.match(/^\(.*?\)(?=\s)/)?.[0];
+          if (media && !matchMedia(media).matches) continue;
+          const probe = document.createElement('div');
+          probe.style.cssText = `position: absolute; inline-size: ${entry.slice(media?.length ?? 0)}`;
+          document.body.append(probe);
+          const width = probe.getBoundingClientRect().width;
+          probe.remove();
+          return width;
+        }
+        return null;
+      };
+      const prints = [...album.querySelectorAll('.m-instax')];
+      const print = prints[0];
+      const img = print?.querySelector('img');
+      return {
+        prints: prints.length,
+        classes: print?.className ?? '',
+        links: print ? print.querySelectorAll('a').length + (print.closest('a') ? 1 : 0) : 0,
+        caption: Boolean(print?.querySelector('figcaption')),
+        src: img ? img.getAttribute('src') : null,
+        widths: (img?.getAttribute('srcset') ?? '')
+          .split(',')
+          .filter(Boolean)
+          .map((candidate) => candidate.trim().split(/\s+/)[1]),
+        sizes: sizesPx(img?.getAttribute('sizes') ?? null),
+        shown: (print?.querySelector('.m__photo') as HTMLElement | null)?.offsetWidth ?? 0,
+        drawing: Boolean(print?.querySelector('svg.drawing')),
+        print: print ? box(print.querySelector('.m__frame')!) : null,
+        printWidth: (print as HTMLElement | undefined)?.offsetWidth ?? 0,
+        coverWidth: (album.querySelector('.shelf__cover') as HTMLElement).offsetWidth,
+        body: box(album.querySelector('.shelf__body')!),
+        title: title(),
+        line: box(album.querySelector('.shelf__count')!),
+      };
+    }),
+  );
+const stemOf = (soubor: string) => soubor.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
+
+for (const [path, albumsOf] of [
+  [routes.gallery, realAlbums],
+  ['/lab/police/', () => labShelf],
+] as const) {
+  test(`every cover carries a print that lies still and leads nowhere: ${path}`, async ({
+    page,
+  }) => {
+    await open(page, path);
+    const expected = onTheShelf(albumsOf());
+    const prints = await printsOf(page);
+    expect(prints).toHaveLength(expected.length);
+    prints.forEach((p, i) => {
+      const album = expected[i]!;
+      const name = album.id;
+      expect(p.prints, `${name}: one print on a cover`).toBe(1);
+      // glued on its cover: lift 5 on the cover's 4, static, never a link, no caption
+      expect(p.classes, name).toMatch(/\blift-5\b/);
+      expect(p.classes, name).toMatch(/\bcast-1\b/);
+      expect(p.classes, name).toMatch(/\bstatic\b/);
+      expect(p.classes, name).toMatch(/\bfastener-none\b/);
+      expect(p.classes, name).not.toMatch(/\bis-link\b|\bm-instax--classic\b/);
+      expect(p.links, `${name}: the print is no link`).toBe(0);
+      expect(p.caption, `${name}: no caption`).toBe(false);
+      // the first photo of the album, or a drawing where it has none
+      const first = album.fotky[0];
+      if (first) {
+        expect(p.drawing, name).toBe(false);
+        expect(p.src, name).toMatch(new RegExp(`/${stemOf(first.soubor)}\\.`));
+        // small pictures for a small print, and `sizes` close to the width it really shows at,
+        // so a phone fetches no picture made for a desktop
+        expect(p.widths, name).toEqual(['160w', '320w', '480w']);
+        const off = p.sizes! / p.shown;
+        expect(off, `${name}: sizes ${p.sizes} for ${p.shown} px`).toBeGreaterThan(0.8);
+        expect(off, `${name}: sizes ${p.sizes} for ${p.shown} px`).toBeLessThan(1.25);
+      } else {
+        expect(p.drawing, name).toBe(true);
+        expect(p.src, name).toBeNull();
+      }
+      // in the middle of the cover, about three fifths of it, between the title and the count
+      const share = p.printWidth / p.coverWidth;
+      expect(share, `${name}: ${share}`).toBeGreaterThan(0.5);
+      expect(share, `${name}: ${share}`).toBeLessThan(0.7);
+      expect(p.print!.top, `${name}: under its title`).toBeGreaterThanOrEqual(p.title.bottom);
+      expect(p.print!.bottom, `${name}: over its count`).toBeLessThanOrEqual(p.line.top);
+      expect(p.print!.left, name).toBeGreaterThan(p.body.left);
+      expect(p.print!.right, name).toBeLessThan(p.body.right);
+    });
+    // a draft on a cover is said once, over the shelf, where its red reads on the sheet
+    const drafts = expected.filter((a) => a.fotky[0]?.draft).length;
+    await expect(page.locator('main .draft-note')).toHaveCount(drafts > 0 ? 1 : 0);
+    await expect(page.locator('.shelf__album .draft-note')).toHaveCount(0);
+    if (drafts > 0) {
+      const note = (await page.locator('main .draft-note').boundingBox())!;
+      const grid = (await page.locator('.shelf__grid').boundingBox())!;
+      expect(note.y + note.height).toBeLessThanOrEqual(grid.y);
+    }
+  });
+
+  test(`a print on a cover adds no hardware: ${path}`, async ({ page }) => {
+    await open(page, path);
+    await expect(page.locator('.shelf__album')).not.toHaveCount(0);
+    await expect(page.locator('.shelf .m__fastener')).toHaveCount(0);
+  });
+}
+
+test('on a phone a title fits its cover beside the print, which covers none of it', async ({
+  page,
+}) => {
+  // two covers on a shelf leave a title a hundred pixels: "Víkendovka 2025" breaks between its
+  // words, never inside one, and the print, the count and the cover make room for it
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of [routes.gallery, '/lab/police/']) {
+    await open(page, path);
+    const covers = await page.locator('.shelf__album').evaluateAll((albums) =>
+      albums.map((album) => {
+        const words = [...album.querySelector('h2 > a')!.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .flatMap((node) =>
+            [...node.textContent!.matchAll(/\S+/g)].map((word) => {
+              const range = document.createRange();
+              range.setStart(node, word.index);
+              range.setEnd(node, word.index + word[0].length);
+              const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+              return { word: word[0], lines: lines.size };
+            }),
+          );
+        return { words };
+      }),
+    );
+    for (const { words } of covers) {
+      for (const { word, lines } of words) expect(lines, `${path}: ${word}`).toBe(1);
+    }
+    const prints = await printsOf(page);
+    for (const p of prints) {
+      expect(p.print!.top, path).toBeGreaterThanOrEqual(p.title.bottom);
+      expect(p.print!.bottom, path).toBeLessThanOrEqual(p.line.top);
+      expect(p.line.bottom, `${path}: the count on its cover`).toBeLessThanOrEqual(p.body.bottom);
+    }
+  }
 });
 
 test('the tabs over an album: Album is current, Stáhnout leaves for Rajče', async ({ page }) => {

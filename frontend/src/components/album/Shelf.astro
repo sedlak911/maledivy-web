@@ -7,6 +7,13 @@
  * link, as on the camp board (ADR 0021). An album without photos of its own has no page and its
  * title leads out to Rajče, saying so; an album with neither is not on the shelf.
  *
+ * On every cover a print is glued (plan 5B, Task 1): the album's first photo as a square instax
+ * without a caption, or a drawing where it has no photos. Glued, not taped: with up to eight covers
+ * on a screen, tape on each would run past the six pieces of hardware a screen may hold. It lies on
+ * lift 5, static on its cover, and is no link; the title stays the one. The print is the third
+ * material of the page, after the paper and the cardboard (DESIGN.md § Materials). A draft on a
+ * cover, which only the lab shows, is said once over the shelf.
+ *
  * Boards and covers are siblings in one grid, so a cover lies over its board without being inside
  * it: the board stays a bare rectangle (`edge="straight"`), and the words lie on the paper alone.
  * Two albums stand on a shelf on a phone, more on a wider one; the board count is the phone's and
@@ -14,9 +21,15 @@
  */
 import cs from '../../i18n/cs.json';
 import { formatFotky } from '../../lib/format';
+import { photoFor } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
-import { PER_SHELF, shelfLayout } from '../../lib/shelf';
+import { PER_SHELF, shelfLayout, type CoverDrawing } from '../../lib/shelf';
+import DraftNote from '../DraftNote.astro';
+import Beach from '../drawings/Beach.astro';
+import Campfire from '../drawings/Campfire.astro';
+import Tent from '../drawings/Tent.astro';
 import Cardboard from '../materials/Cardboard.astro';
+import Instax from '../materials/Instax.astro';
 import Paper from '../materials/Paper.astro';
 import { hash32 } from '../materials/types';
 import './shelf.css';
@@ -26,6 +39,20 @@ interface Props {
 }
 
 const { albums, boards } = shelfLayout(Astro.props.albums);
+const DRAWINGS: Record<CoverDrawing, typeof Beach> = {
+  beach: Beach,
+  tent: Tent,
+  campfire: Campfire,
+};
+/**
+ * The print is three fifths of its cover (shelf.css) and its picture 86 % of the print: about a
+ * quarter of a phone's width with two covers on a shelf (77 px at 390), and 6.5 to 8.5 rem wherever
+ * three or four stand on one (39 rem is where the third comes, past the sheet's margins). The
+ * widths cover that at 2× and 3×.
+ */
+const PRINT_WIDTHS = [160, 320, 480];
+const PRINT_SIZES = '(max-width: 39rem) calc(26vw - 1.5rem), 7.5rem';
+const drafted = albums.some(({ cover }) => cover.kind === 'photo' && cover.foto.draft);
 
 /** the grid lines an album stands between at each count on a shelf; the first column is a margin */
 const placeOf = (at: (typeof albums)[number]['at']) =>
@@ -36,6 +63,7 @@ const placeOf = (at: (typeof albums)[number]['at']) =>
 
 {albums.length > 0 && (
   <section class="shelf">
+    {drafted && <DraftNote />}
     <div class="shelf__grid">
       {boards.map(({ row, spare }) => (
         <div
@@ -52,40 +80,70 @@ const placeOf = (at: (typeof albums)[number]['at']) =>
           />
         </div>
       ))}
-      {albums.map(({ album, at, paper, tiltSign, link }) => (
-        <article class="shelf__album" style={placeOf(at)}>
-          <Paper
-            color={paper}
-            lift={4}
-            static
-            onLift={3}
-            edge="cut"
-            tilt="xs"
-            tiltSign={tiltSign}
-            seed={hash32(`album-${album.id}`)}
-            class="shelf__cover"
-          >
-            <div class="shelf__body on-dark">
-              <h2 class="display-sm shelf__title">
-                {link.outside ? (
-                  <a class="tap-link" href={link.href} rel="noopener">
-                    {album.nazev}
-                    <span class="visually-hidden">{`, ${cs.gallery.naRajceti}`}</span>
-                  </a>
-                ) : (
-                  <a class="tap-link" href={link.href}>
-                    {album.nazev}
-                  </a>
-                )}
-              </h2>
-              {/* where an outside link leads is in its own words already */}
-              <p class="body-sm shelf__count" aria-hidden={link.outside ? 'true' : undefined}>
-                {link.outside ? cs.gallery.jenAlbum : formatFotky(album.fotky.length)}
-              </p>
-            </div>
-          </Paper>
-        </article>
-      ))}
+      {albums.map(({ album, at, paper, tiltSign, cover, link }) => {
+        const Drawing = cover.kind === 'drawing' ? DRAWINGS[cover.drawing] : undefined;
+        // the print leans with its cover, a little further: neighbours' prints never lean alike
+        const print = {
+          lift: 5,
+          static: true,
+          onLift: 4,
+          tilt: 'xs',
+          tiltSign,
+          fastener: 'none',
+          seed: hash32(`album-print-${album.id}`),
+        } as const;
+        return (
+          <article class="shelf__album" style={placeOf(at)}>
+            <Paper
+              color={paper}
+              lift={4}
+              static
+              onLift={3}
+              edge="cut"
+              tilt="xs"
+              tiltSign={tiltSign}
+              seed={hash32(`album-${album.id}`)}
+              class="shelf__cover"
+            >
+              <div class="shelf__body on-dark">
+                <h2 class="display-sm shelf__title">
+                  {link.outside ? (
+                    <a class="tap-link" href={link.href} rel="noopener">
+                      {album.nazev}
+                      <span class="visually-hidden">{`, ${cs.gallery.naRajceti}`}</span>
+                    </a>
+                  ) : (
+                    <a class="tap-link" href={link.href}>
+                      {album.nazev}
+                    </a>
+                  )}
+                </h2>
+                <div class="shelf__print">
+                  {cover.kind === 'photo' ? (
+                    <Instax
+                      src={photoFor(cover.foto.soubor)}
+                      alt={cover.foto.alt}
+                      widths={PRINT_WIDTHS}
+                      sizes={PRINT_SIZES}
+                      {...print}
+                    />
+                  ) : (
+                    Drawing && (
+                      <Instax alt="" {...print}>
+                        <Drawing slot="drawing" />
+                      </Instax>
+                    )
+                  )}
+                </div>
+                {/* where an outside link leads is in its own words already */}
+                <p class="body-sm shelf__count" aria-hidden={link.outside ? 'true' : undefined}>
+                  {link.outside ? cs.gallery.jenAlbum : formatFotky(album.fotky.length)}
+                </p>
+              </div>
+            </Paper>
+          </article>
+        );
+      })}
     </div>
   </section>
 )}

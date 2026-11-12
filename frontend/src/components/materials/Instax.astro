@@ -41,6 +41,10 @@ type Props = Omit<PhotoProps, 'src'> & {
   format?: 'square' | 'classic';
   /** the album's ageing of a classic print; ignored on a square one */
   filtr?: Filtr | undefined;
+  /** the picture's widths to build, for a print smaller or larger than the usual (plan 5B) */
+  widths?: number[] | undefined;
+  /** how wide the picture shows, to pick from `widths`; goes with them */
+  sizes?: string | undefined;
 };
 
 const {
@@ -60,6 +64,8 @@ const {
   eager = false,
   format = 'square',
   filtr = 'zadny',
+  widths = [320, 640, 960],
+  sizes = '(max-width: 640px) 90vw, 420px',
   class: className,
 } = Astro.props;
 assertLift(lift, isStatic, 'Instax');
@@ -122,8 +128,8 @@ const axisStyle = fastener === 'pin' ? pinStyle(seed) : fastener === 'clip' ? cl
             alt={alt}
             loading={eager ? 'eager' : 'lazy'}
             formats={['avif', 'webp']}
-            widths={[320, 640, 960]}
-            sizes="(max-width: 640px) 90vw, 420px"
+            widths={widths}
+            sizes={sizes}
           />
         )}
       </div>

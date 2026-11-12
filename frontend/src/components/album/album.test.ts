@@ -111,7 +111,12 @@ const shelved = (rok: number, fotky: number, externi?: string): GalleryData & { 
   typ: 'tabor',
   rok,
   ...(externi ? { externi } : {}),
-  fotky: Array.from({ length: fotky }, (_, i) => ({ soubor: `${i}.jpg`, alt: `Ukázka ${i}` })),
+  // the first photo is printed on the cover, so it must be a picture there is (src/assets/lab)
+  fotky: Array.from({ length: fotky }, (_, i) => ({
+    soubor: SAMPLE.square,
+    id: `ukazka-${i}`,
+    alt: `Ukázka ${i}`,
+  })),
 });
 const tagsOf = (html: string, tag: string, cls: string) =>
   [...html.matchAll(new RegExp(`<${tag} [^>]*class="[^"]*\\b${cls}\\b[^"]*"[^>]*>`, 'g'))].map(
@@ -172,6 +177,40 @@ describe('Shelf', () => {
       /\bshelf__board\b[^>]*>\s*<div class="m__lift">(?:\s*<div class="m__edge-(?:left|bottom)"[^>]*><\/div>){2}\s*<div class="m__paper">\s*<\/div>/g,
     );
     expect(bare).toHaveLength(3);
+  });
+
+  it('a print on every cover: its first photo or a drawing, glued, leading nowhere', async () => {
+    const html = await render([shelved(2099, 3, RAJCE), shelved(2098, 0, RAJCE), shelved(2097, 1)]);
+    const prints = tagsOf(html, 'figure', 'm-instax');
+    expect(prints).toHaveLength(3);
+    for (const print of prints) {
+      // lift 5 on the cover's 4, never moving, no tape or pin, no link
+      expect(print).toMatch(/\blift-5\b/);
+      expect(print).toMatch(/\bcast-1\b/);
+      expect(print).toMatch(/\bstatic\b/);
+      expect(print).toMatch(/\bfastener-none\b/);
+      expect(print).not.toMatch(/\bis-link\b/);
+    }
+    expect(html).not.toContain('m__fastener');
+    expect(html).not.toContain('m__link');
+    expect(html).not.toContain('<figcaption');
+    // two photos (small pictures for a small print) and one drawing, for the album with only Rajče
+    expect(count(html, /<img\b/g)).toBe(2);
+    expect(count(html, /<svg[^>]*class="drawing"/g)).toBe(1);
+    expect(html).toMatch(/<img[^>]*\bsrcset="[^"]*\b160w\b[^"]*\b320w\b[^"]*\b480w"/);
+    expect(html).not.toContain('data-draft');
+  });
+
+  it('a draft on a cover is said once, over the shelf', async () => {
+    const drafted = shelved(2099, 2);
+    drafted.fotky[0] = { ...drafted.fotky[0]!, draft: true };
+    const html = await render([drafted, shelved(2098, 1)]);
+    expect(count(html, /\bdata-draft\b/g)).toBe(1);
+    expect(html.indexOf('data-draft')).toBeLessThan(html.indexOf('shelf__grid'));
+    // a draft further in the album is not on its cover
+    const later = shelved(2099, 2);
+    later.fotky[1] = { ...later.fotky[1]!, draft: true };
+    expect(await render([later])).not.toContain('data-draft');
   });
 });
 
