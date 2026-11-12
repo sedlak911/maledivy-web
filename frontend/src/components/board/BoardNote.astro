@@ -12,10 +12,10 @@ import { formatDate } from '../../lib/format';
 import { NOTE_PAPER, noteTape, type NoteTone } from '../../lib/notes';
 import { routes } from '../../lib/routes';
 import DraftNote from '../DraftNote.astro';
+import PaperTape from '../PaperTape.astro';
 import Pin from '../hardware/Pin.astro';
 import { seededHardwareColor } from '../hardware/hardware';
 import Paper from '../materials/Paper.astro';
-import { tapeStyle, TILT_DEG } from '../materials/types';
 import './board.css';
 
 interface Props {
@@ -28,7 +28,6 @@ const { item, tilt, tiltSign } = Astro.props;
 const TONES = Object.keys(NOTE_PAPER) as NoteTone[];
 const tone = TONES[item.seed % TONES.length]!;
 const tapeTone = noteTape(tone, item.seed);
-const tapeLook = `${tapeStyle(item.seed, tiltSign * TILT_DEG[tilt])}; --tape-color: var(--paper-${tapeTone})`;
 // a sea pin on a blue note would vanish into it, as sea tape would: there it takes the tape's tone
 const pinColor = tone === 'sky' ? tapeTone : seededHardwareColor(item.seed);
 ---
@@ -59,13 +58,6 @@ const pinColor = tone === 'sky' ? tapeTone : seededHardwareColor(item.seed);
     {item.excerpt && <p class="body board-note__excerpt">{item.excerpt}</p>}
   </div>
   {item.fastener === 'tape' && (
-    <span
-      slot="hardware"
-      class="m__fastener m__fastener--tape m__fastener--paper"
-      style={tapeLook}
-      aria-hidden="true"
-    >
-      <span class="m__tape" />
-    </span>
+    <PaperTape slot="hardware" tone={tone} seed={item.seed} tilt={tilt} tiltSign={tiltSign} />
   )}
 </Paper>

@@ -10,13 +10,12 @@ import { mulberry32 } from '../../../tools/lib/noise';
 import cs from '../../i18n/cs.json';
 import type { BoardItem } from '../../lib/board';
 import { formatDate } from '../../lib/format';
-import { noteTape } from '../../lib/notes';
 import { routes } from '../../lib/routes';
 import DraftNote from '../DraftNote.astro';
+import PaperTape from '../PaperTape.astro';
 import Stamp from '../Stamp.astro';
 import Pin from '../hardware/Pin.astro';
 import Paper from '../materials/Paper.astro';
-import { tapeStyle, TILT_DEG } from '../materials/types';
 import './board.css';
 
 interface Props {
@@ -28,8 +27,6 @@ interface Props {
 const { item, tilt, tiltSign } = Astro.props;
 const color = mulberry32(item.seed * 97 + 3)() < 0.5 ? 'parchment' : 'sand';
 const day = item.konani ?? item.datum;
-// a poster is never blue paper, so its tape may take any of the three tones
-const tapeLook = `${tapeStyle(item.seed, tiltSign * TILT_DEG[tilt])}; --tape-color: var(--paper-${noteTape('white', item.seed)})`;
 ---
 
 <Paper
@@ -65,13 +62,6 @@ const tapeLook = `${tapeStyle(item.seed, tiltSign * TILT_DEG[tilt])}; --tape-col
     {item.excerpt && <p class="body board-poster__excerpt">{item.excerpt}</p>}
   </div>
   {item.fastener === 'tape' && (
-    <span
-      slot="hardware"
-      class="m__fastener m__fastener--tape m__fastener--paper"
-      style={tapeLook}
-      aria-hidden="true"
-    >
-      <span class="m__tape" />
-    </span>
+    <PaperTape slot="hardware" seed={item.seed} tilt={tilt} tiltSign={tiltSign} />
   )}
 </Paper>

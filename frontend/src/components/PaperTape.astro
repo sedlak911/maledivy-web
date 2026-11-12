@@ -1,0 +1,38 @@
+---
+/**
+ * A strip of paper tape (ADR 0017, DESIGN.md § Hardware) over the top edge of a note or a poster:
+ * coloured paper, never sun, never sea on a blue note, placed by hand from the seed. It goes in a
+ * Paper's `hardware` slot, beside the sheet, so the scissor cut cannot take what sticks out. The
+ * caller's style scope is passed on, so the strip renders as if the caller had written it.
+ */
+import { noteTape, type NoteTone } from '../lib/notes';
+import { tapeStyle, TILT_DEG, type Tilt } from './materials/types';
+
+interface Props {
+  /** the tone of the note it holds; left out (a poster, never blue), any of the three tapes */
+  tone?: NoteTone | undefined;
+  seed: number;
+  /** the lean of the paper it holds: the strip must never lie level on screen */
+  tilt: Tilt;
+  tiltSign: 1 | -1;
+}
+
+const { tone, seed, tilt, tiltSign, ...rest } = Astro.props;
+// the caller's scope attribute (data-astro-cid-…), bare as the caller's own elements carry it
+const scope = Object.fromEntries(
+  Object.keys(rest)
+    .filter((key) => key.startsWith('data-astro-cid-'))
+    .map((key) => [key, '']),
+);
+// only a blue note narrows the tones, and a poster is never blue
+const look = `${tapeStyle(seed, tiltSign * TILT_DEG[tilt])}; --tape-color: var(--paper-${noteTape(tone ?? 'white', seed)})`;
+---
+
+<span
+  class="m__fastener m__fastener--tape m__fastener--paper"
+  style={look}
+  aria-hidden="true"
+  {...scope}
+>
+  <span class="m__tape" {...scope}></span>
+</span>

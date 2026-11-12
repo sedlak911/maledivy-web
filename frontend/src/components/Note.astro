@@ -5,9 +5,10 @@
  * edge. The tape's tone comes from the seed and is never sun; on a blue note never sea. Without
  * `tape` the note is glued down: the screen's hardware budget may leave no room for one more strip.
  */
-import { NOTE_PAPER, noteTape, type NoteTone } from '../lib/notes';
+import { NOTE_PAPER, type NoteTone } from '../lib/notes';
 import Paper from './materials/Paper.astro';
-import { defaultTiltSign, tapeStyle, TILT_DEG } from './materials/types';
+import { defaultTiltSign } from './materials/types';
+import PaperTape from './PaperTape.astro';
 
 interface Props {
   tone: NoteTone;
@@ -30,7 +31,6 @@ const {
   id,
   class: className,
 } = Astro.props;
-const tapeLook = `${tapeStyle(seed, tiltSign * TILT_DEG[tilt])}; --tape-color: var(--paper-${noteTape(tone, seed)})`;
 ---
 
 <Paper
@@ -46,16 +46,7 @@ const tapeLook = `${tapeStyle(seed, tiltSign * TILT_DEG[tilt])}; --tape-color: v
   <div class="paper-note__body">
     <slot />
   </div>
-  {tape && (
-    <span
-      slot="hardware"
-      class="m__fastener m__fastener--tape m__fastener--paper"
-      style={tapeLook}
-      aria-hidden="true"
-    >
-      <span class="m__tape" />
-    </span>
-  )}
+  {tape && <PaperTape slot="hardware" tone={tone} seed={seed} tilt={tilt} tiltSign={tiltSign} />}
 </Paper>
 
 <style>
