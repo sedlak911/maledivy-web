@@ -39,61 +39,13 @@
     margin-inline-end: var(--space-xs);
   }
 
-  .board__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2xs) var(--space-xs);
-  }
-
-  /* a tag is a scrap of paper on lift 1: the label moves, the paper and its shadow inside are
-     static and their shadow is switched, never animated (the build of PaperButton) */
-  .board__tag {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 44px;
-    padding: var(--space-3xs) var(--space-s);
-    isolation: isolate;
-    cursor: pointer;
-    rotate: calc(var(--tilt-xs) * var(--tilt-sign, 1));
-    translate: 0 0;
-    transition: translate var(--dur-fast) var(--ease-out);
-  }
-
-  .board__tag-lift {
-    position: absolute;
-    inset: var(--space-3xs) 0;
-    z-index: -1;
-    filter: var(--lift-1);
-    pointer-events: none;
-  }
-
-  .board__tag-paper {
-    position: absolute;
-    inset: 0;
-    background-color: var(--paper-parchment);
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--paper-parchment) 75%, transparent) 0 0),
-      var(--tex-grain);
-    background-size: auto, var(--tex-size);
-    background-position:
-      0 0,
-      var(--tex-offset, 0 0);
-    background-blend-mode: normal, var(--tex-blend);
-    clip-path: var(--board-tag-cut);
-  }
-
-  /* as wide as its bold self from the start, so choosing a tag never moves its neighbours */
+  /* the tags are paper tags (components/paper-tag.css), each a radio in its label; the board adds
+     only this: a tag is as wide as its bold self from the start, so choosing one never moves its
+     neighbours */
   .board__tag-text {
     display: inline-flex;
     flex-direction: column;
     align-items: center;
-    font-family: var(--font-face-ui, var(--font-ui)), system-ui, sans-serif;
-    font-size: var(--text-ui);
-    font-weight: var(--font-weight-body);
-    line-height: var(--leading-ui);
-    color: var(--color-text);
-    white-space: nowrap;
   }
 
   .board__tag-text::after {
@@ -102,49 +54,6 @@
     overflow: hidden;
     font-weight: 700;
     visibility: hidden;
-  }
-
-  /* the chosen tag is bold and underlined in coral: never told by a colour alone */
-  .board__tag:has(:checked) > .board__tag-text {
-    font-weight: 700;
-    text-decoration: underline var(--paper-coral-text);
-    text-decoration-thickness: 3px;
-    text-underline-offset: 5px;
-  }
-
-  /* on the night's dark tag the coral sinks to 2 : 1; the night's red ink reads, as on the stamp */
-  html[data-lighting='night'] .board__tag:has(:checked) > .board__tag-text {
-    text-decoration-color: var(--ink-danger);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .board__tag:hover {
-      translate: var(--lift-shift);
-    }
-
-    .board__tag:hover > .board__tag-lift {
-      filter: var(--lift-2);
-    }
-  }
-
-  /* the keyboard does what the pointer does, and the ring goes round the tag and its words */
-  .board__tag:has(:focus-visible) {
-    translate: var(--lift-shift);
-    outline: var(--focus-width) solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
-
-  .board__tag:has(:focus-visible) > .board__tag-lift {
-    filter: var(--lift-2);
-  }
-
-  .board__tag:active {
-    translate: var(--press-shift);
-    transition-duration: var(--dur-instant);
-  }
-
-  .board__tag:active > .board__tag-lift {
-    filter: var(--lift-0);
   }
 
   /* the filter: one kind shows, the rest of the board steps aside */

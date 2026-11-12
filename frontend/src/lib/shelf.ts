@@ -8,7 +8,7 @@
  * shelf picks one by a container query: the page stays without a script (ADR 0009). There are as
  * many boards as a phone needs; a wider shelf puts away the ones nothing stands on.
  */
-import { albumHasPage, albumOrder, albumsWithContent, EVENT_ORDER } from './content';
+import { albumHasPage, albumOrder, albumsWithContent } from './content';
 import { routes } from './routes';
 import type { GalleryData } from './schemas';
 
@@ -18,9 +18,10 @@ export type PerShelf = (typeof PER_SHELF)[number];
 
 /**
  * The papers an album's cover is made of, dark as a real album's linen, the title written on them
- * in light ink (shelf.css). Each has its night value (DESIGN.md § Colors).
+ * in light ink (shelf.css): the two DESIGN.md § Colors lets carry cream words, each with its night
+ * value.
  */
-export const COVER_PAPERS = ['wine', 'deep', 'palm-dark'] as const;
+export const COVER_PAPERS = ['deep', 'wine'] as const;
 export type CoverPaper = (typeof COVER_PAPERS)[number];
 
 export interface ShelfAlbum<T> {
@@ -46,15 +47,11 @@ export function shelfLayout<T extends Shelvable>(
   albums: T[],
 ): { albums: ShelfAlbum<T>[]; boards: ShelfBoard[] } {
   const standing = albumOrder(albumsWithContent(albums));
-  let previous: CoverPaper | undefined;
   const placed = standing.map((album, i): ShelfAlbum<T> => {
-    // by its year and kind, so an album keeps its cover when a newer one comes; never its
-    // neighbour's, so two of one colour never stand side by side
-    let paper = COVER_PAPERS[(album.rok + EVENT_ORDER[album.typ]) % COVER_PAPERS.length]!;
-    if (paper === previous) {
-      paper = COVER_PAPERS[(COVER_PAPERS.indexOf(paper) + 1) % COVER_PAPERS.length]!;
-    }
-    previous = paper;
+    // the two papers take turns along the shelf, so two of one colour never stand side by side.
+    // That matters more than an album keeping its colour: a newer album shifts the turns, and an
+    // older one may change its cover when it comes
+    const paper = COVER_PAPERS[i % COVER_PAPERS.length]!;
     const own = albumHasPage(album);
     return {
       album,

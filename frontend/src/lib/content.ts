@@ -56,8 +56,7 @@ export function albumsWithContent<T extends { fotky: unknown[]; externi?: string
  */
 export const albumHasPage = (album: { fotky: unknown[] }): boolean => album.fotky.length > 0;
 
-/** in a year, the camp first: the order of albums on the shelf, and of the kinds of event */
-export const EVENT_ORDER: Record<GalleryData['typ'], number> = { tabor: 0, vikendovka: 1 };
+const EVENT_ORDER: Record<GalleryData['typ'], number> = { tabor: 0, vikendovka: 1 };
 
 /** the newest year first, and within a year the camp before the weekend */
 export function albumOrder<T extends Pick<GalleryData, 'rok' | 'typ'>>(albums: T[]): T[] {

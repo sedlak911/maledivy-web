@@ -1859,7 +1859,8 @@ test.describe('gallery preview, other events, references', () => {
     const note = album.locator('.paper-note--sky');
     await expect(note).toHaveCount(1);
     await expect(note.locator('h2')).toHaveText('Galerie');
-    const all = note.locator('a', { hasText: 'Zobrazit všechny fotky z roku 2026' });
+    // it leads to one album and says which
+    const all = note.locator('a', { hasText: 'Prohlédnout album Tábor 2026' });
     await expect(all).toHaveAttribute('href', '/galerie/tabor-2026/');
     const prints = album.locator('.m-instax');
     await expect(prints).toHaveCount(3);
@@ -2332,9 +2333,10 @@ test.describe('the gallery', () => {
     await open(page, '/galerie/tabor-2026/');
     await expect(page.locator('.album .m-instax')).toHaveCount(albumOf('tabor-2026').fotky.length);
     await expect(page.locator('.clothesline')).toHaveCount(0);
-    // Stáhnout over the album, and the whole album on Rajče under it
+    // Stáhnout over the album, and the whole album on Rajče under it, both leaving the same way
     await expect(page.locator('main .mode-tabs a[href*="rajce"]')).toHaveCount(1);
     await expect(page.locator('main a[href*="rajce"]')).toHaveCount(2);
+    await expect(page.locator('main a[href*="rajce"][rel="noopener"]')).toHaveCount(2);
     // a draft says so once, on the sheet above the pages; its own page names it
     await expect(page.locator('main .draft-note')).toHaveCount(draftPhotos('tabor-2026') ? 1 : 0);
     await expect(page.locator('.album-page .draft-note')).toHaveCount(0);

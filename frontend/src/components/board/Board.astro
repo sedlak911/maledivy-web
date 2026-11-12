@@ -4,6 +4,7 @@
  * pinned to it the pieces boardItems() returns, in its order: articles as notes, events as posters,
  * galleries as piles of prints. Above it, on the big sheet, a filter by kind made of radios and
  * `:has()`, so it works without a script; a browser without `:has()` hides it and shows everything.
+ * Its tags are paper tags (components/paper-tag.css), as the tabs over an album are.
  * Each piece leans and sits a little off its place by its seed, neighbours lean opposite ways. The
  * pieces never move (lift 4 is static): their titles are the links. An empty board is a sentence.
  * The board is bought, not cut: a straight rectangle with no filter, mask or clip-path, since it
@@ -18,6 +19,7 @@ import { defaultTiltSign, texOffset } from '../materials/types';
 import BoardNote from './BoardNote.astro';
 import BoardPoster from './BoardPoster.astro';
 import BoardPrints from './BoardPrints.astro';
+import '../paper-tag.css';
 import './board.css';
 
 interface Props {
@@ -83,11 +85,11 @@ const placed = items.map((item, i) => {
       {filter && (
         <fieldset class="board__filter">
           <legend class="note board__legend">{cs.news.filtr.legenda}</legend>
-          <div class="board__tags">
+          <div class="paper-tags">
             {FILTERS.map(([value, text], k) => (
               <label
-                class="board__tag"
-                style={`--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(index * 31 + k)}; --board-tag-cut: ${cutPolygon(index * 31 + k)}`}
+                class="board__tag paper-tag"
+                style={`--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(index * 31 + k)}; --paper-tag-cut: ${cutPolygon(index * 31 + k)}`}
               >
                 <input
                   class="visually-hidden"
@@ -96,10 +98,10 @@ const placed = items.map((item, i) => {
                   value={value}
                   checked={value === 'vse'}
                 />
-                <span class="board__tag-lift" aria-hidden="true">
-                  <span class="board__tag-paper" />
+                <span class="paper-tag__lift" aria-hidden="true">
+                  <span class="paper-tag__paper" />
                 </span>
-                <span class="board__tag-text" data-text={text}>
+                <span class="paper-tag__text board__tag-text" data-text={text}>
                   {text}
                 </span>
               </label>

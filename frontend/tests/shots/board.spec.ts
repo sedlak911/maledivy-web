@@ -242,7 +242,7 @@ test('the chosen tag keeps its width, and its underline reads by night too', asy
     expect(Math.abs(after[i]! - w), `tag ${i}`).toBeLessThan(0.5);
   const contrast = await page.evaluate(() => {
     const text = document.querySelector('#plakaty .board__tag:has(:checked) > .board__tag-text')!;
-    const paper = text.parentElement!.querySelector('.board__tag-paper')!;
+    const paper = text.parentElement!.querySelector('.paper-tag__paper')!;
     const rgb = (css: string) =>
       css
         .match(/[\d.]+/g)!

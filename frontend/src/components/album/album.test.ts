@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { albumPages, type AlbumInput, type Orientation } from '../../lib/album';
 import { routes } from '../../lib/routes';
 import type { GalleryData } from '../../lib/schemas';
+import Board from '../board/Board.astro';
 import Album from './Album.astro';
 import ModeTabs from './ModeTabs.astro';
 import Shelf from './Shelf.astro';
@@ -192,6 +194,44 @@ describe('ModeTabs', () => {
     expect(tabs[1]!.attrs).toContain(`href="${RAJCE}"`);
     expect(tabs[1]!.attrs).toContain('rel="noopener"');
     expect(tabs[1]!.attrs).not.toContain('aria-current');
+  });
+
+  it("the tabs are the paper tags of the board's filter, built in one place", async () => {
+    const tabs = await render({ album: KEY, externi: RAJCE });
+    const board = await container.renderToString(Board, {
+      props: {
+        items: [
+          {
+            id: 'a',
+            titulek: 'Ukázka',
+            datum: '2026-05-01',
+            stitek: 'clanek',
+            kind: 'note',
+            coming: false,
+            size: 'sm',
+            fastener: 'none',
+            seed: 7,
+            excerpt: 'Ukázka.',
+            photos: [],
+          },
+        ],
+      },
+    });
+    for (const [name, html, tag, many] of [
+      ['tabs', tabs, 'a', 2],
+      ['board', board, 'label', 4],
+    ] as const) {
+      expect(count(html, new RegExp(`<${tag} class="[^"]*\\bpaper-tag\\b`, 'g')), name).toBe(many);
+      for (const part of ['lift', 'paper', 'text'])
+        expect(count(html, new RegExp(`\\bpaper-tag__${part}\\b`, 'g')), name).toBe(many);
+      // each tag its own scissor cut, handed to the shared build
+      expect(count(html, /--paper-tag-cut: polygon\(/g), name).toBe(many);
+    }
+    // the build of a tag (paper, cut, shadow, the chosen one, the night) is paper-tag.css's alone
+    for (const file of ['src/components/board/board.css', 'src/components/album/ModeTabs.astro']) {
+      const css = readFileSync(file, 'utf8');
+      expect(css, file).not.toMatch(/clip-path|filter: var\(--lift|text-decoration-color/);
+    }
   });
 
   it('an album without Rajče has nothing to download', async () => {

@@ -52,7 +52,7 @@ const rajce = albums.find((a) => a.externi)?.externi;
       <h2 class="display-md">{cs.gallery.nadpis}</h2>
       {album && (
         <a class="tap-link body" href={routes.album(album.id)}>
-          {cs.gallery.vse} {album.rok}
+          {cs.gallery.prohlednout} {album.nazev}
         </a>
       )}
       {!album && rajce && (

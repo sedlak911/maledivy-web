@@ -34,7 +34,7 @@ const photos = album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor))
     <Album album={album.id} photos={photos} />
     {album.externi && (
       <p>
-        <a class="tap-link" href={album.externi}>
+        <a class="tap-link" href={album.externi} rel="noopener">
           {cs.gallery.album}
         </a>
       </p>

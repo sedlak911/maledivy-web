@@ -1,16 +1,17 @@
 ---
 /**
- * The ways to look at an album, over it on the big sheet (plan 5A, Task 6): scraps of paper as the
- * camp board's filter has (board.css), but links, since each way is a page of its own. Album is the
- * one shown (`aria-current="page"`), told by bold and a coral line as the chosen tag of the board
- * is, never by a colour alone. Stáhnout leads to the whole album on Rajče, and only an album that
- * has one gets it; Rychlý prohlížeč and Kino join with plans 5B and 5C. A way with nothing to show
- * gets no tag.
+ * The ways to look at an album, over it on the big sheet (plan 5A, Task 6): the paper tags of the
+ * camp board's filter (components/paper-tag.css), but links, since each way is a page of its own.
+ * Album is the one shown (`aria-current="page"`), told by bold and a coral line as the chosen tag
+ * of the board is, never by a colour alone. Stáhnout leads to the whole album on Rajče, and only an
+ * album that has one gets it; Rychlý prohlížeč and Kino join with plans 5B and 5C. A way with
+ * nothing to show gets no tag.
  */
 import { cutPolygon } from '../../../tools/lib/cut';
 import cs from '../../i18n/cs.json';
 import { routes } from '../../lib/routes';
 import { hash32, texOffset } from '../materials/types';
+import '../paper-tag.css';
 
 interface Props {
   /** the album's key in gallery.json */
@@ -40,20 +41,20 @@ const seed = hash32(`mode-tabs-${album}`);
 ---
 
 <nav class="mode-tabs" aria-label={cs.gallery.rezim.nazev}>
-  <ul class="mode-tabs__list">
+  <ul class="paper-tags">
     {tabs.map((tab, k) => (
       <li>
         <a
-          class="mode-tabs__tag"
+          class="paper-tag"
           href={tab.href}
           aria-current={tab.mode === active ? 'page' : undefined}
           rel={tab.mode === 'stahnout' ? 'noopener' : undefined}
-          style={`--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(seed + k)}; --album-tag-cut: ${cutPolygon(seed + k)}`}
+          style={`--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(seed + k)}; --paper-tag-cut: ${cutPolygon(seed + k)}`}
         >
-          <span class="mode-tabs__lift" aria-hidden="true">
-            <span class="mode-tabs__paper" />
+          <span class="paper-tag__lift" aria-hidden="true">
+            <span class="paper-tag__paper" />
           </span>
-          <span class="mode-tabs__text">
+          <span class="paper-tag__text">
             {tab.text}
             {tab.where && <span class="visually-hidden">{` ${tab.where}`}</span>}
           </span>
@@ -62,106 +63,3 @@ const seed = hash32(`mode-tabs-${album}`);
     ))}
   </ul>
 </nav>
-
-<style>
-  @layer components {
-    .mode-tabs__list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2xs) var(--space-xs);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    /* a tag is a scrap of paper on lift 1: the link moves, the paper and its shadow inside are
-       static and their shadow is switched, never animated (the build of the board's tags) */
-    .mode-tabs__tag {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      padding: var(--space-3xs) var(--space-s);
-      isolation: isolate;
-      color: var(--color-text);
-      text-decoration: none;
-      rotate: calc(var(--tilt-xs) * var(--tilt-sign, 1));
-      translate: 0 0;
-      transition: translate var(--dur-fast) var(--ease-out);
-    }
-
-    .mode-tabs__lift {
-      position: absolute;
-      inset: var(--space-3xs) 0;
-      z-index: -1;
-      filter: var(--lift-1);
-      pointer-events: none;
-    }
-
-    .mode-tabs__paper {
-      position: absolute;
-      inset: 0;
-      background-color: var(--paper-parchment);
-      background-image:
-        linear-gradient(color-mix(in srgb, var(--paper-parchment) 75%, transparent) 0 0),
-        var(--tex-grain);
-      background-size: auto, var(--tex-size);
-      background-position:
-        0 0,
-        var(--tex-offset, 0 0);
-      background-blend-mode: normal, var(--tex-blend);
-      clip-path: var(--album-tag-cut);
-    }
-
-    .mode-tabs__text {
-      font-family: var(--font-face-ui, var(--font-ui)), system-ui, sans-serif;
-      font-size: var(--text-ui);
-      font-weight: var(--font-weight-body);
-      line-height: var(--leading-ui);
-      white-space: nowrap;
-    }
-
-    /* the way shown is bold and underlined in coral: never told by a colour alone */
-    .mode-tabs__tag[aria-current='page'] > .mode-tabs__text {
-      font-weight: 700;
-      text-decoration: underline var(--paper-coral-text);
-      text-decoration-thickness: 3px;
-      text-underline-offset: 5px;
-    }
-
-    /* on the night's dark tag the coral sinks to 2 : 1; the night's red ink reads, as on the board */
-    :global(html[data-lighting='night']) .mode-tabs__tag[aria-current='page'] > .mode-tabs__text {
-      text-decoration-color: var(--ink-danger);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .mode-tabs__tag:hover {
-        translate: var(--lift-shift);
-      }
-
-      .mode-tabs__tag:hover > .mode-tabs__lift {
-        filter: var(--lift-2);
-      }
-    }
-
-    /* the keyboard does what the pointer does, and the ring goes round the tag and its words */
-    .mode-tabs__tag:focus-visible {
-      translate: var(--lift-shift);
-      outline: var(--focus-width) solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-
-    .mode-tabs__tag:focus-visible > .mode-tabs__lift {
-      filter: var(--lift-2);
-    }
-
-    .mode-tabs__tag:active {
-      translate: var(--press-shift);
-      transition-duration: var(--dur-instant);
-    }
-
-    .mode-tabs__tag:active > .mode-tabs__lift {
-      filter: var(--lift-0);
-    }
-  }
-</style>

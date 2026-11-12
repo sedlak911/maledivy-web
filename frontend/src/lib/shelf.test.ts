@@ -58,42 +58,51 @@ describe('shelfLayout', () => {
   it('a shelf holds two albums on a phone and more as it grows, filled from the left', () => {
     const { albums, boards } = shelfLayout(SEVEN);
     expect(PER_SHELF).toEqual([2, 3, 4]);
-    expect(boards.map((b) => b.row)).toEqual([1, 2, 3, 4]);
-    for (const k of PER_SHELF) {
-      const used = Math.ceil(albums.length / k);
-      albums.forEach(({ at }, i) => {
-        expect(at[k], `${k} on a shelf, album ${i}`).toEqual({
-          shelf: Math.floor(i / k) + 1,
-          place: (i % k) + 1,
-        });
-      });
-      // a shelf nothing stands on is put away at that width
-      for (const board of boards) {
-        expect(board.spare.includes(k), `${k}: shelf ${board.row}`).toBe(board.row > used);
-      }
-    }
+    // seven albums, newest first: [shelf, place] at two on a shelf, and at four on a desktop
+    expect(albums.map(({ at }) => [at[2].shelf, at[2].place])).toEqual([
+      [1, 1],
+      [1, 2],
+      [2, 1],
+      [2, 2],
+      [3, 1],
+      [3, 2],
+      [4, 1],
+    ]);
+    expect(albums.map(({ at }) => [at[4].shelf, at[4].place])).toEqual([
+      [1, 1],
+      [1, 2],
+      [1, 3],
+      [1, 4],
+      [2, 1],
+      [2, 2],
+      [2, 3],
+    ]);
+    // four boards, as a phone needs; a shelf nothing stands on is put away at that count: the
+    // fourth at three on a shelf (3 + 3 + 1), the third and the fourth at four (4 + 3)
+    expect(boards).toEqual([
+      { row: 1, spare: [] },
+      { row: 2, spare: [] },
+      { row: 3, spare: [4] },
+      { row: 4, spare: [3, 4] },
+    ]);
   });
 
-  it('neighbours never share a cover or a lean', () => {
+  it('neighbours on a shelf never share a cover or a lean', () => {
     const { albums } = shelfLayout(SEVEN);
-    for (const { paper } of albums) expect(COVER_PAPERS).toContain(paper);
+    // the papers that may carry words (DESIGN.md § Colors): cream ink on deep and wine
+    expect(COVER_PAPERS).toEqual(['deep', 'wine']);
     for (let i = 1; i < albums.length; i++) {
       expect(albums[i]!.paper, `${i}`).not.toBe(albums[i - 1]!.paper);
       expect(albums[i]!.tiltSign, `${i}`).toBe(-albums[i - 1]!.tiltSign);
     }
   });
 
-  it('an album keeps its cover when a newer one comes', () => {
-    const before = shelfLayout([album('tabor', 2025), album('tabor', 2024), album('tabor', 2023)]);
-    const after = shelfLayout([
-      album('tabor', 2026),
-      album('vikendovka', 2025),
-      album('tabor', 2025),
-      album('tabor', 2024),
-      album('tabor', 2023),
-    ]);
-    const papers = (layout: typeof before) =>
-      Object.fromEntries(layout.albums.map(({ album, paper }) => [album.id, paper]));
-    expect(papers(after)).toMatchObject(papers(before));
+  it('a newer album may turn the covers of the older ones, never two alike side by side', () => {
+    // with two papers, neighbours differing matters more than an album keeping its colour
+    const older = [album('tabor', 2025), album('tabor', 2024), album('tabor', 2023)];
+    const before = shelfLayout(older).albums.map(({ paper }) => paper);
+    const after = shelfLayout([album('tabor', 2026), ...older]).albums.map(({ paper }) => paper);
+    expect(before).toEqual(['deep', 'wine', 'deep']);
+    expect(after).toEqual(['deep', 'wine', 'deep', 'wine']);
   });
 });

@@ -518,18 +518,95 @@ test('the words on a cover read by day and by night', async ({ page }) => {
         const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
         return (x! + 0.05) / (y! + 0.05);
       };
-      return [...document.querySelectorAll('.shelf__cover')].flatMap((cover) => {
+      // the two papers a cover is made of, as this lighting paints them
+      const tone = (name: string) => {
+        const probe = document.createElement('i');
+        probe.style.backgroundColor = `var(--paper-${name})`;
+        document.body.append(probe);
+        const css = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return css;
+      };
+      const papers = { deep: tone('deep'), wine: tone('wine') };
+      const words = [...document.querySelectorAll('.shelf__cover')].flatMap((cover) => {
         const paper = getComputedStyle(
           cover.querySelector(':scope > .m__lift > .m__paper')!,
         ).backgroundColor;
-        return [...cover.querySelectorAll('h2 a, .shelf__count')].map((el) =>
-          ratio(getComputedStyle(el).color, paper),
-        );
+        return [...cover.querySelectorAll('h2 a, .shelf__count')].map((el) => ({
+          paper,
+          ratio: ratio(getComputedStyle(el).color, paper),
+        }));
       });
+      return { papers, words };
     }, lighting);
-    expect(ratios.length).toBeGreaterThan(10);
-    for (const r of ratios) expect(r, lighting).toBeGreaterThanOrEqual(4.5);
+    expect(ratios.words.length).toBeGreaterThan(10);
+    // both papers are on the shelf, and nothing else carries words there
+    expect(new Set(ratios.words.map((w) => w.paper))).toEqual(
+      new Set([ratios.papers.deep, ratios.papers.wine]),
+    );
+    for (const { paper, ratio } of ratios.words)
+      expect(ratio, `${lighting} on ${paper}`).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test('focus is visible on the title of a cover, not cut by its paper', async ({ page }) => {
+  // on a phone too: a keyboard can be paired with one, and there two covers share a shelf
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, routes.gallery);
+  const first = page.locator('.shelf__album h2 a').first();
+  await first.scrollIntoViewIfNeeded();
+  const box = (await first.boundingBox())!;
+  // the ring's colour where the link is: the light ring of dark paper (base.css, .on-dark)
+  const ring = await first.evaluate((a) => {
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--color-focus-ring)';
+    a.closest('.shelf__body')!.append(probe);
+    const rgb = getComputedStyle(probe).color.match(/\d+/g)!.map(Number);
+    probe.remove();
+    return { rgb };
+  });
+  // a strip just outside the link's left side and one just over its top, where the cut is
+  // nearest: the ring of a link lies there (base.css), and no letter does
+  const stripsOf = (b: typeof box) => [
+    { x: b.x - 10, y: b.y + b.height / 2 - 10, width: 9, height: 20 },
+    { x: b.x + b.width / 2 - 20, y: b.y - 10, width: 40, height: 9 },
+  ];
+  let strips = stripsOf(box);
+  const ringPixels = async () => {
+    const counts = [];
+    for (const clip of strips) {
+      const { data, info } = await sharp(await page.screenshot({ clip }))
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      let n = 0;
+      for (let i = 0; i < data.length; i += info.channels) {
+        const d = Math.hypot(
+          data[i]! - ring.rgb[0]!,
+          data[i + 1]! - ring.rgb[1]!,
+          data[i + 2]! - ring.rgb[2]!,
+        );
+        if (d < 40) n++;
+      }
+      counts.push(n);
+    }
+    return Math.min(...counts);
+  };
+  expect(await ringPixels(), 'no ring before the focus').toBe(0);
+
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press('Tab');
+    if (await page.evaluate(() => document.activeElement?.matches('.shelf__album h2 a'))) break;
+  }
+  expect(
+    await page.evaluate(
+      () => document.activeElement === document.querySelector('.shelf__album h2 a'),
+    ),
+    'Tab reaches the title of the first cover',
+  ).toBe(true);
+  strips = stripsOf((await first.boundingBox())!);
+  await expect
+    .poll(ringPixels, { message: 'the ring shows on both sides, not cut off by the cover' })
+    .toBeGreaterThan(20);
 });
 
 test('the tabs over an album: Album is current, Stáhnout leaves for Rajče', async ({ page }) => {
@@ -549,7 +626,7 @@ test('the tabs over an album: Album is current, Stáhnout leaves for Rajče', as
   expect(await download.getAttribute('aria-current')).toBeNull();
   // the current one is told by more than a colour, as on the board's filter
   const weights = await tabs.evaluateAll((links) =>
-    links.map((a) => Number(getComputedStyle(a.querySelector('.mode-tabs__text')!).fontWeight)),
+    links.map((a) => Number(getComputedStyle(a.querySelector('.paper-tag__text')!).fontWeight)),
   );
   expect(weights[0]).toBeGreaterThan(weights[1]!);
   // over the album, on the big sheet
