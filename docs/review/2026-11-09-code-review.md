@@ -233,7 +233,7 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 - [ ] **Z16 · krok 8 · reviewer: dvouhodnotové `--paper-pad` platí jen na vystřižených listech** a nic to nevynucuje, jen dokumentace.
 - [ ] **Z17 · krok 8 · reviewer: `--mask-fit` se dědí do vnořených materiálů.** Dnes žádný vnořený na pláži není.
 
-**Z18 až Z26 z závěrečné revize 3C**
+**Z18 až Z26 ze závěrečné revize 3C**
 
 - [ ] **Z18 · krok 8 · revize: hlava přijme poškozené písmeno volby slunce, stránka ne.** `head.source.ts:83-86` bere cokoli, `lighting.ts` `chosenOver` jen `d`/`n`. Sjednotit buď v `chosenOver` (vše kromě `n` je den), nebo v hlavě.
 - [ ] **Z19 · krok 8 · revize: `onShownAgain` se může spustit dvakrát,** pokud prohlížeč pošle `pageshow` a `visibilitychange` v různých úlohách (`shown-again.ts:20-25`). Držet `ran` do příštího `pagehide`.
