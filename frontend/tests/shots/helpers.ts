@@ -51,6 +51,30 @@ export async function clickInBar(page: Page, target: string | Locator) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+/**
+ * Stops the page's clock, so the seconds of a page's timers pass only when a test says so (the
+ * three calm seconds of a bar, the photos of the cinema), and keeps the browser's own record of how
+ * the page was reached: Playwright's fake clock answers it with an empty list, and the head script
+ * reads it (`data-arrived-inside`). A test that uses it runs with `fixedClock: false` (base.ts).
+ */
+export async function stopClock(page: Page, at = new Date('2026-07-15T12:00:00+02:00')) {
+  await page.addInitScript(() => {
+    const real = performance;
+    const getEntriesByType = real.getEntriesByType.bind(real);
+    let current = real;
+    Object.defineProperty(window, 'performance', {
+      configurable: true,
+      get: () => current,
+      set: (fake: Performance) => {
+        fake.getEntriesByType = getEntriesByType;
+        current = fake;
+      },
+    });
+  });
+  await page.clock.install({ time: at });
+  await page.clock.pauseAt(new Date(+at + 1000));
+}
+
 /** no cross-fade of day and night lies over the page: a click during one lands on the fade */
 export async function calm(page: Page) {
   await page.waitForFunction(() =>

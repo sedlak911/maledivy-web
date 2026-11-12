@@ -15,10 +15,12 @@
  * screen's paper, not in it: the paper is cut and casts its shadow by a clip-path and a filter,
  * and a row as long as the album has no place under either (Sheet.astro, Safari).
  *
- * The play button and the controls are here already, hidden, for the script of Task 2: the button
- * under the screen, an empty box for the controls and their template, so every word of them is
- * the page's (cs.json) and none the script's. All of it lies inside the hall, which the script
- * takes to the whole screen.
+ * The play button and the controls are here, hidden, for the script (scripts/kino.ts, plan 5C,
+ * Task 2): the button under the screen, an empty box for the controls and their template, so every
+ * word of them is the page's (cs.json) and none the script's. All of it lies inside the hall, which
+ * the script takes to the whole screen. The controls are paper tags, as the board's filter is
+ * (paper-tag.css): Pozastavit and Pokračovat one tag, so the focus stays on it, then Předchozí,
+ * Další, Odejít and Pult, which opens the desk, a popover with the speed on a slip of sand paper.
  *
  * Only the first picture is fetched at once, the others as they come to the screen. Its `sizes`
  * is the width a photo takes when the hall fills the screen (plan 5C, decision 6): the whole
@@ -54,6 +56,18 @@ const SPEEDS = [3, 5, 8, 12] as const;
 const SPEED = 5;
 /** the seats in the row along the bottom of the hall */
 const SEATS = 12;
+/** the controls of the show, in their order (scripts/kino.ts reads them by `data-action`) */
+const CONTROLS = [
+  { action: 'toggle', words: t.pozastavit },
+  { action: 'prev', words: t.predchozi },
+  { action: 'next', words: t.dalsi },
+  { action: 'leave', words: t.odejit },
+  { action: 'desk', words: t.pult },
+] as const;
+
+/** a paper tag of its own: its tilt, the place of its grain and its scissor cut */
+const tagStyle = (seed: number, k: number) =>
+  `--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(seed)}; --paper-tag-cut: ${cutPolygon(seed)}`;
 
 /**
  * The width a photo shows at when the hall fills the screen, for the browser to pick a picture
@@ -109,55 +123,56 @@ const reel = photos.map(({ foto, image }) => ({
       </PaperButton>
       <div class="cinema__controls" hidden />
       <template class="cinema__controls-template">
-        <div class="cinema__bar" role="group" aria-label={t.ovladani}>
-          <button type="button" class="cinema__control" data-action="toggle">
-            <span data-when="playing">{t.pozastavit}</span>
-            <span data-when="paused" hidden>
-              {t.pokracovat}
-            </span>
-          </button>
-          <button type="button" class="cinema__control" data-action="prev">
-            {t.predchozi}
-          </button>
-          <button type="button" class="cinema__control" data-action="next">
-            {t.dalsi}
-          </button>
-          <button type="button" class="cinema__control" data-action="leave">
-            {t.odejit}
-          </button>
-          <button
-            type="button"
-            class="cinema__control"
-            data-action="desk"
-            popovertarget="cinema-desk"
-          >
-            {t.pult}
-          </button>
+        <div class="cinema__bar paper-tags" role="group" aria-label={t.ovladani}>
+          {CONTROLS.map(({ action, words }, k) => (
+            <button
+              type="button"
+              class="paper-tag cinema__control"
+              data-action={action}
+              popovertarget={action === 'desk' ? 'cinema-desk' : undefined}
+              style={tagStyle(seed + 40 + k, k)}
+            >
+              <span class="paper-tag__lift" aria-hidden="true">
+                <span class="paper-tag__paper" />
+              </span>
+              <span class="paper-tag__text">
+                {action === 'toggle' ? (
+                  <>
+                    <span data-when="playing">{t.pozastavit}</span>
+                    <span data-when="paused" hidden>
+                      {t.pokracovat}
+                    </span>
+                  </>
+                ) : (
+                  words
+                )}
+              </span>
+            </button>
+          ))}
         </div>
         <div class="cinema__desk" id="cinema-desk" popover>
-          <fieldset class="cinema__speed">
-            <legend class="note">{t.rychlost}</legend>
-            <div class="paper-tags">
-              {SPEEDS.map((speed, k) => (
-                <label
-                  class="paper-tag"
-                  style={`--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(seed + 10 + k)}; --paper-tag-cut: ${cutPolygon(seed + 10 + k)}`}
-                >
-                  <input
-                    class="visually-hidden"
-                    type="radio"
-                    name="cinema-speed"
-                    value={speed}
-                    checked={speed === SPEED}
-                  />
-                  <span class="paper-tag__lift" aria-hidden="true">
-                    <span class="paper-tag__paper" />
-                  </span>
-                  <span class="paper-tag__text">{t.sekund.replace('{n}', String(speed))}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <Paper class="cinema__desk-paper" color="sand" lift={2} seed={seed + 4}>
+            <fieldset class="cinema__speed">
+              <legend class="note">{t.rychlost}</legend>
+              <div class="paper-tags">
+                {SPEEDS.map((speed, k) => (
+                  <label class="paper-tag" style={tagStyle(seed + 10 + k, k)}>
+                    <input
+                      class="visually-hidden"
+                      type="radio"
+                      name="cinema-speed"
+                      value={speed}
+                      checked={speed === SPEED}
+                    />
+                    <span class="paper-tag__lift" aria-hidden="true">
+                      <span class="paper-tag__paper" />
+                    </span>
+                    <span class="paper-tag__text">{t.sekund.replace('{n}', String(speed))}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </Paper>
         </div>
       </template>
       <div class="cinema__seats" aria-hidden="true">
@@ -175,3 +190,11 @@ const reel = photos.map(({ foto, image }) => ({
     </div>
   </>
 )}
+
+<script>
+  // one tag: a small one of its own could end up inline, and the CSP would stop it (Hero.astro)
+  import { initCinema } from '../../scripts/kino';
+  import { run } from '../../scripts/run';
+
+  run([['initCinema', () => initCinema(document)]]);
+</script>

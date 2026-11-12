@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { expect, test, type Page } from './base';
+import { animatedProps, settled, stopClock } from './helpers';
 import { labAlbums } from '../../src/lab/album-samples';
 import { LAB_EMPTY, labShelf } from '../../src/lab/shelf-samples';
 import { photoId } from '../../src/lib/photo-id';
@@ -1411,4 +1412,550 @@ test('the tabs over the cinema: Kino is current', async ({ page }) => {
   await page.locator('main .mode-tabs a').nth(2).click();
   await page.waitForURL(`**${realCinema()}`);
   await expect(page.locator('main .cinema__reel li')).toHaveCount(realPhotos().length);
+});
+
+/**
+ * The projection (plan 5C, Task 2): Přehrát takes the hall to the whole screen, the lights go down,
+ * the curtains open and the album plays from its first photo, five seconds each. The seconds are
+ * the page's own clock, which stands still until a test moves it (stopClock); the curtains, the
+ * lights and the fades are CSS, which that clock does not drive, so a look waits for them to settle.
+ * On the lab's album of 48 photos (lab/kino).
+ */
+test.describe('the projection', () => {
+  test.use({ fixedClock: false });
+
+  const IDS = LONG.photos.map((p) => p.id);
+  /** the curtains take 1.6 s to open and to close (plan 5C, decision 3) */
+  const CURTAINS = 1600;
+
+  /** the hall of the lab's long album, its clock stopped, Přehrát in sight and the page scrolled */
+  async function openHall(page: Page) {
+    await stopClock(page);
+    await open(page, CINEMA_LAB);
+    await page.evaluate(() => window.scrollTo({ top: 150, behavior: 'instant' }));
+    const play = page.locator('main .cinema__play');
+    await expect(play).toBeVisible();
+    await play.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => scrollY), 'the page is scrolled down').toBeGreaterThan(0);
+    return play;
+  }
+
+  const hall = (page: Page) => page.locator('main .cinema');
+
+  /** what is on the screen and round it: the photo is the one the middle of the screen shows */
+  const look = (page: Page) =>
+    page.evaluate(() => {
+      const box = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom,
+          width: r.width,
+          height: r.height,
+        };
+      };
+      const cinema = document.querySelector<HTMLElement>('main .cinema')!;
+      const reel = cinema.querySelector('.cinema__reel')!;
+      const r = reel.getBoundingClientRect();
+      // the photo on the screen is the top one of the row at its middle, the curtains in front of
+      // it or not (they are CSS, on the real clock); `seen` says nothing lies over it
+      const under = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const li = under.map((el) => el.closest<HTMLElement>('.cinema__reel li')).find(Boolean);
+      const img = li?.querySelector('img');
+      return {
+        phase: cinema.dataset.show,
+        full: document.fullscreenElement === cinema,
+        position: getComputedStyle(cinema).position,
+        hall: box(cinema),
+        reel: box(reel),
+        curtains: [...cinema.querySelectorAll('.cinema__curtain')].map(box),
+        shown: li?.dataset.photoId ?? null,
+        seen: !!li && li.contains(under[0] ?? null),
+        photo: img ? box(img) : null,
+        window: { width: document.documentElement.clientWidth, height: innerHeight },
+        scrollY,
+      };
+    });
+
+  /** the photo on the screen, by its id */
+  const onScreen = async (page: Page) => (await look(page)).shown;
+
+  /** the photo the row shows while nothing plays: the one in the middle of the row */
+  const inRow = (page: Page) =>
+    page.locator('main .cinema__reel').evaluate((ol) => {
+      const r = ol.getBoundingClientRect();
+      const middle = r.left + r.width / 2;
+      const on = [...ol.children].find((li) => {
+        const b = li.getBoundingClientRect();
+        return Math.abs(b.left + b.width / 2 - middle) < 1;
+      });
+      return (on as HTMLElement | undefined)?.dataset.photoId ?? null;
+    });
+
+  /** how light the hall is above the screen, 0 to 1: the paper of the hall, or the dark */
+  async function lightAboveScreen(page: Page) {
+    const s = await look(page);
+    const y = Math.max(2, s.reel.top / 2);
+    const png = await page.screenshot({
+      clip: { x: s.window.width / 2 - 20, y: y - 2, width: 40, height: 4 },
+    });
+    const { data } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    return data.reduce((sum, v) => sum + v, 0) / data.length / 255;
+  }
+
+  /** how much of the controls shows, 0 to 1 */
+  const controlsShown = (page: Page) =>
+    page
+      .locator('main .cinema__controls')
+      .evaluate((el: HTMLElement) => (el.hidden ? 0 : +getComputedStyle(el).opacity));
+
+  /** a move of the mouse, as a hand moves it: from one point of the hall to another */
+  async function reveal(page: Page) {
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.move(width / 2, height / 3);
+    await page.mouse.move(width / 2 + 30, height / 3 + 10);
+    await expect.poll(() => controlsShown(page)).toBe(1);
+  }
+
+  /**
+   * what moves in the hall, its controls aside (a control under the mouse answers it as any
+   * button does): the curtains, the lights and the photos. A @keyframes animation is an error
+   */
+  const hallMoving = async (page: Page) => {
+    const { props, keyframes } = await page.evaluate(() => {
+      const all = document
+        .querySelector('main .cinema')!
+        .getAnimations({ subtree: true })
+        .filter((a) => {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          return !target?.closest('.cinema__controls');
+        });
+      return {
+        props: all.flatMap((a) => (a instanceof CSSTransition ? [a.transitionProperty] : [])),
+        keyframes: all.filter((a) => !(a instanceof CSSTransition)).length,
+      };
+    });
+    expect(keyframes, 'no @keyframes animation in the hall').toBe(0);
+    return [...new Set(props)].sort();
+  };
+
+  const control = (page: Page, name: string) =>
+    page.locator('main .cinema__controls').getByRole('button', { name, exact: true });
+
+  test('play fills the screen, dims the lights and opens the curtains', async ({ page }) => {
+    const play = await openHall(page);
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+    await play.click();
+    await expect
+      .poll(async () => (await look(page)).full, 'the hall is the full screen')
+      .toBe(true);
+    await expect(hall(page)).toHaveAttribute('data-show', 'opening');
+    // on their way: the curtains by translate, the lights by opacity, and nothing else
+    const moving = await hallMoving(page);
+    expect(moving).toEqual(expect.arrayContaining(['opacity', 'translate']));
+    for (const property of moving) expect(['opacity', 'translate']).toContain(property);
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    await settled(page, 'main .cinema');
+    const s = await look(page);
+    // the hall covers the window
+    expect(s.hall.left).toBeCloseTo(0, 0);
+    expect(s.hall.top).toBeCloseTo(0, 0);
+    expect(s.hall.right).toBeCloseTo(s.window.width, 0);
+    expect(s.hall.bottom).toBeCloseTo(s.window.height, 0);
+    // the curtains are drawn back to the sides of the screen, none of them over it
+    expect(s.curtains).toHaveLength(2);
+    const [left, right] = [...s.curtains].sort((a, b) => a.left - b.left);
+    expect(left!.right).toBeLessThanOrEqual(s.reel.left + 2);
+    expect(right!.left).toBeGreaterThanOrEqual(s.reel.right - 2);
+    // still there in the hall, at its edges
+    expect(left!.right).toBeGreaterThan(0);
+    expect(right!.left).toBeLessThan(s.window.width);
+    // the lights are down: the hall above the screen is dark
+    expect(await lightAboveScreen(page), 'the lights are down').toBeLessThan(0.3);
+    // the first photo of the album is on the screen, nothing over it, whole, as big as the screen
+    // lets it be
+    expect(s.shown).toBe(IDS[0]);
+    expect(s.seen).toBe(true);
+    expect(s.photo!.left).toBeGreaterThanOrEqual(s.reel.left - 0.5);
+    expect(s.photo!.right).toBeLessThanOrEqual(s.reel.right + 0.5);
+    expect(s.photo!.top).toBeGreaterThanOrEqual(s.reel.top - 0.5);
+    expect(s.photo!.bottom).toBeLessThanOrEqual(s.reel.bottom + 0.5);
+    expect(
+      Math.max(s.photo!.width / s.reel.width, s.photo!.height / s.reel.height),
+    ).toBeGreaterThan(0.99);
+    // the screen takes most of the window
+    expect(s.reel.width * s.reel.height).toBeGreaterThan(0.6 * s.window.width * s.window.height);
+    // the browser's own way out of the full screen (its Esc) ends the show at once, no curtains
+    await page.evaluate(() => document.exitFullscreen());
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+    await expect(play).toBeFocused();
+    await page.clock.runFor(10_000);
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+  });
+
+  test('without fullscreen on an element the hall covers the window', async ({ page }) => {
+    // an iPhone: no Fullscreen API on an element
+    await page.addInitScript(() => {
+      delete (Element.prototype as Partial<Element>).requestFullscreen;
+    });
+    const play = await openHall(page);
+    const before = await page.evaluate(() => scrollY);
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    const s = await look(page);
+    expect(s.full).toBe(false);
+    expect(s.position).toBe('fixed');
+    expect(s.hall.left).toBeCloseTo(0, 0);
+    expect(s.hall.top).toBeCloseTo(0, 0);
+    expect(s.hall.right).toBeCloseTo(s.window.width, 0);
+    expect(s.hall.bottom).toBeCloseTo(s.window.height, 0);
+    // nothing of the page lies over it, not even the bar
+    const covered = await page.evaluate(() =>
+      [
+        [2, 2],
+        [innerWidth - 3, 2],
+        [2, innerHeight - 3],
+        [innerWidth - 3, innerHeight - 3],
+        [innerWidth / 2, 30],
+      ].every(([x, y]) => document.elementFromPoint(x!, y!)?.closest('.cinema') !== null),
+    );
+    expect(covered, 'the hall lies over everything').toBe(true);
+    expect(s.shown).toBe(IDS[0]);
+    // the page under it does not scroll. The hall has left it, so it may be shorter now and the
+    // browser may have moved it up by that: what counts is that the wheel and the keys move nothing
+    const under = await page.evaluate(() => scrollY);
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.wheel(0, 600);
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('End');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => scrollY)).toBe(under);
+    // leaving puts the page back where it was, and it scrolls again
+    await reveal(page);
+    await control(page, 'Odejít').click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+    expect((await look(page)).position).not.toBe('fixed');
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+    await expect(play).toBeFocused();
+    // Esc closes it there too, the page again where it was
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    await page.keyboard.press('Escape');
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+    await expect(play).toBeFocused();
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
+  });
+
+  test('the show moves on every five seconds and the speed can change it', async ({ page }) => {
+    const play = await openHall(page);
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    expect(await onScreen(page)).toBe(IDS[0]);
+    await page.clock.runFor(4900);
+    expect(await onScreen(page)).toBe(IDS[0]);
+    await page.clock.runFor(200);
+    expect(await onScreen(page)).toBe(IDS[1]);
+    await page.clock.runFor(5000);
+    expect(await onScreen(page)).toBe(IDS[2]);
+    // the desk: three seconds a photo, counted from the choice
+    await reveal(page);
+    await control(page, 'Pult').click();
+    const desk = page.locator('#cinema-desk');
+    await expect(desk).toBeVisible();
+    await expect(desk.getByRole('radio', { name: /^5\s+s$/ })).toBeChecked();
+    await desk.getByText(/^3\s+s$/).click();
+    await expect(desk.getByRole('radio', { name: /^3\s+s$/ })).toBeChecked();
+    expect(await onScreen(page), 'a choice of speed never changes the photo').toBe(IDS[2]);
+    await page.clock.runFor(2900);
+    expect(await onScreen(page)).toBe(IDS[2]);
+    await page.clock.runFor(200);
+    expect(await onScreen(page)).toBe(IDS[3]);
+    await page.clock.runFor(3000);
+    expect(await onScreen(page)).toBe(IDS[4]);
+    // and twelve
+    await desk.getByText(/^12\s+s$/).click();
+    await page.clock.runFor(11_900);
+    expect(await onScreen(page)).toBe(IDS[4]);
+    await page.clock.runFor(200);
+    expect(await onScreen(page)).toBe(IDS[5]);
+    // one photo into the next: they cross-fade by opacity, nothing else moves
+    await page.clock.runFor(12_000);
+    expect(await animatedProps(page, 'main .cinema__reel')).toEqual(['opacity']);
+    expect(await onScreen(page)).toBe(IDS[6]);
+  });
+
+  test('space pauses, the arrows step, escape leaves', async ({ page }) => {
+    const play = await openHall(page);
+    await play.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await look(page)).full).toBe(true);
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    // focus stays in the hall while it plays
+    expect(await page.evaluate(() => !!document.activeElement?.closest('.cinema'))).toBe(true);
+    await page.keyboard.press(' ');
+    await expect(hall(page)).toHaveAttribute('data-show', 'paused');
+    await page.clock.runFor(20_000);
+    expect(await onScreen(page)).toBe(IDS[0]);
+    await page.keyboard.press(' ');
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    for (const [key, at] of [
+      ['ArrowRight', 1],
+      ['ArrowRight', 2],
+      ['ArrowLeft', 1],
+      ['ArrowLeft', 0],
+      ['ArrowLeft', IDS.length - 1],
+    ] as const) {
+      await page.keyboard.press(key);
+      expect(await onScreen(page), `${key} to photo ${at + 1}`).toBe(IDS[at]);
+    }
+    // a step gives the photo its five seconds again, and the last one goes on to the first
+    await page.clock.runFor(4900);
+    expect(await onScreen(page)).toBe(IDS.at(-1));
+    await page.clock.runFor(200);
+    expect(await onScreen(page)).toBe(IDS[0]);
+    await page.keyboard.press('Escape');
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+    expect((await look(page)).full).toBe(false);
+    await expect(play).toBeFocused();
+  });
+
+  test('leaving puts everything back', async ({ page }) => {
+    const play = await openHall(page);
+    const before = await page.evaluate(() => scrollY);
+    const rest = await hallOf(page);
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    await page.clock.runFor(5000);
+    expect(await onScreen(page)).toBe(IDS[1]);
+    await reveal(page);
+    await control(page, 'Odejít').click();
+    await expect(hall(page)).toHaveAttribute('data-show', 'closing');
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+    await expect(play).toBeFocused();
+    await expect.poll(async () => (await look(page)).full).toBe(false);
+    await settled(page, 'main .cinema');
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+    // the hall as it was: the curtains drawn back, no lights down, no controls
+    const back = await hallOf(page);
+    for (const side of ['left', 'right'] as const) {
+      for (const edge of ['left', 'right', 'top', 'bottom'] as const) {
+        expect(back[side][0]![edge], `${side} curtain, ${edge}`).toBeCloseTo(
+          rest[side][0]![edge],
+          0,
+        );
+      }
+    }
+    for (const edge of ['left', 'right', 'top', 'bottom'] as const) {
+      expect(back.screen[edge], `screen, ${edge}`).toBeCloseTo(rest.screen[edge], 0);
+    }
+    expect(await controlsShown(page)).toBe(0);
+    await expect(page.locator('main .cinema__controls')).toBeHidden();
+    // the row is on the photo the show was on
+    await expect.poll(() => inRow(page)).toBe(IDS[1]);
+    // and nothing moves on
+    await page.clock.runFor(10_000);
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+    expect(await inRow(page)).toBe(IDS[1]);
+    expect(await hallMoving(page)).toEqual([]);
+    expect(await page.evaluate(() => scrollY)).toBe(before);
+    // the page scrolls again
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.move(width / 2, height / 4);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
+  });
+
+  test('the controls hide after three calm seconds, but not while a key holds them', async ({
+    page,
+  }) => {
+    const play = await openHall(page);
+    const { width, height } = page.viewportSize()!;
+    await play.click();
+    // the click brings them. The mouse goes off them (where Přehrát was, they are now, and the
+    // pointer over them holds them), and three calm seconds take them away
+    await expect.poll(() => controlsShown(page)).toBe(1);
+    const x = width / 2;
+    const y = height / 3;
+    await page.mouse.move(x, y);
+    await page.clock.runFor(2900);
+    await page.waitForTimeout(300);
+    expect(await controlsShown(page)).toBe(1);
+    await page.clock.runFor(200);
+    await expect.poll(() => controlsShown(page)).toBe(0);
+    // a mouse that only trembles has not moved
+    await page.mouse.move(x + 2, y + 1);
+    await page.waitForTimeout(300);
+    expect(await controlsShown(page)).toBe(0);
+    // a move brings them, and the calm takes them again
+    await page.mouse.move(x + 40, y + 10);
+    await expect.poll(() => controlsShown(page)).toBe(1);
+    await page.clock.runFor(2900);
+    expect(await controlsShown(page)).toBe(1);
+    await page.clock.runFor(200);
+    await expect.poll(() => controlsShown(page)).toBe(0);
+    // so does a key
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => controlsShown(page)).toBe(1);
+    await page.clock.runFor(3100);
+    await expect.poll(() => controlsShown(page)).toBe(0);
+    // focus from the keyboard holds them: Tab goes into the controls and round them, never out
+    await page.keyboard.press('Tab');
+    await expect.poll(() => controlsShown(page)).toBe(1);
+    const focused = () =>
+      page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        return {
+          inControls: !!el?.closest('.cinema__controls'),
+          visible: !!el?.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none',
+          name: el?.innerText.replace(/\s+/g, ' ').trim() ?? '',
+        };
+      });
+    const first = await focused();
+    expect(first.inControls).toBe(true);
+    expect(first.visible).toBe(true);
+    const names = [first.name];
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Tab');
+      const now = await focused();
+      expect(now.inControls, `Tab ${i + 2}: ${now.name}`).toBe(true);
+      names.push(now.name);
+    }
+    // five controls, and the sixth Tab is the first one again
+    expect(names.slice(0, 5)).toEqual(['Pozastavit', 'Předchozí', 'Další', 'Odejít', 'Pult']);
+    expect(names[5]).toBe(names[0]);
+    await page.keyboard.press('Shift+Tab');
+    expect((await focused()).name).toBe('Pult');
+    await page.clock.runFor(10_000);
+    expect(await controlsShown(page), 'focus from the keyboard holds them').toBe(1);
+    // the reel and Přehrát are out of reach while the show plays
+    await expect(play).toBeHidden();
+    // a click on the hall takes the focus out of them, and the calm takes them away again
+    await page.mouse.click(x, y);
+    expect((await focused()).inControls).toBe(false);
+    await page.clock.runFor(3100);
+    await expect.poll(() => controlsShown(page)).toBe(0);
+    // the open desk holds them
+    await reveal(page);
+    await control(page, 'Pult').click();
+    await expect(page.locator('#cinema-desk')).toBeVisible();
+    await page.mouse.move(x, y);
+    await page.mouse.move(x + 40, y);
+    await page.clock.runFor(10_000);
+    expect(await controlsShown(page), 'the open desk holds them').toBe(1);
+    await control(page, 'Pult').click();
+    await expect(page.locator('#cinema-desk')).toBeHidden();
+    await page.mouse.move(x, y);
+    await page.clock.runFor(3100);
+    await expect.poll(() => controlsShown(page)).toBe(0);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+  });
+
+  for (const [still, setUp] of [
+    ['reduced motion', (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })],
+    [
+      'Animace off',
+      (page: Page) =>
+        page.addInitScript(() => {
+          localStorage.setItem('motion-paused', '1');
+        }),
+    ],
+  ] as const) {
+    test(`with ${still} the show waits for the visitor`, async ({ page }) => {
+      await setUp(page);
+      const play = await openHall(page);
+      if (still === 'Animace off') {
+        await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+      }
+      await play.click();
+      // Přehrát works, and everything is at once where it goes: no curtains to wait for
+      await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+      expect(await hallMoving(page)).toEqual([]);
+      const s = await look(page);
+      const [left, right] = [...s.curtains].sort((a, b) => a.left - b.left);
+      expect(left!.right).toBeLessThanOrEqual(s.reel.left + 2);
+      expect(right!.left).toBeGreaterThanOrEqual(s.reel.right - 2);
+      expect(await lightAboveScreen(page), 'the lights are down').toBeLessThan(0.3);
+      expect(s.shown).toBe(IDS[0]);
+      // the show never moves on by itself
+      await page.clock.runFor(20_000);
+      expect(await onScreen(page)).toBe(IDS[0]);
+      // the visitor steps through it: the arrows and the buttons
+      await page.keyboard.press('ArrowRight');
+      expect(await onScreen(page)).toBe(IDS[1]);
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      expect(await onScreen(page)).toBe(IDS.at(-1));
+      await reveal(page);
+      await control(page, 'Další').click();
+      expect(await onScreen(page)).toBe(IDS[0]);
+      await control(page, 'Další').click();
+      expect(await onScreen(page)).toBe(IDS[1]);
+      await control(page, 'Předchozí').click();
+      expect(await onScreen(page)).toBe(IDS[0]);
+      expect(await animatedProps(page, 'main .cinema__reel'), 'a photo is simply there').toEqual(
+        [],
+      );
+      // there is nothing to pause
+      await expect(control(page, 'Pozastavit')).toBeHidden();
+      await page.clock.runFor(20_000);
+      expect(await onScreen(page)).toBe(IDS[0]);
+      // and leaving is at once too
+      await control(page, 'Odejít').click();
+      await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+      await expect(play).toBeFocused();
+    });
+  }
+
+  test('play loads at most two photos', async ({ page }) => {
+    const play = await openHall(page);
+    await page.waitForLoadState('networkidle');
+    const came = new Set<string>();
+    page.on('response', (res) => {
+      const url = new URL(res.url());
+      if (res.request().resourceType() === 'image' && url.pathname.startsWith('/_astro/')) {
+        came.add(url.pathname);
+      }
+    });
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    const pictures = () =>
+      page.locator('main .cinema__reel img').evaluateAll((imgs) =>
+        (imgs as HTMLImageElement[]).map((img) => ({
+          loading: img.getAttribute('loading'),
+          loaded: img.complete && img.naturalWidth > 0,
+        })),
+      );
+    // the photo on the screen and the next one, ready for its turn; none of the others
+    await expect.poll(async () => (await pictures())[1]!.loaded).toBe(true);
+    await page.waitForTimeout(500);
+    const now = await pictures();
+    expect(now[0]!.loaded).toBe(true);
+    expect(now[1]!.loading).toBe('eager');
+    for (const [i, p] of now.entries()) {
+      if (i > 1) expect(p, `photo ${i + 1}`).toEqual({ loading: 'lazy', loaded: false });
+    }
+    expect(came.size, [...came].join(', ')).toBeLessThanOrEqual(2);
+    // a photo later the third is the next, and still nothing else
+    await page.clock.runFor(5000);
+    await expect.poll(async () => (await pictures())[2]!.loaded).toBe(true);
+    await page.waitForTimeout(500);
+    for (const [i, p] of (await pictures()).entries()) {
+      if (i > 2) expect(p, `photo ${i + 1}`).toEqual({ loading: 'lazy', loaded: false });
+    }
+  });
 });

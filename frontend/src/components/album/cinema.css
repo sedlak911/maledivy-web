@@ -16,7 +16,22 @@
  *
  * On the screen's paper lies the row of photos, the dark screen: one photo across it at a time,
  * whole in its own shape (--cinema-photo-ratio from Cinema.astro), the row scrolling sideways and
- * stopping at each one. Nothing here moves: the colours are tokens, the night swaps them.
+ * stopping at each one. At rest nothing here moves: the colours are tokens, the night swaps them.
+ *
+ * The show (scripts/kino.ts, plan 5C, Task 2) is drawn from `data-show` on the hall alone: idle,
+ * opening, playing, paused, closing. From opening to closing the hall lies over the whole window,
+ * the full screen or, where a browser has none for it, a fixed layer over the page, which stops
+ * scrolling under it. Back to front:
+ *
+ *   the hall's paper (the big sheet's) > the seats, the screen's paper > the lights (::before)
+ *   > the row of photos > the curtains > the controls
+ *
+ * The lights are one dark layer of opacity over the hall; the photos lie above it, lit, and the
+ * curtains above them, so each curtain darkens with its own layer of the same opacity. They open
+ * from the middle of the screen to its sides by translate, the one long way of the hall (decision 7,
+ * guarded by tools/motion-audit.test.ts). One photo fades into the next by opacity: the one on the
+ * screen (`data-shown="now"`) over the one leaving it (`was`); the others are not drawn, so their
+ * pictures wait unfetched. With reduced motion or Animace off everything switches at once.
  */
 @layer components {
   .cinema {
@@ -31,6 +46,18 @@
     --cinema-tall: calc((100svh - var(--sheet-stop) - var(--space-m)) * 16 / 9);
     /* the screen's paper round the dark screen */
     --cinema-border: clamp(4px, 1.25%, var(--space-s));
+    /* the show: the lights going down or up, the curtains' way, one photo into the next (decision
+       3); the script waits for the curtains by --cinema-draw */
+    --cinema-dim: 1.2s;
+    --cinema-draw: 1.6s;
+    --cinema-fade: 0.8s;
+    /* the controls come and go as the bar of the landing page */
+    --cinema-come: var(--dur-base);
+    --cinema-go: var(--dur-slow);
+    /* how dark the hall gets with the lights down; the curtains by the screen catch some of its
+       light */
+    --cinema-dark: 0.82;
+    --cinema-dark-curtain: 0.6;
 
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -126,6 +153,12 @@
     display: contents;
   }
 
+  /* no box for a source: with the picture's box gone they would be rows of the photo's grid and
+     push it off the middle of a screen taller than the photo */
+  .cinema__reel source {
+    display: none;
+  }
+
   /* as big as the screen lets the photo be in its own shape; `contain` keeps it whole even where
      a browser sizes the picture by itself */
   .cinema__photo {
@@ -168,5 +201,309 @@
     .cinema__seats {
       inline-size: calc(100% - 2 * var(--space-2xs));
     }
+  }
+
+  /* ---------- the show ---------- */
+
+  /* reduced motion and Animace off (decision 5): the show switches at once. The hall's own rule,
+     as the envelope has one (ADR 0018): Animace off leaves the tokens as they are */
+  @media (prefers-reduced-motion: reduce) {
+    .cinema {
+      --cinema-dim: 0s;
+      --cinema-draw: 0s;
+      --cinema-fade: 0s;
+      --cinema-come: 0s;
+      --cinema-go: 0s;
+    }
+  }
+
+  :root[data-motion='paused'] .cinema {
+    --cinema-dim: 0s;
+    --cinema-draw: 0s;
+    --cinema-fade: 0s;
+    --cinema-come: 0s;
+    --cinema-go: 0s;
+  }
+
+  /* the page under the hall stays where it is, and the hall lies over the bar too */
+  :root:has(.cinema[data-show]:not([data-show='idle'])) {
+    overflow: hidden;
+  }
+
+  .page-sheet:has(.cinema[data-show]:not([data-show='idle'])) {
+    z-index: var(--z-dialog);
+  }
+
+  /* in the show: no stronger than the hall at rest, so each phase below says what differs */
+  .cinema:where([data-show]:not([data-show='idle'])) {
+    /* the hall round the screen: the curtains drawn back at its sides, a strip of it above and the
+       row of seats under it */
+    --cinema-side: clamp(var(--space-s), 6vw, 7rem);
+    --cinema-top: clamp(var(--space-s), 4vh, var(--space-xl));
+    --cinema-bottom: clamp(var(--space-xl), 9vh, 5.5rem);
+
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-dialog);
+    display: block;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    /* the big sheet's paper (base.css): the walls of the hall */
+    background-color: var(--paper-cream);
+    background-image:
+      linear-gradient(
+        color-mix(
+            in srgb,
+            var(--paper-cream) calc(100% - var(--tex-strength-page) * 100%),
+            transparent
+          )
+          0 0
+      ),
+      var(--tex-page);
+    background-size: auto, var(--tex-size);
+    background-blend-mode: normal, var(--tex-blend);
+
+    /* the hall takes the focus only to hold the keys; the controls carry the ring */
+    &:focus-visible {
+      outline: none;
+    }
+
+    /* the lights: one dark layer over the hall, under the photos */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background-color: var(--color-film-base);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--cinema-dim) var(--ease-glide);
+    }
+
+    & .cinema__stage {
+      position: absolute;
+      inset: 0;
+      display: block;
+      margin: 0;
+    }
+
+    & .cinema__screen {
+      position: absolute;
+      inset: var(--cinema-top) var(--cinema-side) var(--cinema-bottom);
+      aspect-ratio: auto;
+      isolation: auto;
+    }
+
+    & .cinema__screen-paper {
+      z-index: 1;
+    }
+
+    /* the film covers the whole screen, no paper round it shows in the dark; the photos lie one
+       over the other, and only the one on the screen and the one leaving it are drawn */
+    & .cinema__reel {
+      z-index: 3;
+      margin: 0;
+      overflow: hidden;
+      scroll-snap-type: none;
+    }
+
+    /* the one coming is soon there and the one leaving goes late, so the screen never dims
+       between them */
+    & .cinema__reel > li {
+      grid-area: 1 / 1;
+      display: none;
+      opacity: 0;
+      transition: opacity var(--cinema-fade) var(--ease-in);
+    }
+
+    & .cinema__reel > li[data-shown] {
+      display: grid;
+    }
+
+    & .cinema__reel > li[data-shown='now'] {
+      z-index: 1;
+      opacity: 1;
+      transition-timing-function: var(--ease-out);
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    /* closed over the screen, half each and a little over the middle; they open from there */
+    & .cinema__curtain {
+      position: absolute;
+      inset-block: calc(var(--cinema-top) - var(--space-xs))
+        calc(var(--cinema-bottom) - var(--space-xs));
+      z-index: 4;
+      inline-size: calc(50% + var(--space-s));
+      margin: 0;
+      visibility: visible;
+      translate: 0 0;
+      transition: translate var(--cinema-draw) var(--ease-glide);
+    }
+
+    & .cinema__curtain--left {
+      inset-inline-start: 0;
+    }
+
+    & .cinema__curtain--right {
+      inset-inline-end: 0;
+    }
+
+    /* each curtain darkens with the hall: it lies over the photos, out of reach of its lights */
+    & .cinema__folds::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-film-base);
+      opacity: 0;
+      transition: opacity var(--cinema-dim) var(--ease-glide);
+    }
+
+    /* the backs of the seats in front, along the bottom of the window, under the screen */
+    & .cinema__seats {
+      position: absolute;
+      inset-inline: var(--cinema-side);
+      inset-block-end: 0;
+      z-index: 1;
+      justify-self: stretch;
+      align-items: flex-end;
+      inline-size: auto;
+      block-size: var(--cinema-bottom);
+      overflow: hidden;
+    }
+
+    & .cinema__seat {
+      /* the seat's shape is 100 : 112; its back fits under the screen */
+      max-inline-size: min(4rem, var(--cinema-bottom) / 1.12);
+      translate: 0 25%;
+    }
+  }
+
+  /* the lights go down and the curtains open, then the show; closing, it is all the other way */
+  .cinema:is([data-show='opening'], [data-show='playing'], [data-show='paused']) {
+    &::before {
+      opacity: var(--cinema-dark);
+    }
+
+    & .cinema__folds::after {
+      opacity: var(--cinema-dark-curtain);
+    }
+
+    & .cinema__curtain--left {
+      translate: calc(var(--cinema-side) - 100%) 0;
+    }
+
+    & .cinema__curtain--right {
+      translate: calc(100% - var(--cinema-side)) 0;
+    }
+  }
+
+  /* the dark layers are new with the show: they start from the lights on */
+  .cinema[data-show='opening'] {
+    &::before,
+    & .cinema__folds::after {
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
+  /* the cursor goes with the controls while a photo is on the screen */
+  .cinema[data-show='playing']:not([data-controls]) {
+    cursor: none;
+  }
+
+  /* ---------- the controls ---------- */
+
+  .cinema__controls {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: var(--space-s);
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--space-s);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--cinema-go) var(--ease-out);
+  }
+
+  .cinema__controls[hidden] {
+    display: none;
+  }
+
+  /* shown: a key has them at once, the mouse or a finger fades them in; while the curtains close
+     they are gone */
+  .cinema[data-controls]:not([data-show='closing']) .cinema__controls {
+    opacity: 1;
+    transition-duration: 0s;
+  }
+
+  .cinema[data-controls='fade']:not([data-show='closing']) .cinema__controls {
+    transition-duration: var(--cinema-come);
+  }
+
+  .cinema[data-controls]:not([data-show='closing']) .cinema__bar {
+    pointer-events: auto;
+  }
+
+  .cinema__bar {
+    justify-content: center;
+    anchor-name: --cinema-desk;
+  }
+
+  /* a paper tag of the board's filter (paper-tag.css), as a button */
+  .cinema__control {
+    margin: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+  }
+
+  .cinema__control[hidden] {
+    display: none;
+  }
+
+  /* the desk lies over the controls, in a row or two; without anchor positioning at the top of the
+     window. In the top layer, but still a child of the controls: it takes the pointer of its own */
+  .cinema__desk {
+    position: fixed;
+    inset: var(--space-s) 0 auto;
+    inline-size: max-content;
+    max-inline-size: calc(100vw - 2 * var(--space-s));
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    overflow: visible;
+    pointer-events: auto;
+  }
+
+  @supports (position-area: top) {
+    .cinema__desk {
+      position-anchor: --cinema-desk;
+      position-area: top;
+      inset: auto;
+      margin: 0 0 var(--space-2xs);
+    }
+  }
+
+  .cinema .cinema__desk-paper {
+    --paper-pad: var(--space-xs) var(--space-s) var(--space-s);
+  }
+
+  .cinema__speed {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .cinema__speed legend {
+    padding: 0;
   }
 }

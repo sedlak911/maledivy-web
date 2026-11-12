@@ -1,0 +1,326 @@
+/**
+ * The projection of the cinema (components/album/Cinema.astro, plan 5C, Task 2). Without this the
+ * hall is a row of photos to scroll through (ADR 0009); with it Přehrát takes the hall to the whole
+ * screen, the lights go down, the curtains open and the album plays, a photo every five seconds.
+ *
+ * What the show does is lib/kino.ts, a pure function; this only ties it to the page:
+ *
+ * - `data-show` on the hall is the phase, and the styles draw the lights, the curtains and the
+ *   cross-fade from it alone (cinema.css). `data-shown` on a photo of the row is `now` for the one
+ *   on the screen and `was` for the one fading out of it; the others are not drawn at all.
+ * - One timer moves the show on: the curtains' way (as long as the styles say, `--cinema-draw`),
+ *   then the time of each photo. Leaving clears it.
+ * - The whole screen is the Fullscreen API on the hall. Where a browser has none for an element
+ *   (an iPhone) or refuses it, the styles lay the hall over the window as it is and the page under
+ *   it stops scrolling. Leaving puts the page back where it was and the focus on Přehrát; the
+ *   browser's own way out of the full screen (Esc) ends the show at once.
+ * - The next photo is fetched before its turn, by its `loading`, and no other (decision 6).
+ * - Reduced motion (the system's, or Animace off in the settings, `html[data-motion="paused"]`)
+ *   is `still`: everything is at once where it goes and the show waits for the visitor.
+ * - The controls come and go as the bar of the landing page (bar-arrived.ts): a move of the mouse,
+ *   a tap or a key brings them, three calm seconds take them away; the pointer over them, focus
+ *   from the keyboard in them or the open desk holds them. While the show plays the focus stays in
+ *   the hall: Tab goes round the controls, and the row and Přehrát are out of reach.
+ */
+import { step, type Interval, type Show, type ShowEvent } from '../lib/kino';
+import { SETTINGS_MOTION_EVENT } from './motion-toggle';
+
+const CALM_MS = 3000;
+/** a mouse that only trembles has not moved */
+const TREMOR_PX = 4;
+const SPEEDS: readonly number[] = [3, 5, 8, 12] satisfies Interval[];
+
+/** how the controls come: fading in, or simply there for a key */
+type Coming = 'fade' | 'at once';
+
+/** Plays the album of the cinema on the page; importing this module does nothing by itself. */
+export function initCinema(doc: Document): void {
+  const win = doc.defaultView;
+  const hall = doc.querySelector<HTMLElement>('.cinema');
+  const reel = hall?.querySelector<HTMLElement>('.cinema__reel');
+  const play = hall?.querySelector<HTMLButtonElement>('.cinema__play');
+  const box = hall?.querySelector<HTMLElement>('.cinema__controls');
+  const template = hall?.querySelector<HTMLTemplateElement>('.cinema__controls-template');
+  if (!win || !hall || !reel || !play || !box || !template) return;
+  const root = doc.documentElement;
+  const photos = [...reel.children] as HTMLElement[];
+  box.append(template.content.cloneNode(true));
+  const desk = box.querySelector<HTMLElement>('[popover]');
+  const toggle = box.querySelector<HTMLElement>('[data-action="toggle"]');
+  const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
+  const still = () => reduced.matches || root.dataset.motion === 'paused';
+  const chosen = Number(
+    box.querySelector<HTMLInputElement>('[name="cinema-speed"]:checked')?.value,
+  );
+
+  let show: Show = {
+    phase: 'idle',
+    at: 0,
+    count: photos.length,
+    interval: (SPEEDS.includes(chosen) ? chosen : 5) as Interval,
+    still: still(),
+  };
+  /** the one timer of the show: the curtains on their way, or the photo's time on the screen */
+  let timer = 0;
+  /** the three calm seconds of the controls */
+  let calm = 0;
+  /** where the page was when Přehrát was pressed */
+  let scroll = 0;
+  /** the kind of the last pointer: a finger leaves a :hover behind where it tapped */
+  let pointer = '';
+  /** where the mouse was when it last counted */
+  let last: { x: number; y: number } | undefined;
+
+  const matches = (el: Element | null, selector: string) => {
+    try {
+      return !!el?.matches(selector);
+    } catch {
+      // a selector the browser does not know (:popover-open): nothing of the kind is there
+      return false;
+    }
+  };
+  const deskOpen = () => matches(desk, ':popover-open');
+  const held = () =>
+    (pointer !== 'touch' && matches(box, ':hover')) ||
+    matches(box, ':has(:focus-visible)') ||
+    deskOpen();
+
+  /** how long the curtains take, as the styles say: the one place it is written */
+  const curtainsMs = () => {
+    const value = win.getComputedStyle(hall).getPropertyValue('--cinema-draw').trim();
+    const ms = parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
+    return Number.isFinite(ms) ? ms : 0;
+  };
+
+  /** the one timer, set again for what comes next */
+  const arm = () => {
+    win.clearTimeout(timer);
+    timer = 0;
+    const next: ShowEvent['type'] | undefined =
+      show.phase === 'opening'
+        ? 'opened'
+        : show.phase === 'closing'
+          ? 'closed'
+          : show.phase === 'playing' && !show.still && show.count > 1
+            ? 'tick'
+            : undefined;
+    if (!next) return;
+    const ms = next === 'tick' ? show.interval * 1000 : curtainsMs();
+    timer = win.setTimeout(() => dispatch({ type: next } as ShowEvent), ms);
+  };
+
+  /** the hall as the show is now; `before` is how it was */
+  const draw = (before: Show) => {
+    hall.dataset.show = show.phase;
+    if (before.phase === 'idle' || before.at !== show.at) {
+      for (const [i, li] of photos.entries()) {
+        if (i === show.at) li.dataset.shown = 'now';
+        else if (i === before.at && before.phase !== 'idle') li.dataset.shown = 'was';
+        else delete li.dataset.shown;
+      }
+      // the next photo comes before its turn, and only it
+      const next = photos[(show.at + 1) % photos.length]?.querySelector('img');
+      if (next && photos.length > 1) next.loading = 'eager';
+    }
+    for (const words of box.querySelectorAll<HTMLElement>('[data-when]')) {
+      words.hidden = (words.dataset.when === 'paused') !== (show.phase === 'paused');
+    }
+    // the show waits for the visitor anyway: nothing to pause
+    if (toggle) toggle.hidden = show.still;
+  };
+
+  /** the hall back at rest, the page where it was and the focus on Přehrát */
+  const finish = () => {
+    win.clearTimeout(calm);
+    calm = 0;
+    if (deskOpen()) desk?.hidePopover();
+    const done = () => {
+      // the full screen may have been left already for a show that has started again since
+      if (show.phase !== 'idle') return;
+      hall.dataset.show = 'idle';
+      delete hall.dataset.controls;
+      hall.removeAttribute('tabindex');
+      for (const li of photos) delete li.dataset.shown;
+      box.hidden = true;
+      play.hidden = false;
+      reel.tabIndex = 0;
+      // the row stops at the photo the show was on
+      const li = photos[show.at];
+      if (li) {
+        const left = li.getBoundingClientRect().left - reel.getBoundingClientRect().left;
+        reel.scrollBy({ left, behavior: 'instant' });
+      }
+      win.scrollTo({ top: scroll, behavior: 'instant' });
+      play.focus({ preventScroll: true });
+    };
+    if (doc.fullscreenElement) doc.exitFullscreen().then(done, done);
+    else done();
+  };
+
+  const dispatch = (event: ShowEvent) => {
+    const before = show;
+    show = step(show, event);
+    if (show === before) return;
+    arm();
+    if (show.phase === 'idle') finish();
+    else draw(before);
+  };
+
+  /** Přehrát: the whole screen, then the show; the request needs the press itself, so it is first */
+  const start = () => {
+    if (show.phase !== 'idle') return;
+    scroll = win.scrollY;
+    if (typeof hall.requestFullscreen === 'function') {
+      hall.requestFullscreen().catch(() => undefined);
+    }
+    show = { ...show, still: still() };
+    hall.tabIndex = -1;
+    reel.removeAttribute('tabindex');
+    box.hidden = false;
+    dispatch({ type: 'play' });
+    play.hidden = true;
+    hall.focus({ preventScroll: true });
+    reveal('at once');
+  };
+
+  /** the controls come, and the three calm seconds start again */
+  const reveal = (coming: Coming) => {
+    if (show.phase === 'idle') return;
+    if (!('controls' in hall.dataset) || coming === 'at once') {
+      hall.dataset.controls = coming === 'fade' ? 'fade' : '';
+    }
+    calmDown();
+  };
+  const calmDown = () => {
+    win.clearTimeout(calm);
+    calm = 'controls' in hall.dataset && show.phase !== 'idle' ? win.setTimeout(hide, CALM_MS) : 0;
+  };
+  const hide = () => {
+    calm = 0;
+    // what holds them starts the calm again when it ends
+    if (held()) return;
+    delete hall.dataset.controls;
+  };
+
+  /** what Tab goes round while the show plays: the controls shown, and the speed in an open desk */
+  const tabbable = () =>
+    [...box.querySelectorAll<HTMLElement>('.cinema__bar button, input:checked')].filter(
+      (el) => !el.closest('[hidden]') && (el.tagName === 'BUTTON' || deskOpen()),
+    );
+
+  const onKey = (event: KeyboardEvent) => {
+    if (show.phase === 'idle') return;
+    reveal('at once');
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target instanceof Element ? event.target : null;
+    switch (event.key) {
+      case ' ':
+        // a control takes its own press
+        if (target?.closest('button, input')) return;
+        event.preventDefault();
+        if (!show.still) dispatch({ type: show.phase === 'paused' ? 'resume' : 'pause' });
+        return;
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        // in the desk the arrows choose the speed
+        if (target?.closest('input')) return;
+        event.preventDefault();
+        dispatch({ type: event.key === 'ArrowLeft' ? 'prev' : 'next' });
+        return;
+      case 'Escape':
+        // Esc closes the open desk first, by itself
+        if (deskOpen()) return;
+        event.preventDefault();
+        dispatch({ type: 'leave' });
+        return;
+      case 'Tab': {
+        const stops = tabbable();
+        if (stops.length === 0) return;
+        event.preventDefault();
+        const i = stops.indexOf(doc.activeElement as HTMLElement);
+        const by = event.shiftKey ? -1 : 1;
+        const to = i < 0 ? (by > 0 ? 0 : stops.length - 1) : (i + by + stops.length) % stops.length;
+        stops[to]?.focus();
+        return;
+      }
+    }
+  };
+
+  play.addEventListener('click', start);
+  box.addEventListener('click', (event) => {
+    const action = (event.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
+    if (action === 'toggle') dispatch({ type: show.phase === 'paused' ? 'resume' : 'pause' });
+    else if (action === 'prev' || action === 'next' || action === 'leave')
+      dispatch({ type: action });
+  });
+  box.addEventListener('change', (event) => {
+    const input = event.target as HTMLInputElement;
+    const interval = Number(input.value);
+    if (input.name === 'cinema-speed' && SPEEDS.includes(interval)) {
+      dispatch({ type: 'speed', interval: interval as Interval });
+    }
+  });
+  doc.addEventListener('keydown', onKey);
+
+  // the controls come as a player's do
+  doc.addEventListener(
+    'pointermove',
+    (event) => {
+      if (show.phase === 'idle' || (event.pointerType !== 'mouse' && event.pointerType !== 'pen')) {
+        return;
+      }
+      pointer = event.pointerType;
+      const here = { x: event.clientX, y: event.clientY };
+      if (!last) last = here;
+      else if (Math.hypot(here.x - last.x, here.y - last.y) >= TREMOR_PX) {
+        last = here;
+        reveal('fade');
+      }
+    },
+    { passive: true },
+  );
+  doc.addEventListener(
+    'pointerdown',
+    (event) => {
+      pointer = event.pointerType;
+      last = { x: event.clientX, y: event.clientY };
+      reveal('fade');
+    },
+    { passive: true },
+  );
+  // focus from a key or a screen reader shows them at once; what held them has ended
+  box.addEventListener('focusin', () => reveal('at once'));
+  box.addEventListener('focusout', calmDown);
+  desk?.addEventListener('toggle', calmDown);
+
+  // the browser's own way out of the full screen (Esc) ends the show at once; a full screen that
+  // came after the visitor had left is left again
+  doc.addEventListener('fullscreenchange', () => {
+    if (doc.fullscreenElement === hall) {
+      if (show.phase === 'idle') void doc.exitFullscreen().catch(() => undefined);
+    } else if (!doc.fullscreenElement && show.phase !== 'idle') {
+      dispatch({ type: 'leave' });
+      dispatch({ type: 'closed' });
+    }
+  });
+  // leaving the page ends the show, so Back finds the hall at rest
+  win.addEventListener('pagehide', () => {
+    dispatch({ type: 'leave' });
+    dispatch({ type: 'closed' });
+  });
+
+  // reduced motion chosen while the show plays: it stops moving on by itself, or starts again
+  const motion = () => {
+    const now = still();
+    if (now === show.still) return;
+    const before = show;
+    show = { ...show, still: now };
+    if (show.phase !== 'idle') draw(before);
+    arm();
+  };
+  reduced.addEventListener('change', motion);
+  doc.addEventListener(SETTINGS_MOTION_EVENT, motion);
+
+  hall.dataset.show = 'idle';
+  play.hidden = false;
+}

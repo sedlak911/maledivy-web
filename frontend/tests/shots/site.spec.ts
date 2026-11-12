@@ -2807,6 +2807,46 @@ test.describe('the whole site', () => {
     expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(2048);
   });
 
+  // ADR 0009: the cinema has a module of its own, within 60 kB, and no library; the rest of the
+  // gallery is CSS only (plan 5C, Task 2)
+  test('the cinema runs a script of its own within 60 kB, the rest of the gallery none', async ({
+    page,
+  }) => {
+    const loaded = new Map<string, Promise<Buffer>>();
+    page.on('response', (response) => {
+      if (response.request().resourceType() === 'script' && !loaded.has(response.url())) {
+        loaded.set(response.url(), response.body());
+      }
+    });
+    await open(page, routes.mode('tabor-2026', 'kino'));
+    const found = await page.evaluate(() =>
+      [...document.scripts].map((script) => script.getAttribute('src')),
+    );
+    // the head script, inline, and the cinema's module
+    expect(found).toHaveLength(2);
+    expect(found[0]).toBeNull();
+    expect(new URL(found[1]!, page.url()).pathname).toMatch(/^\/_astro\/.+\.js$/);
+    expect(loaded.size, 'the module and what it imports').toBeGreaterThanOrEqual(1);
+    for (const src of loaded.keys()) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
+    const scripts = await Promise.all(loaded.values());
+    const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
+    expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(60_000);
+    // no library: GSAP is the hero's alone
+    for (const body of scripts) expect(body.toString('utf8')).not.toMatch(/gsap|ScrollTrigger/i);
+    // the shelf, an album and its quick viewer run nothing but the head script
+    for (const path of [
+      routes.gallery,
+      routes.album('tabor-2026'),
+      routes.mode('tabor-2026', 'prohlizec'),
+    ]) {
+      await open(page, path);
+      const scripts = await page.evaluate(() =>
+        [...document.scripts].map((script) => script.getAttribute('src')),
+      );
+      expect(scripts, path).toEqual([null]);
+    }
+  });
+
   // the landing page, an album of 48 photos, the shelf and the quick viewer of those 48, under the
   // logo of the bar (plans 5A and 5B); and the cinema, which is paper alone under that cardboard
   // logo: its photos are projected, no print (plan 5C)

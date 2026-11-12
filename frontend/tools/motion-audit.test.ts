@@ -75,6 +75,30 @@ describe('what may animate (spec § 4.8)', () => {
     for (const property of keyframed(css)) expect(KEYFRAMES, property).toContain(property);
   });
 
+  /*
+   * A passing move stays within 2° and 3 px of rest (DESIGN.md § Motion). The ways further than that
+   * have names: the envelope (ADR 0018, guarded by its own tests in tests/shots/site.spec.ts) and the
+   * curtains of the cinema (plan 5C, decision 7), which ride off the screen by translate. Nothing
+   * else of the hall moves: the lights, the photos and the controls only fade.
+   */
+  it('in the cinema only the curtains travel, by translate; the rest of the hall only fades', () => {
+    const css = files.find(([f]) => f === 'components/album/cinema.css')![1];
+    const moves = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].flatMap(([, selector, body]) =>
+      transitioned(body!).map((property) => ({ selector: selector!.trim(), property })),
+    );
+    expect(moves.map((m) => m.property)).toContain('translate');
+    for (const { selector, property } of moves) {
+      if (property === 'translate') {
+        expect(selector, 'the curtains alone travel').toMatch(/^[^,]*\.cinema__curtain\b[^,]*$/);
+      } else {
+        expect(['opacity', 'display', 'overlay', 'none'], `${selector}: ${property}`).toContain(
+          property,
+        );
+      }
+    }
+    expect(keyframed(css), 'no loop in the hall').toEqual([]);
+  });
+
   it('the hero has no runtime randomness: the scene is seeded at build (DESIGN.md § Motion)', () => {
     const hero = (readdirSync(src, { recursive: true }) as string[]).filter((f) =>
       /^(lib[/\\]hero-scene\.ts|components[/\\]Hero\.astro|components[/\\]hero[/\\]|scripts[/\\])/.test(

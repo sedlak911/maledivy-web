@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { type Browser, expect, type Page, test, type TestInfo } from './base';
 import sharp from 'sharp';
-import { calm, choose, clickInBar, GEAR, openSettings } from './helpers';
+import { calm, choose, clickInBar, GEAR, openSettings, stopClock } from './helpers';
 
 /**
  * The first screen of the landing page. What the content says is in site.spec.ts; here is the
@@ -1107,29 +1107,6 @@ test.describe('the menu waits for the scroll on the landing page', () => {
     await context.close();
   });
 });
-
-/**
- * Stops the page's clock, so the three calm seconds pass only when a test says so, and keeps the
- * browser's own record of how the page was reached: Playwright's fake clock answers it with an
- * empty list, and the head script reads it (`data-arrived-inside`).
- */
-async function stopClock(page: Page, at = new Date('2026-07-15T12:00:00+02:00')) {
-  await page.addInitScript(() => {
-    const real = performance;
-    const getEntriesByType = real.getEntriesByType.bind(real);
-    let current = real;
-    Object.defineProperty(window, 'performance', {
-      configurable: true,
-      get: () => current,
-      set: (fake: Performance) => {
-        fake.getEntriesByType = getEntriesByType;
-        current = fake;
-      },
-    });
-  });
-  await page.clock.install({ time: at });
-  await page.clock.pauseAt(new Date(+at + 1000));
-}
 
 /** what the eye sees of the bar and the notice (a closed or missing notice is null) */
 const barLook = (page: Page) =>
