@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from './base';
+import { type Browser, expect, type Page, test, type TestInfo } from './base';
 import sharp from 'sharp';
 import { calm, choose, clickInBar, GEAR, openSettings } from './helpers';
 
@@ -1342,6 +1342,35 @@ test.describe('the notice comes with the menu', () => {
   });
 });
 
+/**
+ * A Chromium with the back/forward cache, one for each worker: Playwright turns the cache off in
+ * its browser, and its headless shell has none at all. Now and then, with several workers starting
+ * one at the same time, a launch hangs for good while the next one starts at once: a launch gets
+ * 15 s and three tries.
+ */
+const cached = test.extend<object, { cacheChromium: Browser }>({
+  cacheChromium: [
+    async ({ playwright }, use) => {
+      let browser: Browser | undefined;
+      for (let attempt = 1; !browser; attempt++) {
+        try {
+          browser = await playwright.chromium.launch({
+            channel: 'chromium',
+            ignoreDefaultArgs: ['--disable-back-forward-cache'],
+            timeout: 15_000,
+          });
+        } catch (error) {
+          if (attempt === 3) throw error;
+          console.warn(`[cacheChromium] launch ${attempt} hung, trying again`);
+        }
+      }
+      await use(browser);
+      await browser.close();
+    },
+    { scope: 'worker', timeout: 60_000 },
+  ],
+});
+
 /** code review K7: a page shown again after a while works out its look, phase and season anew */
 test.describe('the landing catches up with what happened meanwhile', () => {
   const html = (page: Page) =>
@@ -1351,78 +1380,181 @@ test.describe('the landing catches up with what happened meanwhile', () => {
       return { lighting, lightingMode, phase, chosen };
     });
 
-  test('back from another page the landing shows the look chosen there', async ({
-    playwright,
-    baseURL,
-  }, testInfo) => {
-    // Playwright turns the back/forward cache off, and its headless shell has none at all: this
-    // test, the very case the cache serves, has a browser of its own, the whole Chromium with it on
-    const browser = await playwright.chromium.launch({
-      channel: 'chromium',
-      ignoreDefaultArgs: ['--disable-back-forward-cache'],
+  /**
+   * A page in the Chromium with the back/forward cache, as the project would have it. The window
+   * notes whether it came back out of the cache (`restored`) and counts the cross-fades of day and
+   * night (`fades`).
+   */
+  async function cachedPage(
+    browser: Browser,
+    { project }: TestInfo,
+    baseURL: string | undefined,
+    time: string,
+  ) {
+    const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, locale } =
+      project.use;
+    const context = await browser.newContext({
+      ...{ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId },
+      ...{ locale, colorScheme: 'light' },
     });
-    try {
-      const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, locale } =
-        testInfo.project.use;
-      const context = await browser.newContext({
-        ...{ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId },
-        ...{ locale, colorScheme: 'light' },
+    await context.clock.setFixedTime(new Date(time));
+    await context.addInitScript(() => {
+      // the motion runs, as everywhere in the suite (base.ts)
+      if (localStorage.getItem('motion-paused') === null) {
+        localStorage.setItem('motion-paused', '0');
+      }
+      const w = window as unknown as { restored: boolean; fades: number };
+      w.fades = 0;
+      addEventListener('pageshow', (event) => {
+        w.restored = event.persisted;
       });
-      // night by the clock; the motion runs, as everywhere in the suite (base.ts)
-      await context.clock.setFixedTime(new Date('2026-07-15T23:00:00+02:00'));
-      await context.addInitScript(() => {
-        if (localStorage.getItem('motion-paused') === null) {
-          localStorage.setItem('motion-paused', '0');
-        }
-        addEventListener('pageshow', (event) => {
-          (window as unknown as { restored: boolean }).restored = event.persisted;
-        });
-      });
-      const page = await context.newPage();
-      await open(page);
-      // the visitor makes it day by the sun: a choice the landing keeps
-      await page.locator('.hero-sun__toggle').click({ force: true });
-      await expect.poll(() => html(page)).toMatchObject({ lighting: 'day', chosen: true });
+      const fade = document.startViewTransition?.bind(document);
+      if (fade) {
+        document.startViewTransition = ((update?: () => void) => {
+          w.fades++;
+          return fade(update);
+        }) as typeof document.startViewTransition;
+      }
+    });
+    const page = await context.newPage();
+    return { page, close: () => context.close() };
+  }
+
+  /** leaves the landing by a link of the page, and returns to it by Back, out of the cache */
+  async function awayAndBack(page: Page, there: (page: Page) => Promise<void>) {
+    await test.step('away to /o-nas/', async () => {
+      await calm(page);
       await page.evaluate(() => {
+        (window as unknown as { fades: number }).fades = 0;
         location.href = '/o-nas/';
       });
       await page.waitForURL((url) => url.pathname === '/o-nas/');
-      // a look chosen in the settings undoes the sun's choice (ADR 0020)
-      await choose(await openSettings(page), 'Noc');
-      await expect.poll(() => html(page)).toMatchObject({ lighting: 'night', lightingMode: 'noc' });
-      // a page out of the cache has loaded long ago: no load event comes
+    });
+    await test.step('there', () => there(page));
+    // a page out of the cache has loaded long ago: no load event comes
+    await test.step('back', async () => {
       await page.goBack({ waitUntil: 'commit' });
       await page.waitForURL((url) => url.pathname === '/', { waitUntil: 'commit' });
-      expect(
-        await page.evaluate(() => (window as unknown as { restored?: boolean }).restored),
-        'the landing came back from the cache, as it was left',
-      ).toBe(true);
-      await expect
-        .poll(() => html(page))
-        .toEqual({ lighting: 'night', lightingMode: 'noc', phase: 'night', chosen: false });
-    } finally {
-      await browser.close();
-    }
-  });
+    });
+    expect(
+      await page.evaluate(() => (window as unknown as { restored?: boolean }).restored),
+      'the landing came back from the cache, as it was left',
+    ).toBe(true);
+  }
+
+  cached(
+    'back from another page the landing shows the look chosen there',
+    async ({ cacheChromium, baseURL }, testInfo) => {
+      // night by the clock
+      const { page, close } = await cachedPage(
+        cacheChromium,
+        testInfo,
+        baseURL,
+        '2026-07-15T23:00:00+02:00',
+      );
+      try {
+        await open(page);
+        // the visitor makes it day by the sun: a choice the landing keeps
+        await page.locator('.hero-sun__toggle').click({ force: true });
+        await expect.poll(() => html(page)).toMatchObject({ lighting: 'day', chosen: true });
+        await awayAndBack(page, async (there) => {
+          // a look chosen in the settings undoes the sun's choice (ADR 0020)
+          await choose(await openSettings(there), 'Noc');
+          await expect
+            .poll(() => html(there))
+            .toMatchObject({ lighting: 'night', lightingMode: 'noc' });
+        });
+        await expect
+          .poll(() => html(page))
+          .toEqual({ lighting: 'night', lightingMode: 'noc', phase: 'night', chosen: false });
+        // a page shown again is a page loaded: the night is simply there, no fade from the day
+        expect(await page.evaluate(() => (window as unknown as { fades: number }).fades)).toBe(0);
+      } finally {
+        await close();
+      }
+    },
+  );
+
+  cached(
+    'back from another page the landing keeps the animations turned off there',
+    async ({ cacheChromium, baseURL }, testInfo) => {
+      const { page, close } = await cachedPage(
+        cacheChromium,
+        testInfo,
+        baseURL,
+        '2026-07-15T12:00:00+02:00',
+      );
+      try {
+        await open(page);
+        await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
+        await awayAndBack(page, async (there) => {
+          await choose(await openSettings(there), 'Vypnuté');
+        });
+        await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+        expect((await loops(page)).every((loop) => loop.state === 'paused')).toBe(true);
+        // both copies of the settings say so, the bar's and the menu's
+        const shown = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLFormElement>('form[data-settings]')].map(
+            (form) => (form.elements.namedItem('animace') as RadioNodeList).value,
+          ),
+        );
+        expect(shown).toEqual(['off', 'off']);
+      } finally {
+        await close();
+      }
+    },
+  );
+
+  cached(
+    'back from another page the landing keeps the notice closed there',
+    async ({ cacheChromium, baseURL }, testInfo) => {
+      test.skip(!noticeShown, 'no notice today');
+      const { page, close } = await cachedPage(
+        cacheChromium,
+        testInfo,
+        baseURL,
+        '2026-07-15T12:00:00+02:00',
+      );
+      try {
+        await open(page);
+        const notice = page.locator(`.notice-bar[data-notice="${site.notice.id}"]`);
+        await expect(notice).toHaveCount(1);
+        await awayAndBack(page, async (there) => {
+          await clickInBar(there, '[data-notice-close]');
+          await expect(there.locator('.notice-bar')).toBeHidden();
+        });
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-notice-closed',
+          new RegExp(`(^| )${site.notice.id}( |$)`),
+        );
+        await expect(notice).toBeHidden();
+      } finally {
+        await close();
+      }
+    },
+  );
+
+  /** the weather at Borač, measured at noon, with the day's real sun */
+  const NOON = Date.parse('2026-07-15T12:00:00+02:00') / 1000;
+  const READING = {
+    cas: NOON,
+    teplota: 24,
+    kod: 0,
+    oblacnost: 0,
+    vitr: 8,
+    den: true,
+    vychod: Date.parse('2026-07-15T05:10:00+02:00') / 1000,
+    zapad: Date.parse('2026-07-15T21:00:00+02:00') / 1000,
+  };
 
   test('an open tab follows the sunset', async ({ page }) => {
-    const noon = Date.parse('2026-07-15T12:00:00+02:00') / 1000;
     let asked = 0;
     await page.route('**/weather.json', (route) => {
       asked++;
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({
-          cas: noon,
-          teplota: 24,
-          kod: 0,
-          oblacnost: 0,
-          vitr: 8,
-          den: true,
-          vychod: Date.parse('2026-07-15T05:10:00+02:00') / 1000,
-          zapad: Date.parse('2026-07-15T21:00:00+02:00') / 1000,
-        }),
+        body: JSON.stringify(READING),
       });
     });
     await open(page);
@@ -1432,8 +1564,49 @@ test.describe('the landing catches up with what happened meanwhile', () => {
     await page.clock.setFixedTime(new Date('2026-07-15T22:00:00+02:00'));
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect.poll(() => html(page)).toMatchObject({ lighting: 'night', phase: 'night' });
-    // the weather of ten hours ago is asked for again
+    // the weather of ten hours ago is asked for again, and is no weather of now any more
     await expect.poll(() => asked).toBe(2);
+    await expect(page.locator('.hero__weather')).toBeHidden();
+  });
+
+  // ADR 0007: older than three hours is no weather, on a page shown again as on one loaded
+  test('an open tab shows no weather older than three hours when the new one fails', async ({
+    page,
+  }) => {
+    let asked = 0;
+    // fog over part of the sky in a strong wind: three clouds out, the rest hidden
+    await page.route('**/weather.json', (route) =>
+      ++asked === 1
+        ? route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ ...READING, kod: 45, oblacnost: 40, vitr: 30 }),
+          })
+        : route.fulfill({ status: 404 }),
+    );
+    await open(page);
+    const hero = page.locator('.hero');
+    await expect(page.locator('.hero__weather')).toBeVisible();
+    await expect(hero).toHaveAttribute('data-weather', 'mlha');
+    expect(await page.locator('.hero-cloud[hidden]').count()).toBeGreaterThan(0);
+    // three hours and a little later the visitor comes back, and the server has nothing new
+    await page.clock.setFixedTime(new Date('2026-07-15T15:01:00+02:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect.poll(() => asked).toBe(2);
+    await expect(hero).toHaveAttribute('data-weather-state', 'none');
+    await expect(page.locator('.hero__weather')).toBeHidden();
+    // the collage as it was built: no fog, no overcast, no cloud hidden, the wind at rest
+    await expect(hero).not.toHaveAttribute('data-weather', /.*/);
+    await expect(hero).not.toHaveAttribute('data-overcast', /.*/);
+    expect(await page.locator('.hero-cloud[hidden]').count()).toBe(0);
+    const rates = await page.evaluate(() => [
+      ...new Set(
+        [...document.querySelectorAll('.hero-cloud, .hero-leaf')].flatMap((piece) =>
+          piece.getAnimations().map((animation) => animation.playbackRate),
+        ),
+      ),
+    ]);
+    expect(rates).toEqual([1]);
   });
 
   // the head script stores a click over the base it worked out at the load: day, here

@@ -2417,6 +2417,13 @@ test.describe('the whole site', () => {
   });
 
   test('the landing page keeps its budget', async ({ page }) => {
+    // every script the page loads, the modules its entry imports too (the weather is one of them)
+    const loaded = new Map<string, Promise<Buffer>>();
+    page.on('response', (response) => {
+      if (response.request().resourceType() === 'script' && !loaded.has(response.url())) {
+        loaded.set(response.url(), response.body());
+      }
+    });
     await open(page);
     const found = await page.evaluate(() => ({
       external: [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(
@@ -2441,9 +2448,11 @@ test.describe('the whole site', () => {
     expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(28_000);
     // ADR 0002: GSAP for the hero and nothing else, 60 kB on the landing page
     for (const src of found.external) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
-    const scripts = await Promise.all(
-      found.external.map(async (src) => (await page.request.get(src)).body()),
+    for (const src of loaded.keys()) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
+    expect(loaded.size, 'the entry and what it imports').toBeGreaterThanOrEqual(
+      found.external.length,
     );
+    const scripts = await Promise.all(loaded.values());
     const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
     expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(60_000);
     const inlineBytes = Buffer.byteLength(found.inline.join(''));

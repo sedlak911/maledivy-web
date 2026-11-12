@@ -8,6 +8,7 @@
  */
 import { note } from './diag';
 import { browserSigns, WEAK_EVENT, watchFrames, weakByNature } from './perf';
+import { onShownAgain, showSettingsAgain } from './shown-again';
 
 const KEY = 'motion-paused';
 /** what the head script sends on a change of Animace in the settings */
@@ -67,5 +68,18 @@ export function initMotion(): void {
     decided = true;
     root.removeAttribute('data-motion-auto');
     note('motion', paused ? 'paused: the visitor chose it' : 'runs: the visitor chose it');
+  });
+
+  // Animace chosen on another page or in another tab holds here too once the page is shown again
+  // (code review K7): it is told as Animace chosen on this page, and the settings show it
+  onShownAgain(() => {
+    const stored = remembered();
+    if (stored === null) return;
+    if (stored === (root.dataset.motion === 'paused') && !root.hasAttribute('data-motion-auto')) {
+      return;
+    }
+    show(stored);
+    document.dispatchEvent(new Event(SETTINGS_MOTION_EVENT));
+    showSettingsAgain();
   });
 }

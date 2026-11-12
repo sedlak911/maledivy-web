@@ -1,0 +1,46 @@
+/**
+ * A page of the landing shown again after a while: Back out of the browser's back/forward cache,
+ * or a tab that was hidden (code review K7). What the visitor did meanwhile on another page or in
+ * another tab is stored, and the page catches up with it as a fresh load would.
+ */
+
+/**
+ * Calls `run` whenever the page is shown again, once, and says whether it came out of the cache.
+ * Chrome tells a Back by visibilitychange and then pageshow in one go, another browser may tell it
+ * the other way round; a page that went into the cache is left to pageshow.
+ */
+export function onShownAgain(
+  run: (fromCache: boolean) => void,
+  win: EventTarget = window,
+  doc: EventTarget & { readonly visibilityState: string } = document,
+): void {
+  let cached = false;
+  /** it has run in this turn of the event loop already */
+  let ran = false;
+  const once = (fromCache: boolean) => {
+    if (ran) return;
+    ran = true;
+    setTimeout(() => (ran = false));
+    run(fromCache);
+  };
+  win.addEventListener('pagehide', (event) => {
+    if ((event as PageTransitionEvent).persisted) cached = true;
+  });
+  win.addEventListener('pageshow', (event) => {
+    if (!(event as PageTransitionEvent).persisted) return;
+    cached = false;
+    once(true);
+  });
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.visibilityState === 'visible' && !cached) once(false);
+  });
+}
+
+/**
+ * The head script checks the radios of both copies of the settings on every beforetoggle
+ * (head.source.ts, showSettings). A page that has changed what they stand for asks it to, as a copy
+ * that opens would: an open copy shows the new state at once.
+ */
+export function showSettingsAgain(): void {
+  dispatchEvent(new Event('beforetoggle'));
+}

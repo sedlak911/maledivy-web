@@ -14,6 +14,7 @@ import {
   setLighting,
 } from './lighting';
 import { note } from './diag';
+import { onShownAgain, showSettingsAgain } from './shown-again';
 
 export interface Weather {
   /** when it was measured, unix seconds */
@@ -57,8 +58,10 @@ const TWO_HOURS_S = 7200;
 const ASK_AGAIN_MS = HALF_HOUR_S * 1000;
 
 /** Sunrise and sunset at Borač by the month (decimal hours), the table of the head script. */
-const SUNRISE = [7.8, 7.1, 6.2, 6.1, 5.3, 4.9, 5.2, 5.9, 6.6, 7.4, 7.2, 7.8];
-const SUNSET = [16.5, 17.3, 18.1, 19.9, 20.6, 21.1, 21, 20.4, 19.3, 18.1, 16.4, 16.1];
+export const SUNRISE = [7.8, 7.1, 6.2, 6.1, 5.3, 4.9, 5.2, 5.9, 6.6, 7.4, 7.2, 7.8];
+export const SUNSET = [16.5, 17.3, 18.1, 19.9, 20.6, 21.1, 21, 20.4, 19.3, 18.1, 16.4, 16.1];
+/** the notices the visitor has closed, ids separated by a space (head.source.ts) */
+const NOTICE_KEY = 'notice-closed';
 
 const between = (code: number, low: number, high: number) => code >= low && code <= high;
 
@@ -220,7 +223,7 @@ function heldMode(root: HTMLElement): LightingMode {
  * a choice the head honoured (or a click since) stays; otherwise the look is the mode the page
  * holds plus the real sun, and where that differs from the head's table it changes softly
  */
-function followSun(root: HTMLElement, phase: Phase, now: Date): void {
+function followSun(root: HTMLElement, phase: Phase, now: Date, soft = true): void {
   if ('lightingChosen' in root.dataset) return;
   const look = resolveLighting({
     mode: heldMode(root),
@@ -228,7 +231,7 @@ function followSun(root: HTMLElement, phase: Phase, now: Date): void {
     override: null,
     now: now.getTime(),
   });
-  setLighting(root, look, true);
+  setLighting(root, look, soft);
 }
 
 export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): void {
@@ -275,11 +278,13 @@ function storage(): Storage | null {
 }
 
 /**
- * the look, the phase and the season anew, for a page shown again after a while: Back out of the
- * browser's cache or a tab that has waited (code review K7). What is stored holds, as it would on
- * a fresh load: a look chosen on another page, a choice of the sun that has lapsed meanwhile
+ * the look, the phase, the season and the closed notices anew, for a page shown again after a
+ * while: Back out of the browser's cache or a tab that has waited (code review K7). What is stored
+ * holds, as it would on a fresh load: a look chosen on another page, a choice of the sun that has
+ * lapsed meanwhile, a notice closed elsewhere. Out of the cache the page is like one loaded and
+ * shows its look at once; a tab that has waited cross-fades
  */
-function catchUp(hero: HTMLElement, now: Date): void {
+function catchUp(hero: HTMLElement, now: Date, soft: boolean): void {
   const root = document.documentElement;
   const { dataset } = root;
   const weather = asked.get(hero)?.weather;
@@ -300,9 +305,34 @@ function catchUp(hero: HTMLElement, now: Date): void {
     const base = baseOf(mode, clockPhaseOf(now) === 'night');
     const chosen = chosenOver(readOverride(store), base, now.getTime());
     root.toggleAttribute('data-lighting-chosen', chosen !== null);
-    if (chosen) setLighting(root, chosen === 'n' ? 'night' : 'day', true);
+    if (chosen) setLighting(root, chosen === 'n' ? 'night' : 'day', soft);
+    // the list of closed notices only grows: what this page closed stays closed too
+    const closed = `${dataset.noticeClosed ?? ''} ${store.getItem(NOTICE_KEY) ?? ''}`;
+    const list = [...new Set(closed.split(' ').filter(Boolean))].join(' ');
+    if (list && dataset.noticeClosed !== list) dataset.noticeClosed = list;
   }
-  followSun(root, phase, now);
+  followSun(root, phase, now, soft);
+  showSettingsAgain();
+}
+
+/**
+ * A reading older than a fresh load would take (ADR 0007, three hours) is no weather of now: the
+ * hero goes back to the collage as it was built, without the label that says "V Borači teď", and
+ * the page forgets it, so the phase comes from the head's table again. Says whether it did.
+ */
+function forgetOldWeather(hero: HTMLElement, now: Date): boolean {
+  const last = asked.get(hero);
+  if (!last?.weather || now.getTime() / 1000 - last.weather.cas <= MAX_AGE_S) return false;
+  delete last.weather;
+  delete hero.dataset.weather;
+  hero.removeAttribute('data-overcast');
+  for (const cloud of hero.querySelectorAll<HTMLElement>('.hero-cloud')) cloud.hidden = false;
+  hero.style.removeProperty('--hero-gust');
+  keepWind(hero, 1);
+  lightUp(hero);
+  const label = hero.querySelector<HTMLElement>('.hero__weather');
+  if (label) label.hidden = true;
+  return true;
 }
 
 /**
@@ -326,15 +356,13 @@ function rebaseSunClick(event: Event): void {
 }
 
 function followTime(hero: HTMLElement): void {
-  const again = () => {
-    catchUp(hero, new Date());
-    if (Date.now() - (asked.get(hero)?.at ?? 0) > ASK_AGAIN_MS) void fetchWeather(hero);
-  };
-  addEventListener('pageshow', (event) => {
-    if (event.persisted) again();
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') again();
+  onShownAgain((fromCache) => {
+    const now = new Date();
+    const ask = Date.now() - (asked.get(hero)?.at ?? 0) > ASK_AGAIN_MS;
+    // a reading too old goes now, unless a new one is asked for: then it goes if that one fails
+    if (!ask) forgetOldWeather(hero, now);
+    catchUp(hero, now, !fromCache);
+    if (ask) void fetchWeather(hero);
   });
   addEventListener('click', rebaseSunClick);
 }
@@ -353,6 +381,8 @@ async function fetchWeather(hero: HTMLElement): Promise<void> {
   const settle = (state: WeatherState, detail: unknown = '') => {
     hero.dataset.weatherState = state;
     note('weather', state, detail);
+    const now = new Date();
+    if (state !== 'ok' && forgetOldWeather(hero, now)) catchUp(hero, now, true);
   };
   try {
     // a server that hangs leaves the collage as it is, rather than changing it half a minute later

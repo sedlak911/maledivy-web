@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { type LightingMode, resolveLighting } from '../src/scripts/lighting';
-import { clockPhaseOf, seasonOf } from '../src/scripts/weather';
+import { clockPhaseOf, seasonOf, SUNRISE, SUNSET } from '../src/scripts/weather';
 
 const source = readFileSync(new URL('../src/scripts/head.inline.js', import.meta.url), 'utf8');
 
@@ -64,7 +64,16 @@ describe('the head script', () => {
     },
   );
 
-  // a page that catches up later (weather.ts, code review K7) works the phase out the same way
+  // a page that catches up later (weather.ts, code review K7) keeps a copy of the head's table
+  it('has the same sunrise and sunset as the page, to the minute', () => {
+    const head = readFileSync(new URL('../src/scripts/head.source.ts', import.meta.url), 'utf8');
+    const table = (name: string) =>
+      JSON.parse(head.match(new RegExp(`const ${name} = (\\[[^\\]]*\\])`))![1]!);
+    expect(table('SUNRISE')).toEqual(SUNRISE);
+    expect(table('SUNSET')).toEqual(SUNSET);
+  });
+
+  // and works the phase out by the same rule
   it.each(Array.from({ length: 12 }, (_, month) => month))(
     'agrees with the page on the phase every quarter of an hour of month %i',
     (month) => {
