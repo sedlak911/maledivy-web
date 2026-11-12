@@ -37,7 +37,7 @@ Přitom platí:
    - **Sousedé se liší barvou**, takže starší album může změnit barvu, když přibude novější. Dvě stejné vedle sebe by byly horší než album, které svou barvu nedrží.
    - **Nadpis je odkaz** (`tap-link`), jako na nástěnce. Obálka se nehýbe.
    - Nejnovější album je vlevo nahoře. Na telefonu stojí na polici dvě alba, jinde tři a čtyři podle šířky police (container query, bez JS).
-9. **Obálka bez fotky (původní rozhodnutí 8 plánu se ruší).** Plán chtěl na obálce první fotku nebo kresbu. Padlo to: tisk na obálce by byl na stránce police čtvrtý materiál (karton police, papír obálky, logo a tisk). Obálka je jen papír s nadpisem. **K rozhodnutí majitele (vkus):** chce-li fotku na obálce, musí se vyřešit rozpočet materiálů, třeba kresbou jako papírovou aplikací.
+9. **Obálka zatím nese jen název a počet fotek** (album jen s Rajčetem místo počtu větu „Album na Rajčeti“). Rozhodnutí 8 plánu, tedy první fotka alba jako instax na obálce a bez fotek kresba, platí dál. Kvůli rozsahu se odkládá do plánu 5B jako jeho první úkol. Pravidlo tří materiálů ho dovoluje: na stránce police je papír (obálky), karton (police i logo v liště) a tisk by byl třetí.
 10. **Štítky režimů** (`ModeTabs.astro`) jsou odkazy a sdílejí s filtrem nástěnky jeden styl `components/paper-tag.css`; nástěnka vypadá stejně jako dřív. Album má `aria-current="page"`. Stáhnout vede na Rajče a je jen tam, kde album `externi` má. Prohlížeč a Kino se ukážou až s 5B a 5C.
 11. **Kontrola metadat** hlídá i XMP a IPTC, ne jen EXIF (S8). Originál s GPS v některém z nich zastaví produkční sestavení.
 
@@ -48,5 +48,5 @@ Přitom platí:
 - Přejmenování souboru fotky mění její adresu. U fotky, jejíž odkaz už je venku, je třeba napsat `id` ručně.
 - Rozpočet hardwaru je v datech: víc fotek znamená víc nalepených tisků, ne víc pásek.
 - Přestavba klíčů alb přerušuje staré adresy `/galerie/<rok>/`. Web ještě neběží, tak se to nepočítá; `ops/redirects.map` proto žádné přesměrování galerie nemá.
-- Obálka bez fotky je prostší, než majitel možná čekal (bod 9). Kdyby ji chtěl s fotkou, je to nový ADR.
+- Do 5B je obálka prostší, než plán chtěl (bod 9). Fotku nebo kresbu na ni přidá 5B podle rozhodnutí 8 plánu; nový ADR to nepotřebuje.
 - Kino (5C) a Rychlý prohlížeč (5B) mají už vyhrazená jména stránek a štítky, jen se zapnou.
