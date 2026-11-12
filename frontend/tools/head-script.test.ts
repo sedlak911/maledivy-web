@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { type LightingMode, resolveLighting } from '../src/scripts/lighting';
-import { seasonOf } from '../src/scripts/weather';
+import { clockPhaseOf, seasonOf } from '../src/scripts/weather';
 
 const source = readFileSync(new URL('../src/scripts/head.inline.js', import.meta.url), 'utf8');
 
@@ -61,6 +61,17 @@ describe('the head script', () => {
     (month) => {
       const date = new Date(2026, month, 15, 12);
       expect(run(date.toISOString()).season).toBe(seasonOf(date));
+    },
+  );
+
+  // a page that catches up later (weather.ts, code review K7) works the phase out the same way
+  it.each(Array.from({ length: 12 }, (_, month) => month))(
+    'agrees with the page on the phase every quarter of an hour of month %i',
+    (month) => {
+      for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
+        const date = new Date(2026, month, 15, 0, minutes);
+        expect(run(date.toISOString()).phase, date.toString()).toBe(clockPhaseOf(date));
+      }
     },
   );
 

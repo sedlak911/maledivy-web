@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from './base';
 import sharp from 'sharp';
-import { choose, clickInBar, GEAR, openSettings } from './helpers';
+import { calm, choose, clickInBar, GEAR, openSettings } from './helpers';
 
 /**
  * The first screen of the landing page. What the content says is in site.spec.ts; here is the
@@ -578,6 +578,40 @@ test.describe('the scroll', () => {
     await expect(page.locator('.hero-group--front')).toHaveCSS('position', 'absolute');
     await page.locator('.hero__actions .paper-button').first().click({ trial: true });
     await page.locator('.sheet a').first().click({ trial: true });
+  });
+
+  // code review K3: the hero's modules start one by one. GSAP is bundled into the landing's one
+  // module, so its request cannot be blocked alone (ruling R1): what the choreography looks up
+  // first breaks instead, a real exception inside it
+  test('the weather still comes when the hero script fails', async ({ page }) => {
+    const told: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') told.push(message.text());
+    });
+    const thrown: string[] = [];
+    page.on('pageerror', (error) => thrown.push(error.message));
+    await page.addInitScript(() => {
+      const find = Document.prototype.querySelector;
+      Document.prototype.querySelector = function (this: Document, selector: string) {
+        if (selector === '.first-screen') throw new Error('the hero script fails');
+        return find.call(this, selector);
+      } as typeof find;
+    });
+    const noon = Date.parse('2026-07-15T12:00:00+02:00') / 1000;
+    await page.route('**/weather.json', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ cas: noon, teplota: 18, kod: 2, oblacnost: 50, vitr: 8, den: true }),
+      }),
+    );
+    await open(page);
+    await expect(page.locator('.hero__weather')).toBeVisible();
+    await expect(page.locator('.hero')).toHaveAttribute('data-weather-state', 'ok');
+    // the choreography really did not start, and the page says which step failed
+    await expect(page.locator('html')).not.toHaveClass(/hero-anim/);
+    expect(told.some((text) => text.includes('initHero'))).toBe(true);
+    expect(thrown).toEqual([]);
   });
 
   // Review Focus 5
@@ -1305,5 +1339,119 @@ test.describe('the notice comes with the menu', () => {
       document.querySelector('.notice-bar')!.getBoundingClientRect().top,
     ]);
     expect(notice!).toBeLessThanOrEqual(bar!);
+  });
+});
+
+/** code review K7: a page shown again after a while works out its look, phase and season anew */
+test.describe('the landing catches up with what happened meanwhile', () => {
+  const html = (page: Page) =>
+    page.evaluate(() => {
+      const { lighting, lightingMode, phase } = document.documentElement.dataset;
+      const chosen = 'lightingChosen' in document.documentElement.dataset;
+      return { lighting, lightingMode, phase, chosen };
+    });
+
+  test('back from another page the landing shows the look chosen there', async ({
+    playwright,
+    baseURL,
+  }, testInfo) => {
+    // Playwright turns the back/forward cache off, and its headless shell has none at all: this
+    // test, the very case the cache serves, has a browser of its own, the whole Chromium with it on
+    const browser = await playwright.chromium.launch({
+      channel: 'chromium',
+      ignoreDefaultArgs: ['--disable-back-forward-cache'],
+    });
+    try {
+      const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, locale } =
+        testInfo.project.use;
+      const context = await browser.newContext({
+        ...{ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId },
+        ...{ locale, colorScheme: 'light' },
+      });
+      // night by the clock; the motion runs, as everywhere in the suite (base.ts)
+      await context.clock.setFixedTime(new Date('2026-07-15T23:00:00+02:00'));
+      await context.addInitScript(() => {
+        if (localStorage.getItem('motion-paused') === null) {
+          localStorage.setItem('motion-paused', '0');
+        }
+        addEventListener('pageshow', (event) => {
+          (window as unknown as { restored: boolean }).restored = event.persisted;
+        });
+      });
+      const page = await context.newPage();
+      await open(page);
+      // the visitor makes it day by the sun: a choice the landing keeps
+      await page.locator('.hero-sun__toggle').click({ force: true });
+      await expect.poll(() => html(page)).toMatchObject({ lighting: 'day', chosen: true });
+      await page.evaluate(() => {
+        location.href = '/o-nas/';
+      });
+      await page.waitForURL((url) => url.pathname === '/o-nas/');
+      // a look chosen in the settings undoes the sun's choice (ADR 0020)
+      await choose(await openSettings(page), 'Noc');
+      await expect.poll(() => html(page)).toMatchObject({ lighting: 'night', lightingMode: 'noc' });
+      // a page out of the cache has loaded long ago: no load event comes
+      await page.goBack({ waitUntil: 'commit' });
+      await page.waitForURL((url) => url.pathname === '/', { waitUntil: 'commit' });
+      expect(
+        await page.evaluate(() => (window as unknown as { restored?: boolean }).restored),
+        'the landing came back from the cache, as it was left',
+      ).toBe(true);
+      await expect
+        .poll(() => html(page))
+        .toEqual({ lighting: 'night', lightingMode: 'noc', phase: 'night', chosen: false });
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test('an open tab follows the sunset', async ({ page }) => {
+    const noon = Date.parse('2026-07-15T12:00:00+02:00') / 1000;
+    let asked = 0;
+    await page.route('**/weather.json', (route) => {
+      asked++;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          cas: noon,
+          teplota: 24,
+          kod: 0,
+          oblacnost: 0,
+          vitr: 8,
+          den: true,
+          vychod: Date.parse('2026-07-15T05:10:00+02:00') / 1000,
+          zapad: Date.parse('2026-07-15T21:00:00+02:00') / 1000,
+        }),
+      });
+    });
+    await open(page);
+    await expect(page.locator('.hero')).toHaveAttribute('data-weather-state', 'ok');
+    expect(await html(page)).toMatchObject({ lighting: 'day', phase: 'day' });
+    // the tab waits in the background past the sunset, and the visitor comes back to it
+    await page.clock.setFixedTime(new Date('2026-07-15T22:00:00+02:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect.poll(() => html(page)).toMatchObject({ lighting: 'night', phase: 'night' });
+    // the weather of ten hours ago is asked for again
+    await expect.poll(() => asked).toBe(2);
+  });
+
+  // the head script stores a click over the base it worked out at the load: day, here
+  test('a click on the sun in a tab that has caught up holds', async ({ page }) => {
+    await open(page);
+    await page.clock.setFixedTime(new Date('2026-07-15T23:00:00+02:00'));
+    const comeBack = () =>
+      page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await comeBack();
+    await expect.poll(() => html(page)).toMatchObject({ lighting: 'night', phase: 'night' });
+    await calm(page);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => html(page)).toMatchObject({ lighting: 'day', chosen: true });
+    await calm(page);
+    await comeBack();
+    await page.waitForTimeout(300);
+    expect(await html(page)).toMatchObject({ lighting: 'day', chosen: true });
+    await page.reload({ waitUntil: 'networkidle' });
+    expect(await html(page)).toMatchObject({ lighting: 'day', phase: 'night', chosen: true });
   });
 });

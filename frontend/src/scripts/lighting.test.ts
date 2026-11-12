@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type LightingMode, readMode, resolveLighting, setLighting } from './lighting';
+import { chosenOver, type LightingMode, readMode, resolveLighting, setLighting } from './lighting';
 
 const NOW = 1_800_000_000_000;
 const HOUR = 3.6e6;
@@ -45,6 +45,21 @@ describe('resolveLighting', () => {
     expect(resolveLighting({ mode: 'den', clockNight: true, override: null, now: NOW })).toBe(
       'day',
     );
+  });
+});
+
+// what a page that catches up later asks (weather.ts): does the sun's choice still count?
+describe('chosenOver', () => {
+  it('gives the chosen letter while it counts, and nothing once it does not', () => {
+    expect(chosenOver(`nd${NOW - HOUR}`, 'd', NOW)).toBe('n');
+    expect(chosenOver(`dd${NOW - HOUR}`, 'd', NOW)).toBe('d');
+    expect(chosenOver(`nd${NOW - 6e7 + 1}`, 'd', NOW)).toBe('n');
+    expect(chosenOver(`nd${NOW - 6e7}`, 'd', NOW)).toBeNull();
+    expect(chosenOver(`nd${NOW - HOUR}`, 'n', NOW)).toBeNull();
+    expect(chosenOver(null, 'd', NOW)).toBeNull();
+    for (const broken of ['n', 'nd', 'xd1', 'ndx']) {
+      expect(chosenOver(broken, 'd', NOW), broken).toBeNull();
+    }
   });
 });
 

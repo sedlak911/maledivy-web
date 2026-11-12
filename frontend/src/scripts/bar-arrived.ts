@@ -21,9 +21,12 @@ function arrived(): void {
   window.removeEventListener('scroll', arrived);
 }
 
-window.addEventListener('scroll', arrived, { passive: true });
-// a reload in the middle of the page starts there
-arrived();
+/** Lets the bar ride in with the first scroll; importing this module does nothing by itself. */
+export function initBarArrived(): void {
+  window.addEventListener('scroll', arrived, { passive: true });
+  // a reload in the middle of the page starts there
+  arrived();
+}
 
 const ENDS = ['pointerdown', 'touchstart', 'keydown'] as const;
 

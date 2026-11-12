@@ -12,7 +12,6 @@ import { browserSigns, WEAK_EVENT, watchFrames, weakByNature } from './perf';
 const KEY = 'motion-paused';
 /** what the head script sends on a change of Animace in the settings */
 export const SETTINGS_MOTION_EVENT = 'settings:motion';
-const root = document.documentElement;
 
 /** what the visitor said, if anything */
 function remembered(): boolean | null {
@@ -25,19 +24,22 @@ function remembered(): boolean | null {
 }
 
 function show(paused: boolean): void {
-  if (paused) root.dataset.motion = 'paused';
-  else delete root.dataset.motion;
+  if (paused) document.documentElement.dataset.motion = 'paused';
+  else delete document.documentElement.dataset.motion;
 }
 
 /** a weak browser pauses by itself; the dev panel calls it to play one (src/dev/) */
 export function pauseAsWeak(): void {
   show(true);
-  root.toggleAttribute('data-motion-auto', true);
+  document.documentElement.toggleAttribute('data-motion-auto', true);
   document.dispatchEvent(new Event(WEAK_EVENT));
 }
 
-// only a page with the hero has loops to pause
-if (document.querySelector('.hero')) {
+/** Watches for a weak browser on a page with the hero; importing this module does nothing by itself. */
+export function initMotion(): void {
+  // only a page with the hero has loops to pause
+  if (!document.querySelector('.hero')) return;
+  const root = document.documentElement;
   const motionAllowed = window.matchMedia('(prefers-reduced-motion: no-preference)');
   const choice = remembered();
   let decided = choice !== null;

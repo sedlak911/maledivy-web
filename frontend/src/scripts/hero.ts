@@ -6,6 +6,7 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SETTINGS_MOTION_EVENT } from './motion-toggle';
 import { WEAK_EVENT } from './perf';
 
 /** where each layer ends, from the table in DESIGN.md */
@@ -24,17 +25,20 @@ const LAYERS: [string, gsap.TweenVars][] = [
   ['.hero-weather--fore', { yPercent: 75, ease: 'power2.in' }],
 ];
 
-const first = document.querySelector<HTMLElement>('.first-screen');
-
-if (first?.querySelector('.hero')) {
+/** Builds the choreography of a page with the hero; importing this module does nothing by itself. */
+export function initHero(): void {
+  const first = document.querySelector<HTMLElement>('.first-screen');
+  if (!first?.querySelector('.hero')) return;
+  const root = document.documentElement;
   gsap.registerPlugin(ScrollTrigger);
   // a hiding address bar is not a new layout: no refresh, no jump
   ScrollTrigger.config({ ignoreMobileResize: true });
 
+  /** a browser that paused by itself is spared the parallax, until the visitor starts the loops */
+  let lean = root.hasAttribute('data-motion-auto');
   const media = gsap.matchMedia();
   const choreograph = () =>
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      const root = document.documentElement;
       root.classList.add('hero-anim');
 
       const scrub = parseFloat(getComputedStyle(root).getPropertyValue('--hero-scrub'));
@@ -66,8 +70,8 @@ if (first?.querySelector('.hero')) {
           },
         },
       });
-      // a browser that paused by itself is spared the parallax, and keeps the fade over the same track
-      if (root.hasAttribute('data-motion-auto')) timeline.set({}, {}, 1);
+      // a browser that paused by itself keeps the fade over the same track
+      if (lean) timeline.set({}, {}, 1);
       else for (const [selector, end] of LAYERS) timeline.to(selector, end, 0);
       // sky, sea and sun stay behind the big sheet, which rises from behind the beach (ADR 0016); the
       // front stays whole and slides away, as on the old page (review P34): the near clouds thin out
@@ -129,13 +133,19 @@ if (first?.querySelector('.hero')) {
       };
     });
 
+  const rebuild = (withParallax: boolean) => {
+    if (lean !== withParallax) return;
+    lean = !withParallax;
+    media.revert();
+    choreograph();
+  };
   choreograph();
-  document.addEventListener(
-    WEAK_EVENT,
-    () => {
-      media.revert();
-      choreograph();
-    },
-    { once: true },
-  );
+  // the frames came too slowly long after the timeline was built (perf.ts)
+  document.addEventListener(WEAK_EVENT, () => rebuild(false));
+  // Zapnuté in the settings after such a pause brings the parallax back without a reload (code
+  // review K9). The head script has set html[data-motion] before it tells; whether motion-toggle.ts
+  // has heard it yet does not matter here
+  document.addEventListener(SETTINGS_MOTION_EVENT, () => {
+    if (root.dataset.motion !== 'paused') rebuild(true);
+  });
 }

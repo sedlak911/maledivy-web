@@ -312,6 +312,37 @@ test.describe('wind', () => {
     expect(await rate('.hero-sun__breathe')).toBe(1);
   });
 
+  // code review K6: a loop the browser starts anew starts at the speed of the wind
+  test('the wind keeps its speed when the loops are rebuilt', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, { ...CLEAR, kod: 3, oblacnost: 100, vitr: 20 });
+    await expect.poll(() => visibleClouds(page)).toBe(8);
+    /** the speeds of every loop the clouds and the leaves now run, each speed once */
+    const rates = () =>
+      page.evaluate(() => [
+        ...new Set(
+          [...document.querySelectorAll('.hero-cloud, .hero-leaf')]
+            .filter((piece) => piece.checkVisibility())
+            .flatMap((piece) => piece.getAnimations())
+            .map((animation) => animation.playbackRate.toFixed(2)),
+        ),
+      ]);
+    await expect.poll(rates).toEqual(['1.60']);
+    // a weak browser found out late: the hero builds its timeline again (pauseAsWeak)
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      root.dataset.motion = 'paused';
+      root.toggleAttribute('data-motion-auto', true);
+      document.dispatchEvent(new Event('motion:weak'));
+    });
+    // the window narrows past 48rem and widens again: the clouds a phone has not start anew
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => visibleClouds(page)).toBeLessThan(8);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(() => visibleClouds(page)).toBe(8);
+    await expect.poll(rates).toEqual(['1.60']);
+  });
+
   /** how far a palm leaf swings either side of its rest, read at the two ends of its loop */
   const swing = (page: Page) =>
     page

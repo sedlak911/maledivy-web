@@ -3,7 +3,16 @@
  * hour and the browser reads only that: no third party ever sees a visitor. Whatever is wrong with
  * the file, the collage simply stays as it was built, and the hero says why (data-weather-state).
  */
-import { resolveLighting, setLighting } from './lighting';
+import {
+  baseOf,
+  chosenOver,
+  type LightingMode,
+  OVERRIDE_KEY,
+  readMode,
+  readOverride,
+  resolveLighting,
+  setLighting,
+} from './lighting';
 import { note } from './diag';
 
 export interface Weather {
@@ -44,6 +53,12 @@ const MAX_AHEAD_S = 300;
 const FETCH_TIMEOUT_MS = 3000;
 const HALF_HOUR_S = 1800;
 const TWO_HOURS_S = 7200;
+/** the server writes the file every half hour; a page shown again after longer asks anew */
+const ASK_AGAIN_MS = HALF_HOUR_S * 1000;
+
+/** Sunrise and sunset at Borač by the month (decimal hours), the table of the head script. */
+const SUNRISE = [7.8, 7.1, 6.2, 6.1, 5.3, 4.9, 5.2, 5.9, 6.6, 7.4, 7.2, 7.8];
+const SUNSET = [16.5, 17.3, 18.1, 19.9, 20.6, 21.1, 21, 20.4, 19.3, 18.1, 16.4, 16.1];
 
 const between = (code: number, low: number, high: number) => code >= low && code <= high;
 
@@ -120,6 +135,21 @@ export function phaseOf(now: Date, w: Weather): Phase {
   return 'day';
 }
 
+/**
+ * the phase by the head script's table (head.source.ts), for a page that knows no real sun of
+ * today: the same rule as phaseOf, round the month's sunrise and sunset (head-script.test.ts keeps
+ * the two in agreement)
+ */
+export function clockPhaseOf(now: Date): Phase {
+  const hour = now.getHours() + now.getMinutes() / 60;
+  const sunrise = SUNRISE[now.getMonth()]!;
+  const sunset = SUNSET[now.getMonth()]!;
+  if (hour < sunrise - 0.5 || hour > sunset + 0.5) return 'night';
+  if (hour < sunrise + 2) return 'morning';
+  if (hour > sunset - 2) return 'evening';
+  return 'day';
+}
+
 /** spring has a lighter sky and blossom of its own (review P16), as the head script says too */
 export function seasonOf(date: Date): Season {
   const month = date.getMonth();
@@ -151,6 +181,56 @@ function lightUp(hero: HTMLElement): void {
   });
 }
 
+/** the pieces the wind drives, and how fast it drives them on each hero */
+const WINDY = '.hero-cloud, .hero-leaf';
+const winds = new WeakMap<HTMLElement, number>();
+
+/** every loop of the clouds and the leaves at the wind's speed (getAnimations brings in new ones) */
+function blow(hero: HTMLElement): void {
+  const rate = winds.get(hero)!;
+  for (const piece of hero.querySelectorAll(WINDY)) {
+    for (const animation of piece.getAnimations()) animation.playbackRate = rate;
+  }
+}
+
+/**
+ * the speed of the wind for the loops running now, and for every loop the browser starts anew
+ * later at its own speed of 1: a window past 48rem, the motion of the system turned on again, a
+ * cloud let out (code review K6). A cloud that waits for its turn starts its loop only when the
+ * turn comes, but the browser makes it in the same change as the others: the first of those that
+ * starts at once brings the wind to them all, and the wait runs at the wind's speed too
+ */
+function keepWind(hero: HTMLElement, rate: number): void {
+  if (!winds.has(hero)) {
+    hero.addEventListener('animationstart', (event) => {
+      if ((event.target as Element).matches(WINDY)) blow(hero);
+    });
+  }
+  winds.set(hero, rate);
+  blow(hero);
+}
+
+/** the mode the page holds: what the head script or the settings put on <html> */
+function heldMode(root: HTMLElement): LightingMode {
+  const held = root.dataset.lightingMode;
+  return held === 'den' || held === 'noc' ? held : 'auto';
+}
+
+/**
+ * a choice the head honoured (or a click since) stays; otherwise the look is the mode the page
+ * holds plus the real sun, and where that differs from the head's table it changes softly
+ */
+function followSun(root: HTMLElement, phase: Phase, now: Date): void {
+  if ('lightingChosen' in root.dataset) return;
+  const look = resolveLighting({
+    mode: heldMode(root),
+    clockNight: phase === 'night',
+    override: null,
+    now: now.getTime(),
+  });
+  setLighting(root, look, true);
+}
+
 export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): void {
   const scene = weatherScene(w);
   if (scene.srazky) hero.dataset.weather = scene.srazky;
@@ -160,29 +240,13 @@ export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): v
   for (const cloud of hero.querySelectorAll<HTMLElement>('.hero-cloud')) {
     cloud.hidden = Number(cloud.dataset.cloud) >= scene.mraky;
   }
-  for (const piece of hero.querySelectorAll('.hero-cloud, .hero-leaf')) {
-    for (const animation of piece.getAnimations()) animation.playbackRate = scene.vitr;
-  }
+  keepWind(hero, scene.vitr);
   hero.style.setProperty('--hero-gust', String(scene.poryv));
 
   const root = document.documentElement;
   const phase = phaseOf(now, w);
   root.dataset.phase = phase;
-  // a choice the head honoured (or a click since) stays; otherwise the look is the mode the page
-  // holds plus the real sun, and where that differs from the head's table it changes softly
-  if (!('lightingChosen' in root.dataset)) {
-    const held = root.dataset.lightingMode;
-    setLighting(
-      root,
-      resolveLighting({
-        mode: held === 'den' || held === 'noc' ? held : 'auto',
-        clockNight: phase === 'night',
-        override: null,
-        now: now.getTime(),
-      }),
-      true,
-    );
-  }
+  followSun(root, phase, now);
   lightUp(hero);
 
   const label = hero.querySelector<HTMLElement>('.hero__weather');
@@ -193,9 +257,99 @@ export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): v
   }
 }
 
+/** when the page last asked the server for the weather, and the last good weather it had */
+interface Asked {
+  at: number;
+  weather?: Weather;
+}
+const asked = new WeakMap<HTMLElement, Asked>();
+
+/** the visitor's storage, or null where it cannot be read: then the page keeps what it holds */
+function storage(): Storage | null {
+  try {
+    localStorage.getItem(OVERRIDE_KEY);
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * the look, the phase and the season anew, for a page shown again after a while: Back out of the
+ * browser's cache or a tab that has waited (code review K7). What is stored holds, as it would on
+ * a fresh load: a look chosen on another page, a choice of the sun that has lapsed meanwhile
+ */
+function catchUp(hero: HTMLElement, now: Date): void {
+  const root = document.documentElement;
+  const { dataset } = root;
+  const weather = asked.get(hero)?.weather;
+  // the real sun while it is the sun of today, else the head script's table
+  const sunToday =
+    weather?.vychod !== undefined &&
+    new Date(weather.vychod * 1000).toDateString() === now.toDateString();
+  const phase = sunToday ? phaseOf(now, weather) : clockPhaseOf(now);
+  const season = seasonOf(now);
+  if (dataset.phase !== phase) dataset.phase = phase;
+  if (dataset.season !== season) dataset.season = season;
+  // without storage the page keeps its own mode and its own choice of the sun to its end
+  const store = storage();
+  if (store) {
+    const mode = readMode(store);
+    if (dataset.lightingMode !== mode) dataset.lightingMode = mode;
+    // a choice of the sun counts as the head script counts it: over the base by its table
+    const base = baseOf(mode, clockPhaseOf(now) === 'night');
+    const chosen = chosenOver(readOverride(store), base, now.getTime());
+    root.toggleAttribute('data-lighting-chosen', chosen !== null);
+    if (chosen) setLighting(root, chosen === 'n' ? 'night' : 'day', true);
+  }
+  followSun(root, phase, now);
+}
+
+/**
+ * The head script stores a click on the sun over the base it worked out when the page loaded. A
+ * page that has caught up since may stand on another base (a look chosen on another page, a
+ * sunset in an open tab): the click is stored again over that one, or the next look would drop it.
+ * The head script's own listener, on the same window and earlier, has stored it already.
+ */
+function rebaseSunClick(event: Event): void {
+  if (!(event.target as Element).closest?.('[data-lighting-toggle]')) return;
+  const store = storage();
+  const stored = readOverride(store);
+  if (!store || !stored) return;
+  const base = baseOf(readMode(store), clockPhaseOf(new Date()) === 'night');
+  if (stored[1] === base) return;
+  try {
+    store.setItem(OVERRIDE_KEY, stored[0] + base + stored.slice(2));
+  } catch {
+    // then the click holds until the page is closed
+  }
+}
+
+function followTime(hero: HTMLElement): void {
+  const again = () => {
+    catchUp(hero, new Date());
+    if (Date.now() - (asked.get(hero)?.at ?? 0) > ASK_AGAIN_MS) void fetchWeather(hero);
+  };
+  addEventListener('pageshow', (event) => {
+    if (event.persisted) again();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') again();
+  });
+  addEventListener('click', rebaseSunClick);
+}
+
+/** Reads the weather for the hero, and again whenever the page is shown after a while. */
 export async function loadWeather(hero: HTMLElement): Promise<void> {
-  const source = hero.dataset.weatherSource;
-  if (!source) return;
+  if (!hero.dataset.weatherSource) return;
+  if (!asked.has(hero)) followTime(hero);
+  await fetchWeather(hero);
+}
+
+async function fetchWeather(hero: HTMLElement): Promise<void> {
+  const source = hero.dataset.weatherSource!;
+  const last: Asked = { ...asked.get(hero), at: Date.now() };
+  asked.set(hero, last);
   const settle = (state: WeatherState, detail: unknown = '') => {
     hero.dataset.weatherState = state;
     note('weather', state, detail);
@@ -212,6 +366,7 @@ export async function loadWeather(hero: HTMLElement): Promise<void> {
     }
     const reading = readWeather(json, new Date());
     if (reading.state !== 'ok') return settle(reading.state, json);
+    last.weather = reading.weather;
     applyWeather(hero, reading.weather);
     settle('ok', reading.weather);
   } catch (error) {

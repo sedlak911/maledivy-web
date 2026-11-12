@@ -124,24 +124,35 @@ const scene = heroScene(seed);
 </section>
 
 <script>
-  // one tag: a small one of its own could end up inline, and the CSP would stop it. The motion goes
-  // first: a weak browser is paused before the hero builds its timeline (the visitor's own pause is
-  // on from the head script, before the first paint)
-  import '../scripts/motion-toggle';
-  import { startIntro } from '../scripts/bar-arrived';
-  import '../scripts/hero';
+  // one tag: a small one of its own could end up inline, and the CSP would stop it. No module does
+  // anything when imported; run starts them one by one, so one that fails stops none of the others
+  // (code review K3). The hero goes first and listens before the motion can find a weak browser
+  // and tell it (the visitor's own pause is on from the head script, before the first paint)
+  import { initBarArrived, startIntro } from '../scripts/bar-arrived';
   import { revealDuringCamp } from '../scripts/camp-days';
+  import { initHero } from '../scripts/hero';
   import { initLetters } from '../scripts/letter';
+  import { initMotion } from '../scripts/motion-toggle';
+  import { run } from '../scripts/run';
   import { loadWeather } from '../scripts/weather';
 
-  startIntro(document);
-
-  const hero = document.querySelector<HTMLElement>('.hero');
-  if (hero) void loadWeather(hero);
-  // the landing's own modules: the block for camp days (hidden until the days of the camp) and
-  // the envelope in it, whose seal opens it without a mouse (ADR 0018)
-  revealDuringCamp(document);
-  initLetters(document);
+  run([
+    ['initHero', initHero],
+    ['initMotion', initMotion],
+    ['initBarArrived', initBarArrived],
+    ['startIntro', () => startIntro(document)],
+    // the landing's own modules: the block for camp days (hidden until the days of the camp) and
+    // the envelope in it, whose seal opens it without a mouse (ADR 0018)
+    ['revealDuringCamp', () => revealDuringCamp(document)],
+    ['initLetters', () => initLetters(document)],
+    [
+      'loadWeather',
+      () => {
+        const hero = document.querySelector<HTMLElement>('.hero');
+        return hero ? loadWeather(hero) : undefined;
+      },
+    ],
+  ]);
 </script>
 
 <style>

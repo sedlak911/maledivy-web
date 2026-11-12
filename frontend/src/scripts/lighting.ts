@@ -27,7 +27,10 @@ export function readMode(storage: Reader): LightingMode {
   return value === 'den' || value === 'noc' ? value : 'auto';
 }
 
-/** the sun's temporary choice, as stored: `<chosen><base><time>`; the only reader of it besides the head script */
+/**
+ * the sun's temporary choice, as stored: `<chosen><base><time>`. The head script writes it on a
+ * click; a page that has caught up since (weather.ts) stores the click again over its new base
+ */
 export function readOverride(storage: Reader): string | null {
   return safeGet(storage, OVERRIDE_KEY);
 }
@@ -38,6 +41,18 @@ export function baseOf(mode: LightingMode, clockNight: boolean): 'd' | 'n' {
   return clockNight ? 'n' : 'd';
 }
 
+/** the sun's choice while it still counts: made over this very base, and not older than 16.7 h */
+export function chosenOver(
+  override: string | null,
+  base: 'd' | 'n',
+  now: number,
+): 'd' | 'n' | null {
+  if (!override || override.length < 3 || override[1] !== base) return null;
+  const letter = override[0];
+  if (letter !== 'd' && letter !== 'n') return null;
+  return now - +override.slice(2) < LIGHTING_LIFETIME ? letter : null;
+}
+
 export function resolveLighting(input: {
   mode: LightingMode;
   clockNight: boolean;
@@ -45,18 +60,7 @@ export function resolveLighting(input: {
   now: number;
 }): 'day' | 'night' {
   const base = baseOf(input.mode, input.clockNight);
-  const { override } = input;
-  let letter: string = base;
-  if (
-    override &&
-    override.length > 2 &&
-    (override[0] === 'd' || override[0] === 'n') &&
-    override[1] === base &&
-    input.now - +override.slice(2) < LIGHTING_LIFETIME
-  ) {
-    letter = override[0];
-  }
-  return letter === 'n' ? 'night' : 'day';
+  return (chosenOver(input.override, base, input.now) ?? base) === 'n' ? 'night' : 'day';
 }
 
 /** the latest value asked for per page: a soft change still waiting for its transition yields to it */

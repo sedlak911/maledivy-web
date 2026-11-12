@@ -90,6 +90,35 @@ test.describe('a weak browser', () => {
     );
     expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(palm);
   });
+
+  // code review K9: the timeline built without the parallax is built again with it
+  test('turning the animations on after an automatic pause brings the parallax back without a reload', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await weakBrowser(page);
+    await page.goto('/');
+    await expect(html(page)).toHaveAttribute('data-motion-auto', /.*/);
+    await choose(await openSettings(page), 'Zapnuté');
+    await expect(html(page)).not.toHaveAttribute('data-motion-auto', /.*/);
+    await page.keyboard.press('Escape');
+    // half way down the track the palms have swung well out of the window
+    await page.evaluate(() => {
+      const first = document.querySelector('.first-screen')!;
+      const end =
+        first.getBoundingClientRect().bottom +
+        window.scrollY +
+        parseFloat(getComputedStyle(first).marginBlockEnd);
+      window.scrollTo({ top: Math.round(end * 0.5), behavior: 'instant' });
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => getComputedStyle(document.querySelector('.hero-palm--left')!).transform,
+        ),
+      )
+      .not.toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  });
 });
 
 test.describe('frames that come too slowly', () => {
