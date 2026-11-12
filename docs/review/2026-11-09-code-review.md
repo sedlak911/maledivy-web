@@ -30,6 +30,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Krok 7: přístupnost, výkon, dokumentace | K8, C1, C2, C3, C4, G2, G3, G4, G7, A8, S10 |
 | Krok 8: review commitů | G6, A9, A10, C5, C6, C7, U1–U6 |
 | Před verzí 0.2 | B1–B5 (B5 ovlivňuje už přihlášku ke stažení ve 0.1) |
+| Odloženo z plánu 3C ([oddíl 8](#8-odloženo-z-plánu-3c)) | Z1, Z2 (krok 6); Z3–Z7 (krok 7); Z8–Z17 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -201,6 +202,36 @@ Dnes stojí jen text v `docs/api/registration.yaml`; po napsání backendu to bu
 - [ ] **U4:** `docs/obsah-chybi.md` se udržuje ručně a může se rozejít s JSON; šel by generovat z polí `draft` a chybějících polí ve schématech.
 - [ ] **U5:** 10 moderate zranitelností ve vývojových závislostech (`minimatch` přes eslint), vyřeší update `eslint`/`typescript-eslint`.
 - [ ] **U6:** šum lightningcss k `:global()` ve výstupu Vitestu (viz Stav nástrojů); schovává skutečná varování.
+
+## 8. Odloženo z plánu 3C
+
+Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešly se do něj. Každá patří ke kroku, kde se má udělat. Odškrtni je s hashem commitu.
+
+**Krok 6 (cookie banner)**
+
+- [ ] **Z1 · krok 6 · ověřeno: hlavový skript je na 2 047 z 2 048 B.** Cookie banner se má pamatovat jako lišta, takže potřebuje bajty v hlavě. Je k tomu potřeba nový ADR o místě v hlavě (limit nastavil ADR 0020).
+- [ ] **Z2 · krok 6 · ověřeno: ostatní stránky po Zpět drží starý vzhled.** Hlavní stránku po Zpět (bfcache) srovná `pageshow`, ostatní stránky ne: noc přepnutá jinde se tam neprojeví. Oprava potřebuje bajty v hlavě, takže jde spolu s Z1.
+
+**Krok 7 (přístupnost, výkon, dokumentace)**
+
+- [ ] **Z3 · krok 7 · ověřeno: rozpočet vrstev na telefonu se měří jen v poledne.** Počet je závislý na časování (25 platí jen při 0,9 s zatahování, potom 22) a test nepokrývá noc ani prosté zataženo. V noci při zatahování oblohy je 26 vrstev po 0,9 s; viz P41.
+- [ ] **Z4 · krok 7 · reviewer: mezerník na už zaškrtnutém přepínači nepošle událost.** Chromium i WebKit; opětovná volba z klávesnice jde šipkami. Zvážit při revizi přístupnosti.
+- [ ] **Z5 · krok 7 · reviewer: regex v `tools/paper-reach.test.ts` chytí jen `.m__lift > .m__paper`.** Holé `:global(.m__paper)` jinde zůstává nepoznané. Souvisí s G4.
+- [ ] **Z6 · krok 7 · ověřeno: komentář v `ops/nginx/security-headers.conf` jmenuje jen `csp.test.ts`.** Chybí zmínka, že hash se po změně hlavového skriptu generuje přes `make head`.
+- [ ] **Z7 · krok 7 · ověřeno: `head.source.ts` je globální skript (bez `export {}`).** Jména nejvyšší úrovně se můžou srazit s jiným souborem `.ts` bez exportu.
+
+**Krok 8 (review commitů)**
+
+- [ ] **Z8 · krok 8 · ověřeno: expirace volby slunce není u spodní hranice připnutá testem.** Přidat případ těsně uvnitř 16,7 h (`NOW - 6e7 + 1` se počítá).
+- [ ] **Z9 · krok 8 · reviewer: matice shody hlavy a `lighting.ts` je řídká.** Hlava a `lighting.ts` se rozcházejí na poškozeném písmenu volby při platném základu (jen u ručně zasaženého úložiště).
+- [ ] **Z10 · krok 8 · ověřeno: `lighting.test.ts` nikdy neběžel červený.** Ověřit, že selže, když se pravidlo rozbije.
+- [ ] **Z11 · krok 8 · reviewer: test reloadu je slabší.** Kontroluje jen `arrivedInside`; chybí přímý test, že úvod ukončený scrollem nenechá žádný posluchač ani časovač.
+- [ ] **Z12 · krok 8 · reviewer: spouštěč v `hero.spec.ts` opakuje start na jakoukoli chybu,** ne jen na timeout (po třech pokusech stejně selže).
+- [ ] **Z13 · krok 8 · reviewer: okrajový případ `motion-toggle.ts`.** Při selhávajícím zápisu do úložiště a starší uložené hodnotě vrátí návrat na kartu volbu Animace udělanou na stránce.
+- [ ] **Z14 · krok 8 · reviewer: `weather.ts` kolem řádku 405.** Neúspěšné znovunačtení po Zpět se zastaralým údajem spustí doladění měkce, tedy prolnutí po tvrdém vykreslení.
+- [ ] **Z15 · krok 8 · reviewer: klik do 250 ms od prolnutí počasí.** Běžící view transition ho spolkne.
+- [ ] **Z16 · krok 8 · reviewer: dvouhodnotové `--paper-pad` platí jen na vystřižených listech** a nic to nevynucuje, jen dokumentace.
+- [ ] **Z17 · krok 8 · reviewer: `--mask-fit` se dědí do vnořených materiálů.** Dnes žádný vnořený na pláži není.
 
 ## Co zachovat
 

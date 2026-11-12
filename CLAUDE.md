@@ -23,6 +23,10 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/pages/_landing.astro` | Tělo hlavní stránky (lísteček za lístečkem); sdílí ho `/` a `lab/behem-tabora`. |
 | `frontend/src/scripts/camp-days.ts`, `frontend/src/scripts/letter.ts` | Ukáže blok Během tábora (a obálku) jen od prvního do posledního dne tábora; srdíčko a Escape u obálky. |
 | `frontend/src/components/hero/` | Kusy koláže v hero: slunce a měsíc, mraky, moře, palmy, tábor, loďka, počasí. Choreografie je `frontend/src/scripts/hero.ts`, slabý prohlížeč `frontend/src/scripts/perf.ts`. |
+| `frontend/src/components/SiteSettings.astro` | Ozubené kolečko v liště (na telefonu v menu) a lístek Nastavení: Vzhled (podle slunce, den, noc) a Animace (zapnuté, vypnuté). Dvě kopie ukazují stejný stav; volbu obsluhuje hlavový skript (ADR 0020). |
+| `frontend/src/scripts/head.source.ts` | Čitelný zdroj hlavového skriptu: režim, fáze, roční doba, uložená volba, úvod, nastavení. `make head` z něj generuje `head.inline.js` a hash v CSP; limit 2 048 B. |
+| `frontend/src/scripts/lighting.ts` | Jedno pravidlo pro den a noc: čtení uložené volby, sluneční tabulka, `resolveLighting`, `setLighting` (poslední zápis vyhrává). Používá ho `weather.ts`; shoda s hlavou je v testu. |
+| `frontend/src/scripts/run.ts` | `run([...])` spustí moduly hera po jednom, chyba jednoho nezastaví další ani `loadWeather`. |
 | `frontend/src/dev/` | Panel Scéna ve vývojové liště Astra (`integrations/dev-panel.ts`): světlo, fáze dne, roční doba, počasí, slabý prohlížeč. Jen na `astro dev`, do sestavení se nedostane. Samotný přepínač scény je `src/scripts/scene.ts` a `scene-dom.ts`, sdílený s `lab/hero?pocasi=…` (a s budoucím `?debug`). |
 | `frontend/src/theme/` | Tematická vrstva ročníku. Výměna tématu je `theme/current.ts`; dokud `draft`, web téma neukazuje. |
 | `docs/obsah-chybi.md` | Co musí dodat nebo potvrdit majitel. |
@@ -53,7 +57,7 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 ## Pravidla, která platí vždy
 
 - Próza v `.md` česky; identifikátory, komentáře v kódu a commit messages anglicky.
-- Astro `output: 'static'`, bez UI frameworků; klientský JS jen na stránkách, které ho potřebují (ADR 0009: vlastní modul na stránku, GSAP pro pohyb se scrollem, bez JS i s omezeným pohybem je stránka celá), a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005, 0008).
+- Astro `output: 'static'`, bez UI frameworků; klientský JS jen na stránkách, které ho potřebují (ADR 0009: vlastní modul na stránku, GSAP pro pohyb se scrollem, bez JS i s omezeným pohybem je stránka celá), a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005, 0008). Neupravuje se ručně: píše se čitelně v `frontend/src/scripts/head.source.ts`, `make head` z něj vyrobí `head.inline.js` (≤ 2 048 B) i hash (ADR 0020).
 - `<html lang="cs" data-lighting="day">` na každé stránce; hlavní skript před vykreslením nastaví skutečný režim, fázi dne a roční dobu (ADR 0008). Nové barvy mají i noční hodnotu `night-*` v `DESIGN.md`.
 - Fonty: Caveat Brush 400, Caveat 600, Nunito 400 + 700; subsety `latin` + `latin-ext`; self-hosted přes Astro Fonts API; `font-display: swap`; preload jen Caveat Brush.
 - Barvy jen přes `var(--…)`; `border-radius` jen přes `var(--rounded-*)`; nikdy `transition`/`animation` na `filter`, `mask*`, `clip-path`, `box-shadow`; blur nad 10 px jen na `.static`. Stylelint to kontroluje.
