@@ -1079,6 +1079,126 @@ test.describe('the menu waits for the scroll on the landing page', () => {
     await open(page);
     expect((await navBox(page)).top).toBe(0);
   });
+
+  test('without a script the menu is there from the start', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    const page = await context.newPage();
+    await open(page);
+    expect((await navBox(page)).top).toBe(0);
+    await context.close();
+  });
+});
+
+/** The head script asks the browser how the page was reached; the fake clock of Playwright answers
+ * an empty list, so these run on the real one (the intro waits four seconds, long after the checks) */
+test.describe('how the landing page was reached', () => {
+  test.use({ fixedClock: false });
+  const navBox = (page: Page) =>
+    page.locator('.site-nav').evaluate((el) => el.getBoundingClientRect().bottom);
+
+  test('coming from another page of the site, the menu is there from the start', async ({
+    page,
+  }) => {
+    await open(page, '/o-nas/');
+    await page.locator('.site-nav__home').click();
+    await page.waitForURL((url) => url.pathname === '/');
+    expect(await navBox(page)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => 'arrivedInside' in document.documentElement.dataset)).toBe(
+      true,
+    );
+    // no timer either: nothing is left to wait for
+    expect(await page.evaluate(() => 'barArrived' in document.documentElement.dataset)).toBe(false);
+  });
+
+  test('a reload plays the intro again', async ({ page }) => {
+    await open(page, '/o-nas/');
+    await page.locator('.site-nav__home').click();
+    await page.waitForURL((url) => url.pathname === '/');
+    await page.reload({ waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => 'arrivedInside' in document.documentElement.dataset)).toBe(
+      false,
+    );
+    expect(await navBox(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+/** The intro waits four seconds on the clock of the page, which stands still until the test moves
+ * it, so a slow load cannot eat into the wait. */
+test.describe('the intro ends by itself or by the visitor', () => {
+  test.use({ fixedClock: false });
+
+  const START = new Date('2026-07-15T12:00:00+02:00');
+  const navBox = (page: Page) =>
+    page.locator('.site-nav').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, opacity: getComputedStyle(el).opacity };
+    });
+  const noticeBottom = (page: Page) =>
+    page
+      .locator('.notice-bar')
+      .evaluate((el) => el.getBoundingClientRect().bottom)
+      .catch(() => null);
+
+  async function openPaused(page: Page) {
+    await page.clock.install({ time: START });
+    await page.clock.pauseAt(new Date(+START + 1000));
+    await open(page);
+    await page.waitForTimeout(300);
+  }
+  /** the fade is a CSS animation, which the fake clock does not drive */
+  const settle = (page: Page) => page.waitForTimeout(900);
+
+  test('after 4 seconds the menu and the notice come by themselves', async ({ page }) => {
+    await openPaused(page);
+    await page.clock.runFor(2800);
+    await page.waitForTimeout(300);
+    expect((await navBox(page)).bottom).toBeLessThanOrEqual(0);
+    await page.clock.runFor(1300);
+    await settle(page);
+    expect(await navBox(page)).toEqual({ top: 0, bottom: 72, opacity: '1' });
+    if (noticeShown) expect(await noticeBottom(page)).toBeGreaterThan(72);
+  });
+
+  test('a click brings them at once', async ({ page }) => {
+    await openPaused(page);
+    await page.mouse.click(300, 300);
+    await settle(page);
+    expect((await navBox(page)).top).toBe(0);
+    if (noticeShown) expect(await noticeBottom(page)).toBeGreaterThan(72);
+  });
+
+  test('a key brings them at once', async ({ page }) => {
+    await openPaused(page);
+    await page.keyboard.press('Tab');
+    await settle(page);
+    expect((await navBox(page)).top).toBe(0);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    await page.keyboard.press('a');
+    await settle(page);
+    expect((await navBox(page)).top).toBe(0);
+  });
+
+  test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true });
+    test('a tap brings them at once', async ({ page }) => {
+      await openPaused(page);
+      await page.touchscreen.tap(200, 300);
+      await settle(page);
+      expect((await navBox(page)).top).toBe(0);
+      if (noticeShown) expect(await noticeBottom(page)).toBeGreaterThan(72);
+    });
+  });
+
+  test('moving the mouse does not', async ({ page }) => {
+    await openPaused(page);
+    await page.clock.runFor(1000);
+    await page.mouse.move(200, 200);
+    await page.mouse.move(600, 400, { steps: 5 });
+    await page.clock.runFor(1900);
+    await page.waitForTimeout(300);
+    expect((await navBox(page)).bottom).toBeLessThanOrEqual(0);
+  });
 });
 
 /** the notice comes with the menu (owner's note of 2026-11-10, after P30) and stays under it until

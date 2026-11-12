@@ -3,6 +3,11 @@
  * bound to the scroll in CSS (SiteNav.astro, review P30). Once in, it stays (the owner, 2026-11-10):
  * back at the top the visitor still has the menu and the notice. This only remembers, for this
  * view of the page, that the bar has come; without it the bar simply waits again at the top.
+ *
+ * The intro (review P30) also ends without a scroll: after four seconds, or at once by a tap, a
+ * click or any key (Tab too), and then the bar and the notice fade in (`data-bar-came`). Moving
+ * the mouse does not end it. A visitor who came from another page of the site has no intro: the
+ * head script marks that (`data-arrived-inside`) and the styles leave the bar alone.
  */
 const ARRIVED_PX = 50;
 
@@ -15,3 +20,22 @@ function arrived(): void {
 window.addEventListener('scroll', arrived, { passive: true });
 // a reload in the middle of the page starts there
 arrived();
+
+const ENDS = ['pointerdown', 'touchstart', 'keydown'] as const;
+
+/** Ends the intro by itself after `delayMs`, or at the first tap, click or key. */
+export function startIntro(doc: Document, delayMs = 4000): void {
+  const html = doc.documentElement;
+  if ('arrivedInside' in html.dataset || 'barArrived' in html.dataset) return;
+  let timer = 0;
+  const end = (): void => {
+    window.clearTimeout(timer);
+    for (const type of ENDS) doc.removeEventListener(type, end, true);
+    // a scroll got there first: the bar rode in and there is nothing to fade
+    if ('barArrived' in html.dataset) return;
+    html.dataset.barCame = '';
+    html.dataset.barArrived = '';
+  };
+  timer = window.setTimeout(end, delayMs);
+  for (const type of ENDS) doc.addEventListener(type, end, { capture: true, passive: true });
+}

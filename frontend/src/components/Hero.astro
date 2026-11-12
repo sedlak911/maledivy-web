@@ -128,11 +128,13 @@ const scene = heroScene(seed);
   // first: a weak browser is paused before the hero builds its timeline (the visitor's own pause is
   // on from the head script, before the first paint)
   import '../scripts/motion-toggle';
-  import '../scripts/bar-arrived';
+  import { startIntro } from '../scripts/bar-arrived';
   import '../scripts/hero';
   import { revealDuringCamp } from '../scripts/camp-days';
   import { initLetters } from '../scripts/letter';
   import { loadWeather } from '../scripts/weather';
+
+  startIntro(document);
 
   const hero = document.querySelector<HTMLElement>('.hero');
   if (hero) void loadWeather(hero);

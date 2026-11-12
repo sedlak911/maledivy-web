@@ -51,6 +51,16 @@ const sunset = SUNSET[month];
 const closedNotices = read(NOTICE_KEY);
 if (closedNotices) data.noticeClosed = closedNotices;
 
+// Coming from another page of the site (a link, or Back), the landing page has no intro: the
+// styles leave the bar alone. A reload has the same referrer, so the type of the navigation tells.
+// ('navigate' and 'back_forward' start with n or b; 'reload' and 'prerender' do not).
+// Where the type is unknown the intro stays on (`undefined` matches nothing).
+const entry = performance.getEntriesByType?.('navigation')[0] as
+  PerformanceNavigationTiming | undefined;
+if (/^[nb]/.test(entry?.type as string) && doc.referrer.startsWith(location.origin + '/')) {
+  data.arrivedInside = '';
+}
+
 // The stored pause of the hero loops is on before the first paint, so the loops never start
 if (read(MOTION_KEY) === '1') data.motion = 'paused';
 
@@ -134,11 +144,12 @@ on('click', (event) => {
     } else {
       // the other group, Animace: the hero's loops. motion-toggle.ts hears of it and stops
       // guessing about a weak browser
+      // the state is on <html> before the event, for whoever listens (data-motion)
       const paused = value === 'off';
       write(MOTION_KEY, paused ? '1' : '0');
       if (paused) data.motion = 'paused';
       else delete data.motion;
-      doc.dispatchEvent(new CustomEvent('settings:motion', { detail: { paused } }));
+      doc.dispatchEvent(new Event('settings:motion'));
     }
     showSettings();
   } else {

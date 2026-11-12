@@ -6,12 +6,17 @@ import { seasonOf } from '../src/scripts/weather';
 const source = readFileSync(new URL('../src/scripts/head.inline.js', import.meta.url), 'utf8');
 
 /** runs the head script at a given time and returns what it set on <html> and in the storage */
-function run(time: string, stored: Record<string, string> = {}) {
+function run(
+  time: string,
+  stored: Record<string, string> = {},
+  /** how the visitor came: the type of the navigation and the referrer */
+  came?: { type?: string; referrer: string },
+) {
   vi.useFakeTimers({ now: new Date(time) });
   const dataset: Record<string, string> = {};
   const storage = { ...stored };
-  new Function('document', 'localStorage', 'addEventListener', source)(
-    { documentElement: { dataset } },
+  new Function('document', 'localStorage', 'addEventListener', 'performance', 'location', source)(
+    { documentElement: { dataset }, referrer: came?.referrer ?? '' },
     {
       getItem: (key: string) => storage[key] ?? null,
       setItem: (key: string, value: string) => {
@@ -22,12 +27,31 @@ function run(time: string, stored: Record<string, string> = {}) {
       },
     },
     () => undefined,
+    // the type undefined is a browser that does not tell
+    { getEntriesByType: () => [{ type: came?.type }] },
+    { origin: 'https://maledivy.example' },
   );
   vi.useRealTimers();
   return Object.assign(dataset, { storage });
 }
 
 describe('the head script', () => {
+  it('marks a visit from another page of the site, and only by a link or Back', () => {
+    const noon = new Date(2026, 5, 15, 12).toISOString();
+    const inside = 'https://maledivy.example/o-nas/';
+    const from = (type: string | undefined, referrer: string) =>
+      'arrivedInside' in run(noon, {}, { type, referrer });
+    expect(from('navigate', inside)).toBe(true);
+    expect(from('back_forward', inside)).toBe(true);
+    // a reload keeps the referrer and plays the intro again
+    expect(from('reload', inside)).toBe(false);
+    expect(from('navigate', 'https://example.org/o-nas/')).toBe(false);
+    expect(from('navigate', 'https://maledivy.example.evil.org/')).toBe(false);
+    expect(from('navigate', '')).toBe(false);
+    // a browser that does not tell the type leaves the intro on
+    expect(from(undefined, inside)).toBe(false);
+  });
+
   it.each(Array.from({ length: 12 }, (_, month) => month))(
     'agrees with the page on the season of month %i',
     (month) => {
@@ -207,10 +231,8 @@ describe('the settings in the head script', () => {
     p.choose('animace', 'on');
     expect(p.dataset.motion).toBeUndefined();
     expect(p.storage['motion-paused']).toBe('0');
-    expect(p.events).toEqual([
-      { type: 'settings:motion', detail: { paused: true } },
-      { type: 'settings:motion', detail: { paused: false } },
-    ]);
+    // the event carries nothing: the state is data-motion, set before it
+    expect(p.events.map((event) => event.type)).toEqual(['settings:motion', 'settings:motion']);
     p.done();
   });
 

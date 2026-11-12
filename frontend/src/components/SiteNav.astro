@@ -151,30 +151,47 @@ const { entries, cta } = Astro.props;
     }
 
     /* the landing page opens on the scene and the logo, as the old page did (review P30): the bar
-       comes in with the first 50 px of scrolling, bound to the scroll like the torn edge, so no
-       script, and the notice (Hero.astro) rides in with it from further up. A key into either
-       brings it at once, a key into the notice the bar too; once the bar has come it stays
-       (scripts/bar-arrived.ts). Without motion both simply stay */
+       comes in with the first 50 px of scrolling, bound to the scroll like the torn edge, and the
+       notice (Hero.astro) rides in with it from further up. It also comes by itself after four
+       seconds or at a tap, a click or any key, and then fades in (scripts/bar-arrived.ts). A key
+       into either brings it at once, a key into the notice the bar too; once the bar has come it
+       stays. Without motion, without a script or coming from another page of the site both simply
+       stay */
     @media (prefers-reduced-motion: no-preference) {
       @supports (animation-timeline: scroll()) {
-        /* to its own place: the implicit last keyframe */
-        @keyframes site-nav-arrive {
-          from {
-            translate: 0
-              calc(-100% - var(--hero-arrive-gap, 0px) - var(--edge-torn-depth) - var(--space-m));
+        @media (scripting: enabled) {
+          /* to its own place: the implicit last keyframe */
+          @keyframes site-nav-arrive {
+            from {
+              translate: 0
+                calc(-100% - var(--hero-arrive-gap, 0px) - var(--edge-torn-depth) - var(--space-m));
+            }
           }
-        }
 
-        /* longhands, as for the tear below; global as a whole, or the scope would land on :is() */
-        :global(
-          html:not([data-bar-arrived]):not(:has(.first-screen__notice:focus-within))
-            :is(body:has(.hero) .site-nav:not(:focus-within), .first-screen__notice)
-        ) {
-          animation-name: site-nav-arrive;
-          animation-timing-function: ease-out;
-          animation-fill-mode: both;
-          animation-timeline: scroll(root);
-          animation-range: 0 50px;
+          @keyframes site-nav-fade {
+            from {
+              opacity: 0;
+            }
+          }
+
+          /* longhands, as for the tear below; global as a whole, or the scope would land on :is() */
+          :global(
+            html:not([data-bar-arrived], [data-arrived-inside]):not(
+                :has(.first-screen__notice:focus-within)
+              )
+              :is(body:has(.hero) .site-nav:not(:focus-within), .first-screen__notice)
+          ) {
+            animation-name: site-nav-arrive;
+            animation-timing-function: ease-out;
+            animation-fill-mode: both;
+            animation-timeline: scroll(root);
+            animation-range: 0 50px;
+          }
+
+          /* the intro ended without a scroll: out of nowhere, in place */
+          :global(html[data-bar-came] :is(body:has(.hero) .site-nav, .first-screen__notice)) {
+            animation: site-nav-fade var(--dur-slow) var(--ease-out);
+          }
         }
       }
     }

@@ -60,8 +60,8 @@ if (document.querySelector('.hero')) {
   }
 
   // the head script has set <html> already; from now on the choice is the visitor's, not a guess
-  document.addEventListener(SETTINGS_MOTION_EVENT, (event) => {
-    const { paused } = (event as CustomEvent<{ paused: boolean }>).detail;
+  document.addEventListener(SETTINGS_MOTION_EVENT, () => {
+    const paused = root.dataset.motion === 'paused';
     decided = true;
     root.removeAttribute('data-motion-auto');
     note('motion', paused ? 'paused: the visitor chose it' : 'runs: the visitor chose it');
