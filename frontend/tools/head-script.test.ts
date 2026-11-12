@@ -141,10 +141,13 @@ function page(time: string, stored: Record<string, string> = {}) {
   const fire = (type: string, event: object) => {
     for (const listener of listeners[type] ?? []) listener(event);
   };
-  /** a choice in the first copy, as the browser reports it */
+  /**
+   * a choice in the first copy, as the browser reports it: a click on the radio, which comes on its
+   * words, on its label, by the arrow keys and on a radio that is checked already
+   */
   const choose = (name: 'vzhled' | 'animace', value: string) => {
     forms[0]![name].value = value;
-    fire('change', { target: { name, value, form: forms[0] } });
+    fire('click', { target: { name, value, form: forms[0] } });
   };
   return { dataset, storage, events, forms, fire, choose, done: () => vi.useRealTimers() };
 }
@@ -229,14 +232,39 @@ describe('the settings in the head script', () => {
     p.done();
   });
 
-  it('a change outside the settings is none of their business', () => {
+  it('the look chosen again still forgets the sun', () => {
+    // by the sun, and a fresh click on the sun has made this noon a night
+    const p = page(noon.toISOString(), { lighting: `nd${noon.getTime() - 60_000}` });
+    expect(p.dataset.lighting).toBe('night');
+    // Podle slunce shows checked, and the visitor taps it once more
+    p.choose('vzhled', 'auto');
+    expect(p.dataset.lighting).toBe('day');
+    expect(p.storage.lighting).toBeUndefined();
+    expect('lightingChosen' in p.dataset).toBe(false);
+    // and so for a fixed mode: Den, a night from the sun, Den again
+    p.choose('vzhled', 'den');
+    p.fire('click', {
+      target: { closest: (s: string) => (s === '[data-lighting-toggle]' ? {} : null) },
+    });
+    expect(p.dataset.lighting).toBe('night');
+    p.choose('vzhled', 'den');
+    expect(p.dataset.lighting).toBe('day');
+    expect(p.storage.lighting).toBeUndefined();
+    p.done();
+  });
+
+  it('a click outside the settings, or on a label or a legend in them, changes nothing', () => {
     const p = page(noon.toISOString());
-    p.fire('change', {
+    p.fire('click', {
       target: { name: 'vzhled', value: 'noc', form: { matches: () => false } },
     });
-    p.fire('change', { target: { name: 'x', value: 'y', form: null } });
+    p.fire('click', { target: { name: 'x', value: 'y', form: null } });
+    // a label, a legend and a fieldset have the form, but no value: the radio gets its own click
+    p.fire('click', { target: { form: p.forms[0] } });
     expect(p.dataset.lightingMode).toBe('auto');
+    expect(p.dataset.motion).toBeUndefined();
     expect(p.storage).toEqual({});
+    expect(p.events).toEqual([]);
     p.done();
   });
 });

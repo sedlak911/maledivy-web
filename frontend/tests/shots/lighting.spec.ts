@@ -455,6 +455,53 @@ test.describe('the settings', () => {
     await expect.poll(() => lighting(page)).toBe('night');
   });
 
+  test('Podle slunce, tapped again, undoes a click on the sun', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('night');
+    const form = await openSettings(page);
+    const auto = form.getByRole('radio', { name: 'Podle slunce', exact: true });
+    await expect(auto, 'it is the base still').toBeChecked();
+    await calm(page);
+    await auto.click();
+    await expect.poll(() => lighting(page)).toBe('day');
+    expect(await stored(page, 'lighting')).toBeNull();
+    await expect(page.locator('html')).not.toHaveAttribute('data-lighting-chosen');
+  });
+
+  test('a page without the sun undoes its choice too, by a tap on the words', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAt(page, NOON);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('night');
+    await openAt(page, NOON, '/o-nas/');
+    await expect.poll(() => lighting(page), 'the choice holds on the next page').toBe('night');
+    const form = await openSettings(page);
+    await calm(page);
+    await form.getByText('Podle slunce', { exact: true }).click();
+    await expect.poll(() => lighting(page)).toBe('day');
+    expect(await stored(page, 'lighting')).toBeNull();
+    await openAt(page, NOON, '/kontakty/');
+    await expect.poll(() => lighting(page), 'and on the page after').toBe('day');
+  });
+
+  test("the arrow keys choose away and back, and the sun's choice is gone", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openAt(page, NOON);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(() => lighting(page)).toBe('night');
+    await openSettings(page);
+    await calm(page);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => mode(page)).toBe('den');
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => mode(page)).toBe('auto');
+    await expect.poll(() => lighting(page)).toBe('day');
+    expect(await stored(page, 'lighting')).toBeNull();
+  });
+
   test('a choice in the settings wipes what the sun chose', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openAt(page, NOON);

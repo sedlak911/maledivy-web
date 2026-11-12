@@ -9,7 +9,8 @@
  *
  * Each copy is a form of its own, so its radios never join the other's. What they do belongs to
  * the head script (head.source.ts), which runs on every page and before the first paint: it stores
- * a change, sets <html>, brings the other copy along and checks the radios of a copy as it opens.
+ * a choice (on every click of a radio, even one checked already), sets <html>, brings the other
+ * copy along and checks the radios of a copy as it opens.
  * Without a script there is nothing to set, and the settings are not there at all.
  */
 import cs from '../i18n/cs.json';

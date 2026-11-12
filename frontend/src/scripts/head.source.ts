@@ -91,8 +91,17 @@ data.phase =
 data.season =
   month > 10 || month < 2 ? 'winter' : month > 7 ? 'autumn' : month < 5 ? 'spring' : 'summer';
 
+// The settings: each copy is a form of its own, and both show what the page holds
+const showSettings = () => {
+  for (const form of doc.querySelectorAll<HTMLFormElement>(SETTINGS)) {
+    form.vzhled.value = data.lightingMode;
+    form.animace.value = data.motion ? 'off' : 'on';
+  }
+};
+
 on('click', (event) => {
   const target = event.target as Element;
+  const { name, value, form } = target as HTMLInputElement;
   const close = target.closest?.<HTMLElement>('[data-notice-close]');
   if (close) {
     const id = close.dataset.noticeClose as string;
@@ -105,45 +114,37 @@ on('click', (event) => {
     data.lightingChosen = '';
     write(LIGHTING_KEY, lighting + base + Date.now());
     repaint();
+  } else if (value && form?.matches(SETTINGS)) {
+    // A radio of the settings. A click, not a change: it comes on a radio that is checked already
+    // too (Podle slunce chosen again must still undo the sun), and on its words, on its label and
+    // by the arrow keys. A label, a legend or a fieldset has the form but no value: the radio in it
+    // gets a click of its own
+    if (name === 'vzhled') {
+      // the new base: a fixed mode is stored, by the sun is no stored mode at all. A choice of the
+      // sun made over the old base is gone, and the weather may move the look again (weather.ts
+      // leaves it alone while data-lighting-chosen is there)
+      write(MODE_KEY, BASE[value] && value);
+      write(LIGHTING_KEY);
+      delete data.lightingChosen;
+      data.lightingMode = value;
+      base = BASE[value] ?? clock;
+      // by the sun is the real sun where the weather has told the page of it (data-phase)
+      lighting = BASE[value] ?? (data.phase === NIGHT ? 'n' : 'd');
+      repaint();
+    } else {
+      // the other group, Animace: the hero's loops. motion-toggle.ts hears of it and stops
+      // guessing about a weak browser
+      const paused = value === 'off';
+      write(MOTION_KEY, paused ? '1' : '0');
+      if (paused) data.motion = 'paused';
+      else delete data.motion;
+      doc.dispatchEvent(new CustomEvent('settings:motion', { detail: { paused } }));
+    }
+    showSettings();
   } else {
     // a link inside a popover closes it
     target.closest?.('a')?.closest<HTMLElement>('[popover]')?.hidePopover?.();
   }
-});
-
-// The settings: each copy is a form of its own, and both show what the page holds
-const showSettings = () => {
-  for (const form of doc.querySelectorAll<HTMLFormElement>(SETTINGS)) {
-    form.vzhled.value = data.lightingMode;
-    form.animace.value = data.motion ? 'off' : 'on';
-  }
-};
-
-on('change', (event) => {
-  const { name, value, form } = event.target as HTMLInputElement;
-  if (!form?.matches(SETTINGS)) return;
-  if (name === 'vzhled') {
-    // the new base: a fixed mode is stored, by the sun is no stored mode at all. A choice of the
-    // sun made over the old base is gone, and the weather may move the look again (weather.ts
-    // leaves it alone while data-lighting-chosen is there)
-    write(MODE_KEY, BASE[value] && value);
-    write(LIGHTING_KEY);
-    delete data.lightingChosen;
-    data.lightingMode = value;
-    base = BASE[value] ?? clock;
-    // by the sun is the real sun where the weather has told the page of it (data-phase)
-    lighting = BASE[value] ?? (data.phase === NIGHT ? 'n' : 'd');
-    repaint();
-  } else {
-    // the other group, Animace: the hero's loops. motion-toggle.ts hears of it and stops guessing
-    // about a weak browser
-    const paused = value === 'off';
-    write(MOTION_KEY, paused ? '1' : '0');
-    if (paused) data.motion = 'paused';
-    else delete data.motion;
-    doc.dispatchEvent(new CustomEvent('settings:motion', { detail: { paused } }));
-  }
-  showSettings();
 });
 // a copy that opens shows what holds now (a weak browser may have paused the loops since); without
 // popover nothing opens, so they show it from the start too

@@ -62,12 +62,20 @@ export function resolveLighting(input: {
 /** the latest value asked for per page: a soft change still waiting for its transition yields to it */
 const wanted = new WeakMap<HTMLElement, 'day' | 'night'>();
 
-/** the only writer of data-lighting outside the head script; a soft change cross-fades where the browser can */
+/**
+ * the only writer of data-lighting outside the head script; a soft change cross-fades where the
+ * browser can. While it waits for its transition the visitor may choose: a look in the settings or
+ * a click on the sun (both in the head script) change data-lighting-mode or data-lighting-chosen,
+ * and then the change that waited is no longer what the page should show
+ */
 export function setLighting(root: HTMLElement, value: 'day' | 'night', soft: boolean): void {
   wanted.set(root, value);
   if (root.dataset.lighting === value) return;
+  const { dataset } = root;
+  const choice = () => `${dataset.lightingMode} ${'lightingChosen' in dataset}`;
+  const asked = choice();
   const paint = () => {
-    if (wanted.get(root) === value) root.dataset.lighting = value;
+    if (wanted.get(root) === value && choice() === asked) dataset.lighting = value;
   };
   const doc = root.ownerDocument as Document & {
     startViewTransition?: (cb: () => void) => unknown;

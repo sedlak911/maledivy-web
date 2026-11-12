@@ -80,4 +80,38 @@ describe('setLighting', () => {
     for (const paint of pending) paint();
     expect(root.dataset.lighting).toBe('day');
   });
+
+  /** a page whose soft change waits for its transition, and the head script writing meanwhile */
+  const waiting = () => {
+    const pending: (() => void)[] = [];
+    const root = {
+      dataset: { lighting: 'day', lightingMode: 'auto' } as Record<string, string>,
+      ownerDocument: { startViewTransition: (cb: () => void) => pending.push(cb) },
+    } as unknown as HTMLElement;
+    return { root, paint: () => pending.forEach((paint) => paint()) };
+  };
+
+  it('a soft change still pending yields to a look chosen in the settings meanwhile', () => {
+    // the weather's real sunset says night; before its fade runs the visitor chooses Den
+    const { root, paint } = waiting();
+    setLighting(root, 'night', true);
+    root.dataset.lightingMode = 'den';
+    paint();
+    expect(root.dataset.lighting).toBe('day');
+  });
+
+  it('a soft change still pending yields to a click on the sun meanwhile', () => {
+    const { root, paint } = waiting();
+    setLighting(root, 'night', true);
+    root.dataset.lightingChosen = '';
+    paint();
+    expect(root.dataset.lighting).toBe('day');
+  });
+
+  it('a soft change with nothing in between still lands', () => {
+    const { root, paint } = waiting();
+    setLighting(root, 'night', true);
+    paint();
+    expect(root.dataset.lighting).toBe('night');
+  });
 });
