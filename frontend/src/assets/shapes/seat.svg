@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid meet">
+  <!-- a cinema seat seen from the row behind: a domed back, an armrest out at each side -->
+  <path d="
+      M5 112
+      L5 66
+      L2 66
+      C0.9 66, 0 65.1, 0 64
+      L0 59
+      C0 56.2, 2.2 54, 5 54
+      L15 54
+      L15 24
+      C15 10, 30 3, 50 3
+      C70 3, 85 10, 85 24
+      L85 54
+      L95 54
+      C97.8 54, 100 56.2, 100 59
+      L100 64
+      C100 65.1, 99.1 66, 98 66
+      L95 66
+      L95 112
+      Z
+    "></path>
+</svg>

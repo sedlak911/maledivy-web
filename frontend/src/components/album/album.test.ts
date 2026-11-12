@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { labAlbums, type LabPhoto } from '../../lab/album-samples';
 import { albumPages, type AlbumInput, type Orientation } from '../../lib/album';
+import { photoFor } from '../../lib/photos';
 import { routes } from '../../lib/routes';
 import type { GalleryData } from '../../lib/schemas';
 import Board from '../board/Board.astro';
 import Album from './Album.astro';
+import Cinema from './Cinema.astro';
 import ModeTabs from './ModeTabs.astro';
 import Shelf from './Shelf.astro';
 
@@ -217,7 +220,7 @@ describe('Shelf', () => {
 describe('ModeTabs', () => {
   const render = (
     props: { album: string; externi?: string },
-    active: 'album' | 'prohlizec' = 'album',
+    active: 'album' | 'prohlizec' | 'kino' = 'album',
   ) => container.renderToString(ModeTabs, { props: { ...props, active } });
   const anchors = (html: string) =>
     [...html.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, text]) => ({
@@ -227,23 +230,33 @@ describe('ModeTabs', () => {
 
   it('Album is the current one, Stáhnout leaves for Rajče', async () => {
     const tabs = anchors(await render({ album: KEY, externi: RAJCE }));
-    expect(tabs).toHaveLength(3);
+    expect(tabs).toHaveLength(4);
     expect(tabs[0]!.text).toBe('Album');
     expect(tabs[0]!.attrs).toContain(`href="${routes.album(KEY)}"`);
     expect(tabs[0]!.attrs).toContain('aria-current="page"');
     expect(tabs[1]!.text).toBe('Rychlý prohlížeč');
     expect(tabs[1]!.attrs).toContain(`href="${routes.mode(KEY, 'prohlizec')}"`);
     expect(tabs[1]!.attrs).not.toContain('aria-current');
-    expect(tabs[2]!.text).toMatch(/^Stáhnout/);
-    expect(tabs[2]!.attrs).toContain(`href="${RAJCE}"`);
-    expect(tabs[2]!.attrs).toContain('rel="noopener"');
-    expect(tabs[2]!.attrs).not.toContain('aria-current');
+    expect(tabs[3]!.text).toMatch(/^Stáhnout/);
+    expect(tabs[3]!.attrs).toContain(`href="${RAJCE}"`);
+    expect(tabs[3]!.attrs).toContain('rel="noopener"');
+    expect(tabs[3]!.attrs).not.toContain('aria-current');
   });
 
   it('over the quick viewer, Rychlý prohlížeč is the current one', async () => {
     const tabs = anchors(await render({ album: KEY, externi: RAJCE }, 'prohlizec'));
-    expect(tabs.map((t) => t.text)).toEqual(['Album', 'Rychlý prohlížeč', 'Stáhnout z Rajčete']);
-    expect(tabs.map((t) => t.attrs.includes('aria-current="page"'))).toEqual([false, true, false]);
+    expect(tabs.map((t) => t.text)).toEqual([
+      'Album',
+      'Rychlý prohlížeč',
+      'Kino',
+      'Stáhnout z Rajčete',
+    ]);
+    expect(tabs.map((t) => t.attrs.includes('aria-current="page"'))).toEqual([
+      false,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it("the tabs are the paper tags of the board's filter, built in one place", async () => {
@@ -268,7 +281,7 @@ describe('ModeTabs', () => {
       },
     });
     for (const [name, html, tag, many] of [
-      ['tabs', tabs, 'a', 3],
+      ['tabs', tabs, 'a', 4],
       ['board', board, 'label', 4],
     ] as const) {
       expect(count(html, new RegExp(`<${tag} class="[^"]*\\bpaper-tag\\b`, 'g')), name).toBe(many);
@@ -286,6 +299,142 @@ describe('ModeTabs', () => {
 
   it('an album without Rajče has nothing to download', async () => {
     const tabs = anchors(await render({ album: KEY }));
-    expect(tabs.map((t) => t.text)).toEqual(['Album', 'Rychlý prohlížeč']);
+    expect(tabs.map((t) => t.text)).toEqual(['Album', 'Rychlý prohlížeč', 'Kino']);
+  });
+
+  it('the tabs carry Kino between the quick viewer and Stáhnout', async () => {
+    // plan 5C: every album with a page has a cinema, so the tag is always there
+    const tabs = anchors(await render({ album: KEY, externi: RAJCE }, 'kino'));
+    expect(tabs.map((t) => t.text)).toEqual([
+      'Album',
+      'Rychlý prohlížeč',
+      'Kino',
+      'Stáhnout z Rajčete',
+    ]);
+    expect(tabs[2]!.attrs).toContain(`href="${routes.mode(KEY, 'kino')}"`);
+    expect(tabs[2]!.attrs).not.toContain('rel=');
+    expect(tabs.map((t) => t.attrs.includes('aria-current="page"'))).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
+    // over the album the cinema is one way of three, none of them current
+    const over = anchors(await render({ album: KEY, externi: RAJCE }));
+    expect(over[2]!.text).toBe('Kino');
+    expect(over[2]!.attrs).not.toContain('aria-current');
+  });
+});
+
+describe('Cinema', () => {
+  /** the long album of the lab: 48 photos of every shape (lab/album-samples.ts) */
+  const LONG = labAlbums[0];
+  const photosOf = (list: readonly LabPhoto[]) =>
+    list.map((foto) => ({ foto, image: photoFor(foto.soubor) }));
+  const render = (list: readonly LabPhoto[]) =>
+    container.renderToString(Cinema, { props: { album: LONG.key, photos: photosOf(list) } });
+
+  it('the cinema lists every photo once, in album order', async () => {
+    const html = await render(LONG.photos);
+    const reel = html.match(/<ol [^>]*class="cinema__reel"[^>]*>([\s\S]*?)<\/ol>/);
+    expect(reel, 'one row of photos on the screen').not.toBeNull();
+    const ids = [...reel![1]!.matchAll(/<li [^>]*data-photo-id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(LONG.photos.map((p) => p.id));
+    // one picture each, bare on the screen: no print, no caption, no link
+    expect(count(reel![1]!, /<img\b/g)).toBe(LONG.photos.length);
+    const alts = [...reel![1]!.matchAll(/<img [^>]*alt="([^"]*)"/g)].map((m) => m[1]);
+    expect(alts).toEqual(LONG.photos.map((p) => p.alt));
+    expect(html).not.toContain('m-instax');
+    expect(html).not.toContain('<figcaption');
+    expect(html).not.toMatch(/<a\b/);
+    // the keyboard can scroll the row, and the row says what it is
+    const open = reel![0].match(/^<ol [^>]*>/)![0];
+    expect(open).toContain('tabindex="0"');
+    expect(open).toMatch(/aria-label="[^"]+"/);
+    // no draft here, so no note
+    expect(html).not.toContain('data-draft');
+  });
+
+  it('a draft among the photos is said once, over the hall', async () => {
+    const three = labAlbums[1].photos;
+    expect(three.some((p) => 'draft' in p && p.draft)).toBe(true);
+    const html = await render(three);
+    expect(count(html, /\bdata-draft\b/g)).toBe(1);
+    expect(html.indexOf('data-draft')).toBeLessThan(html.indexOf('cinema__screen'));
+  });
+
+  it('the hall is paper alone: a cream screen, two wine curtains and deep seats', async () => {
+    const html = await render(LONG.photos);
+    const piece = (cls: string) => tagsOf(html, 'div', cls);
+    const [screen, ...noOther] = piece('cinema__screen-paper');
+    expect(noOther).toEqual([]);
+    expect(screen).toMatch(/\bm-paper\b/);
+    expect(screen).toContain('--paper-color: var(--paper-cream)');
+    for (const side of ['left', 'right']) {
+      const curtains = piece(`cinema__curtain--${side}`);
+      expect(curtains, side).toHaveLength(1);
+      expect(curtains[0], side).toMatch(/\bm-paper\b/);
+      expect(curtains[0], side).toContain('--paper-color: var(--paper-wine)');
+    }
+    const seats = piece('cinema__seat');
+    expect(seats.length).toBeGreaterThan(3);
+    for (const seat of seats) {
+      expect(seat).toMatch(/\bm-paper\b/);
+      expect(seat).toContain('--paper-color: var(--paper-deep)');
+    }
+    // every piece lies at lift 1 to 3; nothing but paper, and no hardware
+    for (const tag of [screen!, ...piece('cinema__curtain'), ...seats]) {
+      expect(tag).toMatch(/\blift-[123]\b/);
+    }
+    for (const kind of ['m-cardboard', 'm-instax', 'm-film', 'm-drone', 'm-gopro', 'm-dslr']) {
+      expect(html, kind).not.toContain(kind);
+    }
+    expect(html).not.toMatch(/\bfastener-(?!none)|class="hw\b/);
+  });
+
+  it('the play button and the controls wait hidden for the script', async () => {
+    const html = await render(LONG.photos);
+    const play = html.match(
+      /<button [^>]*class="[^"]*\bcinema__play\b[^"]*"[^>]*>([\s\S]*?)<\/button>/,
+    );
+    expect(play, 'a Play button').not.toBeNull();
+    expect(play![0].match(/^<button [^>]*>/)![0]).toMatch(/\shidden\b/);
+    expect(play![1]!.replace(/<[^>]+>/g, '').trim()).toBe('Přehrát');
+    // the controls are an empty box, hidden, that the script fills from the template
+    const controls = html.match(/<div [^>]*class="cinema__controls"[^>]*>([\s\S]*?)<\/div>/);
+    expect(controls, 'a box for the controls').not.toBeNull();
+    expect(controls![0].match(/^<div [^>]*>/)![0]).toMatch(/\shidden\b/);
+    expect(controls![1]!.trim()).toBe('');
+    const template = html.match(
+      /<template [^>]*class="cinema__controls-template"[^>]*>([\s\S]*?)<\/template>/,
+    );
+    expect(template, 'the controls as a template').not.toBeNull();
+    const words = template![1]!.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    for (const word of [
+      'Pozastavit',
+      'Pokračovat',
+      'Předchozí',
+      'Další',
+      'Odejít',
+      'Pult',
+      'Rychlost',
+      '3 s',
+      '5 s',
+      '8 s',
+      '12 s',
+    ]) {
+      expect(words, word).toContain(word);
+    }
+    // all of it inside the hall, which the script will take to the whole screen
+    const hall = html.indexOf('class="cinema"');
+    expect(hall).toBeGreaterThanOrEqual(0);
+    for (const part of ['cinema__play', 'cinema__controls"', 'cinema__controls-template']) {
+      expect(html.indexOf(part), part).toBeGreaterThan(hall);
+    }
+  });
+
+  it('an album without photos draws no hall', async () => {
+    const html = await render([]);
+    expect(html).not.toContain('cinema');
   });
 });

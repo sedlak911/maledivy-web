@@ -1,0 +1,172 @@
+/*
+ * The cinema (plan 5C, Task 1): the hall of components/album/Cinema.astro, without a script.
+ *
+ *   .cinema (the hall)  > .cinema__stage   > curtain | .cinema__screen | curtain
+ *                       > .cinema__play (hidden till the script)
+ *                       > .cinema__seats   > a row of seats
+ *
+ * The screen is 16 : 9 across the column, and no taller than the window leaves it under the stop
+ * of a jump (--sheet-stop, under the sticky bar and an open notice) with --space-m free under it;
+ * a short window makes it narrower, in the middle. The curtains, drawn back, hang down its sides
+ * outside the column: in the side padding of the sheet, and on a wide screen out on the big sheet
+ * past it, up to 7 rem. So no curtain lies on the screen. On a phone the screen runs across the
+ * whole big sheet and the curtains rest just past its edges, out of the page (which clips them,
+ * base.css .page-sheet) and out of sight, their shadows too. The seats are a row as wide as the
+ * screen.
+ *
+ * On the screen's paper lies the row of photos, the dark screen: one photo across it at a time,
+ * whole in its own shape (--cinema-photo-ratio from Cinema.astro), the row scrolling sideways and
+ * stopping at each one. Nothing here moves: the colours are tokens, the night swaps them.
+ */
+@layer components {
+  .cinema {
+    /* the side padding of the sheet, and on a wide page out past the sheet, short of the page's
+       edge by --space-l */
+    --cinema-curtain: clamp(
+      var(--sheet-pad-inline),
+      (100vw - 72rem) / 2 + var(--sheet-pad-inline) - var(--space-l),
+      7rem
+    );
+    /* the widest the screen may be for its height to fit the window under the stop */
+    --cinema-tall: calc((100svh - var(--sheet-stop) - var(--space-m)) * 16 / 9);
+    /* the screen's paper round the dark screen */
+    --cinema-border: clamp(4px, 1.25%, var(--space-s));
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-m);
+    margin-inline: calc(-1 * var(--sheet-pad-inline));
+  }
+
+  .cinema__stage {
+    display: grid;
+    grid-template-columns:
+      var(--cinema-curtain) min(100% - 2 * var(--cinema-curtain), var(--cinema-tall))
+      var(--cinema-curtain);
+    justify-content: center;
+    margin-inline: calc(var(--sheet-pad-inline) - var(--cinema-curtain));
+  }
+
+  /* the paper of each piece is all cut sheet, nothing written on it */
+  .cinema :is(.cinema__curtain, .cinema__screen-paper, .cinema__seat) {
+    --paper-pad: 0;
+  }
+
+  /* down the screen's side, a little longer than the screen at both ends */
+  .cinema__curtain {
+    grid-row: 1;
+    margin-block: calc(-1 * var(--space-xs));
+  }
+
+  /* gathered cloth: soft creases down the curtain, shade alone, so it reads no light */
+  .cinema__curtain .cinema__folds {
+    display: block;
+    block-size: 100%;
+    background-image: linear-gradient(
+      to right,
+      transparent 15%,
+      rgb(var(--shadow-rgb) / 0.2) 50%,
+      transparent 85%
+    );
+    background-size: clamp(10px, 25%, 2rem) 100%;
+    background-repeat: repeat-x;
+  }
+
+  .cinema__curtain--left {
+    grid-column: 1;
+  }
+
+  .cinema__curtain--right {
+    grid-column: 3;
+  }
+
+  .cinema__screen {
+    grid-row: 1;
+    grid-column: 2;
+    display: grid;
+    aspect-ratio: 16 / 9;
+    isolation: isolate;
+  }
+
+  .cinema__screen > * {
+    grid-area: 1 / 1;
+  }
+
+  .cinema__reel {
+    z-index: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    grid-template-rows: 100%;
+    margin: var(--cinema-border);
+    padding: 0;
+    list-style: none;
+    background-color: var(--color-film-base);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--paper-sand) var(--color-film-base);
+  }
+
+  .cinema__reel:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .cinema__reel > li {
+    container-type: size;
+    display: grid;
+    place-items: center;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .cinema__reel picture {
+    display: contents;
+  }
+
+  /* as big as the screen lets the photo be in its own shape; `contain` keeps it whole even where
+     a browser sizes the picture by itself */
+  .cinema__photo {
+    display: block;
+    inline-size: min(100cqi, 100cqb * var(--cinema-photo-ratio));
+    block-size: auto;
+    aspect-ratio: var(--cinema-photo-ratio);
+    object-fit: contain;
+  }
+
+  .cinema__play {
+    justify-self: center;
+  }
+
+  /* the backs of a row of seats along the bottom of the hall, as wide as the screen */
+  .cinema__seats {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-3xs);
+    justify-self: center;
+    inline-size: min(100% - 2 * var(--sheet-pad-inline), var(--cinema-tall));
+  }
+
+  /* the seat is a paper shape (assets/shapes/seat.svg), which brings its own proportions */
+  .cinema__seat {
+    flex: 1 1 0;
+    max-inline-size: 4rem;
+  }
+
+  /* past the edges of the page, where not even their shadow may reach in */
+  @media (max-width: 40rem) {
+    .cinema__stage {
+      margin-inline: calc(-1 * var(--cinema-curtain));
+    }
+
+    .cinema__curtain {
+      visibility: hidden;
+    }
+
+    .cinema__seats {
+      inline-size: calc(100% - 2 * var(--space-2xs));
+    }
+  }
+}

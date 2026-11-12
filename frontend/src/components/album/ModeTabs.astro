@@ -3,9 +3,9 @@
  * The ways to look at an album, over it on the big sheet (plan 5A, Task 6): the paper tags of the
  * camp board's filter (components/paper-tag.css), but links, since each way is a page of its own.
  * The one shown is `aria-current="page"`, told by bold and a coral line as the chosen tag of the
- * board is, never by a colour alone. In this order: Album, Rychlý prohlížeč (plan 5B), Kino when
- * plan 5C brings it, and Stáhnout, which leads to the whole album on Rajče, so only an album that
- * has one gets it. Only an album with a page of its own has tabs, so it always has a viewer (the
+ * board is, never by a colour alone. In this order: Album, Rychlý prohlížeč (plan 5B), Kino (plan
+ * 5C), and Stáhnout, which leads to the whole album on Rajče, so only an album that has one gets
+ * it. Only an album with a page of its own has tabs, so it always has a viewer and a cinema (the
  * names of the ways are lib/photo-id.ts's ALBUM_MODES). A way with nothing to show gets no tag.
  */
 import { cutPolygon } from '../../../tools/lib/cut';
@@ -20,7 +20,7 @@ interface Props {
   /** the whole album on Rajče */
   externi?: string | undefined;
   /** the way this page is */
-  active: 'album' | 'prohlizec';
+  active: 'album' | 'prohlizec' | 'kino';
 }
 
 const { album, externi, active } = Astro.props;
@@ -28,6 +28,7 @@ const { album, externi, active } = Astro.props;
 const tabs = [
   { mode: 'album', href: routes.album(album), text: cs.gallery.rezim.album },
   { mode: 'prohlizec', href: routes.mode(album, 'prohlizec'), text: cs.gallery.rezim.prohlizec },
+  { mode: 'kino', href: routes.mode(album, 'kino'), text: cs.gallery.rezim.kino },
   ...(externi
     ? [
         {

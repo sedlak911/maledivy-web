@@ -84,8 +84,22 @@
       "nazev": "Režim alba",
       "album": "Album",
       "prohlizec": "Rychlý prohlížeč",
+      "kino": "Kino",
       "stahnout": "Stáhnout",
       "stahnoutOdkud": "z Rajčete"
+    },
+    "kino": {
+      "platno": "Plátno, fotky alba v řadě",
+      "prehrat": "Přehrát",
+      "ovladani": "Ovládání kina",
+      "pozastavit": "Pozastavit",
+      "pokracovat": "Pokračovat",
+      "predchozi": "Předchozí",
+      "dalsi": "Další",
+      "odejit": "Odejít",
+      "pult": "Pult",
+      "rychlost": "Rychlost",
+      "sekund": "{n} s"
     }
   },
   "faq": {

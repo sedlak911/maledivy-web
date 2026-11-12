@@ -1,0 +1,27 @@
+---
+/**
+ * lab/kino — the cinema of plan 5C over the lab's long album, 48 photos of every shape, with the
+ * bar and the footer of the real page around it, so a screen here is a screen of
+ * /galerie/<album>/kino/ (materials and hardware are counted per screen, tests/shots). The real
+ * albums have three photos at most yet; here the hall shows what loads at once, how a standing
+ * photo and a wide one fit the screen, and that the keyboard reaches every one of them
+ * (tests/shots/album.spec.ts).
+ */
+import Cinema from '../components/album/Cinema.astro';
+import ModeTabs from '../components/album/ModeTabs.astro';
+import Sheet from '../components/Sheet.astro';
+import Layout from '../layouts/Layout.astro';
+import { photoFor } from '../lib/photos';
+import { labAlbums } from './album-samples';
+
+const album = labAlbums[0];
+const photos = album.photos.map((foto) => ({ foto, image: photoFor(foto.soubor) }));
+---
+
+<Layout title="lab / kino — Maledivy" lab chrome>
+  <Sheet>
+    <h1 class="display-lg">{album.nazev}</h1>
+    <ModeTabs album={album.key} externi={album.externi} active="kino" />
+    <Cinema album={album.key} photos={photos} />
+  </Sheet>
+</Layout>

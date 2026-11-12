@@ -17,6 +17,8 @@ interface Props {
   popovertarget?: string;
   /** for a button with no words, only a picture */
   ariaLabel?: string;
+  /** a button that waits for its script to show it (the cinema's Přehrát) */
+  hidden?: boolean;
   tiltSign?: 1 | -1;
   seed?: number;
   class?: string;
@@ -28,6 +30,7 @@ const {
   type = 'button',
   popovertarget,
   ariaLabel,
+  hidden = false,
   seed = pageSeed(Astro),
   tiltSign = defaultTiltSign(seed),
   class: className,
@@ -36,6 +39,7 @@ const Tag = href ? 'a' : 'button';
 const attrs = {
   ...(href ? { href } : { type, popovertarget }),
   ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+  ...(hidden ? { hidden: true } : {}),
 };
 ---
 
@@ -188,6 +192,11 @@ const attrs = {
 
     .paper-button--on-dark:focus-visible {
       outline-color: var(--color-focus-ring-on-dark);
+    }
+
+    /* `display` above would show a hidden button anyway */
+    .paper-button[hidden] {
+      display: none;
     }
   }
 </style>

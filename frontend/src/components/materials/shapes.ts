@@ -20,6 +20,7 @@ export const SHAPE_NAMES = [
   'beach',
   'sea',
   'coconut',
+  'seat',
 ] as const;
 export type ShapeName = (typeof SHAPE_NAMES)[number];
 export type ShapeOutline = 'cut-1' | 'cut-2' | 'cut-3' | 'torn' | 'torn-rim';

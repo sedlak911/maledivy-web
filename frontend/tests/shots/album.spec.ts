@@ -785,12 +785,12 @@ test('the tabs over an album: Album is current, Stáhnout leaves for Rajče', as
   expect(album.externi).toBeTruthy();
   await open(page, routes.album(album.id));
   const tabs = page.locator('main .mode-tabs a');
-  await expect(tabs).toHaveCount(3);
+  await expect(tabs).toHaveCount(4);
   const current = tabs.nth(0);
   await expect(current).toHaveText('Album');
   await expect(current).toHaveAttribute('href', routes.album(album.id));
   await expect(current).toHaveAttribute('aria-current', 'page');
-  const download = tabs.nth(2);
+  const download = tabs.nth(3);
   await expect(download).toHaveText(/^Stáhnout/);
   await expect(download).toHaveAttribute('href', album.externi!);
   await expect(download).toHaveAttribute('rel', /\bnoopener\b/);
@@ -808,7 +808,11 @@ test('the tabs over an album: Album is current, Stáhnout leaves for Rajče', as
 
   // an album with no Rajče has nothing to download (lab/album)
   await open(page);
-  await expect(page.locator('#album-jedna .mode-tabs a')).toHaveText(['Album', 'Rychlý prohlížeč']);
+  await expect(page.locator('#album-jedna .mode-tabs a')).toHaveText([
+    'Album',
+    'Rychlý prohlížeč',
+    'Kino',
+  ]);
 });
 
 /**
@@ -1046,14 +1050,15 @@ test('the tabs over the quick viewer: Rychlý prohlížeč is current', async ({
   await open(page, realViewer());
   await expect(page.locator('main h1')).toHaveText(album.nazev);
   const tabs = page.locator('main .mode-tabs a');
-  await expect(tabs).toHaveText(['Album', 'Rychlý prohlížeč', /^Stáhnout/]);
+  await expect(tabs).toHaveText(['Album', 'Rychlý prohlížeč', 'Kino', /^Stáhnout/]);
   await expect(tabs.nth(0)).toHaveAttribute('href', routes.album(album.id));
   await expect(tabs.nth(1)).toHaveAttribute('href', realViewer());
-  await expect(tabs.nth(2)).toHaveAttribute('href', album.externi!);
+  await expect(tabs.nth(2)).toHaveAttribute('href', routes.mode(REAL, 'kino'));
+  await expect(tabs.nth(3)).toHaveAttribute('href', album.externi!);
   const current = await tabs.evaluateAll((links) =>
     links.map((a) => a.getAttribute('aria-current')),
   );
-  expect(current).toEqual([null, 'page', null]);
+  expect(current).toEqual([null, 'page', null, null]);
   // the current one is told by more than a colour
   const weights = await tabs.evaluateAll((links) =>
     links.map((a) => Number(getComputedStyle(a.querySelector('.paper-tag__text')!).fontWeight)),
@@ -1085,4 +1090,325 @@ test('the tabs over an album lead to its quick viewer', async ({ page }) => {
   for (const { id } of labAlbums) {
     await expect(page.locator(`#${id} .mode-tabs a`).nth(1), id).toHaveText('Rychlý prohlížeč');
   }
+});
+
+/**
+ * The cinema (plan 5C, Task 1): a hall of paper, a cream screen between two wine curtains and a
+ * row of deep seats under it, and on the screen the photos of the album as one row that scrolls
+ * sideways, so without a script every photo can still be seen. First on the lab's album of 48
+ * photos (lab/kino), then on the real album as the lab build shows it, its drafts included.
+ */
+const CINEMA_LAB = '/lab/kino/';
+const realCinema = () => routes.mode(REAL, 'kino');
+const PHONE = 40 * 16;
+
+type Box = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width: number;
+  height: number;
+};
+/** how far two boxes lie over each other: the smaller side of what they share, 0 when apart */
+const overlap = (a: Box, b: Box) =>
+  Math.max(
+    0,
+    Math.min(
+      Math.min(a.right, b.right) - Math.max(a.left, b.left),
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+    ),
+  );
+
+const hallOf = (page: Page) =>
+  page.evaluate(() => {
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return {
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+      };
+    };
+    const sheet = document.querySelector('main .sheet')!;
+    const css = getComputedStyle(sheet);
+    const page = box(sheet);
+    return {
+      screen: box(document.querySelector('main .cinema__screen')!),
+      reel: box(document.querySelector('main .cinema__reel')!),
+      left: [...document.querySelectorAll('main .cinema__curtain--left')].map(box),
+      right: [...document.querySelectorAll('main .cinema__curtain--right')].map(box),
+      seats: [...document.querySelectorAll('main .cinema__seat')].map(box),
+      column: {
+        left: page.left + parseFloat(css.paddingLeft),
+        right: page.right - parseFloat(css.paddingRight),
+      },
+      width: document.documentElement.clientWidth,
+      window: innerHeight,
+      stop: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart),
+    };
+  });
+
+test.describe('the cinema without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('without JavaScript every photo of the cinema can be reached', async ({ page }) => {
+    // the keyboard steps through all 48, one photo a press
+    test.setTimeout(120_000);
+    await open(page, CINEMA_LAB);
+    const reel = page.locator('main .cinema__reel');
+    await expect(reel).toHaveAttribute('tabindex', '0');
+    await expect(reel).toHaveAccessibleName(/\S/);
+    const ids = await reel
+      .locator('li')
+      .evaluateAll((items) => items.map((li) => (li as HTMLElement).dataset.photoId));
+    expect(ids).toEqual(LONG.photos.map((p) => p.id));
+    // the photo on the screen is the one whose middle is the middle of the row
+    const shown = () =>
+      reel.evaluate((ol) => {
+        const r = ol.getBoundingClientRect();
+        const middle = r.left + r.width / 2;
+        const on = [...ol.children].find((li) => {
+          const b = li.getBoundingClientRect();
+          return Math.abs(b.left + b.width / 2 - middle) < 1;
+        });
+        return (on as HTMLElement | undefined)?.dataset.photoId ?? null;
+      });
+    await reel.focus();
+    for (const [i, id] of ids.entries()) {
+      if (i > 0) await page.keyboard.press('ArrowRight');
+      await expect.poll(shown, { message: `photo ${i + 1} comes to the screen` }).toBe(id);
+    }
+    // the last one has come, whole on the screen, and nothing lies over it
+    const last = reel.locator('li').last().locator('img');
+    await expect
+      .poll(() => last.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+    const s = await last.evaluate((img) => {
+      const box = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      const i = img.getBoundingClientRect();
+      const hit = document.elementFromPoint(i.left + i.width / 2, i.top + i.height / 2);
+      return {
+        img: box(i),
+        reel: box(img.closest('ol')!.getBoundingClientRect()),
+        width: document.documentElement.clientWidth,
+        window: innerHeight,
+        hit: hit === img,
+      };
+    });
+    expect(s.img.left).toBeGreaterThanOrEqual(s.reel.left - 0.5);
+    expect(s.img.right).toBeLessThanOrEqual(s.reel.right + 0.5);
+    expect(s.img.top).toBeGreaterThanOrEqual(s.reel.top - 0.5);
+    expect(s.img.bottom).toBeLessThanOrEqual(s.reel.bottom + 0.5);
+    expect(s.img.left, 'in the window').toBeGreaterThanOrEqual(-0.5);
+    expect(s.img.right, 'in the window').toBeLessThanOrEqual(s.width + 0.5);
+    expect(s.img.bottom, 'in the window').toBeLessThanOrEqual(s.window + 0.5);
+    expect(s.hit, 'nothing over the photo').toBe(true);
+  });
+});
+
+test('no curtain covers the screen while nothing plays', async ({ page }) => {
+  for (const path of [CINEMA_LAB, realCinema()]) {
+    await open(page, path);
+    const s = await hallOf(page);
+    expect(s.left, path).toHaveLength(1);
+    expect(s.right, path).toHaveLength(1);
+    const [left, right] = [s.left[0]!, s.right[0]!];
+    for (const [side, curtain] of [
+      ['left', left],
+      ['right', right],
+    ] as const) {
+      expect(overlap(curtain, s.screen), `${path}: the ${side} curtain`).toBeLessThanOrEqual(2);
+      // a curtain drawn back hangs down the screen's side
+      expect(curtain.height, `${path}: the ${side} curtain`).toBeGreaterThanOrEqual(
+        s.screen.height - 1,
+      );
+    }
+    // drawn back to the screen's edges, one on each side
+    expect(Math.abs(left.right - s.screen.left), path).toBeLessThanOrEqual(2);
+    expect(Math.abs(right.left - s.screen.right), path).toBeLessThanOrEqual(2);
+    // nor does anything else of the hall lie on the photos
+    for (const seat of s.seats) expect(overlap(seat, s.reel), path).toBe(0);
+    const middle = await page.locator('main .cinema__reel').evaluate((ol) => {
+      ol.scrollIntoView({ block: 'center' });
+      const r = ol.getBoundingClientRect();
+      return (
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('ol') === ol
+      );
+    });
+    expect(middle, `${path}: the middle of the screen is the row of photos`).toBe(true);
+  }
+});
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1440, height: 560 },
+  { width: 390, height: 844 },
+]) {
+  test(`the screen is 16 : 9 and fits under the bar at ${viewport.width} × ${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await open(page, CINEMA_LAB);
+    const s = await hallOf(page);
+    expect(s.screen.width / s.screen.height).toBeCloseTo(16 / 9, 2);
+    // the whole screen fits the window under the bar and the stop of a jump
+    expect(s.screen.height).toBeLessThanOrEqual(s.window - s.stop + 0.5);
+    if (viewport.width <= PHONE) {
+      // on a phone the screen runs across the whole big sheet
+      expect(s.screen.left).toBeLessThanOrEqual(0.5);
+      expect(s.screen.right).toBeGreaterThanOrEqual(s.width - 0.5);
+    } else {
+      // across the column, or less where the window is too short for that, in its middle
+      expect(s.screen.left).toBeGreaterThanOrEqual(s.column.left - 0.5);
+      expect(s.screen.right).toBeLessThanOrEqual(s.column.right + 0.5);
+      const room = s.column.right - s.column.left;
+      if (s.screen.width < room - 1) {
+        expect(s.screen.height).toBeGreaterThan(s.window - s.stop - 3 * 16);
+        expect(
+          Math.abs(s.screen.left - s.column.left - (s.column.right - s.screen.right)),
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+    // the seats lie under the screen, inside the page
+    expect(s.seats.length).toBeGreaterThan(3);
+    for (const seat of s.seats) {
+      expect(seat.top).toBeGreaterThanOrEqual(s.screen.bottom);
+      expect(seat.left).toBeGreaterThanOrEqual(0);
+      expect(seat.right).toBeLessThanOrEqual(s.width);
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, 'no sideways scroll of the page').toBeLessThanOrEqual(0);
+  });
+}
+
+test('a photo on the screen keeps its shape', async ({ page }) => {
+  for (const path of [CINEMA_LAB, realCinema()]) {
+    await open(page, path);
+    await loadAll(page);
+    const photos = await page.locator('main .cinema__reel li').evaluateAll((items) =>
+      items.map((li) => {
+        const img = li.querySelector('img')!;
+        const r = img.getBoundingClientRect();
+        const b = li.getBoundingClientRect();
+        return {
+          id: (li as HTMLElement).dataset.photoId,
+          shown: r.width / r.height,
+          own: img.naturalWidth / img.naturalHeight,
+          fit: getComputedStyle(img).objectFit,
+          filter: getComputedStyle(img).filter,
+          width: r.width / b.width,
+          height: r.height / b.height,
+        };
+      }),
+    );
+    if (path === CINEMA_LAB) {
+      expect(
+        photos.some((p) => p.own < 1),
+        'standing photos',
+      ).toBe(true);
+      expect(
+        photos.some((p) => p.own > 16 / 9 - 0.01),
+        'photos as wide as the screen',
+      ).toBe(true);
+    }
+    for (const p of photos) {
+      const name = `${path}: ${p.id}`;
+      // nothing cut or squeezed, nothing tinted
+      expect(Math.abs(p.shown / p.own - 1), `${name}: ${p.shown} for ${p.own}`).toBeLessThanOrEqual(
+        0.02,
+      );
+      expect(p.fit, name).toBe('contain');
+      expect(p.filter, name).toBe('none');
+      // whole on the screen, as big as the screen lets it be
+      expect(Math.max(p.width, p.height), name).toBeLessThanOrEqual(1.005);
+      expect(Math.max(p.width, p.height), name).toBeGreaterThan(0.99);
+    }
+  }
+});
+
+test('only the first photo of the cinema loads at once', async ({ page }) => {
+  // 48 photos: opening the cinema fetches the first one, the others as they come to the screen
+  const fetched = new Set<string>();
+  page.on('response', (res) => {
+    if (res.request().resourceType() === 'image') fetched.add(new URL(res.url()).pathname);
+  });
+  await open(page, CINEMA_LAB);
+  const pictures = await page.locator('main .cinema__reel img').evaluateAll((imgs) =>
+    imgs.map((img) => {
+      const sources = [img, ...(img.closest('picture')?.querySelectorAll('source') ?? [])];
+      return {
+        loading: img.getAttribute('loading'),
+        sizes: img.getAttribute('sizes'),
+        ratio: Number(img.getAttribute('width')) / Number(img.getAttribute('height')),
+        files: sources.flatMap((el) =>
+          (el.getAttribute('srcset') ?? '')
+            .split(',')
+            .filter(Boolean)
+            .map((c) => new URL(c.trim().split(/\s+/)[0]!, location.href).pathname),
+        ),
+      };
+    }),
+  );
+  expect(pictures).toHaveLength(LONG.photos.length);
+  await expect(page.locator('main .cinema img[loading="eager"]')).toHaveCount(1);
+  expect(pictures[0]!.loading).toBe('eager');
+  for (const [i, p] of pictures.entries()) {
+    if (i > 0) expect(p.loading, `photo ${i + 1}`).toBe('lazy');
+  }
+  // of all the photos of the album, one has come. Counted by photo, not by file: under the
+  // emulation of a phone Chrome first lays the page out 980 px wide and may fetch the first photo
+  // in two sizes (the quick viewer's too)
+  const photo = (file: string) => file.replace(/_[^_/.]+\.\w+$/, '');
+  const came = new Set(
+    pictures
+      .flatMap((p) => p.files)
+      .filter((file) => fetched.has(file))
+      .map(photo),
+  );
+  expect([...came], 'photos of the album fetched at once').toEqual([photo(pictures[0]!.files[0]!)]);
+  // `sizes` is the width a photo takes when the hall fills the screen: the whole width of the
+  // window, or less for a photo narrower than the window, which the height holds back
+  const window = page.viewportSize()!;
+  for (const [i, p] of pictures.entries()) {
+    const said = (await sizesInPx(page, p.sizes!))!;
+    const projected = Math.min(window.width, window.height * p.ratio);
+    expect(said / projected, `photo ${i + 1}: sizes ${said} for ${projected} px`).toBeGreaterThan(
+      0.99,
+    );
+    expect(said / projected, `photo ${i + 1}: sizes ${said} for ${projected} px`).toBeLessThan(
+      1.01,
+    );
+  }
+});
+
+test('the tabs over the cinema: Kino is current', async ({ page }) => {
+  const album = realAlbums().find((a) => a.id === REAL)!;
+  await open(page, realCinema());
+  await expect(page.locator('main h1')).toHaveText(album.nazev);
+  const tabs = page.locator('main .mode-tabs a');
+  await expect(tabs).toHaveText(['Album', 'Rychlý prohlížeč', 'Kino', /^Stáhnout/]);
+  await expect(tabs.nth(2)).toHaveAttribute('href', realCinema());
+  const current = await tabs.evaluateAll((links) =>
+    links.map((a) => a.getAttribute('aria-current')),
+  );
+  expect(current).toEqual([null, null, 'page', null]);
+  // under the heading, over the hall
+  const tabsBox = (await page.locator('main .mode-tabs').boundingBox())!;
+  const hall = (await page.locator('main .cinema').boundingBox())!;
+  expect(tabsBox.y + tabsBox.height).toBeLessThan(hall.y);
+  // a draft among the photos is said once, over the hall
+  await expect(page.locator('main .draft-note')).toHaveCount(1);
+  const note = (await page.locator('main .draft-note').boundingBox())!;
+  expect(note.y + note.height).toBeLessThanOrEqual(hall.y);
+  // and the album leads here
+  await open(page, routes.album(REAL));
+  await page.locator('main .mode-tabs a').nth(2).click();
+  await page.waitForURL(`**${realCinema()}`);
+  await expect(page.locator('main .cinema__reel li')).toHaveCount(realPhotos().length);
 });

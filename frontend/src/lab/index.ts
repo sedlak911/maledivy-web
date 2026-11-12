@@ -19,6 +19,7 @@ export const labPages = {
   fotka: () => import('./fotka.astro'),
   police: () => import('./police.astro'),
   prohlizec: () => import('./prohlizec.astro'),
+  kino: () => import('./kino.astro'),
 } as const;
 
 export type LabPage = keyof typeof labPages;
@@ -33,6 +34,7 @@ export const ownLayout: readonly LabPage[] = [
   'fotka',
   'police',
   'prohlizec',
+  'kino',
 ];
 
 export { isLabEnabled };

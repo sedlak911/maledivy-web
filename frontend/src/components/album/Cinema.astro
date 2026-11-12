@@ -1,0 +1,177 @@
+---
+/**
+ * The cinema of an album (plan 5C, Task 1): a hall of paper the album is projected in. A cream
+ * screen between two wine curtains, drawn back to its edges, and a row of deep seats under it,
+ * each cut to the shape `seat` (assets/shapes/seat.svg, a domed back with an armrest out at each
+ * side): nothing but `Paper`, lying still at lift 1 to 3, with no hardware, so the page carries two
+ * materials, this paper and the cardboard logo of the bar. Text lies only on paper: the heading
+ * and the tabs over the hall, the play button under the screen.
+ *
+ * On the screen the photos of the album are one row, in the album's order, that scrolls sideways
+ * and stops at each photo: by thumb, wheel or keyboard (the row takes the focus). So without a
+ * script, with reduced motion or in a weak browser every photo can still be seen (ADR 0009: the
+ * cinema as a row of photos). A photo is projected, not printed: a bare picture, whole and in its
+ * own shape on the dark screen, with no frame, filter, caption or link. The row lies over the
+ * screen's paper, not in it: the paper is cut and casts its shadow by a clip-path and a filter,
+ * and a row as long as the album has no place under either (Sheet.astro, Safari).
+ *
+ * The play button and the controls are here already, hidden, for the script of Task 2: the button
+ * under the screen, an empty box for the controls and their template, so every word of them is
+ * the page's (cs.json) and none the script's. All of it lies inside the hall, which the script
+ * takes to the whole screen.
+ *
+ * Only the first picture is fetched at once, the others as they come to the screen. Its `sizes`
+ * is the width a photo takes when the hall fills the screen (plan 5C, decision 6): the whole
+ * window, or for a photo narrower than the window the height of it times the photo's shape, as
+ * the quick viewer tells a picture by its shape. A draft among the photos is said once, over the
+ * hall, as over the pages of the album.
+ */
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+import { cutPolygon } from '../../../tools/lib/cut';
+import cs from '../../i18n/cs.json';
+import type { PhotoData } from '../../lib/schemas';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+import { hash32, texOffset } from '../materials/types';
+import PaperButton from '../PaperButton.astro';
+import '../paper-tag.css';
+import './cinema.css';
+
+interface Props {
+  /** the album's key in gallery.json: the seed of its hall */
+  album: string;
+  photos: { foto: PhotoData & { id: string }; image: ImageMetadata }[];
+}
+
+const { album, photos } = Astro.props;
+const t = cs.gallery.kino;
+
+/** the pictures a photo may fetch: the quick viewer's, so the build makes none of its own */
+const WIDTHS = [480, 800, 1200, 1600];
+/** how many seconds a photo stays on the screen, as the visitor may choose; 5 s at first */
+const SPEEDS = [3, 5, 8, 12] as const;
+const SPEED = 5;
+/** the seats in the row along the bottom of the hall */
+const SEATS = 12;
+
+/**
+ * The width a photo shows at when the hall fills the screen, for the browser to pick a picture
+ * by: the whole width of the window, unless the window is wider than the photo's shape, and then
+ * its height times that shape.
+ */
+function projectedSizes(image: ImageMetadata): string {
+  const ratio = (image.width / image.height).toFixed(4);
+  return `(min-aspect-ratio: ${image.width}/${image.height}) calc(100vh * ${ratio}), 100vw`;
+}
+
+const seed = hash32(`cinema-${album}`);
+const reel = photos.map(({ foto, image }) => ({
+  foto,
+  image,
+  ratio: (image.width / image.height).toFixed(4),
+  sizes: projectedSizes(image),
+}));
+---
+
+{reel.length > 0 && (
+  <>
+    {photos.some(({ foto }) => foto.draft) && <DraftNote />}
+    <div class="cinema">
+      <div class="cinema__stage">
+        <Paper class="cinema__curtain cinema__curtain--left" color="wine" lift={2} seed={seed + 1}>
+          <span class="cinema__folds" />
+        </Paper>
+        <div class="cinema__screen">
+          <Paper class="cinema__screen-paper" color="cream" lift={1} static seed={seed} />
+          <ol class="cinema__reel" tabindex="0" aria-label={t.platno}>
+            {reel.map(({ foto, image, ratio, sizes }, i) => (
+              <li data-photo-id={foto.id} style={`--cinema-photo-ratio: ${ratio}`}>
+                <Picture
+                  class="cinema__photo"
+                  src={image}
+                  alt={foto.alt}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  formats={['avif', 'webp']}
+                  widths={WIDTHS}
+                  sizes={sizes}
+                />
+              </li>
+            ))}
+          </ol>
+        </div>
+        <Paper class="cinema__curtain cinema__curtain--right" color="wine" lift={2} seed={seed + 2}>
+          <span class="cinema__folds" />
+        </Paper>
+      </div>
+      <PaperButton class="cinema__play" variant="secondary" seed={seed + 3} hidden>
+        {t.prehrat}
+      </PaperButton>
+      <div class="cinema__controls" hidden />
+      <template class="cinema__controls-template">
+        <div class="cinema__bar" role="group" aria-label={t.ovladani}>
+          <button type="button" class="cinema__control" data-action="toggle">
+            <span data-when="playing">{t.pozastavit}</span>
+            <span data-when="paused" hidden>
+              {t.pokracovat}
+            </span>
+          </button>
+          <button type="button" class="cinema__control" data-action="prev">
+            {t.predchozi}
+          </button>
+          <button type="button" class="cinema__control" data-action="next">
+            {t.dalsi}
+          </button>
+          <button type="button" class="cinema__control" data-action="leave">
+            {t.odejit}
+          </button>
+          <button
+            type="button"
+            class="cinema__control"
+            data-action="desk"
+            popovertarget="cinema-desk"
+          >
+            {t.pult}
+          </button>
+        </div>
+        <div class="cinema__desk" id="cinema-desk" popover>
+          <fieldset class="cinema__speed">
+            <legend class="note">{t.rychlost}</legend>
+            <div class="paper-tags">
+              {SPEEDS.map((speed, k) => (
+                <label
+                  class="paper-tag"
+                  style={`--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(seed + 10 + k)}; --paper-tag-cut: ${cutPolygon(seed + 10 + k)}`}
+                >
+                  <input
+                    class="visually-hidden"
+                    type="radio"
+                    name="cinema-speed"
+                    value={speed}
+                    checked={speed === SPEED}
+                  />
+                  <span class="paper-tag__lift" aria-hidden="true">
+                    <span class="paper-tag__paper" />
+                  </span>
+                  <span class="paper-tag__text">{t.sekund.replace('{n}', String(speed))}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      </template>
+      <div class="cinema__seats" aria-hidden="true">
+        {Array.from({ length: SEATS }, (_, k) => (
+          <Paper
+            class="cinema__seat"
+            shape="seat"
+            color="deep"
+            lift={2}
+            static
+            seed={seed + 20 + k}
+          />
+        ))}
+      </div>
+    </div>
+  </>
+)}

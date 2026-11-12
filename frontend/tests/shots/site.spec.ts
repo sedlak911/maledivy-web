@@ -2400,6 +2400,40 @@ test.describe('the gallery', () => {
     for (const mode of ALBUM_MODES) expect(sitemap, mode).not.toContain(`/${mode}/`);
   });
 
+  test('a cinema exists for an album with a page and carries noindex', async ({ page }) => {
+    // plan 5C: /galerie/<album>/kino/ is there for every album with a page of its own, and only
+    // for those; the lab build served here shows the drafts, so tabor-2026 has one
+    const albums = Object.entries(content('gallery') as Record<string, Album>);
+    for (const [id, album] of albums) {
+      const status = (await page.request.get(routes.mode(id, 'kino'))).status();
+      expect(status, id).toBe(album.fotky.length > 0 ? 200 : 404);
+    }
+    const cinema = routes.mode('tabor-2026', 'kino');
+    await open(page, cinema);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /\bnoindex\b/);
+    await expect(page).toHaveTitle(new RegExp(`^Kino: ${albumOf('tabor-2026').nazev}\\b`));
+    await expect(page.locator('main h1')).toHaveText(albumOf('tabor-2026').nazev);
+    await expect(page.locator('main .cinema__reel li')).toHaveCount(
+      albumOf('tabor-2026').fotky.length,
+    );
+    // all the albums under it, as under an album
+    await expect(page.locator(`main a[href="${routes.gallery}"]`)).toHaveText(
+      cs.gallery.vsechnaAlba,
+    );
+
+    // production leaves the drafts out: an album has a cinema there only with a published photo.
+    // Today none has one, so no cinema is built at all; and the sitemap never lists one
+    const DIST = 'node_modules/.cache/dist-prod';
+    const own = albums.filter(([, album]) => album.fotky.some((foto) => !foto.draft));
+    const built = readdirSync(`${DIST}/galerie`).filter((dir) =>
+      existsSync(`${DIST}/galerie/${dir}/kino/index.html`),
+    );
+    expect(built.sort()).toEqual(own.map(([id]) => id).sort());
+    const sitemap = readFileSync(`${DIST}/sitemap.xml`, 'utf8');
+    expect(sitemap).toContain(`${routes.gallery}<`);
+    expect(sitemap).not.toContain('/kino/');
+  });
+
   test('the production shelf never shows a draft', async ({ page }) => {
     // plan 5B, Task 1: a cover carries its album's first published photo, or a drawing where there
     // is none. Today every album on the shelf is Rajče alone or drafts alone there, so all three
@@ -2774,13 +2808,23 @@ test.describe('the whole site', () => {
   });
 
   // the landing page, an album of 48 photos, the shelf and the quick viewer of those 48, under the
-  // logo of the bar (plans 5A and 5B)
-  for (const path of ['/', '/lab/album/', '/galerie/', '/lab/police/', '/lab/prohlizec/']) {
+  // logo of the bar (plans 5A and 5B); and the cinema, which is paper alone under that cardboard
+  // logo: its photos are projected, no print (plan 5C)
+  const HALL = ['paper', 'cardboard'];
+  for (const [path, only] of [
+    ['/'],
+    ['/lab/album/'],
+    ['/galerie/'],
+    ['/lab/police/'],
+    ['/lab/prohlizec/'],
+    ['/lab/kino/', HALL],
+    ['/galerie/tabor-2026/kino/', HALL],
+  ] as [string, string[]?][]) {
     test(`three materials on a screen at most${path === '/' ? '' : `: ${path}`}`, async ({
       page,
     }) => {
       await open(page, path);
-      const crowded = await page.evaluate(() => {
+      const { crowded, seen } = await page.evaluate(() => {
         const kinds = {
           paper: '.m-paper',
           cardboard: '.m-cardboard',
@@ -2789,6 +2833,7 @@ test.describe('the whole site', () => {
           film: '.m-film',
         };
         const out: { y: number; on: string[] }[] = [];
+        const all = new Set<string>();
         const height = innerHeight;
         for (let y = 0; y < document.documentElement.scrollHeight; y += height / 2) {
           window.scrollTo({ top: y, behavior: 'instant' });
@@ -2800,12 +2845,14 @@ test.describe('the whole site', () => {
               }),
             )
             .map(([kind]) => kind);
+          for (const kind of on) all.add(kind);
           if (on.length > 3) out.push({ y, on });
         }
         window.scrollTo({ top: 0, behavior: 'instant' });
-        return out;
+        return { crowded: out, seen: [...all] };
       });
       expect(crowded).toEqual([]);
+      if (only) expect(seen.sort(), 'the materials of the page').toEqual([...only].sort());
     });
   }
 });

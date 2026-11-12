@@ -40,6 +40,8 @@ export const DESIGN_WIDTH_PX: Record<string, number> = {
   beach: 1440,
   sea: 1440,
   coconut: 118,
+  // a seat of the cinema's row (components/album/Cinema.astro), at its widest
+  seat: 64,
 };
 
 /** strips are laid once at natural size (mask-size max(1920px, 100%)): no seam under 1920 px */
