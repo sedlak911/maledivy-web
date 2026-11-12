@@ -60,7 +60,7 @@ Doplněno týž den večer, po proklikání starého návrhu. Patří ke kroku 3
     1. **Načtení.** Při prvním otevření je scéna prázdná, bez lišty a bez oznámení. Časovač, který lištu ukázal po 4 s sám, odešel.
     2. **Co lištu a oznámení ukáže:** pohyb myši nebo pera (chvění pod 4 px od posledního bodu se nepočítá), ťuknutí nebo klik, jakákoli klávesa a fokus v liště nebo v oznámení. Objeví se na svém místě a prolnou se dovnitř.
     3. **Kdy zmizí.** Po 3 s bez pohybu, ťuknutí a klávesy, a to jen nahoře v hero (`scrollY` pod 50 px). Níž na stránce lišta zůstává jako menu stránky. Po návratu nahoru platí 3 s klidu znovu.
-    4. **Kdy nezmizí:** dokud nad lištou nebo oznámením stojí myš, dokud je v nich fokus a dokud je otevřené nastavení, menu na telefonu nebo Informace. Až to skončí, běží 3 s znovu.
+    4. **Kdy nezmizí:** dokud nad lištou nebo oznámením stojí myš, dokud je v nich fokus z klávesnice (nebo ze čtečky obrazovky, tedy fokus s obrysem, `:focus-visible`) a dokud je otevřené nastavení, menu na telefonu nebo Informace. Až to skončí, běží 3 s znovu. Fokus, který v liště zůstal po kliknutí nebo ťuknutí, ji nedrží (oprava po review 2026-11-12). Esc po kliknutí na kolečko vrátí fokus na kolečko i s obrysem; ten lištu drží, protože obrys nesmí zmizet s ní.
     5. **Příchod zevnitř webu a Zpět** (i z mezipaměti prohlížeče): lišta je vidět hned, bez prolnutí. Po 3 s klidu nahoře zmizí jako po pohybu myši.
     6. **Telefon.** Ťuknutí ukáže lištu na 3 s klidu. Tlačítka v hero jsou vidět vždy.
     7. **Kdy nic neschovávat:** s omezeným pohybem, bez JS a bez `animation-timeline` lišta prostě stojí.

@@ -13,8 +13,10 @@
  *   above the window, but still there for a screen reader and for focus;
  * - `data-bar-came`: the first time they came without a scroll, so they fade in from nothing.
  *
- * They never go while the mouse is over them, while focus is in them or while a popover of the bar
- * is open (the settings, Informace, a phone's menu); the three seconds start again when that ends.
+ * They never go while the mouse is over them, while focus from the keyboard or a screen reader is
+ * in them (the focus that wears a ring, :focus-visible; a click or a tap leaves focus behind
+ * without one, and that does not hold them) or while a popover of the bar is open (the settings,
+ * Informace, a phone's menu); the three seconds start again when that ends.
  * Under reduced motion, without a script or without scroll-driven animations the styles hide
  * nothing, whatever this says. A visitor who came from another page of the site has them at once:
  * the head script marks that (`data-arrived-inside`).
@@ -41,11 +43,11 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
   let last: { x: number; y: number } | undefined;
   /** the kind of the last pointer: a finger leaves a :hover behind where it tapped */
   let pointer = '';
-  /** a pointer went down outside the bar while it could not be seen */
+  /** the main button went down outside the bar while it could not be seen */
   let revealing = false;
-  let below = false;
+  /** below the top of the hero, where the bar stays: kept by the scroll, not read on every move */
+  let below = win.scrollY >= ARRIVED_PX;
 
-  const atTop = () => win.scrollY < ARRIVED_PX;
   const inBar = (target: EventTarget | null) =>
     target instanceof Element && target.closest(BAR) !== null;
   const any = (selector: string) => {
@@ -56,33 +58,33 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
       return false;
     }
   };
-  /** fully in sight: a tap on it is no tap in the dark */
+  /** in sight at full strength, if only half in: a tap on it is no tap in the dark */
   const inSight = () => {
     const nav = doc.querySelector('.site-nav')!;
     return +win.getComputedStyle(nav).opacity === 1 && nav.getBoundingClientRect().bottom > 0;
   };
   const held = () =>
     (pointer !== 'touch' && any(':is(.site-nav, .first-screen__notice):hover')) ||
-    any(':is(.site-nav, .first-screen__notice):focus-within') ||
+    any(':is(.site-nav, .first-screen__notice) :focus-visible') ||
     any('.site-nav :popover-open');
 
   const hide = () => {
     timer = 0;
     // what holds the bar starts the calm again when it ends
-    if (!atTop() || held()) return;
+    if (below || held()) return;
     delete data.barShown;
     delete data.barCame;
   };
   /** the three seconds start again, at the top of the hero only */
   const calm = () => {
     win.clearTimeout(timer);
-    timer = 'barShown' in data && atTop() ? win.setTimeout(hide, calmMs) : 0;
+    timer = 'barShown' in data && !below ? win.setTimeout(hide, calmMs) : 0;
   };
   const show = (coming: Coming) => {
     if (!('barShown' in data)) {
-      // the first time without a scroll they come out of nowhere; afterwards they fade in from
-      // wherever the fade out has got to
-      if (coming === 'pointer' && !('barArrived' in data)) data.barCame = '';
+      // the first time without a scroll they come out of nowhere, unless a wheel has brought the
+      // bar half in already; afterwards they fade in from wherever the fade out has got to
+      if (coming === 'pointer' && !('barArrived' in data) && !inSight()) data.barCame = '';
       data.barShown = coming === 'at once' ? '' : 'fade';
       data.barArrived = '';
     }
@@ -92,7 +94,7 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
   win.addEventListener(
     'scroll',
     () => {
-      if (!atTop()) {
+      if (win.scrollY >= ARRIVED_PX) {
         below = true;
         show('scroll');
       } else if (below) {
@@ -121,7 +123,8 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
     (event) => {
       pointer = event.pointerType;
       last = { x: event.clientX, y: event.clientY };
-      revealing = !inBar(event.target) && !inSight();
+      // a right or middle button, or a second finger, opens no link: it arms nothing
+      revealing = event.isPrimary && event.button === 0 && !inBar(event.target) && !inSight();
       show('pointer');
     },
     { capture: true, passive: true },
@@ -154,7 +157,10 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
     },
     { capture: true, passive: true },
   );
-  doc.addEventListener('pointercancel', () => (revealing = false), true);
+  const disarm = () => (revealing = false);
+  for (const type of ['pointercancel', 'contextmenu', 'auxclick']) {
+    doc.addEventListener(type, disarm, true);
+  }
   // focus from a screen reader or a script comes without a key; and a fade must never start again
   // when focus leaves, or the bar would blink
   doc.addEventListener(
@@ -163,6 +169,8 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
       if (!inBar(event.target)) return;
       delete data.barCame;
       show('at once');
+      // at once, also in the middle of a fade in that the mouse has started
+      data.barShown = '';
     },
     true,
   );
@@ -173,13 +181,15 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
   doc.addEventListener('focusout', released, true);
   doc.addEventListener('toggle', released, true);
   // Back out of the browser's cache is a coming from another page of the site as well
-  onShownAgain((fromCache) => {
-    if (fromCache) show('at once');
-  });
+  onShownAgain(
+    (fromCache) => {
+      if (fromCache) show('at once');
+    },
+    win,
+    doc,
+  );
 
   // a reload in the middle of the page starts there
-  if (!atTop()) {
-    below = true;
-    show('scroll');
-  } else if ('arrivedInside' in data) show('at once');
+  if (below) show('scroll');
+  else if ('arrivedInside' in data) show('at once');
 }

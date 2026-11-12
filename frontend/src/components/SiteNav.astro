@@ -158,8 +158,9 @@ const { entries, cta } = Astro.props;
        them where they are, fading in (--dur-fast; a key at once, so a focus ring never waits for
        a fade); three calm seconds at the top of the hero fade them out (--dur-slow), and only
        then do they go above the window, where nothing can press them blind. Gone, they stay for
-       a screen reader and for focus, and focus in either brings both back at once. Without
-       motion, without a script or without scroll-driven animations both simply stay */
+       a screen reader and for focus, and focus from the keyboard in either brings both back at
+       once. Without motion, without a script or without scroll-driven animations both simply
+       stay */
     @media (prefers-reduced-motion: no-preference) {
       @supports (animation-timeline: scroll()) {
         @media (scripting: enabled) {
@@ -216,10 +217,18 @@ const { entries, cta } = Astro.props;
             transition: opacity var(--dur-fast) var(--ease-out);
           }
 
-          /* gone: faded out where they are, then above the window (a jump nobody sees) */
+          /* at once: a key, focus, coming from another page. A transition of none also stops a
+             fade in that the mouse has started (one of 0 s would let it run on to its end) */
+          :global(html[data-bar-shown=''] :is(body:has(.hero) .site-nav, .first-screen__notice)) {
+            transition: none;
+          }
+
+          /* gone: faded out where they are, then above the window (a jump nobody sees). Focus with
+             a ring (from the keyboard or a screen reader) brings both back at once; focus a click
+             left behind wears none, and holds nothing */
           :global(
             html[data-bar-arrived]:not([data-bar-shown]):not(
-                :has(:is(.site-nav, .first-screen__notice):focus-within)
+                :has(:is(.site-nav, .first-screen__notice) :focus-visible)
               )
               :is(body:has(.hero) .site-nav, .first-screen__notice)
           ) {

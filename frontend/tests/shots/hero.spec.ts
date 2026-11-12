@@ -1108,6 +1108,29 @@ test.describe('the menu waits for the scroll on the landing page', () => {
   });
 });
 
+/**
+ * Stops the page's clock, so the three calm seconds pass only when a test says so, and keeps the
+ * browser's own record of how the page was reached: Playwright's fake clock answers it with an
+ * empty list, and the head script reads it (`data-arrived-inside`).
+ */
+async function stopClock(page: Page, at = new Date('2026-07-15T12:00:00+02:00')) {
+  await page.addInitScript(() => {
+    const real = performance;
+    const getEntriesByType = real.getEntriesByType.bind(real);
+    let current = real;
+    Object.defineProperty(window, 'performance', {
+      configurable: true,
+      get: () => current,
+      set: (fake: Performance) => {
+        fake.getEntriesByType = getEntriesByType;
+        current = fake;
+      },
+    });
+  });
+  await page.clock.install({ time: at });
+  await page.clock.pauseAt(new Date(+at + 1000));
+}
+
 /** what the eye sees of the bar and the notice (a closed or missing notice is null) */
 const barLook = (page: Page) =>
   page.evaluate(() => {
@@ -1156,6 +1179,7 @@ test.describe('how the landing page was reached', () => {
   test('coming from another page of the site the bar is there at once and goes after three seconds of calm', async ({
     page,
   }) => {
+    await stopClock(page);
     await open(page, '/o-nas/');
     // the mouse rests where the scene will be, not over the bar
     const { width, height } = page.viewportSize()!;
@@ -1172,9 +1196,10 @@ test.describe('how the landing page was reached', () => {
       await page.evaluate(() => document.querySelector('.site-nav')!.getAnimations().length),
     ).toBe(0);
     await expectBarShown(page, 'at once');
-    await page.waitForTimeout(1500);
+    await page.clock.runFor(2800);
+    await page.waitForTimeout(300);
     await expectBarShown(page, 'before three calm seconds');
-    await expect.poll(async () => (await barLook(page)).bar.opacity, { timeout: 6000 }).toBe(0);
+    await page.clock.runFor(300);
     await page.waitForTimeout(900);
     await expectBarGone(page, 'after three calm seconds');
   });
@@ -1193,6 +1218,7 @@ test.describe('how the landing page was reached', () => {
   // Back without bfcache: the page keeps the referrer of its own entry (empty here, a direct visit),
   // and still the visitor has seen the bare scene of this entry
   test('Back after a direct visit has the menu from the start', async ({ page }) => {
+    await stopClock(page);
     await open(page);
     await page.evaluate(() => {
       location.href = '/o-nas/';
@@ -1202,7 +1228,7 @@ test.describe('how the landing page was reached', () => {
     expect(await page.evaluate(() => 'arrivedInside' in document.documentElement.dataset)).toBe(
       true,
     );
-    expect((await barLook(page)).bar.bottom).toBeGreaterThan(0);
+    await expectBarShown(page, 'at once');
   });
 });
 
@@ -1219,8 +1245,7 @@ test.describe('the bar comes and goes as the controls of a player', () => {
   const START = new Date('2026-07-15T12:00:00+02:00');
 
   async function openPaused(page: Page) {
-    await page.clock.install({ time: START });
-    await page.clock.pauseAt(new Date(+START + 1000));
+    await stopClock(page, START);
     await open(page);
     await page.waitForTimeout(300);
   }
@@ -1403,6 +1428,10 @@ test.describe('the bar comes and goes as the controls of a player', () => {
     await page.clock.runFor(10_000);
     await settle(page);
     await expectBarShown(page, 'with focus in it');
+    expect(
+      await page.evaluate(() => document.activeElement!.matches(':focus-visible')),
+      'with its ring',
+    ).toBe(true);
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     await calmDown(page);
     await expectBarGone(page, 'once focus has left it');
@@ -1424,6 +1453,77 @@ test.describe('the bar comes and goes as the controls of a player', () => {
     await popover.evaluate((el: HTMLElement) => el.hidePopover());
     await calmDown(page);
     await expectBarGone(page, 'once the settings have closed');
+  });
+
+  // decision 4 holds the bar for focus from the keyboard or a screen reader only, the focus that
+  // wears a ring (:focus-visible); a click leaves focus behind without one
+  test('focus a click leaves behind does not hold the bar, focus with a ring does', async ({
+    page,
+  }) => {
+    await openPaused(page);
+    const { width, height } = page.viewportSize()!;
+    await moveMouse(page);
+    await settle(page);
+    const inBar = await page.locator(GEAR).isVisible();
+    const control = inBar ? GEAR : '.site-nav__toggle';
+    const popover = page.locator(inBar ? '#site-settings' : '#site-menu');
+    // opened and closed again by the mouse: focus stays on the gear, without a ring
+    await clickInBar(page, control);
+    await expect(popover).toBeVisible();
+    await clickInBar(page, control);
+    await expect(popover).toBeHidden();
+    await page.mouse.move(width * 0.1, height - 10, { steps: 4 });
+    expect(await underMouse(page), 'the mouse off the bar').toBe(false);
+    const focus = () =>
+      page.evaluate(() => ({
+        onControl: document.activeElement?.closest('.site-nav') !== null,
+        ring: document.activeElement?.matches(':focus-visible') ?? false,
+      }));
+    expect(await focus()).toEqual({ onControl: true, ring: false });
+    await calmDown(page);
+    await expectBarGone(page, 'with focus left behind by the mouse');
+    // Esc gives the focus back to the gear wearing its ring: a ring must never go off with the bar
+    await moveMouse(page);
+    await settle(page);
+    await clickInBar(page, control);
+    await expect(popover).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(popover).toBeHidden();
+    await page.mouse.move(width * 0.1, height - 10, { steps: 4 });
+    expect(await focus()).toEqual({ onControl: true, ring: true });
+    await page.clock.runFor(10_000);
+    await settle(page);
+    await expectBarShown(page, 'with the ring on the gear');
+  });
+
+  test('a bar half in view does not blink when the mouse moves', async ({ page }) => {
+    await openPaused(page);
+    // a wheel brings no pointer: the bar rides half in with the scroll
+    await page.evaluate(() => window.scrollTo({ top: 25, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    const { bar } = await barLook(page);
+    expect(bar.bottom, 'half in view').toBeGreaterThan(0);
+    expect(bar.top, 'half in view').toBeLessThan(0);
+    await moveMouse(page);
+    const seen: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      seen.push((await barLook(page)).bar.opacity);
+      await page.waitForTimeout(30);
+    }
+    expect(Math.min(...seen)).toBe(1);
+    await expectBarShown(page, 'in its place');
+  });
+
+  // the guard of the tap that brings the bar (above) is for the main button only
+  test('after a right click a scripted click on a link of the bar follows it', async ({ page }) => {
+    await openPaused(page);
+    await moveMouse(page);
+    await calmDown(page);
+    await expectBarGone(page, 'before the right click');
+    const { x, y } = await quietSpot(page);
+    await page.mouse.click(x, y, { button: 'right' });
+    await page.locator('.site-nav__cta').evaluate((el: HTMLElement) => el.click());
+    await page.waitForURL((url) => url.pathname !== '/', { timeout: 3000 });
   });
 
   test('scrolled down the bar stays however long nothing moves; back at the top calm takes it away again', async ({
@@ -1482,6 +1582,19 @@ test.describe('the bar comes and goes as the controls of a player', () => {
     await expectBarShown(page, 'with focus on Přihlášení');
   });
 
+  test('focus without a key from the bare start brings the bar, and calm takes it away', async ({
+    page,
+  }) => {
+    await openPaused(page);
+    // a screen reader or a script: no key comes with it
+    await page.locator('.site-nav__cta').focus();
+    await expectBarShown(page, 'with focus on Přihlášení');
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await calmDown(page);
+    // gone as after the mouse, not waiting for the first scroll again
+    await expectBarGone(page, 'after three calm seconds');
+  });
+
   test('Tab brings the bar at once with its focus ring', async ({ page }) => {
     await openPaused(page);
     const seen = () =>
@@ -1502,6 +1615,12 @@ test.describe('the bar comes and goes as the controls of a player', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     await calmDown(page);
     await expectBarGone(page, 'before the second Tab');
+    await page.keyboard.press('Tab');
+    expect(await seen()).toEqual({ bar: '1', top: 0, inBar: true, ring: true });
+    // and in the middle of the fade in that a move of the mouse has started
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await calmDown(page);
+    await moveMouse(page);
     await page.keyboard.press('Tab');
     expect(await seen()).toEqual({ bar: '1', top: 0, inBar: true, ring: true });
   });
@@ -1665,13 +1784,14 @@ test.describe('the landing catches up with what happened meanwhile', () => {
   /**
    * A page in the Chromium with the back/forward cache, as the project would have it. The window
    * notes whether it came back out of the cache (`restored`) and counts the cross-fades of day and
-   * night (`fades`).
+   * night (`fades`). A clock `stopped` passes only when the test says so (page.clock.runFor).
    */
   async function cachedPage(
     browser: Browser,
     { project }: TestInfo,
     baseURL: string | undefined,
     time: string,
+    { stopped = false } = {},
   ) {
     const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, locale } =
       project.use;
@@ -1679,7 +1799,10 @@ test.describe('the landing catches up with what happened meanwhile', () => {
       ...{ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId },
       ...{ locale, colorScheme: 'light' },
     });
-    await context.clock.setFixedTime(new Date(time));
+    if (stopped) {
+      await context.clock.install({ time: new Date(time) });
+      await context.clock.pauseAt(new Date(+new Date(time) + 1000));
+    } else await context.clock.setFixedTime(new Date(time));
     await context.addInitScript(() => {
       // the motion runs, as everywhere in the suite (base.ts)
       if (localStorage.getItem('motion-paused') === null) {
@@ -1825,12 +1948,58 @@ test.describe('the landing catches up with what happened meanwhile', () => {
         testInfo,
         baseURL,
         '2026-07-15T12:00:00+02:00',
+        { stopped: true },
       );
       try {
         await open(page);
         await awayAndBack(page, async () => {});
         await expectBarShown(page, 'at once');
-        await expect.poll(async () => (await barLook(page)).bar.opacity, { timeout: 6000 }).toBe(0);
+        await page.clock.runFor(2800);
+        await page.waitForTimeout(300);
+        await expectBarShown(page, 'before three calm seconds');
+        await page.clock.runFor(300);
+        await page.waitForTimeout(900);
+        await expectBarGone(page, 'after three calm seconds');
+      } finally {
+        await close();
+      }
+    },
+  );
+
+  // a link of the bar pressed with the mouse keeps its focus, without a ring, through the cache
+  cached(
+    'left by a link of the bar and back out of the cache, three calm seconds take the bar away',
+    async ({ cacheChromium, baseURL }, testInfo) => {
+      const { page, close } = await cachedPage(
+        cacheChromium,
+        testInfo,
+        baseURL,
+        '2026-07-15T12:00:00+02:00',
+        { stopped: true },
+      );
+      try {
+        await open(page);
+        const { width, height } = page.viewportSize()!;
+        await page.mouse.move(width / 2, height * 0.3);
+        await page.mouse.move(width / 2 + 40, height * 0.3 + 20, { steps: 4 });
+        await page.waitForTimeout(900);
+        await clickInBar(page, '.site-nav__cta');
+        await page.waitForURL((url) => url.pathname !== '/');
+        await page.goBack({ waitUntil: 'commit' });
+        await page.waitForURL((url) => url.pathname === '/', { waitUntil: 'commit' });
+        expect(
+          await page.evaluate(() => (window as unknown as { restored?: boolean }).restored),
+          'the landing came back from the cache, as it was left',
+        ).toBe(true);
+        // the mouse is still over Přihlášení as the page left it: away from the bar
+        await page.mouse.move(width / 2, height * 0.6, { steps: 4 });
+        expect(
+          await page.evaluate(() => ({
+            onCta: document.activeElement?.matches('.site-nav__cta') ?? false,
+            ring: document.activeElement?.matches(':focus-visible') ?? false,
+          })),
+        ).toEqual({ onCta: true, ring: false });
+        await page.clock.runFor(3100);
         await page.waitForTimeout(900);
         await expectBarGone(page, 'after three calm seconds');
       } finally {
