@@ -11,8 +11,14 @@ const draft = z.boolean().optional();
 const paragraphs = z.array(z.string().min(1)).min(1);
 const link = z.object({ text: z.string().min(1), href: z.string().min(1) }).strict();
 
-/** what goes into an address: a key of gallery.json, the id of a photo */
-const slug = /^[a-z0-9-]+$/;
+/**
+ * What goes into an address, a key of gallery.json or the id of a photo: words of a-z and 0-9 joined
+ * by single dashes, the shape lib/photo-id.ts gives a file name.
+ */
+const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SLUG_RULE = 'a-z and 0-9, words joined by single dashes';
+/** plans 5B and 5C put the ways to view an album next to its photos: /galerie/<album>/<mode>/ */
+const ALBUM_MODES = new Set(['prohlizec', 'kino', 'stahnout']);
 
 const eventStates = z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probehlo']);
 /** a camp or a weekend: an event, and the album of its photos */
@@ -104,7 +110,7 @@ export const articleSchema = z
     autor: z.string().optional(),
     nahled: z.string().optional(),
     /** the album of its photos, a key of gallery.json; without it, the camp of its year */
-    album: z.string().regex(slug, 'an album is a key of gallery.json').optional(),
+    album: z.string().regex(slug, `an album is a key of gallery.json: ${SLUG_RULE}`).optional(),
     draft,
   })
   .strict();
@@ -128,7 +134,7 @@ export const photoSchema = z
     soubor: z.string().min(1),
     alt: z.string().trim().min(1),
     /** its address when the file name will not do (lib/photo-id.ts) */
-    id: z.string().regex(slug, 'an id is a-z, 0-9 and dashes').optional(),
+    id: z.string().regex(slug, `an id is ${SLUG_RULE}`).optional(),
     ramecek: z.enum(['instax', 'classic']).optional(),
     /** only a classic print takes a filter */
     filtr: z.enum(['zadny', 'teply', 'vybledly', 'cb']).optional(),
@@ -156,10 +162,17 @@ export const gallerySchema = z
     album.fotky.forEach((foto, i) => {
       const id = photoId(foto);
       const first = seen.get(id);
-      if (!slug.test(id)) {
+      // a hand-written id answers to its own pattern above, whatever the file is called
+      if (!foto.id && !slug.test(id)) {
         ctx.addIssue({
           code: 'custom',
           message: `${foto.soubor} has no letter or digit in its name: give it an id`,
+          path: ['fotky', i, 'id'],
+        });
+      } else if (ALBUM_MODES.has(id)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `${foto.soubor} would be "${id}", the name of a way to view the album: give it another id`,
           path: ['fotky', i, 'id'],
         });
       } else if (first !== undefined) {

@@ -2,6 +2,7 @@ import cs from '../i18n/cs.json';
 import { pragueDay } from './format';
 import { isLabEnabled } from './lab-flag';
 import type {
+  ArticleData,
   DocumentData,
   EventData,
   GalleryData,
@@ -160,6 +161,29 @@ export function teamProblems(team: TeamData[]): string[] {
   const names = leaders.map((person) => person.jmeno).join(', ');
   return [
     `team: ${leaders.length} people are hlavni-vedouci (${names}), there must be exactly one`,
+  ];
+}
+
+/**
+ * An album goes by its event (`<typ>-<rok>`), and an article names only an album that is there: a
+ * typo would build, and its pile on the board would quietly show drawings instead of the photos. An
+ * article without `album` is fine, it takes the camp of its year (lib/board.ts).
+ */
+export function albumProblems(
+  articles: (Pick<ArticleData, 'album'> & { id: string })[],
+  albums: (Pick<GalleryData, 'typ' | 'rok'> & { id: string })[],
+): string[] {
+  const keys = new Set(albums.map((album) => album.id));
+  return [
+    ...albums
+      .filter((album) => album.id !== `${album.typ}-${album.rok}`)
+      .map(
+        (album) =>
+          `gallery: "${album.id}" is the ${album.typ} of ${album.rok}, its key must be "${album.typ}-${album.rok}"`,
+      ),
+    ...articles
+      .filter((article) => article.album && !keys.has(article.album))
+      .map((article) => `articles/${article.id}: album "${article.album}" is not in gallery.json`),
   ];
 }
 

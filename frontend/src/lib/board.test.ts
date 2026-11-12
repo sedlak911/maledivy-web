@@ -89,7 +89,6 @@ describe('boardItems', () => {
       [
         article({ id: 'weekend', stitek: 'fotky', datum: '2025-10-01', album: 'vikendovka-2025' }),
         article({ id: 'camp', stitek: 'fotky', datum: '2025-09-01' }),
-        article({ id: 'nowhere', stitek: 'fotky', datum: '2025-08-01', album: 'tabor-2099' }),
       ],
       albums,
       TODAY,
@@ -97,7 +96,6 @@ describe('boardItems', () => {
     const by = Object.fromEntries(items.map((i) => [i.id, i]));
     expect(by.weekend!.photos).toEqual([photo(2), photo(3)]);
     expect(by.camp!.photos).toEqual([photo(1)]);
-    expect(by.nowhere!.photos).toEqual([]);
   });
 
   it('fasteners follow the kind until the budget says otherwise', () => {

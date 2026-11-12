@@ -18,6 +18,7 @@ import {
   publishedLanding,
   yearPages,
   albumOrder,
+  albumProblems,
   albumsWithContent,
   teamProblems,
   applicationActions,
@@ -388,9 +389,36 @@ describe('the albums of the gallery (plan 5A)', () => {
     expect(gallerySchema.safeParse(album([{ soubor: '2025/a.jpg', alt: 'b' }])).success).toBe(true);
   });
 
+  const fits = (foto: { soubor: string; alt: string; id?: string }) =>
+    gallerySchema.safeParse(album([foto])).success;
+  const messages = (fotky: { soubor: string; alt: string; id?: string }[]) =>
+    gallerySchema.safeParse(album(fotky)).error?.issues.map((issue) => issue.message) ?? [];
+
+  it('a hand-written id has the shape a file name would give it, and only its own error', () => {
+    for (const id of ['-ohen', 'ohen-', 'ohen--u-vody']) {
+      expect(fits({ soubor: 'a.jpg', alt: 'a', id }), id).toBe(false);
+    }
+    expect(fits({ soubor: 'a.jpg', alt: 'a', id: 'ohen-u-vody-2' })).toBe(true);
+    // the file name does not matter once the id is written by hand
+    expect(messages([{ soubor: 'a.jpg', alt: 'a', id: 'Ohen' }])).toHaveLength(1);
+    expect(messages([{ soubor: '2026/!!!.jpg', alt: 'a', id: '-x' }]).join()).not.toMatch(
+      /letter or digit/,
+    );
+    expect(messages([{ soubor: '2026/!!!.jpg', alt: 'a' }]).join()).toMatch(/letter or digit/);
+  });
+
+  it('a photo never takes the address of a way to view its album', () => {
+    // plans 5B and 5C put the modes of an album next to its photos
+    for (const mode of ['prohlizec', 'kino', 'stahnout']) {
+      expect(messages([{ soubor: `2026/${mode}.jpg`, alt: 'a' }]).join(), mode).toMatch(
+        new RegExp(`"${mode}".*another id`),
+      );
+      expect(fits({ soubor: 'a.jpg', alt: 'a', id: mode }), mode).toBe(false);
+    }
+    expect(fits({ soubor: '2026/kino-v-lese.jpg', alt: 'a' })).toBe(true);
+  });
+
   it('an id goes into an address: a-z, 0-9 and a dash, and never empty', () => {
-    const fits = (foto: { soubor: string; alt: string; id?: string }) =>
-      gallerySchema.safeParse(album([foto])).success;
     expect(fits({ soubor: 'a.jpg', alt: 'a', id: 'Ohen' })).toBe(false);
     expect(fits({ soubor: 'a.jpg', alt: 'a', id: 'oheň' })).toBe(false);
     expect(fits({ soubor: '2026/!!!.jpg', alt: 'a' })).toBe(false);
@@ -448,6 +476,37 @@ describe('rules over a whole collection, held at build time too (code review A4)
     ).toEqual(['team: 2 people are hlavni-vedouci (A B, C D), there must be exactly one']);
     expect(teamProblems([person('Ema', 'vedouci')])).toEqual([
       'team: 0 people are hlavni-vedouci (), there must be exactly one',
+    ]);
+  });
+
+  const albums = [
+    { id: 'tabor-2025', typ: 'tabor', rok: 2025 },
+    { id: 'vikendovka-2025', typ: 'vikendovka', rok: 2025 },
+  ] as const;
+
+  it('an article names an album that is there', () => {
+    expect(
+      albumProblems(
+        [
+          { id: 'tabor', album: 'tabor-2025' },
+          { id: 'weekend', album: 'vikendovka-2025' },
+        ],
+        [...albums],
+      ),
+    ).toEqual([]);
+    // a typo would build, and the pile would quietly show drawings instead of the photos
+    expect(albumProblems([{ id: 'fotogalerie-2025', album: 'tabor-2o25' }], [...albums])).toEqual([
+      'articles/fotogalerie-2025: album "tabor-2o25" is not in gallery.json',
+    ]);
+  });
+
+  it('a photo article without an album is no problem: it takes the camp of its year', () => {
+    expect(albumProblems([{ id: 'fotogalerie-2023' }], [...albums])).toEqual([]);
+  });
+
+  it('an album goes by its event, or an article without `album` would never find it', () => {
+    expect(albumProblems([], [{ id: 'tabor-25', typ: 'tabor', rok: 2025 }])).toEqual([
+      'gallery: "tabor-25" is the tabor of 2025, its key must be "tabor-2025"',
     ]);
   });
 });

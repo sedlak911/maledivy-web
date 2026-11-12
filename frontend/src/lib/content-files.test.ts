@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import {
   articleSchema,
   documentSchema,
@@ -16,7 +17,21 @@ const root = new URL('../content/', import.meta.url);
 const json = (name: string) => JSON.parse(readFileSync(new URL(`${name}.json`, root), 'utf8'));
 const values = (name: string) => Object.values(json(name)) as Record<string, unknown>[];
 
+/** an article's front matter, read as the YAML it is (quoted or not), and its body */
+function frontMatter(source: string): { data: Record<string, unknown>; body: string } {
+  const [, front, body] = source.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)!;
+  return { data: parse(front!) as Record<string, unknown>, body: body! };
+}
+
 describe('the real content', () => {
+  it('front matter is read with its values quoted or not', () => {
+    const source = "---\ntitulek: 'Fotogalerie'\nalbum: tabor-2026\ndraft: true\n---\nText.\n";
+    expect(frontMatter(source)).toEqual({
+      data: { titulek: 'Fotogalerie', album: 'tabor-2026', draft: true },
+      body: 'Text.\n',
+    });
+  });
+
   it('every file fits its schema', () => {
     const check = (name: string, schema: { parse(v: unknown): unknown }) => {
       for (const item of values(name)) schema.parse(item);
@@ -106,10 +121,7 @@ describe('the real content', () => {
     const albums = Object.keys(json('gallery'));
     const dir = new URL('articles/', root);
     const named = readdirSync(dir).map((file) => {
-      const front = readFileSync(new URL(file, dir), 'utf8').split('---')[1]!;
-      const data = articleSchema.parse(
-        Object.fromEntries([...front.matchAll(/^(\w+): ['"](.*)['"]$/gm)].map((m) => [m[1], m[2]])),
-      );
+      const data = articleSchema.parse(frontMatter(readFileSync(new URL(file, dir), 'utf8')).data);
       return { file, stitek: data.stitek, album: data.album };
     });
     expect(named.filter((a) => a.album).length).toBeGreaterThan(0);
@@ -132,11 +144,7 @@ describe('the real content', () => {
     expect(files.length, 'all but the gallery post with no text').toBeGreaterThanOrEqual(11);
     expect(files).not.toContain('fotogalerie-2023.md');
     for (const file of files) {
-      const source = readFileSync(new URL(file, dir), 'utf8');
-      const [, front, body] = source.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)!;
-      const data = Object.fromEntries(
-        [...front.matchAll(/^(\w+): ['"](.*)['"]$/gm)].map((m) => [m[1], m[2]]),
-      );
+      const { data, body } = frontMatter(readFileSync(new URL(file, dir), 'utf8'));
       articleSchema.parse(data);
       expect(body.trim().length, file).toBeGreaterThan(0);
       expect(body, file).not.toMatch(/<|wp-content|!\[/);

@@ -1,6 +1,7 @@
 import { getCollection, getEntry, render } from 'astro:content';
 import {
   albumOrder,
+  albumProblems,
   assertContent,
   type PublishedLanding,
   published,
@@ -74,10 +75,15 @@ export async function loadDocuments(): Promise<WithId<DocumentData>[]> {
 
 /**
  * The albums, one per event, keyed `<typ>-<rok>`: the newest year first, its camp before its
- * weekend, each without its unconfirmed photos.
+ * weekend, each without its unconfirmed photos. Every article that names an album, drafts too, must
+ * name one that is there (albumProblems): whatever reads an article's album loads these first.
  */
 export async function loadGallery(): Promise<WithId<GalleryData>[]> {
-  const albums = (await getCollection('gallery')).map(withId);
+  const [albums, articles] = await Promise.all([
+    getCollection('gallery').then((entries) => entries.map(withId)),
+    getCollection('articles').then((entries) => entries.map(withId)),
+  ]);
+  assertContent(albumProblems(articles, albums));
   return albumOrder(albums.map((album) => ({ ...album, ...publishedGallery(album) })));
 }
 
