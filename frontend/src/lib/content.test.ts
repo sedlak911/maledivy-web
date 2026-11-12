@@ -17,7 +17,8 @@ import {
   publishedGallery,
   publishedLanding,
   yearPages,
-  yearsWithContent,
+  albumOrder,
+  albumsWithContent,
   teamProblems,
   applicationActions,
   chromeOf,
@@ -26,7 +27,14 @@ import {
   nurseOf,
   splitReferences,
 } from './content';
-import { eventSchema, type EventData, landingSchema, type SiteData, teamSchema } from './schemas';
+import {
+  eventSchema,
+  type EventData,
+  gallerySchema,
+  landingSchema,
+  type SiteData,
+  teamSchema,
+} from './schemas';
 
 const event = (over: Partial<EventData> = {}): EventData => ({
   typ: 'tabor',
@@ -103,6 +111,8 @@ describe('published: a draft stays out of production', () => {
   });
   it('reaches inside a gallery', () => {
     const g = {
+      nazev: 'Tábor 2026',
+      typ: 'tabor' as const,
       rok: 2026,
       fotky: [
         { soubor: 'a.jpg', ramecek: 'instax' as const, alt: 'a', draft: true },
@@ -352,13 +362,75 @@ describe('newsOrder', () => {
   });
 });
 
-describe('yearsWithContent', () => {
-  it('drops a year with neither photos nor an album', () => {
-    const years = [
-      { rok: 2026, externi: 'https://example.com/', fotky: [] },
-      { rok: 2025, fotky: [] },
+describe('the albums of the gallery (plan 5A)', () => {
+  const album = (fotky: { soubor: string; alt: string; id?: string }[]) => ({
+    nazev: 'Tábor 2026',
+    typ: 'tabor',
+    rok: 2026,
+    fotky,
+  });
+
+  it('two photos with one id stop the build', () => {
+    const twins = album([
+      { soubor: '2026/a.jpg', alt: 'a' },
+      { soubor: '2025/a.jpg', alt: 'b' },
+    ]);
+    const result = gallerySchema.safeParse(twins);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.message).join()).toMatch(/"a"/);
+    // a hand-written id keeps them apart
+    const apart = album([
+      { soubor: '2026/a.jpg', alt: 'a' },
+      { soubor: '2025/a.jpg', alt: 'b', id: 'a-2025' },
+    ]);
+    expect(gallerySchema.safeParse(apart).success).toBe(true);
+    // and the same file name may well be in two albums
+    expect(gallerySchema.safeParse(album([{ soubor: '2025/a.jpg', alt: 'b' }])).success).toBe(true);
+  });
+
+  it('an id goes into an address: a-z, 0-9 and a dash, and never empty', () => {
+    const fits = (foto: { soubor: string; alt: string; id?: string }) =>
+      gallerySchema.safeParse(album([foto])).success;
+    expect(fits({ soubor: 'a.jpg', alt: 'a', id: 'Ohen' })).toBe(false);
+    expect(fits({ soubor: 'a.jpg', alt: 'a', id: 'oheň' })).toBe(false);
+    expect(fits({ soubor: '2026/!!!.jpg', alt: 'a' })).toBe(false);
+    expect(fits({ soubor: '2026/!!!.jpg', alt: 'a', id: 'vykricniky' })).toBe(true);
+  });
+
+  it('an album holds prints only, and sixty at most', () => {
+    const print = (ramecek: string) =>
+      gallerySchema.safeParse(album([{ soubor: 'a.jpg', alt: 'a', ramecek } as never])).success;
+    expect(print('instax')).toBe(true);
+    expect(print('classic')).toBe(true);
+    for (const device of ['drone', 'gopro', 'dslr', 'film']) expect(print(device)).toBe(false);
+    const many = (n: number) =>
+      album(Array.from({ length: n }, (_, i) => ({ soubor: `${i}.jpg`, alt: `${i}` })));
+    expect(gallerySchema.safeParse(many(60)).success).toBe(true);
+    expect(gallerySchema.safeParse(many(61)).success).toBe(false);
+  });
+
+  it('an album with a link or photos stands on the shelf, an empty one does not', () => {
+    const albums = [
+      { id: 'tabor-2026', fotky: [{ soubor: 'a.jpg', alt: 'a' }] },
+      { id: 'tabor-2025', externi: 'https://example.com/', fotky: [] },
+      { id: 'vikendovka-2025', fotky: [] },
     ];
-    expect(yearsWithContent(years).map((year) => year.rok)).toEqual([2026]);
+    expect(albumsWithContent(albums).map((a) => a.id)).toEqual(['tabor-2026', 'tabor-2025']);
+  });
+
+  it('the newest year first, and in a year the camp before the weekend', () => {
+    const albums = [
+      { id: 'vikendovka-2025', typ: 'vikendovka', rok: 2025 },
+      { id: 'tabor-2024', typ: 'tabor', rok: 2024 },
+      { id: 'tabor-2025', typ: 'tabor', rok: 2025 },
+      { id: 'vikendovka-2026', typ: 'vikendovka', rok: 2026 },
+    ] as const;
+    expect(albumOrder([...albums]).map((a) => a.id)).toEqual([
+      'vikendovka-2026',
+      'tabor-2025',
+      'vikendovka-2025',
+      'tabor-2024',
+    ]);
   });
 });
 

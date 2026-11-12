@@ -3,23 +3,23 @@ import Paper from '../../components/materials/Paper.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { yearsWithContent } from '../../lib/content';
+import { albumsWithContent } from '../../lib/content';
 import { formatFotky } from '../../lib/format';
 import { loadGallery } from '../../lib/load';
 import { routes } from '../../lib/routes';
 
-const years = yearsWithContent(await loadGallery());
+const albums = albumsWithContent(await loadGallery());
 ---
 
-<Layout title="Galerie — DT Maledivy" description="Fotky z táborů Maledivy, rok po roce.">
+<Layout title="Galerie — DT Maledivy" description="Fotky z táborů Maledivy, akce po akci.">
   <Sheet>
     <h1 class="display-lg">{cs.gallery.nadpis}</h1>
     <ul class="gallery-years">
-      {years.map(({ rok, fotky }, i) => (
+      {albums.map(({ id, nazev, fotky }, i) => (
         <li>
           <Paper color="cream" lift={1} tilt="xs" tiltSign={i % 2 ? 1 : -1}>
-            <a class="display-md flat-ink" href={routes.galleryYear(rok)}>
-              {rok}
+            <a class="display-md flat-ink" href={routes.album(id)}>
+              {nazev}
             </a>
             <p class="body-sm">
               {fotky.length > 0 ? formatFotky(fotky.length) : cs.gallery.jenAlbum}

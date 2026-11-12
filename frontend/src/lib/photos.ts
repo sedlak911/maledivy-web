@@ -1,5 +1,7 @@
 import type { ImageMetadata } from 'astro';
 
+export { photoId, photoTransitionName } from './photo-id';
+
 interface PhotoFile {
   default: ImageMetadata;
 }

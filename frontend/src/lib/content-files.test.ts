@@ -86,10 +86,36 @@ describe('the real content', () => {
   });
 
   it('a photo that is only a sample is a draft', () => {
-    for (const year of values('gallery').map((g) => gallerySchema.parse(g))) {
-      for (const photo of year.fotky) {
+    for (const album of values('gallery').map((g) => gallerySchema.parse(g))) {
+      for (const photo of album.fotky) {
         if (photo.soubor.startsWith('sample-')) expect(photo.draft, photo.soubor).toBe(true);
       }
+    }
+  });
+
+  it('an album goes by its event: <typ>-<rok>', () => {
+    const gallery = json('gallery') as Record<string, unknown>;
+    expect(Object.keys(gallery).length).toBeGreaterThan(0);
+    for (const [key, value] of Object.entries(gallery)) {
+      const album = gallerySchema.parse(value);
+      expect(key).toBe(`${album.typ}-${album.rok}`);
+    }
+  });
+
+  it('an article about photos names its album, and the album is there', () => {
+    const albums = Object.keys(json('gallery'));
+    const dir = new URL('articles/', root);
+    const named = readdirSync(dir).map((file) => {
+      const front = readFileSync(new URL(file, dir), 'utf8').split('---')[1]!;
+      const data = articleSchema.parse(
+        Object.fromEntries([...front.matchAll(/^(\w+): ['"](.*)['"]$/gm)].map((m) => [m[1], m[2]])),
+      );
+      return { file, stitek: data.stitek, album: data.album };
+    });
+    expect(named.filter((a) => a.album).length).toBeGreaterThan(0);
+    for (const { file, stitek, album } of named) {
+      if (stitek === 'fotky') expect(album, file).toBeDefined();
+      if (album) expect(albums, file).toContain(album);
     }
   });
 

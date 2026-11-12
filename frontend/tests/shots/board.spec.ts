@@ -298,6 +298,7 @@ const articles = readdirSync('src/content/articles').map((file) => {
     datum: get('datum')!,
     stitek: get('stitek')!,
     konani: get('konani'),
+    album: get('album'),
     draft: get('draft') === 'true',
   };
 });
@@ -393,30 +394,33 @@ test.describe('/aktuality/', () => {
     for (const kind of shown) expect(kind).toBe('akce');
   });
 
-  test('a pile shows no photo until its year has one published', async ({ page }) => {
+  test('a pile shows no photo until its album has one published', async ({ page }) => {
     // the content as production has it: the lab build served here shows draft photos too, so this
     // reads the production build playwright.config.ts makes first
-    const gallery = Object.values(JSON.parse(readFileSync('src/content/gallery.json', 'utf8'))) as {
-      rok: number;
-      fotky: { draft?: boolean }[];
-    }[];
-    const published = (rok: number) =>
-      (gallery.find((year) => year.rok === rok)?.fotky ?? []).filter((photo) => !photo.draft)
-        .length;
+    const gallery = JSON.parse(readFileSync('src/content/gallery.json', 'utf8')) as Record<
+      string,
+      { fotky: { draft?: boolean }[] }
+    >;
+    const published = (album: string) =>
+      (gallery[album]?.fotky ?? []).filter((photo) => !photo.draft).length;
     const built = readFileSync('node_modules/.cache/dist-prod/aktuality/index.html', 'utf8');
     await page.setContent(built.replace(/<script[\s\S]*?<\/script>/g, ''));
     const piles = await page.locator('.board__item--prints').evaluateAll((els) =>
       els.map((el) => ({
-        datum: el.querySelector('time')!.getAttribute('datetime')!,
+        href: el.querySelector('a[href^="/aktuality/"]')!.getAttribute('href')!,
         photos: el.querySelectorAll('.m-instax img').length,
         drawings: el.querySelectorAll('.m-instax .drawing').length,
       })),
     );
-    expect(piles).toHaveLength(articles.filter((a) => a.stitek === 'fotky' && !a.draft).length);
+    const piled = articles.filter((a) => a.stitek === 'fotky' && !a.draft);
+    expect(piles).toHaveLength(piled.length);
     for (const pile of piles) {
-      const photos = Math.min(3, published(Number(pile.datum.slice(0, 4))));
-      expect(pile.photos, `${pile.datum}: published photos of its year`).toBe(photos);
-      expect(pile.drawings, `${pile.datum}: drawings without them`).toBe(photos ? 0 : 3);
+      const article = piled.find((a) => routes.article(a.id) === pile.href)!;
+      // an article names its album; one that does not takes the camp of its year (lib/board.ts)
+      const album = article.album ?? `tabor-${article.datum.slice(0, 4)}`;
+      const photos = Math.min(3, published(album));
+      expect(pile.photos, `${article.id}: published photos of ${album}`).toBe(photos);
+      expect(pile.drawings, `${article.id}: drawings without them`).toBe(photos ? 0 : 3);
     }
   });
 });

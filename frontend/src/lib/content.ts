@@ -42,9 +42,18 @@ export function publishedLanding(
   };
 }
 
-/** A year in the gallery needs photos or an album: anything else would be an empty page. */
-export function yearsWithContent<T extends GalleryData>(years: T[]): T[] {
-  return years.filter((year) => year.fotky.length > 0 || year.externi);
+/** An album stands on the shelf with photos or a link to Rajče: anything else is an empty page. */
+export function albumsWithContent<T extends { fotky: unknown[]; externi?: string | undefined }>(
+  albums: T[],
+): T[] {
+  return albums.filter((album) => album.fotky.length > 0 || album.externi);
+}
+
+const EVENT_ORDER: Record<GalleryData['typ'], number> = { tabor: 0, vikendovka: 1 };
+
+/** the newest year first, and within a year the camp before the weekend */
+export function albumOrder<T extends Pick<GalleryData, 'rok' | 'typ'>>(albums: T[]): T[] {
+  return albums.toSorted((a, b) => b.rok - a.rok || EVENT_ORDER[a.typ] - EVENT_ORDER[b.typ]);
 }
 
 export function publishedGallery(

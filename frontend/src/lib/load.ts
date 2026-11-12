@@ -1,5 +1,6 @@
 import { getCollection, getEntry, render } from 'astro:content';
 import {
+  albumOrder,
   assertContent,
   type PublishedLanding,
   published,
@@ -71,12 +72,13 @@ export async function loadDocuments(): Promise<WithId<DocumentData>[]> {
   return published((await getCollection('documents')).map(withId));
 }
 
-/** newest year first, each without its unconfirmed photos */
+/**
+ * The albums, one per event, keyed `<typ>-<rok>`: the newest year first, its camp before its
+ * weekend, each without its unconfirmed photos.
+ */
 export async function loadGallery(): Promise<WithId<GalleryData>[]> {
-  const years = (await getCollection('gallery')).map(withId);
-  return years
-    .map((year) => ({ ...year, ...publishedGallery(year) }))
-    .sort((a, b) => b.rok - a.rok);
+  const albums = (await getCollection('gallery')).map(withId);
+  return albumOrder(albums.map((album) => ({ ...album, ...publishedGallery(album) })));
 }
 
 export async function loadSite(): Promise<SiteData> {

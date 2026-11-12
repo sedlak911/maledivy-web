@@ -3,6 +3,11 @@
  * A photo in the frame its origin asks for (DESIGN.md § Fotka): a print, or the device it was taken
  * with, or a strip of film. A print is a link by itself. A device is hardware and does not move, so
  * a link just lies around it, with the photo's description for its name.
+ *
+ * An album holds prints only (lib/schemas.ts, plan 5A); devices and film come from the lab and
+ * other pages, so the frame takes more than an album photo can name. A classic print, and a photo
+ * whose album has not chosen its frame yet, is drawn as an instax until Instax has its classic
+ * format (plan 5A, task 4).
  */
 import { photoFor } from '../lib/photos';
 import type { PhotoData } from '../lib/schemas';
@@ -13,8 +18,10 @@ import GoProShot from './materials/GoProShot.astro';
 import Instax from './materials/Instax.astro';
 import type { Lift } from './materials/types';
 
+type Frame = NonNullable<PhotoData['ramecek']> | 'drone' | 'gopro' | 'dslr' | 'film';
+
 interface Props {
-  foto: Pick<PhotoData, 'soubor' | 'ramecek' | 'alt' | 'popisek'>;
+  foto: Pick<PhotoData, 'soubor' | 'alt' | 'popisek'> & { ramecek?: Frame | undefined };
   href?: string | undefined;
   transitionName?: string | undefined;
   /** lift 5 is a photo's own page: fetched at once, straight and static */
@@ -23,7 +30,8 @@ interface Props {
 
 const { foto, href, transitionName, lift } = Astro.props;
 const src = photoFor(foto.soubor);
-const { alt, popisek, ramecek } = foto;
+const { alt, popisek, ramecek = 'instax' } = foto;
+const print = ramecek === 'instax' || ramecek === 'classic';
 const Device = { drone: DroneShot, gopro: GoProShot, dslr: DslrShot }[
   ramecek as 'drone' | 'gopro' | 'dslr'
 ];
@@ -33,7 +41,7 @@ const onItsPage = lift === 5;
 const raised = lift ? { lift, static: lift >= 4 } : {};
 ---
 
-{ramecek === 'instax' ? (
+{print ? (
   <Instax
     src={src}
     alt={alt}

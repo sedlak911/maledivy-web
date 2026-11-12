@@ -1,11 +1,11 @@
 ---
 /**
- * A taste of the newest year that has photos of its own (ADR 0016): a blue note with the heading and
- * the way to the whole year, and up to three prints taped on the sheet beside it. Without photos only
- * the way to the albums stays, and without a year nothing at all.
+ * A taste of the newest album that has prints of its own (ADR 0016): a blue note with the heading
+ * and the way to the whole album, and up to three prints taped on the sheet beside it. Without
+ * photos only the way to Rajče stays, and without an album nothing at all.
  */
 import cs from '../../i18n/cs.json';
-import { photoFor } from '../../lib/photos';
+import { photoFor, photoId, photoTransitionName } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
 import '../../styles/view-transitions.css';
 import DraftNote from '../DraftNote.astro';
@@ -14,26 +14,29 @@ import Note from '../Note.astro';
 import { routes } from '../../lib/routes';
 
 interface Props {
-  years: GalleryData[];
+  /** in the order of loadGallery: the newest first */
+  albums: (GalleryData & { id: string })[];
   /** the first of the seeds the note and the prints take, one after another */
   seed?: number;
 }
 
-const { years, seed = 3120 } = Astro.props;
-const year = years.find((y) => y.fotky.some((foto) => foto.ramecek === 'instax'));
-// only prints lie here; the number in the address is the photo's place in the whole year
-const photos = (year?.fotky ?? [])
-  .map((foto, i) => ({
-    ...foto,
-    href: routes.photo(year?.rok ?? 0, i + 1),
-    name: `foto-${year?.rok}-${i + 1}`,
-  }))
-  .filter((foto) => foto.ramecek === 'instax')
-  .slice(0, 3);
-const album = years.find((y) => y.externi)?.externi;
+const { albums, seed = 3120 } = Astro.props;
+const album = albums.find((a) => a.fotky.some((foto) => foto.ramecek === 'instax'));
+// only instax prints lie here
+const photos = album
+  ? album.fotky
+      .filter((foto) => foto.ramecek === 'instax')
+      .slice(0, 3)
+      .map((foto) => ({
+        ...foto,
+        href: routes.photo(album.id, photoId(foto)),
+        name: photoTransitionName(album.id, photoId(foto)),
+      }))
+  : [];
+const rajce = albums.find((a) => a.externi)?.externi;
 ---
 
-{(year || album) && (
+{(album || rajce) && (
   <div class="gallery-preview" id="galerie">
     {/* the note is glued: the three prints take the tape, with the news note beside it (DESIGN.md § Hardware) */}
     <Note
@@ -47,13 +50,13 @@ const album = years.find((y) => y.externi)?.externi;
     >
       {photos.some((foto) => foto.draft) && <DraftNote />}
       <h2 class="display-md">{cs.gallery.nadpis}</h2>
-      {year && (
-        <a class="tap-link body" href={routes.galleryYear(year.rok)}>
-          {cs.gallery.vse} {year.rok}
+      {album && (
+        <a class="tap-link body" href={routes.album(album.id)}>
+          {cs.gallery.vse} {album.rok}
         </a>
       )}
-      {!year && album && (
-        <a class="tap-link body" href={album}>
+      {!album && rajce && (
+        <a class="tap-link body" href={rajce}>
           {cs.gallery.rajce}
         </a>
       )}

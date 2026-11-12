@@ -11,8 +11,10 @@ export const routes = {
   news: '/aktuality/',
   article: (id: string) => `/aktuality/${id}/`,
   gallery: '/galerie/',
-  galleryYear: (rok: number | string) => `/galerie/${rok}/`,
-  photo: (rok: number | string, n: number | string) => `/galerie/${rok}/${n}/`,
+  /** an album is a key of gallery.json (tabor-2026) */
+  album: (album: string) => `/galerie/${album}/`,
+  /** a photo by its id, never by its place in the album (lib/photo-id.ts) */
+  photo: (album: string, id: string) => `/galerie/${album}/${id}/`,
   about: '/o-nas/',
   team: '/o-nas/#tym',
   contacts: '/kontakty/',

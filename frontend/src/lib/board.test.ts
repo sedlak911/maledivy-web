@@ -55,13 +55,14 @@ describe('boardItems', () => {
     expect(by.b!.excerpt.length).toBeGreaterThan(80);
   });
 
-  it('a pile takes up to three photos of its own year, none of another', () => {
-    const years = [
+  it('a pile without an album takes up to three photos of the camp of its year', () => {
+    const albums = [
       {
-        rok: 2026,
+        id: 'tabor-2026',
         fotky: [1, 2, 3, 4].map(photo).map((p) => ({ ...p, ramecek: 'instax' as const })),
       },
-      { rok: 2025, fotky: [] },
+      { id: 'tabor-2025', fotky: [] },
+      { id: 'vikendovka-2023', fotky: [photo(5)] },
     ];
     const items = boardItems(
       [
@@ -69,7 +70,7 @@ describe('boardItems', () => {
         article({ id: 'y25', stitek: 'fotky', datum: '2025-08-01' }),
         article({ id: 'y23', stitek: 'fotky', datum: '2023-08-01' }),
       ],
-      years,
+      albums,
       TODAY,
     );
     const by = Object.fromEntries(items.map((i) => [i.id, i]));
@@ -77,6 +78,26 @@ describe('boardItems', () => {
     expect(by.y25!.photos).toEqual([]);
     expect(by.y23!.photos).toEqual([]);
     expect(by.y26!.excerpt).toBe('');
+  });
+
+  it('a pile takes the photos of its own album', () => {
+    const albums = [
+      { id: 'tabor-2025', fotky: [photo(1)] },
+      { id: 'vikendovka-2025', fotky: [photo(2), photo(3)] },
+    ];
+    const items = boardItems(
+      [
+        article({ id: 'weekend', stitek: 'fotky', datum: '2025-10-01', album: 'vikendovka-2025' }),
+        article({ id: 'camp', stitek: 'fotky', datum: '2025-09-01' }),
+        article({ id: 'nowhere', stitek: 'fotky', datum: '2025-08-01', album: 'tabor-2099' }),
+      ],
+      albums,
+      TODAY,
+    );
+    const by = Object.fromEntries(items.map((i) => [i.id, i]));
+    expect(by.weekend!.photos).toEqual([photo(2), photo(3)]);
+    expect(by.camp!.photos).toEqual([photo(1)]);
+    expect(by.nowhere!.photos).toEqual([]);
   });
 
   it('fasteners follow the kind until the budget says otherwise', () => {

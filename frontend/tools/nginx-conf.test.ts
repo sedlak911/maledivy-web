@@ -20,7 +20,13 @@ function prefixLocation(path: string): string | undefined {
 describe('ops/nginx/nginx.conf', () => {
   it('a page address without its slash gets one', () => {
     const rewrite = slashRewrite();
-    for (const path of ['/tabor', '/tabor/2027', '/o-nas', '/galerie/2026/12', '/pro_rodice']) {
+    for (const path of [
+      '/tabor',
+      '/tabor/2027',
+      '/o-nas',
+      '/galerie/tabor-2026/ohen',
+      '/pro_rodice',
+    ]) {
       expect(rewrite.test(path), path).toBe(true);
     }
   });

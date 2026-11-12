@@ -68,18 +68,21 @@ function fits(slots: Slot[], index: number): boolean {
     });
 }
 
+/** an article's album: the one it names, or the camp of its year (plan 5A, ruling 3) */
+const albumOf = (article: Pick<ArticleData, 'album' | 'datum'>) =>
+  article.album ?? `tabor-${article.datum.slice(0, 4)}`;
+
 export function boardItems(
   articles: (ArticleData & { id: string; body: string })[],
-  years: Pick<GalleryData, 'rok' | 'fotky'>[],
+  albums: (Pick<GalleryData, 'fotky'> & { id: string })[],
   today: string = pragueDay(),
 ): BoardItem[] {
   const items: BoardItem[] = newsOrder(articles, today).map((article) => {
     const kind = KIND[article.stitek];
     const text = kind === 'prints' ? '' : excerpt(article.body, 140);
-    const year = Number(article.datum.slice(0, 4));
     const photos =
       kind === 'prints'
-        ? (years.find((y) => y.rok === year)?.fotky ?? [])
+        ? (albums.find((album) => album.id === albumOf(article))?.fotky ?? [])
             .slice(0, PHOTOS_PER_PILE)
             .map(({ soubor, alt }) => ({ soubor, alt }))
         : [];

@@ -1,12 +1,13 @@
 ---
 /**
- * One year of photos: prints on lines, and whatever a line cannot hold lying below it. A screen may
- * have six pegs at most (DESIGN.md § Hardware) and a phone shows many short lines at once, so only
- * six prints hang. A device has no peg at all. A year without photos has only its album.
+ * One album of photos: prints on lines, and whatever a line cannot hold lying below it. A screen
+ * may have six pegs at most (DESIGN.md § Hardware) and a phone shows many short lines at once, so
+ * only six instax prints hang. An album without photos has only its link to Rajče. A photo's
+ * address and the name it lifts by come from its id, never its place (code review A3).
  */
 import cs from '../../i18n/cs.json';
 import { linesOf } from '../../lib/content';
-import { photoFor } from '../../lib/photos';
+import { photoFor, photoId, photoTransitionName } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
 import '../../styles/view-transitions.css';
 import Clothesline from '../Clothesline.astro';
@@ -19,14 +20,14 @@ const ON_A_LINE = 2;
 const PEGS = 6;
 
 interface Props {
-  year: GalleryData;
+  album: GalleryData & { id: string };
 }
 
-const { rok, externi, fotky } = Astro.props.year;
-const photos = fotky.map((foto, i) => ({
+const { id: album, externi, fotky } = Astro.props.album;
+const photos = fotky.map((foto) => ({
   foto,
-  href: routes.photo(rok, i + 1),
-  name: `foto-${rok}-${i + 1}`,
+  href: routes.photo(album, photoId(foto)),
+  name: photoTransitionName(album, photoId(foto)),
 }));
 const hung = photos.filter(({ foto }) => foto.ramecek === 'instax').slice(0, PEGS);
 const lying = photos.filter((photo) => !hung.includes(photo));

@@ -1,4 +1,5 @@
 import { z } from 'astro/zod';
+import { photoId } from './photo-id';
 
 /**
  * What the content collections may hold (PRODUCT.md § Obsah a data). Plain Zod with no Astro
@@ -10,11 +11,16 @@ const draft = z.boolean().optional();
 const paragraphs = z.array(z.string().min(1)).min(1);
 const link = z.object({ text: z.string().min(1), href: z.string().min(1) }).strict();
 
+/** what goes into an address: a key of gallery.json, the id of a photo */
+const slug = /^[a-z0-9-]+$/;
+
 const eventStates = z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probehlo']);
+/** a camp or a weekend: an event, and the album of its photos */
+const eventKinds = z.enum(['tabor', 'vikendovka']);
 
 export const eventSchema = z
   .object({
-    typ: z.enum(['tabor', 'vikendovka']),
+    typ: eventKinds,
     nazev: z.string().min(1),
     rok: z.number().int(),
     stav: eventStates,
@@ -97,6 +103,8 @@ export const articleSchema = z
     konani: isoDate.optional(),
     autor: z.string().optional(),
     nahled: z.string().optional(),
+    /** the album of its photos, a key of gallery.json; without it, the camp of its year */
+    album: z.string().regex(slug, 'an album is a key of gallery.json').optional(),
     draft,
   })
   .strict();
@@ -111,24 +119,60 @@ export const documentSchema = z
   })
   .strict();
 
+/**
+ * A photo of an album: a print, never a device or film (plan 5A, ruling 4). Its frame and filter
+ * are the album's to choose; one written here wins.
+ */
 export const photoSchema = z
   .object({
     soubor: z.string().min(1),
-    ramecek: z.enum(['instax', 'drone', 'gopro', 'dslr', 'film']),
     alt: z.string().trim().min(1),
+    /** its address when the file name will not do (lib/photo-id.ts) */
+    id: z.string().regex(slug, 'an id is a-z, 0-9 and dashes').optional(),
+    ramecek: z.enum(['instax', 'classic']).optional(),
+    /** only a classic print takes a filter */
+    filtr: z.enum(['zadny', 'teply', 'vybledly', 'cb']).optional(),
     popisek: z.string().optional(),
     draft,
   })
   .strict();
 
+const ALBUM_MAX_PHOTOS = 60;
+
+/** One album is one event: its key in gallery.json is `<typ>-<rok>` (tabor-2026). */
 export const gallerySchema = z
   .object({
+    nazev: z.string().min(1),
+    typ: eventKinds,
     rok: z.number().int(),
-    /** the year's album elsewhere (Rajče) */
+    /** the whole album elsewhere (Rajče) */
     externi: z.url().optional(),
-    fotky: z.array(photoSchema),
+    fotky: z.array(photoSchema).max(ALBUM_MAX_PHOTOS),
   })
-  .strict();
+  .strict()
+  .superRefine((album, ctx) => {
+    // the id is the address of the photo: two of one id would be one page for two photos
+    const seen = new Map<string, number>();
+    album.fotky.forEach((foto, i) => {
+      const id = photoId(foto);
+      const first = seen.get(id);
+      if (!slug.test(id)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `${foto.soubor} has no letter or digit in its name: give it an id`,
+          path: ['fotky', i, 'id'],
+        });
+      } else if (first !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `${album.fotky[first]!.soubor} and ${foto.soubor} are both "${id}": give one an id of its own`,
+          path: ['fotky', i, 'id'],
+        });
+      } else {
+        seen.set(id, i);
+      }
+    });
+  });
 
 export const siteSchema = z
   .object({

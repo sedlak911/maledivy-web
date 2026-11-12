@@ -17,7 +17,7 @@ const shots: [name: string, path: string][] = [
   ['site-prihlaska', '/prihlaska/'],
   ['site-tabor', '/tabor/2027/'],
   ['site-aktuality', '/aktuality/'],
-  ['site-galerie-2026', '/galerie/2026/'],
+  ['site-galerie-2026', '/galerie/tabor-2026/'],
 ];
 
 for (const [page, path] of shots) {

@@ -284,6 +284,12 @@
     align-items: start;
   }
 
+  /* lab/sections: one album twice, with the room between them the lines of one album keep */
+  .lab-sections__albums {
+    display: grid;
+    gap: var(--space-xl);
+  }
+
   /* lab/brand */
   .lab-brand__grid {
     display: grid;

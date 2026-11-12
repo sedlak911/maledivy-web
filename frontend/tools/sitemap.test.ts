@@ -9,12 +9,14 @@ describe('indexable', () => {
     expect(indexable('/lab/paper/')).toBe(false);
     expect(indexable('/404/')).toBe(false);
     expect(indexable('/404')).toBe(false);
-    expect(indexable('/galerie/2026/3/')).toBe(false);
+    expect(indexable('/galerie/tabor-2026/ohen-u-vody/')).toBe(false);
+    expect(indexable('/galerie/vikendovka-2025/0001/')).toBe(false);
   });
 
-  it('takes a page nothing links to, and the year of a gallery', () => {
+  it('takes a page nothing links to, the gallery and an album', () => {
     expect(indexable('/clanky/stary-clanek/')).toBe(true);
-    expect(indexable('/galerie/2026/')).toBe(true);
+    expect(indexable('/galerie/')).toBe(true);
+    expect(indexable('/galerie/tabor-2026/')).toBe(true);
     expect(indexable('/')).toBe(true);
   });
 });

@@ -1,5 +1,7 @@
 {
-  "2026": {
+  "tabor-2026": {
+    "nazev": "Tábor 2026",
+    "typ": "tabor",
     "rok": 2026,
     "externi": "https://www.rajce.idnes.cz/dtmaledivy/album/tabor-2026",
     "fotky": [
@@ -26,12 +28,16 @@
       }
     ]
   },
-  "2025": {
+  "tabor-2025": {
+    "nazev": "Tábor 2025",
+    "typ": "tabor",
     "rok": 2025,
     "externi": "https://www.rajce.idnes.cz/dtmaledivy/album/tabor-2025",
     "fotky": []
   },
-  "2024": {
+  "tabor-2024": {
+    "nazev": "Tábor 2024",
+    "typ": "tabor",
     "rok": 2024,
     "externi": "https://www.rajce.idnes.cz/dtmaledivy/album/tabor-2024",
     "fotky": []

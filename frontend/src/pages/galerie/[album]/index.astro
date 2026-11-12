@@ -3,27 +3,28 @@ import YearGallery from '../../../components/sections/YearGallery.astro';
 import Sheet from '../../../components/Sheet.astro';
 import cs from '../../../i18n/cs.json';
 import Layout from '../../../layouts/Layout.astro';
-import { yearsWithContent } from '../../../lib/content';
+import { albumsWithContent } from '../../../lib/content';
 import { loadGallery } from '../../../lib/load';
 import { routes } from '../../../lib/routes';
 
 export async function getStaticPaths() {
-  const years = yearsWithContent(await loadGallery());
-  return years.map((year) => ({ params: { rok: String(year.rok) }, props: { year } }));
+  const albums = albumsWithContent(await loadGallery());
+  return albums.map((album) => ({ params: { album: album.id }, props: { album } }));
 }
 
-const { year } = Astro.props;
+const { album } = Astro.props;
 ---
 
-<Layout title={`Galerie ${year.rok} — DT Maledivy`} description={`Fotky z tábora ${year.rok}.`}>
+<Layout
+  title={`${cs.gallery.nadpis}: ${album.nazev} — DT Maledivy`}
+  description={`Fotky z akce ${album.nazev}.`}
+>
   <Sheet>
-    <h1 class="display-lg">
-      {cs.gallery.nadpis} {year.rok}
-    </h1>
-    <YearGallery year={year} />
+    <h1 class="display-lg">{album.nazev}</h1>
+    <YearGallery album={album} />
     <p>
       <a class="tap-link" href={routes.gallery}>
-        {cs.gallery.vsechnyRoky}
+        {cs.gallery.vsechnaAlba}
       </a>
     </p>
   </Sheet>

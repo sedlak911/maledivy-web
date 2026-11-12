@@ -15,8 +15,8 @@ import Quote from '../components/sections/Quote.astro';
 import References from '../components/sections/References.astro';
 import YearGallery from '../components/sections/YearGallery.astro';
 import Team from '../components/sections/Team.astro';
-import { ctaFor } from '../lib/content';
-import type { EventData } from '../lib/schemas';
+import { ctaFor, publishedGallery } from '../lib/content';
+import type { EventData, GalleryData } from '../lib/schemas';
 import './lab.css';
 
 const sample: EventData = {
@@ -34,6 +34,29 @@ const sample: EventData = {
   zahrnuje: ['Ukázka první věci', 'Ukázka druhé věci'],
   prihlaskaUrl: 'https://example.com/ukazka',
 };
+/** an album as loadGallery gives it, with the samples as photos */
+const album = (
+  id: string,
+  fotky: GalleryData['fotky'],
+  externi?: string,
+): GalleryData & { id: string } => ({
+  id,
+  nazev: 'Ukázka alba',
+  typ: 'tabor',
+  rok: Number(id.slice(-4)),
+  ...(externi ? { externi } : {}),
+  fotky,
+});
+/**
+ * One album twice: its first photo a draft the lab shows, and as production leaves it out. The two
+ * go by different keys only so that no two prints on this page share a transition name.
+ */
+const withDraft = album('tabor-2098', [
+  { soubor: 'sample-instax.jpg', ramecek: 'instax', alt: 'Ukázka: koncept vpředu', draft: true },
+  { soubor: 'sample-drone.jpg', ramecek: 'instax', alt: 'Ukázka: potvrzená první' },
+  { soubor: 'sample-gopro.jpg', ramecek: 'instax', alt: 'Ukázka: potvrzená druhá' },
+]);
+
 const cards: Record<string, EventData> = {
   otevrene: sample,
   mista: { ...sample, volnaMista: 7 },
@@ -159,22 +182,17 @@ const cards: Record<string, EventData> = {
   <section class="lab__section" id="gallery-states">
     <h2 class="display-md">Galerie bez fotek a s jednou</h2>
     <div data-fixture="galerie-bez-fotek">
-      <GalleryPreview
-        years={[{ rok: 2026, externi: 'https://www.rajce.idnes.cz/ukazka', fotky: [] }]}
-      />
+      <GalleryPreview albums={[album('tabor-2026', [], 'https://www.rajce.idnes.cz/ukazka')]} />
     </div>
     <div data-fixture="galerie-jedna">
       <GalleryPreview
-        years={[
-          {
-            rok: 2026,
-            fotky: [{ soubor: 'sample-instax.jpg', ramecek: 'instax', alt: 'Ukázka' }],
-          },
+        albums={[
+          album('tabor-2026', [{ soubor: 'sample-instax.jpg', ramecek: 'instax', alt: 'Ukázka' }]),
         ]}
       />
     </div>
     <div data-empty="galerie-prazdna">
-      <GalleryPreview years={[]} />
+      <GalleryPreview albums={[]} />
     </div>
     <div data-empty="nastenka-prazdna">
       <NewsNote />
@@ -182,22 +200,38 @@ const cards: Record<string, EventData> = {
   </section>
 
   <section class="lab__section" id="year-many">
-    <h2 class="display-md">Rok s mnoha fotkami</h2>
+    <h2 class="display-md">Album s mnoha fotkami</h2>
     <div data-fixture="rok-mnoho">
       <YearGallery
-        year={{
-          rok: 2099,
-          externi: 'https://www.rajce.idnes.cz/ukazka',
-          fotky: [
-            { soubor: 'sample-drone.jpg', ramecek: 'drone', alt: 'Ukázka z dronu' },
+        album={album(
+          'tabor-2099',
+          [
+            { soubor: 'sample-drone.jpg', ramecek: 'classic', alt: 'Ukázka: klasická fotka' },
             ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
               soubor: 'sample-instax.jpg',
+              // one file eight times: each needs an id of its own (lib/photo-id.ts)
+              id: `ukazka-${n}`,
               ramecek: 'instax' as const,
               alt: `Ukázka číslo ${n}`,
             })),
           ],
-        }}
+          'https://www.rajce.idnes.cz/ukazka',
+        )}
       />
+    </div>
+  </section>
+
+  <section class="lab__section" id="album-addresses">
+    <h2 class="display-md">Adresy fotek s konceptem a bez něj</h2>
+    <div class="lab-sections__albums">
+      <div data-fixture="adresy-s-konceptem">
+        <YearGallery album={withDraft} />
+      </div>
+      <div data-fixture="adresy-bez-konceptu">
+        <YearGallery
+          album={{ ...withDraft, ...publishedGallery(withDraft, false), id: 'tabor-2097' }}
+        />
+      </div>
     </div>
   </section>
 

@@ -1,8 +1,9 @@
 ---
 /**
  * A photo on a page of its own (DESIGN.md § Fotka): the address can be shared and Back works. The
- * print lies on lift 5 only here: the transition morphs a bitmap, so the 22 px blur is never redrawn
- * while it moves.
+ * address is the photo's id, never its place in the album (code review A3): confirming a draft or
+ * adding a photo moves no other one. The print lies on lift 5 only here: the transition morphs a
+ * bitmap, so the 22 px blur is never redrawn while it moves.
  */
 import DraftNote from '../../../components/DraftNote.astro';
 import PaperButton from '../../../components/PaperButton.astro';
@@ -10,43 +11,57 @@ import PhotoFrame from '../../../components/PhotoFrame.astro';
 import Sheet from '../../../components/Sheet.astro';
 import Layout from '../../../layouts/Layout.astro';
 import { loadGallery } from '../../../lib/load';
+import { photoId, photoTransitionName } from '../../../lib/photos';
 import '../../../styles/view-transitions.css';
 import { routes } from '../../../lib/routes';
 
 export async function getStaticPaths() {
-  const years = await loadGallery();
-  return years.flatMap((year) =>
-    year.fotky.map((foto, i) => ({
-      params: { rok: String(year.rok), n: String(i + 1) },
-      props: { rok: year.rok, foto, n: i + 1, total: year.fotky.length },
+  const albums = await loadGallery();
+  return albums.flatMap((album) =>
+    album.fotky.map((foto, i) => ({
+      params: { album: album.id, foto: photoId(foto) },
+      props: { album, foto, i },
     })),
   );
 }
 
-const { rok, foto, n, total } = Astro.props;
-const page = (at: number) => routes.photo(rok, at);
+const { album, foto, i } = Astro.props;
+const total = album.fotky.length;
+const n = i + 1;
+const prev = album.fotky[i - 1];
+const next = album.fotky[i + 1];
+const page = (neighbour: { soubor: string; id?: string | undefined }) =>
+  routes.photo(album.id, photoId(neighbour));
 ---
 
-<Layout title={`Fotka ${n} z ${total}, ${rok} — DT Maledivy`} description={foto.alt} noindex>
+<Layout
+  title={`Fotka ${n} z ${total}, ${album.nazev} — DT Maledivy`}
+  description={foto.alt}
+  noindex
+>
   <Sheet>
     <h1 class="display-md">
-      Fotka {n} z {total}, rok {rok}
+      Fotka {n} z {total}, {album.nazev}
     </h1>
     <div class="photo-page__frame">
-      <PhotoFrame foto={foto} transitionName={`foto-${rok}-${n}`} lift={5} />
+      <PhotoFrame
+        foto={foto}
+        transitionName={photoTransitionName(album.id, photoId(foto))}
+        lift={5}
+      />
     </div>
     {foto.draft && <DraftNote />}
     <nav class="photo-page__nav" aria-label="Další fotky">
-      {n > 1 && (
-        <PaperButton href={page(n - 1)} variant="secondary" tiltSign={-1}>
+      {prev && (
+        <PaperButton href={page(prev)} variant="secondary" tiltSign={-1}>
           Předchozí
         </PaperButton>
       )}
-      <PaperButton href={routes.galleryYear(rok)} variant="secondary" tiltSign={1}>
-        Zpět na rok {rok}
+      <PaperButton href={routes.album(album.id)} variant="secondary" tiltSign={1}>
+        Zpět do alba
       </PaperButton>
-      {n < total && (
-        <PaperButton href={page(n + 1)} variant="secondary" tiltSign={-1}>
+      {next && (
+        <PaperButton href={page(next)} variant="secondary" tiltSign={-1}>
           Další
         </PaperButton>
       )}

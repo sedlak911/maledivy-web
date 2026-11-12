@@ -1,9 +1,9 @@
 /**
  * What search engines are told about, read from the pages of the build, so a page nothing links to
- * is listed as well. A photo's own page is left out and carries noindex (`[n].astro`): these are
- * children, and one address per photo helps nobody looking for a camp.
+ * is listed as well. A photo's own page (/galerie/<album>/<id>/) is left out and carries noindex
+ * (`[foto].astro`): these are children, and one address per photo helps nobody looking for a camp.
  */
-const PHOTO_PAGE = /^\/galerie\/\d{4}\/\d+\/?$/;
+const PHOTO_PAGE = /^\/galerie\/[^/]+\/[^/]+\/?$/;
 const NOT_FOUND = /^\/404\/?$/;
 
 export const indexable = (path: string) =>
