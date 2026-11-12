@@ -59,11 +59,15 @@ export function resolveLighting(input: {
   return letter === 'n' ? 'night' : 'day';
 }
 
+/** the latest value asked for per page: a soft change still waiting for its transition yields to it */
+const wanted = new WeakMap<HTMLElement, 'day' | 'night'>();
+
 /** the only writer of data-lighting outside the head script; a soft change cross-fades where the browser can */
 export function setLighting(root: HTMLElement, value: 'day' | 'night', soft: boolean): void {
+  wanted.set(root, value);
   if (root.dataset.lighting === value) return;
   const paint = () => {
-    root.dataset.lighting = value;
+    if (wanted.get(root) === value) root.dataset.lighting = value;
   };
   const doc = root.ownerDocument as Document & {
     startViewTransition?: (cb: () => void) => unknown;

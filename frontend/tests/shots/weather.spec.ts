@@ -419,6 +419,36 @@ test.describe('the time of day from the real sun', () => {
     );
     expect(transitions).toEqual([{ before: 'day', after: 'night' }]);
   });
+
+  test('a sun click survives a reload where the head table and the real sun disagree', async ({
+    page,
+  }) => {
+    const at = Date.parse('2026-07-15T21:15:00+02:00');
+    await page.clock.setFixedTime(new Date(at));
+    await page.route('**/weather.json', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...CLEAR,
+          cas: at / 1000,
+          zapad: Date.parse('2026-07-15T20:00:00+02:00') / 1000,
+          den: false,
+        }),
+      }),
+    );
+    const lighting = () => page.evaluate(() => document.documentElement.dataset.lighting);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect.poll(lighting).toBe('night');
+    // while the soft change plays, the page does not take clicks
+    await page.waitForTimeout(600);
+    await page.locator('.hero-sun__toggle').click({ force: true });
+    await expect.poll(lighting).toBe('day');
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('.hero')).toHaveAttribute('data-weather-state', 'ok');
+    await page.waitForTimeout(500);
+    expect(await lighting()).toBe('day');
+  });
 });
 
 test.describe('the seasons', () => {

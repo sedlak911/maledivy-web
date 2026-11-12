@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type LightingMode, readMode, resolveLighting } from './lighting';
+import { type LightingMode, readMode, resolveLighting, setLighting } from './lighting';
 
 const NOW = 1_800_000_000_000;
 const HOUR = 3.6e6;
@@ -65,5 +65,19 @@ describe('readMode', () => {
         },
       }),
     ).toBe('auto');
+  });
+});
+
+describe('setLighting', () => {
+  it('the latest call wins over a soft change that is still pending', () => {
+    const pending: (() => void)[] = [];
+    const root = {
+      dataset: { lighting: 'day' } as Record<string, string>,
+      ownerDocument: { startViewTransition: (cb: () => void) => pending.push(cb) },
+    } as unknown as HTMLElement;
+    setLighting(root, 'night', true);
+    setLighting(root, 'day', false);
+    for (const paint of pending) paint();
+    expect(root.dataset.lighting).toBe('day');
   });
 });

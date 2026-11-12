@@ -3,7 +3,7 @@
  * hour and the browser reads only that: no third party ever sees a visitor. Whatever is wrong with
  * the file, the collage simply stays as it was built, and the hero says why (data-weather-state).
  */
-import { readMode, readOverride, resolveLighting, setLighting } from './lighting';
+import { resolveLighting, setLighting } from './lighting';
 import { note } from './diag';
 
 export interface Weather {
@@ -129,14 +129,6 @@ export function seasonOf(date: Date): Season {
   return 'summer';
 }
 
-function storage(): Storage | null {
-  try {
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
-
 let lightningTurn = 0;
 
 /**
@@ -176,18 +168,21 @@ export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): v
   const root = document.documentElement;
   const phase = phaseOf(now, w);
   root.dataset.phase = phase;
-  // the real sun times may disagree with the head's table: the change is then made softly
-  const store = storage();
-  setLighting(
-    root,
-    resolveLighting({
-      mode: readMode(store),
-      clockNight: phase === 'night',
-      override: readOverride(store),
-      now: now.getTime(),
-    }),
-    true,
-  );
+  // a choice the head honoured (or a click since) stays; otherwise the look is the mode the page
+  // holds plus the real sun, and where that differs from the head's table it changes softly
+  if (!('lightingChosen' in root.dataset)) {
+    const held = root.dataset.lightingMode;
+    setLighting(
+      root,
+      resolveLighting({
+        mode: held === 'den' || held === 'noc' ? held : 'auto',
+        clockNight: phase === 'night',
+        override: null,
+        now: now.getTime(),
+      }),
+      true,
+    );
+  }
   lightUp(hero);
 
   const label = hero.querySelector<HTMLElement>('.hero__weather');

@@ -60,9 +60,11 @@ const base = mode === 'den' ? 'd' : mode === 'noc' ? 'n' : clock;
 // A chosen lighting is `<chosen><base then><time>`; it counts only while the base is still the same
 let lighting = base;
 const chosen = read(LIGHTING_KEY);
-if (chosen && chosen[1] === base && +now - +chosen.slice(2) < LIGHTING_LIFETIME)
+if (chosen && chosen[1] === base && +now - +chosen.slice(2) < LIGHTING_LIFETIME) {
   lighting = chosen[0];
-else if (chosen) write(LIGHTING_KEY, '');
+  // weather.ts leaves a look alone while this is on <html>: the head honoured the choice, so must it
+  data.lightingChosen = '';
+} else if (chosen) write(LIGHTING_KEY, '');
 
 const paintLighting = () => {
   data.lighting = lighting === 'n' ? 'night' : 'day';
@@ -85,6 +87,7 @@ addEventListener('click', (event) => {
     write(NOTICE_KEY, data.noticeClosed);
   } else if (target.closest?.('[data-lighting-toggle]')) {
     lighting = data.lighting === 'night' ? 'd' : 'n';
+    data.lightingChosen = '';
     write(LIGHTING_KEY, lighting + base + Date.now());
     if (document.startViewTransition) document.startViewTransition(paintLighting);
     else paintLighting();
