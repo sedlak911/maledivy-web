@@ -31,7 +31,13 @@ const t = cs.event;
 const older = (rok: number) => (rok === event.rok ? undefined : rok);
 const cenaRok = event.cena && older(event.cena.rok);
 const nastupRok = event.nastup && older(event.nastup.rok);
-const facts: { label: string; value: string; note?: string | undefined; wide?: boolean }[] = [
+const facts: {
+  label: string;
+  value: string;
+  note?: string | undefined;
+  wide?: boolean;
+  pay?: boolean;
+}[] = [
   { label: t.kdy, value: formatTermin(event.od, event.do), wide: true },
   { label: t.kde, value: event.misto, wide: true },
   ...(event.delkaDni ? [{ label: t.delka, value: formatDny(event.delkaDni) }] : []),
@@ -40,6 +46,8 @@ const facts: { label: string; value: string; note?: string | undefined; wide?: b
     label: t.cena,
     value: event.cena ? formatKc(event.cena.castka) : t.cenaUpresnime,
     note: cenaRok ? `${t.cenaZRoku} ${cenaRok}` : undefined,
+    // the ways to payment and storno, until the camp is over: then nobody is to pay
+    pay: event.stav !== 'probehlo',
   },
   ...(event.kapacita ? [{ label: t.kapacita, value: `${event.kapacita} ${t.deti}` }] : []),
 ];
@@ -56,12 +64,12 @@ const sticker =
       <Heading class="display-md">{event.nazev}</Heading>
       <p class="event-card__state">{t.stav[event.stav]}</p>
       <dl class="event-card__facts">
-        {facts.map(({ label, value, note, wide }) => (
+        {facts.map(({ label, value, note, wide, pay }) => (
           <div class:list={['event-card__fact', { 'event-card__fact--wide': wide }]}>
             <dt class="body-sm">{label}</dt>
             <dd class="display-sm flat-ink">{value}</dd>
             {note && <dd class="body-sm event-card__note">{note}</dd>}
-            {label === t.cena && (
+            {pay && (
               <dd class="body-sm event-card__pay">
                 <a href={routes.parentsBlock('platba')}>{t.platba}</a>
                 <a href={routes.parentsBlock('storno')}>{t.storno}</a>

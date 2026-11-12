@@ -2780,6 +2780,23 @@ test.describe('how the page reads', () => {
     }
   });
 
+  test('a camp that is over asks nobody to pay or cancel', async ({ page }) => {
+    const pay = (['platba', 'storno'] as const)
+      .map((id) => `a[href="${routes.parentsBlock(id)}"]`)
+      .join(', ');
+    await open(page, '/lab/sections/');
+    const over = page.locator('[data-card="probehlo"]');
+    await expect(over).toContainText(cs.event.stav.probehlo);
+    await expect(over.locator('.event-card__fact dt', { hasText: cs.event.cena })).toHaveCount(1);
+    await expect(over.locator(pay)).toHaveCount(0);
+    // every other state keeps both links under the price, and so does the landing
+    for (const name of ['otevrene', 'mista', 'plno', 'navrh']) {
+      await expect(page.locator(`[data-card="${name}"]`).locator(pay), name).toHaveCount(2);
+    }
+    await open(page);
+    await expect(page.locator('#termin').locator(pay)).toHaveCount(2);
+  });
+
   // The owner has not given the leader's photo yet (docs/obsah-chybi.md lists it). When
   // team.json has `foto` + `fotoDraft: true` for the main leader, un-skip: the production index.html
   // must not contain the photo; the lab build shows it by the leader's name with the note
