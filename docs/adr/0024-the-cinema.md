@@ -23,7 +23,7 @@ Album má mít třetí režim: papírový sál, v něm promítání fotek přes 
    - Plátno je zaměřitelná vodorovná řada celých fotek (scroll-snap, `object-fit: contain` na tmavém plátně). Posouvá se palcem, kolečkem i klávesnicí. Tlačítko Přehrát je skryté, dokud ho neukáže skript.
    - Závěsy v klidu nic nezakrývají. **Na telefonu leží za okraji stránky a zůstanou skryté** (plátno tam jde přes celý list), ukážou se až při promítání. **Je to věc vkusu pro majitele**; cena je sál bez závěsů v klidu. Chce-li je vidět, musí se plátno zúžit asi o 24 px.
 3. **Přehrát.**
-   - Sál jde přes celou obrazovku (`requestFullscreen` na sál, hned při stisku). Kde to prohlížeč neumí nebo odmítne (iPhone), sál pokryje okno jako pevná vrstva (`position: fixed`) a stránka pod ním se nescrolluje. `scrollY` se při odchodu vrátí, i když ho prohlížeč mezitím jednou posunul.
+   - Sál jde přes celou obrazovku (`requestFullscreen` na sál, hned při stisku). Kde to prohlížeč neumí nebo odmítne (iPhone), sál pokryje okno jako pevná vrstva (`position: fixed`) a stránka pod ním se nemá scrollovat. Ověřené je to zatím jen v Chromiu bez Fullscreen API; na skutečném iPhonu se to ověří před verzí 0.1. `scrollY` se při odchodu vrátí, i když ho prohlížeč mezitím jednou posunul.
    - Světla ztlumí **dvě vrstvy `opacity`**: tma sálu 0,82 (nad papírem, pod fotkami, protože promítané světlo se netlumí) a tma závěsů 0,6 (závěsy leží nad fotkami, a tak je sál ztlumit nemůže). Slabší je proto, že závěs u plátna chytá trochu jeho světla. Nikdy `filter`.
    - Závěsy odjedou za 1,6 s a světla se ztlumí za 1,2 s, obojí zároveň. Promítání začíná po závěsech od první fotky, každá 5 s, s prolnutím 0,8 s. Prolnutí přichází s `--ease-out` a odchází s `--ease-in`, aby plátno mezi fotkami neztmavlo.
    - **Plátno nezabere celé okno**: kolem něj zůstává sál (pruhy závěsů po stranách, proužek nahoře, sedačky dole). Jinak by ztlumená světla neměla co ztlumit. **Je to věc vkusu**; fotka je asi o 12 % menší než okno a stačí zmenšit `--cinema-side`, `--cinema-top` a `--cinema-bottom`.
@@ -31,7 +31,7 @@ Album má mít třetí režim: papírový sál, v něm promítání fotek přes 
    - Papírové štítky (`paper-tag`, jako filtr nástěnky): Pozastavit / Pokračovat (jedno tlačítko, fokus nezmizí), Předchozí, Další, Odejít a Pult.
    - Pult je lístek `Paper` (sand), ukáže rychlost střídání 3, 5, 8 nebo 12 s (`SPEEDS` v `lib/kino.ts`, výchozí 5). **Je i na telefonu**, přestože plán říkal „na počítači“; není důvod ho tam schovávat a hlasitost přibude stejně. Na telefonu se ovládání zalomí do dvou řádků. **Věc vkusu.**
    - Klávesy: mezerník pauza, ← → listují (dokola), Esc odejde. Na tlačítku nebo rádiu nechá mezerník jeho vlastní stisk.
-   - Ovládání se po 3 s klidu schová jako lišta hlavní stránky (P30); pohyb myši o víc než 4 px, klepnutí nebo klávesa ho ukážou. Drží ho jen fokus z klávesnice, `:hover` a otevřený pult. Schované nebere kliknutí.
+   - Ovládání se po 3 s klidu schová jako lišta hlavní stránky (P30); pohyb myši aspoň o 4 px, klepnutí nebo klávesa ho ukážou. Drží ho jen fokus z klávesnice, `:hover` a otevřený pult. Schované nebere kliknutí.
    - Přehrát dá fokus **na sál** (`tabindex="-1"`, bez kroužku), ne na tlačítko: klávesy fungují a ovládání se přesto může schovat.
    - Během promítání je fokus uvězněný v sále (Tab chodí dokola po ovládání) a **stránka za sálem je `inert`**, včetně lišty s Nastavením. Mezi promítáním přestane být. Odejít vrátí sál, světla, závěsy i scroll a fokus na Přehrát.
 5. **Omezený pohyb a Animace vypnuto** (`prefers-reduced-motion`, `data-motion="paused"`).
@@ -44,7 +44,7 @@ Album má mít třetí režim: papírový sál, v něm promítání fotek přes 
    - Obecný audit zůstává beze změny: hlídá vlastnosti, ne vzdálenosti, a ty se staticky hlídat nedají.
 8. **Velikost.**
    - Papír plátna a závěsy leží pod `clip-path` a `filter` a na celé obrazovce jsou vysoké skoro jako okno. Jejich výška je proto **omezená asi na 1 500 px** (Safari, `--cinema-spare`); co je v okně navíc, je stěna.
-   - **Šířka omezená není.** Pravidlo Safari v `Sheet.astro` a ADR 0021 se týká vysokých vrstev a vrstvy hera už přes šířku okna pod filtry jedou. **Je to rozhodnutí.** Cena: kdyby Safari omezovalo i šířku, závěsy by se na celé obrazovce širší než asi 1 725 px rozmazaly.
+   - **Šířka omezená není.** Pravidlo Safari v `Sheet.astro` a ADR 0021 se týká vysokých vrstev a vrstvy hera už přes šířku okna pod filtry jedou. **Je to rozhodnutí.** Cena: kdyby Safari omezovalo i šířku, první by se rozmazal papír plátna, a to od šířky okna asi 1 700 px, tedy už na běžném monitoru 1920 px (papír plátna má tam 1 696 px); závěsy by přes 1 500 px přešly až od asi 2 970 px.
 9. **Skript.**
    - `scripts/kino.ts` je modul jen pro stránku kina, spouští ho `run` z jednoho `<script>` v `Cinema.astro`. Stav promítání je čistá funkce `step` v `lib/kino.ts` (Vitest), skript ji jen napojí na DOM.
    - Nejvýš 60 kB gzip, žádná knihovna (ADR 0009); CSP beze změny. Test v `tests/shots/site.spec.ts` počítá vše, co kino stáhne.
