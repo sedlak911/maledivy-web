@@ -70,6 +70,7 @@ Potvrdit nebo rozhodnout:
   - fotky dětí jen se svolením rodičů a na odvolání je stáhneme;
   - posudek po táboře vracíme;
   - prohlášení o bezinfekčnosti a výpis z posudku držíme 6 měsíců. Zákon to ukládá zotavovací akci, tedy při 30 a více dětech do 15 let; rešerše doporučuje postupovat tak vždy.
+- **Pověřenec pro ochranu osobních údajů:** text píše, že ho spolek nejmenoval (malý spolek ho mít nemusí, rešerše § 3, otázka 7, Výklad h). Potvrdit, že je to tak.
 - **Právní základ záznamů serveru** rešerše neřeší. Text ho proto neuvádí; ověřit u advokáta.
 - **Měření návštěvnosti ze serveru** (ADR 0011): nástroj se vybere s nasazením. Kdyby údaje zpracovával ještě někdo další, musí do textu.
 - **Kontaktní e-mail je Gmail.** Google je pak zpracovatel a údaje můžou jít mimo EU (rešerše § 4.9, osnova bod 5, a § 5, Rozhoduje majitel, bod 5). Text to zatím neříká.

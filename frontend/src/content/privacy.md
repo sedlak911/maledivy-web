@@ -71,7 +71,7 @@ Přihláška je zatím papírová: stáhnete si ji, vyplníte a odevzdáte pořa
 Posudek o zdravotní způsobilosti a prohlášení o bezinfekčnosti předáváte na papíře při předání dítěte. Posudek vám po táboře vrátíme. Prohlášení a výpis z posudku uchováváme 6 měsíců od konce tábora, jak ukládá zákon o ochraně veřejného zdraví.
 
 [//]: # 'Zák. č. 258/2000 Sb., § 9 odst. 3 a § 11 odst. 1 písm. b), c), e): research § 1, bod 3; § 2 Přehled;
-§ 3, otázka 9 (Uchování a výmaz), Citace a Výklad. Platí pro zotavovací akci, tedy při 30 a více
+§ 3, otázka 9 (Uchování a výmaz), Citace a Výklad; vrácení posudku: § 2 a § 3, otázka 3. Platí pro zotavovací akci, tedy při 30 a více
 dětech do 15 let (§ 8 odst. 1; research § 1, bod 11). Rešerše doporučuje postupovat tak vždy
 (§ 5, Rozhoduje majitel, bod 1).'
 
