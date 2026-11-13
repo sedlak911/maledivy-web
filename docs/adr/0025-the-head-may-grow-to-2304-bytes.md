@@ -20,12 +20,15 @@ Lišta o cookies (plán 6A, úkol 1) bajty v hlavě nepotřebovala. Je to dalš�
   - seznam zavřených oznámení.
 
   Obě kopie nastavení pak ukážou, co platí. Stránka z mezipaměti je stránka načtená, takže vzhled se bez prolnutí rovnou ukáže. Uložené `motion-paused` `0` pauzu zruší. Když není uloženo nic, zůstane pauza, kterou si dal slabý prohlížeč sám (`motion-toggle.ts`).
+
+  Úložiště, které nejde přečíst (vyhodí chybu, třeba v soukromém okně), nic nového neřekne. Hlava pak po Zpět nedělá nic a stránka si nechá, co se na ní zvolilo: režim, volbu slunce, pauzu i zavřená oznámení. Hlava pak nepřepočítá ani hodiny, stejně jako před tímto ADR; hlavní stránka je dál dožene sama (`weather.ts`). Prázdné úložiště se čte jako při načtení: bez uloženého režimu je vzhled podle slunce.
 - **Hlavní stránka po Zpět úložiště sama nečte.** Vlastníkem je hlava. `weather.ts` po návratu z mezipaměti doladí jen skutečné slunce. `motion-toggle.ts` volbu Animace jen ohlásí hero a sobě. Karta, která čekala na pozadí (`visibilitychange`), není návrat z mezipaměti. Tu dál dohání moduly hlavní stránky a prolne ji.
-- **Co se koupilo za bajty:** z 2 047 B je 2 257 B.
+- **Co se koupilo za bajty:** z 2 047 B je 2 273 B.
   - `pageshow` a společná funkce stály 106 B.
+  - Vynechání při nečitelném úložišti stálo 16 B.
   - Pojistka Z21 stála 25 B: `showSettings` zapíše skupinu jen do kopie nastavení, která ji má, takže kopie bez jedné skupiny nic nevyhodí a kopie po ní se ukážou dál.
   - Fokus po zavření stál 79 B. Po Rozumím nebo po zavření oznámení jde fokus na `<main>`, ne na `<body>`. Skript mu dá `tabindex="-1"` a `focus({ preventScroll: true })`, takže okno se nepohne a další Tab pokračuje ve stránce.
-  - Rezerva do limitu je 47 B.
+  - Rezerva do limitu je 31 B.
 
 ## Důsledky
 

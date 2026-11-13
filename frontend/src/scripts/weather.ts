@@ -281,7 +281,7 @@ function storage(): Storage | null {
  * what is stored, read anew on a page that has stayed open (a tab that has waited, a reading of the
  * weather gone stale): a look chosen in another tab, a choice of the sun that has lapsed meanwhile,
  * a notice closed elsewhere. Without storage the page keeps its own mode and its own choice of the
- * sun to its end
+ * sun to its end, here and on Back as well, where the head script leaves them alone too
  */
 function takeUpStored(root: HTMLElement, now: Date): void {
   const { dataset } = root;

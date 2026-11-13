@@ -147,9 +147,10 @@ describe('the head script', () => {
 
 /**
  * the head script on a page with both copies of the settings (the bar, the phone's menu): what a
- * change in one of them does to <html>, the storage and the other copy
+ * change in one of them does to <html>, the storage and the other copy. A storage `blocked` throws
+ * on every call, as a private window or storage switched off does
  */
-function page(time: string, stored: Record<string, string> = {}) {
+function page(time: string, stored: Record<string, string> = {}, { blocked = false } = {}) {
   vi.useFakeTimers({ now: new Date(time) });
   const dataset: Record<string, string> = {};
   const storage: Record<string, string> = { ...stored };
@@ -164,6 +165,9 @@ function page(time: string, stored: Record<string, string> = {}) {
     return form;
   };
   const forms = [copy(), copy()];
+  const refuse = () => {
+    throw new DOMException('The operation is insecure.', 'SecurityError');
+  };
   /** the page's <main>: whether it may take focus, and how it was last given it */
   const main = {
     tabIndex: 0,
@@ -182,15 +186,17 @@ function page(time: string, stored: Record<string, string> = {}) {
         return true;
       },
     },
-    {
-      getItem: (key: string) => storage[key] ?? null,
-      setItem: (key: string, value: string) => {
-        storage[key] = String(value);
-      },
-      removeItem: (key: string) => {
-        delete storage[key];
-      },
-    },
+    blocked
+      ? { getItem: refuse, setItem: refuse, removeItem: refuse }
+      : {
+          getItem: (key: string) => storage[key] ?? null,
+          setItem: (key: string, value: string) => {
+            storage[key] = String(value);
+          },
+          removeItem: (key: string) => {
+            delete storage[key];
+          },
+        },
     (type: string, listener: (event: object) => void) => {
       (listeners[type] ??= []).push(listener);
     },
@@ -464,15 +470,48 @@ describe('a page back out of the cache in the head script', () => {
     p.done();
   });
 
-  it('without storage keeps what the page holds', () => {
+  it('with the storage emptied reads it as a load would, and keeps the pause and the notices', () => {
     const p = page(noon.toISOString());
     p.choose('vzhled', 'noc');
     p.choose('animace', 'off');
     p.fire('click', closeNotice('cookies'));
-    // the storage is gone (a private window that has dropped it): nothing is read back
+    // the storage is there but empty (the visitor has cleared the site's data): no mode is stored,
+    // so the look is by the sun as on a load; no pause and no list stored says nothing new of them
     for (const key of Object.keys(p.storage)) delete p.storage[key];
     p.fire('pageshow', back);
-    expect(p.dataset).toMatchObject({ motion: 'paused', noticeClosed: 'cookies' });
+    expect(p.dataset).toMatchObject({
+      lightingMode: 'auto',
+      lighting: 'day',
+      motion: 'paused',
+      noticeClosed: 'cookies',
+    });
+    p.done();
+  });
+
+  // storage that throws can tell nothing at all: Back keeps what was chosen on the page, as the
+  // landing's weather.ts always did, and does not work the clock out anew either
+  it('with the storage blocked keeps the look, the sun and the rest chosen on the page', () => {
+    // at midnight, so that the clock's night would show if the sun's day were lost
+    const p = page(new Date(2026, 5, 15, 0).toISOString(), {}, { blocked: true });
+    p.choose('vzhled', 'noc');
+    p.choose('animace', 'off');
+    p.fire('click', closeNotice('cookies'));
+    // a click on the sun over the night: a day of its own, held only by the page
+    p.fire('click', {
+      target: { closest: (s: string) => (s === '[data-lighting-toggle]' ? {} : null) },
+    });
+    const chosen = {
+      lightingMode: 'noc',
+      lighting: 'day',
+      lightingChosen: '',
+      motion: 'paused',
+      noticeClosed: 'cookies',
+    };
+    expect(p.dataset).toMatchObject(chosen);
+    p.fire('pageshow', back);
+    expect(p.dataset).toMatchObject(chosen);
+    for (const form of p.forms)
+      expect([form.vzhled.value, form.animace.value]).toEqual(['noc', 'off']);
     p.done();
   });
 });

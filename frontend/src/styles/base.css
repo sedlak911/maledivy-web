@@ -373,8 +373,9 @@
     outline-offset: var(--focus-offset);
   }
 
-  /* <main> takes the focus only from the head script, once a notice has closed (head.source.ts):
-     nothing to press there, and a ring round the whole page would mark none */
+  /* <main> can take the focus once a notice has closed: from the head script, and then from a
+     click too (head.source.ts, ADR 0025), never from Tab. Nothing to press there, and a ring round
+     the whole page would mark none */
   main:focus-visible {
     outline: none;
   }

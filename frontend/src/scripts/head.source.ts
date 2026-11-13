@@ -148,8 +148,8 @@ on('click', (event) => {
     data.noticeClosed = list.join(' ');
     write(NOTICE_KEY, data.noticeClosed);
     // the button goes with its notice, and the focus it had goes on to the page instead of dropping
-    // to <body>: the next Tab goes on in the page, and the window stays where it is. Only a script
-    // gives <main> the focus, Tab never stops on it
+    // to <body>: the next Tab goes on in the page, and the window stays where it is. From now on a
+    // script or a click gives <main> the focus, Tab never stops on it (ADR 0025)
     const main = doc.querySelector('main');
     if (main) {
       main.tabIndex = -1;
@@ -198,9 +198,11 @@ on('click', (event) => {
 on('beforetoggle', showSettings, true);
 on('DOMContentLoaded', showSettings);
 // Back out of the back/forward cache: the page as it was left, under what was chosen since. A load
-// ends with a pageshow too, but the head has read it all already
+// ends with a pageshow too, but the head has read it all already. Storage that cannot be read
+// (read gives undefined, never null) tells nothing new: the page keeps what was chosen on it, and
+// the clock it loaded with
 on('pageshow', (event) => {
-  if (!(event as PageTransitionEvent).persisted) return;
+  if (!(event as PageTransitionEvent).persisted || read(NOTICE_KEY) === undefined) return;
   apply();
   showSettings();
 });
