@@ -50,9 +50,30 @@ Stav v `events/tabor-2027.json` řídí tlačítka, kartu i pruh se zprávou, pr
 
 Tábor, jehož poslední den uplynul, přestane být hlavní akcí i bez změny stavu, ale až po dalším sestavení.
 
-## Pořadatel (`frontend/src/content/site.json`)
+## Ochrana osobních údajů (`frontend/src/content/privacy.md`)
 
-- Text o ochraně osobních údajů (GDPR) do patičky: starý web ho spravuje pluginem a znění neznám. Patička zatím říká jen, že web nepoužívá cookies.
+Návrh stránky `/ochrana-osobnich-udaju/` je hotový a má `draft: true`. Vidíš ho jen v labu se štítkem „Návrh, čeká na potvrzení“. Produkce stránku nesestaví, nemá ji v mapě webu a patička ani lišta o cookies na ni neodkazují. Text píše jen fakta o webu, u každého právního tvrzení je v souboru komentář se zdrojem v `research/pravo-prihlasky-a-tabory.md`. Správce a kontakt bere stránka sama ze `site.json`.
+
+Po potvrzení smaž `draft: true` a přepiš `aktualizovano`. Odkazy v patičce a v liště se pak objeví samy.
+
+Zástupné texty v hranatých závorkách:
+
+| Zástupný text | Co doplnit | Kdy |
+|---|---|---|
+| `[hosting]` | kdo web hostuje. Je to zpracovatel, takže s ním spolek potřebuje smlouvu o zpracování. | s výběrem serveru (`docs/ops/kapacita-serveru.md`) |
+| `[doba uchování logů]` | jak dlouho se drží záznamy serveru (logy nginx s adresou IP). Dnes logy Dockeru rostou bez limitu (code review, provoz). | s nasazením |
+| `[doba uchování přihlášek]` | jak dlouho spolek drží přihlášky. Rešerše navrhuje 5 let od konce roku tábora (§ 2 a otázka 9), rozhoduje spolek, případně s účetní. | před zveřejněním |
+
+Potvrdit nebo rozhodnout:
+
+- **Co text slibuje za spolek:**
+  - fotky dětí jen se svolením rodičů a na odvolání je stáhneme;
+  - posudek po táboře vracíme;
+  - prohlášení o bezinfekčnosti a výpis z posudku držíme 6 měsíců. Zákon to ukládá zotavovací akci, tedy při 30 a více dětech do 15 let; rešerše doporučuje postupovat tak vždy.
+- **Právní základ záznamů serveru** rešerše neřeší. Text ho proto neuvádí; ověřit u advokáta.
+- **Měření návštěvnosti ze serveru** (ADR 0011): nástroj se vybere s nasazením. Kdyby údaje zpracovával ještě někdo další, musí do textu.
+- **Kontaktní e-mail je Gmail.** Google je pak zpracovatel a údaje můžou jít mimo EU (rešerše § 4.9, osnova bod 5, a § 5, Rozhoduje majitel, bod 5). Text to zatím neříká.
+- **Přihláška online (0.2):** až přibude, text se rozšíří podle osnovy v rešerši § 4.9.
 
 ## Téma ročníku (`frontend/src/theme/`)
 
@@ -76,6 +97,7 @@ Bez tohoto web téma neukazuje. Piráti v `theme/2027/` jsou jen ukázka slotů 
 | `landing.json`, `proRodice`, `zdravotnik` | Léky a nemoc. |
 | `faq.json`, `telefon`, `stesk`, `dest`, `s-sebou` | Odpovědi, které starý web neobsahuje. |
 | `gallery.json`, 2026 | Tři ukázkové obrázky místo fotek. |
+| `privacy.md` | **Ochrana osobních údajů:** celý text, viz § Ochrana osobních údajů. |
 
 Po potvrzení stačí `draft: true` smazat.
 

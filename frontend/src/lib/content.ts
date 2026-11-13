@@ -7,6 +7,7 @@ import type {
   EventData,
   GalleryData,
   LandingData,
+  PrivacyData,
   SiteData,
   Stitek,
   TeamData,
@@ -25,6 +26,17 @@ export function published<T extends { draft?: boolean }>(
   showDrafts = isLabEnabled(import.meta.env.LAB_ENABLED),
 ): T[] {
   return showDrafts ? items : items.filter((item) => !item.draft);
+}
+
+/**
+ * The privacy page is out once the owner has confirmed it (no `draft: true` in privacy.md), and in
+ * the lab always. Production has no page before that, and nothing links to it (plan 6A, decision 3).
+ */
+export function privacyPublished(
+  privacy: Pick<PrivacyData, 'draft'>,
+  showDrafts = isLabEnabled(import.meta.env.LAB_ENABLED),
+): boolean {
+  return published([privacy], showDrafts).length === 1;
 }
 
 export type PublishedLanding = LandingData;
@@ -129,24 +141,33 @@ export function splitReferences<T>(references: T[]): { featured: T | undefined; 
 }
 
 /**
- * The frame of every page: the menu, its button, the notice of the day and the site's details for
- * the footer. Layout works it out once and hands it to the bar, the notice and the footer, so they
- * cannot read the content differently (code review A2).
+ * The frame of every page: the menu, its button, the notice of the day, the site's details for
+ * the footer and the way to the privacy page. Layout works it out once and hands it to the bar, the
+ * notice, the footer and the cookie note, so they cannot read the content differently (code review
+ * A2).
  */
 export interface PageChrome {
   nav: NavEntry[];
   cta: NavLink;
   notice: SiteData['notice'];
   site: SiteData;
+  /** only while the privacy page is out (privacyPublished): the footer and the cookie note link it */
+  privacy: NavLink | undefined;
 }
 
-export function chromeOf(site: SiteData, events: EventData[], today: string): PageChrome {
+export function chromeOf(
+  site: SiteData,
+  events: EventData[],
+  today: string,
+  privacyOut: boolean,
+): PageChrome {
   const event = mainEvent(events, today);
   return {
     nav: navEntries(campYear(events, today)),
     cta: NAV_CTA,
     notice: noticeNow(site, today, event),
     site,
+    privacy: privacyOut ? { text: cs.privacy.odkaz, href: routes.privacy } : undefined,
   };
 }
 

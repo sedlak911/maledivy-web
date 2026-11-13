@@ -1735,6 +1735,26 @@ test.describe('the cookie note', () => {
     });
   }
 
+  test('a control reached by the keyboard stops above the open note, on the narrowest phone too', async ({
+    page,
+  }, testInfo) => {
+    // one run is enough, it goes through the widths itself; the lab build has the note at its
+    // tallest, with the link to the privacy page
+    test.skip(testInfo.project.name !== 'desktop-1440', 'the widths are looped here');
+    for (const width of [320, 360, 390, 600, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, '/kontakty/');
+      const room = await page.evaluate((sel) => {
+        const note = document.querySelector(sel)!.getBoundingClientRect();
+        return {
+          note: innerHeight - note.top,
+          padding: parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockEnd),
+        };
+      }, NOTE);
+      expect(room.padding, `at ${width} px`).toBeGreaterThanOrEqual(room.note);
+    }
+  });
+
   test('the cookie note leaves on translate and opacity only', async ({ page }) => {
     await open(page, '/kontakty/');
     await page.addStyleTag({ content: ':root { --dur-base: 2s; --dur-fast: 1s; }' });
@@ -1775,6 +1795,99 @@ test.describe('the cookie note', () => {
         page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).display, NOTE),
       )
       .toBe('none');
+  });
+});
+
+/**
+ * The privacy page (plan 6A, decision 3): a draft until the owner confirms it. The lab build shows
+ * it with its draft note; production builds no page, links to none and lists none in the sitemap.
+ * The tests read privacy.md, so confirming the text (deleting `draft: true`) turns none of them red.
+ */
+test.describe('the privacy page', () => {
+  const PROD = 'node_modules/.cache/dist-prod';
+  /** read in the tests, not when the file loads: without privacy.md only these fail */
+  const privacyFront = () => readFileSync('src/content/privacy.md', 'utf8').split('---')[1]!;
+  const privacyDraft = () => /^draft: true$/m.test(privacyFront());
+  const draftOnly = 'only while privacy.md waits for the owner (draft: true)';
+  /** a storage key is a constant named …KEY in a script the site ships (src/dev never ships) */
+  const KEY = /\b[A-Z_]*KEY = '([^']+)'/g;
+  const keysIn = (file: string) =>
+    [...readFileSync(file, 'utf8').matchAll(KEY)].map((match) => match[1]!);
+
+  test('the privacy page lists every key the site keeps in the browser', async ({ page }) => {
+    const head = keysIn('src/scripts/head.source.ts');
+    expect(head.length, 'the head keeps four choices at least').toBeGreaterThanOrEqual(4);
+    const keys = new Set(
+      readdirSync('src/scripts')
+        .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+        .flatMap((file) => keysIn(`src/scripts/${file}`)),
+    );
+    await open(page, routes.privacy);
+    // each key by its name, as the visitor finds it in the browser's tools
+    const named = await page.locator('main code').allTextContents();
+    for (const key of [...head, ...keys]) expect(named, key).toContain(key);
+  });
+
+  test('the privacy page names the organiser from site.json', async ({ page }) => {
+    await open(page, routes.privacy);
+    const text = plain(await page.locator('main').textContent());
+    const { poradatel, kontakt } = site;
+    for (const part of [poradatel.nazev, poradatel.ico, poradatel.adresa, kontakt.jmeno]) {
+      expect(text).toContain(part);
+    }
+    await expect(page.locator(`main a[href="mailto:${kontakt.email}"]`)).toHaveCount(1);
+    await expect(page.locator('main a[href^="tel:"]', { hasText: kontakt.telefon })).toHaveCount(1);
+  });
+
+  test('the sources privacy.md cites stay in the file, out of the page and its source', async ({
+    page,
+  }) => {
+    const source = readFileSync('src/content/privacy.md', 'utf8');
+    expect(source, 'each legal statement names its source').toContain('research § ');
+    const html = await (await page.request.get(routes.privacy)).text();
+    expect(html).toContain('<h1');
+    expect(html).not.toContain('research');
+  });
+
+  test('in the lab the privacy page carries the draft note', async ({ page }) => {
+    test.skip(!privacyDraft(), draftOnly);
+    await open(page, routes.privacy);
+    const title = privacyFront().match(/^nazev: '?([^'\n]+)'?$/m)![1]!;
+    await expect(page.locator('h1')).toHaveText(title);
+    await expect(page.locator('main [data-draft]')).toHaveText(cs.draft);
+  });
+
+  test('the footer and the cookie note lead to the privacy page wherever it is out', async ({
+    page,
+  }) => {
+    // the lab build shows drafts, so here it is out, as production will have it once confirmed
+    await open(page, '/kontakty/');
+    const links = [
+      `.site-footer a[href="${routes.privacy}"]`,
+      `.cookie-note a[href="${routes.privacy}"]`,
+    ];
+    for (const link of links) await expect(page.locator(link), link).toHaveText(cs.privacy.odkaz);
+    // the unseen twin of the note keeps its height with the same link, which nobody can reach
+    await expect(page.locator(`.cookie-note-room a[href="${routes.privacy}"]`)).toBeHidden();
+    expect((await page.request.get(routes.privacy)).status()).toBe(200);
+  });
+
+  test('in production there is no privacy page and nothing links to it', async () => {
+    test.skip(!privacyDraft(), draftOnly);
+    expect(existsSync(`${PROD}${routes.privacy}index.html`)).toBe(false);
+    const pages = (readdirSync(PROD, { recursive: true }) as string[]).filter((file) =>
+      file.endsWith('.html'),
+    );
+    expect(pages.length, 'the production build is there').toBeGreaterThan(10);
+    // with the footer and the cookie note on its pages, so neither of them names the page
+    const landing = readFileSync(`${PROD}/index.html`, 'utf8');
+    expect(landing).toContain('class="site-footer');
+    expect(landing).toContain('class="cookie-note');
+    const naming = pages.filter((file) =>
+      readFileSync(`${PROD}/${file}`, 'utf8').includes(routes.privacy),
+    );
+    expect(naming).toEqual([]);
+    expect(readFileSync(`${PROD}/sitemap.xml`, 'utf8')).not.toContain(routes.privacy);
   });
 });
 

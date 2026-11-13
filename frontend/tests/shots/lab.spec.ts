@@ -14,6 +14,8 @@ const shots: [name: string, path: string][] = [
   ['site-kontakty', '/kontakty/'],
   ['site-o-nas', '/o-nas/'],
   ['site-ke-stazeni', '/ke-stazeni/'],
+  // a draft, so only the lab build has it (plan 6A, decision 3)
+  ['site-ochrana', '/ochrana-osobnich-udaju/'],
   ['site-prihlaska', '/prihlaska/'],
   ['site-tabor', '/tabor/2027/'],
   ['site-aktuality', '/aktuality/'],

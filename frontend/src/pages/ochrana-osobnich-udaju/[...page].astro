@@ -1,0 +1,96 @@
+---
+/**
+ * Ochrana osobních údajů (PRODUCT.md § Stránky, plan 6A decision 3): what the site keeps and why,
+ * in the words of src/content/privacy.md, and who runs it from site.json, on the big sheet like
+ * /pro-rodice/. A draft until the owner confirms it, and production builds no page before that:
+ * the rest parameter left empty is /ochrana-osobnich-udaju/ itself, and its one path is there only
+ * while the page is out. A static page cannot stay unbuilt: an empty 404 of its own would be
+ * written there as the 404 page. Nothing links here meanwhile (PageChrome.privacy).
+ */
+import DraftNote from '../../components/DraftNote.astro';
+import Organizer from '../../components/Organizer.astro';
+import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
+import Layout from '../../layouts/Layout.astro';
+import { formatDate, telHref } from '../../lib/format';
+import { loadPrivacy, loadSite, renderPrivacy } from '../../lib/load';
+
+export async function getStaticPaths() {
+  return (await loadPrivacy()) ? [{ params: { page: undefined } }] : [];
+}
+
+const [{ poradatel, kontakt }, privacy] = await Promise.all([loadSite(), renderPrivacy()]);
+// getStaticPaths has seen to it that it is out
+const { nazev, popis, aktualizovano, draft, Content } = privacy!;
+---
+
+<Layout title={`${nazev} — DT Maledivy`} description={popis}>
+  <Sheet as="article">
+    <header class="privacy__head">
+      <h1 class="display-lg">{nazev}</h1>
+      <p class="body-sm privacy__meta">
+        {cs.privacy.aktualizovano} <time datetime={aktualizovano}>{formatDate(aktualizovano)}</time>
+      </p>
+      {draft && <DraftNote />}
+    </header>
+    <div class="body measure privacy__body">
+      <Content />
+      {/* last, after the rights it is the way to: the same lines as the footer and /kontakty/ */}
+      <section aria-labelledby="spravce">
+        <h2 id="spravce">{cs.privacy.spravce}</h2>
+        <Organizer poradatel={poradatel} />
+        <p>
+          {kontakt.jmeno}, {cs.privacy.telefon}{' '}
+          <a href={telHref(kontakt.telefon)}>{kontakt.telefon}</a>, {cs.privacy.email}{' '}
+          <a href={`mailto:${kontakt.email}`}>{kontakt.email}</a>
+        </p>
+      </section>
+    </div>
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .privacy__head {
+      display: grid;
+      gap: var(--space-2xs);
+    }
+
+    .privacy__meta {
+      color: var(--color-text-muted);
+    }
+
+    /* the questions are the calm headings of Pro rodiče, words of the text set bold */
+    .privacy__body :global(h2) {
+      margin-block: var(--space-l) var(--space-2xs);
+      font-size: var(--text-note);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .privacy__body > :global(:first-child) {
+      margin-block-start: 0;
+    }
+
+    .privacy__body :global(p + p),
+    .privacy__body :global(p + ul),
+    .privacy__body :global(ul + p) {
+      margin-block-start: var(--space-s);
+    }
+
+    .privacy__body :global(ul) {
+      display: grid;
+      gap: var(--space-2xs);
+      margin-block-start: var(--space-xs);
+      padding-inline-start: var(--space-m);
+    }
+
+    /* a key by the name the browser's tools show, in the text's own Nunito (DESIGN.md), set bold
+       and never broken across a line */
+    .privacy__body :global(code) {
+      font: inherit;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+  }
+</style>

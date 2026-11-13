@@ -8,6 +8,7 @@ import {
   faqSchema,
   gallerySchema,
   landingSchema,
+  privacySchema,
   referenceSchema,
   siteSchema,
   teamSchema,
@@ -46,6 +47,7 @@ describe('the real content', () => {
     for (const file of readdirSync(new URL('events/', root))) {
       eventSchema.parse(JSON.parse(readFileSync(new URL(`events/${file}`, root), 'utf8')));
     }
+    privacySchema.parse(frontMatter(readFileSync(new URL('privacy.md', root), 'utf8')).data);
   });
 
   it('a camp not open for registration points to no form', () => {

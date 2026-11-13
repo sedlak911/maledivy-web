@@ -16,12 +16,21 @@
  *
  * Closed, the lamp goes out first, by the opacity of its light, a painted radial halo like the
  * hero's sun and fire (never a filter), and then both ride down out of the window (translate,
- * opacity). The link to the privacy page comes with Task 3, once that page is out.
+ * opacity). The sentence leads on to the privacy page once that page is out (plan 6A, decision 1);
+ * the twin carries the same link, so it stays exactly as tall, and being hidden nobody reaches it.
  */
 import cs from '../i18n/cs.json';
+import type { NavLink } from '../lib/content';
 import Cardboard from './materials/Cardboard.astro';
 import Paper from './materials/Paper.astro';
 import PaperButton from './PaperButton.astro';
+
+interface Props {
+  /** the privacy page, only while it is out (PageChrome): until then the sentence stands alone */
+  privacy?: NavLink | undefined;
+}
+
+const { privacy } = Astro.props;
 
 /** the id the head script keeps in its list of closed notices */
 const ID = 'cookies';
@@ -96,7 +105,15 @@ const SEED = 6100;
                 class="cookie-note__label"
               >
                 <div class="cookie-note__words">
-                  <p class="body-sm">{cs.cookies.text}</p>
+                  <p class="body-sm">
+                    {cs.cookies.text}
+                    {privacy && (
+                      <>
+                        {' '}
+                        <a href={privacy.href}>{privacy.text}</a>
+                      </>
+                    )}
+                  </p>
                   <PaperButton
                     variant="secondary"
                     closesNotice={room ? undefined : ID}
@@ -174,14 +191,15 @@ const SEED = 6100;
     }
 
     /* while the note lies over the foot of the window, a control reached by the keyboard further
-       up the page stops above it, not under it (WCAG 2.4.11): about its height, which is the
-       sentence and the button side by side, or on a phone the button under the sentence. At the
-       end of the page the room below makes way */
+       up the page stops above it, not under it (WCAG 2.4.11): at least its height, which is the
+       sentence and the button side by side, or on a phone the button under the sentence. The link
+       to the privacy page makes it a line taller where the words are narrowest (213 px at 320,
+       137 px at 600, 94 px from 700 on). At the end of the page the room below makes way */
     :global(html[data-season]:not([data-notice-closed~='cookies']):has(.cookie-note)) {
-      scroll-padding-block-end: 7.5rem;
+      scroll-padding-block-end: 9rem;
 
       @media (width < 37.5rem) {
-        scroll-padding-block-end: 12.5rem;
+        scroll-padding-block-end: 14rem;
       }
     }
 

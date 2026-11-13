@@ -6,7 +6,7 @@ import SiteFooter from '../components/SiteFooter.astro';
 import SiteNav from '../components/SiteNav.astro';
 import { chromeOf } from '../lib/content';
 import { pragueDay } from '../lib/format';
-import { loadEvents, loadSite } from '../lib/load';
+import { loadEvents, loadPrivacy, loadSite } from '../lib/load';
 import headScript from '../scripts/head.inline.js?raw';
 import { theme, themeShown } from '../theme/current';
 import type { ComponentProps } from 'astro/types';
@@ -39,8 +39,11 @@ const hasHero = Astro.slots.has('hero');
 // registered only while the theme shows (astro.config.ts), so the generated type knows it only then
 const THEME_FONT = '--font-face-theme' as ComponentProps<typeof Font>['cssVariable'];
 // a static site: menu and notice are what was valid on the day of the build. Worked out once here
-// and handed down, so the bar, the notice and the footer read the content the same way
-const frame = chrome ? chromeOf(await loadSite(), await loadEvents(), pragueDay()) : undefined;
+// and handed down, so the bar, the notice, the footer and the cookie note read the content the same
+// way (the last two link the privacy page only while it is out)
+const frame = chrome
+  ? chromeOf(await loadSite(), await loadEvents(), pragueDay(), Boolean(await loadPrivacy()))
+  : undefined;
 const notice = frame?.notice;
 ---
 
@@ -106,9 +109,9 @@ const notice = frame?.notice;
         <slot />
       </div>
     </main>
-    {frame && <SiteFooter site={frame.site} />}
+    {frame && <SiteFooter site={frame.site} privacy={frame.privacy} />}
     {/* once, on a first visit: the site keeps no cookies (ADR 0011). It goes with the bar and the
         footer, so the lab's bare pieces and the bare 404 have none */}
-    {frame && <CookieNote />}
+    {frame && <CookieNote privacy={frame.privacy} />}
   </body>
 </html>

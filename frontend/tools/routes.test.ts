@@ -20,11 +20,20 @@ const sections = readdirSync(PAGES, { withFileTypes: true })
   .filter((name) => !['index', '404', 'lab'].includes(name));
 const handWritten = new RegExp(`['"\`]/(${sections.join('|').replace('.', '\\.')})(?=[/#'"\`$])`);
 
-/** the page file that answers an address, with [param] for a dynamic segment */
+/**
+ * the page file that answers an address, with [param] for a dynamic segment; a rest parameter left
+ * empty, [...param].astro, answers the address of its folder (the privacy page builds so only once
+ * it is out, pages/ochrana-osobnich-udaju/)
+ */
 function pageFor(path: string): boolean {
   const segments = path.replace(/#.*$/, '').split('/').filter(Boolean);
   const walk = (dir: string, rest: string[]): boolean => {
-    if (rest.length === 0) return existsSync(join(dir, 'index.astro'));
+    if (rest.length === 0) {
+      return (
+        existsSync(join(dir, 'index.astro')) ||
+        readdirSync(dir).some((name) => /^\[\.\.\.[a-z]+\]\.astro$/.test(name))
+      );
+    }
     const [head, ...tail] = rest as [string, ...string[]];
     if (tail.length === 0 && existsSync(join(dir, `${head}.ts`))) return true;
     if (existsSync(join(dir, head))) return walk(join(dir, head), tail);

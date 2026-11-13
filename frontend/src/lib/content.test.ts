@@ -12,6 +12,7 @@ import {
   newsOrder,
   noticeNow,
   otherEvents,
+  privacyPublished,
   published,
   publishedGallery,
   publishedLanding,
@@ -123,6 +124,22 @@ describe('published: a draft stays out of production', () => {
     };
     expect(publishedGallery(g, false).fotky.map((f) => f.soubor)).toEqual(['b.jpg']);
     expect(publishedGallery(g, true).fotky).toHaveLength(2);
+  });
+});
+
+describe('the privacy page waits for the owner (plan 6A, decision 3)', () => {
+  it('is out once it is no draft, and in the lab always', () => {
+    expect(privacyPublished({ draft: true }, false)).toBe(false);
+    expect(privacyPublished({ draft: true }, true)).toBe(true);
+    expect(privacyPublished({}, false)).toBe(true);
+    expect(privacyPublished({ draft: false }, false)).toBe(true);
+  });
+  it('the frame of a page links to it only while it is out', () => {
+    expect(chromeOf(site(), [], '2026-11-13', false).privacy).toBeUndefined();
+    expect(chromeOf(site(), [], '2026-11-13', true).privacy).toEqual({
+      text: 'Ochrana osobních údajů',
+      href: '/ochrana-osobnich-udaju/',
+    });
   });
 });
 
@@ -555,12 +572,12 @@ describe('one rule for what several pages derive (code review A2)', () => {
 
   it('the frame of a page: the menu for the coming year, its button and the notice of the day', () => {
     const notice = { id: 'x', text: 'x', typ: 'info' as const, od: '2026-11-01', do: '2026-11-30' };
-    const frame = chromeOf(site(notice), [event({ rok: 2027 })], '2026-11-09');
+    const frame = chromeOf(site(notice), [event({ rok: 2027 })], '2026-11-09', false);
     expect(frame.nav[0]).toEqual({ text: 'Tábor 2027', href: '/tabor/2027/' });
     expect(frame.cta).toEqual({ text: 'Přihlášení', href: '/prihlaska/' });
     expect(frame.notice).toBe(notice);
     expect(frame.site.notice).toBe(notice);
-    expect(chromeOf(site(notice), [], '2026-12-01').notice).toBeUndefined();
+    expect(chromeOf(site(notice), [], '2026-12-01', false).notice).toBeUndefined();
   });
 });
 

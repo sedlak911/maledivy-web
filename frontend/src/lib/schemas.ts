@@ -277,6 +277,20 @@ export const landingSchema = z
   })
   .strict();
 
+/**
+ * The privacy page (src/content/privacy.md, plan 6A decision 3): its front matter, the text is the
+ * Markdown under it. A draft until the owner confirms it (privacyPublished in lib/content.ts).
+ */
+export const privacySchema = z
+  .object({
+    nazev: z.string().min(1),
+    /** the description search engines and shared links show */
+    popis: z.string().min(1),
+    aktualizovano: isoDate,
+    draft,
+  })
+  .strict();
+
 export type EventData = z.infer<typeof eventSchema>;
 export type TeamData = z.infer<typeof teamSchema>;
 export type ReferenceData = z.infer<typeof referenceSchema>;
@@ -287,3 +301,4 @@ export type PhotoData = z.infer<typeof photoSchema>;
 export type GalleryData = z.infer<typeof gallerySchema>;
 export type SiteData = z.infer<typeof siteSchema>;
 export type LandingData = z.infer<typeof landingSchema>;
+export type PrivacyData = z.infer<typeof privacySchema>;

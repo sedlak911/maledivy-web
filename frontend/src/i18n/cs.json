@@ -36,6 +36,13 @@
     "text": "Tento web nesbírá cookies. V prohlížeči si pamatuje jen vaše volby: den a noc, pauzu animací a zavřená oznámení.",
     "rozumim": "Rozumím"
   },
+  "privacy": {
+    "odkaz": "Ochrana osobních údajů",
+    "aktualizovano": "Aktualizováno",
+    "spravce": "Kdo je správce a jak se nám ozvat?",
+    "telefon": "telefon",
+    "email": "e-mail"
+  },
   "lighting": {
     "toggle": "Přepnout světlý a tmavý režim"
   },

@@ -4,6 +4,7 @@ import {
   albumProblems,
   assertContent,
   type PublishedLanding,
+  privacyPublished,
   published,
   publishedGallery,
   publishedLanding,
@@ -15,6 +16,7 @@ import type {
   EventData,
   FaqData,
   GalleryData,
+  PrivacyData,
   ReferenceData,
   SiteData,
   TeamData,
@@ -97,4 +99,26 @@ export async function loadLanding(): Promise<PublishedLanding> {
   const entry = await getEntry('landing', 'main');
   if (!entry) throw new Error('src/content/landing.json needs its "main" entry');
   return publishedLanding(entry.data);
+}
+
+/** the privacy page, while it is out (privacyPublished): until the owner confirms it, nothing */
+async function privacyEntry() {
+  const entry = await getEntry('privacy', 'privacy');
+  if (!entry) throw new Error('src/content/privacy.md does not exist');
+  return privacyPublished(entry.data) ? entry : undefined;
+}
+
+/** Its front matter: Layout asks on every page, for the links of the footer and the cookie note. */
+export async function loadPrivacy(): Promise<PrivacyData | undefined> {
+  return (await privacyEntry())?.data;
+}
+
+/** the privacy page ready to show, while it is out: its front matter and its text as a component */
+export async function renderPrivacy(): Promise<
+  (PrivacyData & Pick<Rendered, 'Content'>) | undefined
+> {
+  const entry = await privacyEntry();
+  if (!entry) return undefined;
+  const { Content } = await render(entry);
+  return { ...entry.data, Content };
 }
