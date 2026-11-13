@@ -1,5 +1,6 @@
 ---
 import { Font } from 'astro:assets';
+import CookieNote from '../components/CookieNote.astro';
 import NoticeBar from '../components/NoticeBar.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteNav from '../components/SiteNav.astro';
@@ -106,5 +107,8 @@ const notice = frame?.notice;
       </div>
     </main>
     {frame && <SiteFooter site={frame.site} />}
+    {/* once, on a first visit: the site keeps no cookies (ADR 0011). It goes with the bar and the
+        footer, so the lab's bare pieces and the bare 404 have none */}
+    {frame && <CookieNote />}
   </body>
 </html>

@@ -6,6 +6,8 @@ import { photoFor, photoId, photoTransitionName } from '../../lib/photos';
 import { routes } from '../../lib/routes';
 import { documentSchema, gallerySchema, teamSchema, type GalleryData } from '../../lib/schemas';
 import { shelfLayout } from '../../lib/shelf';
+import cs from '../../i18n/cs.json';
+import CookieNote from '../CookieNote.astro';
 import DocumentEnvelope from '../DocumentEnvelope.astro';
 import DraftNote from '../DraftNote.astro';
 import Hero from '../Hero.astro';
@@ -64,6 +66,54 @@ describe('a draft says so wherever it can show (code review S4)', () => {
       container.renderToString(DocumentEnvelope, { props: { documents: [document(draft)] } });
     expect(await envelope(true)).toMatch(mark);
     expect(await envelope(false)).not.toMatch(mark);
+  });
+});
+
+describe('the cookie note (plan 6A, decision 1)', () => {
+  const note = () => container.renderToString(CookieNote);
+
+  it('says the sentence of cs.json once, with a button that reads Rozumím', async () => {
+    const html = await note();
+    expect(cs.cookies.text).toBe(
+      'Tento web nesbírá cookies. V prohlížeči si pamatuje jen vaše volby: den a noc, pauzu animací a zavřená oznámení.',
+    );
+    expect(html.split(cs.cookies.text)).toHaveLength(2);
+    expect(cs.cookies.rozumim).toBe('Rozumím');
+    expect(html).toMatch(/<button[^>]*\bdata-notice-close="cookies"[^>]*>[\s\S]*?Rozumím/);
+  });
+
+  it('has one way to close, the notice with the id cookies, which the head script remembers', async () => {
+    const html = await note();
+    expect(html.match(/data-notice-close="/g)).toHaveLength(1);
+    expect(html).toMatch(/<aside[^>]*\bclass="[^"]*\bcookie-note\b/);
+  });
+
+  it('links nowhere until the privacy page is out (Task 3)', async () => {
+    expect(await note()).not.toMatch(/<a\s/);
+  });
+
+  it('is a straight cardboard strip with a paper label on it, words on the paper only', async () => {
+    const html = await note();
+    expect(html).toMatch(/class="[^"]*\bm-cardboard\b[^"]*\bedge-straight\b/);
+    expect(html).toMatch(/class="[^"]*\bm-cardboard\b[^"]*\blift-3\b[^"]*\bstatic\b/);
+    // the label is glued on the board: it lies on lift 3 and casts only the edge of lift 0
+    expect(html).toMatch(/class="[^"]*\bm-paper\b[^"]*\blift-3\b[^"]*\bcast-0\b/);
+    const paper = html.slice(html.indexOf('m-paper'));
+    expect(paper).toContain(cs.cookies.text);
+  });
+
+  it('the lamp is a paper drawing that paints only with tokens, and its light is no filter', async () => {
+    const html = await note();
+    const lamp = html.match(/<svg[^>]*class="[^"]*\bcookie-note__lamp\b[\s\S]*?<\/svg>/)?.[0];
+    expect(lamp).toBeDefined();
+    expect(lamp).toContain('aria-hidden="true"');
+    const values = [...lamp!.matchAll(/\b(?:fill|stroke)\s*[:=]\s*"?([^;"]+)/g)].map((m) =>
+      m[1]!.trim(),
+    );
+    expect(values.length).toBeGreaterThan(3);
+    for (const v of values) expect(v).toMatch(/^(var\(--(paper-|ink)[a-z-]*\)|none)$/);
+    expect(lamp).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|<filter/i);
+    expect(html).toMatch(/class="[^"]*\bcookie-note__light\b/);
   });
 });
 

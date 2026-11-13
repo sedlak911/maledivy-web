@@ -1,0 +1,249 @@
+---
+/**
+ * The cookie note (plan 6A, decision 1; ADR 0011): once, on a first visit, the site says that it
+ * keeps no cookies. A strip of bought cardboard lies across the foot of the window, a paper lamp
+ * stands on it and shines on a paper label with the sentence and Rozumím.
+ *
+ * It is one more notice of the head script (ADR 0020): Rozumím puts `cookies` into the list of
+ * closed notices on <html> and into storage, the rule below hides the note from the first paint on
+ * after that, and without storage it is closed to the end of the page. It costs the head no byte.
+ * It shows only where the head script has run (html[data-season]): without it nothing could close
+ * the note, and the footer says the same anyway. On the landing page it comes and goes with the
+ * bar of the player (review P30, scripts/bar-arrived.ts), so the scene opens on its own.
+ *
+ * Closed, the lamp goes out first, by the opacity of its light, a painted radial halo like the
+ * hero's sun and fire (never a filter), and then both ride down out of the window (translate,
+ * opacity). The link to the privacy page comes with Task 3, once that page is out.
+ */
+import cs from '../i18n/cs.json';
+import Cardboard from './materials/Cardboard.astro';
+import Paper from './materials/Paper.astro';
+import PaperButton from './PaperButton.astro';
+
+/** the id the head script keeps in its list of closed notices */
+const ID = 'cookies';
+/** fixed seeds: the note looks the same on every page, whatever the page put before it */
+const SEED = 6100;
+---
+
+<aside class="cookie-note" aria-label={cs.cookies.label}>
+  <Cardboard color="kraft" edge="straight" lift={3} static seed={SEED} class="cookie-note__board">
+    <div class="cookie-note__face">
+      <div class="cookie-note__row">
+        <div class="cookie-note__stand">
+          <div class="cookie-note__light" aria-hidden="true"></div>
+          {/* a desk lamp cut from paper, its shade turned to the label */}
+          <svg class="cookie-note__lamp drawing" viewBox="0 0 56 64" aria-hidden="true">
+            <path
+              d="M2 63c0-5.5 4.5-8.5 12-8.5h4c7.5 0 12 3 12 8.5z"
+              style="fill: var(--paper-deep)"
+            ></path>
+            <path
+              d="M16 55.5 8 31l20-17"
+              style="fill: none; stroke: var(--paper-deep)"
+              stroke-width="3.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            ></path>
+            <circle cx="8" cy="31" r="2.8" style="fill: var(--paper-sand)"></circle>
+            <circle cx="47.5" cy="30" r="4.8" style="fill: var(--paper-sand)"></circle>
+            <circle
+              class="cookie-note__bulb"
+              cx="47.5"
+              cy="30"
+              r="4.8"
+              style="fill: var(--paper-sun)"
+            ></circle>
+            <path d="M24 13.5 30 6l22 15-11 13z" style="fill: var(--paper-coral)"></path>
+            <path
+              d="M41 34 52 21"
+              style="fill: none; stroke: var(--paper-coral-text)"
+              stroke-width="1.8"
+            ></path>
+            <circle cx="27" cy="11" r="2.6" style="fill: var(--paper-sand)"></circle>
+          </svg>
+        </div>
+        <Paper
+          color="cream"
+          lift={3}
+          onLift={3}
+          tilt="xs"
+          seed={SEED + 1}
+          tiltSign={-1}
+          class="cookie-note__label"
+        >
+          <div class="cookie-note__words">
+            <p class="body-sm">{cs.cookies.text}</p>
+            <PaperButton variant="secondary" closesNotice={ID} seed={SEED + 2} tiltSign={1}>
+              {cs.cookies.rozumim}
+            </PaperButton>
+          </div>
+        </Paper>
+      </div>
+    </div>
+  </Cardboard>
+</aside>
+
+<style>
+  @layer components {
+    /* hidden: before the head script has run, once closed, and on the landing page while the bar
+       is away. Closed, the lamp goes out first and then the strip rides down out of the window,
+       the button still under the hand that pressed it (it does not swing back on its way) */
+    .cookie-note {
+      --lamp-glow: color-mix(in oklab, var(--paper-sun) 70%, transparent);
+
+      position: fixed;
+      inset: auto 0 0;
+      z-index: calc(var(--z-nav) - 1);
+      display: none;
+      overflow-x: clip;
+      opacity: 0;
+      translate: 0 100%;
+      transition:
+        opacity var(--dur-base) var(--ease-in) var(--dur-fast),
+        translate var(--dur-base) var(--ease-in) var(--dur-fast),
+        display var(--dur-base) var(--ease-in) var(--dur-fast) allow-discrete;
+    }
+
+    /* the head script has run (it alone can close the note) and the visitor has not closed it:
+       there from the first paint, so a page opens with it in place */
+    :global(html[data-season]:not([data-notice-closed~='cookies'])) .cookie-note {
+      display: block;
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        translate var(--dur-base) var(--ease-out);
+    }
+
+    /* the landing page opens on its scene (P30): the note comes and goes with the bar, which only
+       goes away here. It rises in as the bar fades in, and is there at once with a bar that is
+       there at once (a key, focus, coming from another page); calm fades both away, and a tap on
+       the fading note presses nothing */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: scroll()) {
+        :global(html:not([data-bar-shown]):has(.hero)) .cookie-note {
+          display: none;
+          opacity: 0;
+          translate: 0 100%;
+          pointer-events: none;
+          transition:
+            opacity var(--dur-slow) var(--ease-out),
+            translate var(--dur-slow) var(--ease-out),
+            display var(--dur-slow) allow-discrete;
+        }
+
+        :global(html[data-bar-shown='fade']) .cookie-note {
+          @starting-style {
+            opacity: 0;
+            translate: 0 100%;
+          }
+        }
+      }
+    }
+
+    /* while the note lies over the foot of the window, a control reached by the keyboard stops
+       above it, not under it (WCAG 2.4.11): about its height, which is the sentence and the
+       button side by side, or on a phone the button under the sentence */
+    :global(html[data-season]:not([data-notice-closed~='cookies']):has(.cookie-note)) {
+      scroll-padding-block-end: 7.5rem;
+
+      @media (width < 37.5rem) {
+        scroll-padding-block-end: 12.5rem;
+      }
+    }
+
+    /* the board runs past the window at the start and at the foot: of its edge only the top shows */
+    .cookie-note :global(.cookie-note__board) {
+      --paper-pad: 0;
+
+      margin-inline-start: calc(-1 * var(--edge-cardboard));
+      margin-block-end: calc(-1 * var(--edge-cardboard));
+    }
+
+    /* the light falls on the board and stays on it; the top edge of the board catches the light,
+       as the desk's did (DESIGN.md § Motion) */
+    .cookie-note__face {
+      overflow: hidden;
+      padding: var(--space-xs);
+    }
+
+    .cookie-note__face::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      block-size: 1px;
+      background-color: rgb(var(--light-rgb) / 0.5);
+    }
+
+    .cookie-note__row {
+      /* the lamp's width; the mouth of its shade is at (47, 29) of the 56 × 64 drawing */
+      --lamp: clamp(3.25rem, 13vw, 4rem);
+
+      display: flex;
+      align-items: center;
+      max-inline-size: 52rem;
+      margin-inline: auto;
+    }
+
+    /* the paper lamp stands on the board, its shade just over the corner of the label */
+    .cookie-note__stand {
+      position: relative;
+      flex: none;
+      inline-size: var(--lamp);
+      margin-inline-end: calc(var(--lamp) * -0.12);
+    }
+
+    /* over the label, and with the shadow of a cut-out lying on the board */
+    .cookie-note__lamp {
+      position: relative;
+      z-index: 1;
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      filter: var(--lift-1);
+    }
+
+    /* a painted halo under the mouth of the shade, on the board round the label (which lies over
+       it); it never moves, it only goes out */
+    .cookie-note__light {
+      position: absolute;
+      inset-block-start: calc(29 / 64 * 100%);
+      inset-inline-start: calc(47 / 56 * 100%);
+      inline-size: 18rem;
+      block-size: 9rem;
+      translate: -40% -50%;
+      background-image: radial-gradient(closest-side, var(--lamp-glow), transparent);
+      pointer-events: none;
+    }
+
+    .cookie-note__light,
+    .cookie-note__bulb {
+      transition: opacity var(--dur-fast) var(--ease-in);
+    }
+
+    :global(html[data-notice-closed~='cookies']) :is(.cookie-note__light, .cookie-note__bulb) {
+      opacity: 0;
+    }
+
+    .cookie-note :global(.cookie-note__label) {
+      --paper-pad: var(--space-xs) var(--space-s);
+
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+
+    /* the sentence and the button side by side where there is room, the button under it on a phone */
+    .cookie-note__words {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-2xs) var(--space-s);
+    }
+
+    .cookie-note__words p {
+      flex: 1 1 20rem;
+    }
+  }
+</style>

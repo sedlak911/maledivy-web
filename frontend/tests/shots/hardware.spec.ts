@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './base';
+import { cookieNoteClosed } from './helpers';
 import { labPages } from '../../src/lab/index';
 
 /**
@@ -396,6 +397,10 @@ for (const { path, label, clock, filter } of SCREENS) {
   test(`${label}: every screen keeps to 2 kinds, 6 pieces and 4 pins, 12 px from controls`, async ({
     page,
   }) => {
+    // the cookie note is fixed to the window, not laid out on the page: the page passes under it
+    // as it passes under the bar, and its button is no neighbour of a pin (it brings no hardware
+    // of its own, the test below)
+    await cookieNoteClosed(page);
     if (clock) await page.clock.setFixedTime(new Date(clock));
     await page.goto(path, { waitUntil: 'networkidle' });
     if (clock) await expect(page.locator('#behem-tabora')).toBeVisible();
@@ -474,6 +479,19 @@ for (const { path, label, clock, filter } of SCREENS) {
     expect(s.nearest, 'hardware keeps 12 px from every control').toBeGreaterThanOrEqual(12);
   });
 }
+
+// plan 6A, Review Focus 4: the cookie note is a board, a label and a paper lamp, nothing that holds
+test('the cookie note brings no hardware', async ({ page }) => {
+  for (const path of ['/', '/kontakty/', '/galerie/tabor-2026/']) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    if (path === '/') await page.keyboard.press('Shift');
+    const note = page.locator('.cookie-note');
+    await expect(note, path).toBeVisible();
+    const s = await budgetOf(page, '.cookie-note');
+    expect(s.pieces, path).toBe(0);
+    await expect(note.locator('.hw, .m__fastener, .m__tape'), path).toHaveCount(0);
+  }
+});
 
 test('the desk composition reads as a desk, not a stationery shop', async ({ page }) => {
   await open(page);

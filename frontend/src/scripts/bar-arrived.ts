@@ -13,10 +13,11 @@
  *   above the window, but still there for a screen reader and for focus;
  * - `data-bar-came`: the first time they came without a scroll, so they fade in from nothing.
  *
- * They never go while the mouse is over them, while focus from the keyboard or a screen reader is
- * in them (the focus that wears a ring, :focus-visible; a click or a tap leaves focus behind
- * without one, and that does not hold them) or while a popover of the bar is open (the settings,
- * Informace, a phone's menu); the three seconds start again when that ends.
+ * The cookie note at the foot of the window comes and goes with them (CookieNote.astro) and holds
+ * them as they hold themselves. They never go while the mouse is over them, while focus from the
+ * keyboard or a screen reader is in them (the focus that wears a ring, :focus-visible; a click or a
+ * tap leaves focus behind without one, and that does not hold them) or while a popover of the bar
+ * is open (the settings, Informace, a phone's menu); the three seconds start again when that ends.
  * Under reduced motion, without a script or without scroll-driven animations the styles hide
  * nothing, whatever this says. A visitor who came from another page of the site has them at once:
  * the head script marks that (`data-arrived-inside`).
@@ -28,7 +29,8 @@ const ARRIVED_PX = 50;
 const CALM_MS = 3000;
 /** a mouse that only trembles has not moved */
 const TREMOR_PX = 4;
-const BAR = '.site-nav, .first-screen__notice';
+/** the bar, its notice and the cookie note, which comes and goes with them (CookieNote.astro) */
+const BAR = '.site-nav, .first-screen__notice, .cookie-note';
 
 /** how the bar comes: fading in where it is, or simply there */
 type Coming = 'pointer' | 'scroll' | 'at once';
@@ -64,8 +66,8 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
     return +win.getComputedStyle(nav).opacity === 1 && nav.getBoundingClientRect().bottom > 0;
   };
   const held = () =>
-    (pointer !== 'touch' && any(':is(.site-nav, .first-screen__notice):hover')) ||
-    any(':is(.site-nav, .first-screen__notice) :focus-visible') ||
+    (pointer !== 'touch' && any(`:is(${BAR}):hover`)) ||
+    any(`:is(${BAR}) :focus-visible`) ||
     any('.site-nav :popover-open');
 
   const hide = () => {

@@ -6,7 +6,7 @@ import { formatDate, formatKc, formatTermin } from '../../src/lib/format';
 import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
 import { contrastRatio } from '../../tools/lib/contrast';
-import { animatedProps, clickInBar, settled } from './helpers';
+import { animatedProps, clickInBar, openSettings, settled } from './helpers';
 
 /**
  * What the site is built from right now. Tests about real pages read it, so confirming a text or
@@ -1068,7 +1068,7 @@ test.describe('the bar on top', () => {
   const openClosed = async (page: Page, path: string) => {
     await open(page, path);
     if (noticeShown) {
-      await clickInBar(page, '[data-notice-close]');
+      await clickInBar(page, '.notice-bar [data-notice-close]');
       await expect(page.locator('.notice-bar')).toBeHidden();
     }
   };
@@ -1429,7 +1429,7 @@ test.describe('the notice bar', () => {
       expect(m.strip, `at ${y}`).toBeLessThanOrEqual(m.plate);
       expect(m.words, `at ${y}`).toBeGreaterThanOrEqual(m.plate);
     }
-    await clickInBar(page, '[data-notice-close]');
+    await clickInBar(page, '.notice-bar [data-notice-close]');
     await expect(page.locator('.notice-bar')).toBeHidden();
     // closed, the bar tears again
     await expect.poll(async () => (await at(end)).strip - (await at(end)).plate).toBeGreaterThan(2);
@@ -1460,6 +1460,193 @@ test.describe('the notice bar', () => {
     );
     expect(z[0]).toBeGreaterThan(z[1]!);
     expect(z[1]).toBeGreaterThan(z[2]!);
+  });
+});
+
+// plan 6A, decision 1 (ADR 0011): once, on a first visit, the site says it keeps no cookies
+test.describe('the cookie note', () => {
+  const NOTE = '.cookie-note';
+  const UNDERSTOOD = `${NOTE} [data-notice-close="cookies"]`;
+  const closedIds = (page: Page) =>
+    page.evaluate(() => (localStorage.getItem('notice-closed') ?? '').split(' ').filter(Boolean));
+
+  test('the cookie note shows on a first visit and never again once closed', async ({ page }) => {
+    await open(page, '/kontakty/');
+    const note = page.locator(NOTE);
+    await expect(note).toBeVisible();
+    expect(plain(await note.textContent())).toContain(cs.cookies.text);
+    // the one button of the note, by its words
+    await page.getByRole('button', { name: 'Rozumím', exact: true }).click();
+    await settled(page, NOTE);
+    await expect(note).toBeHidden();
+    expect(await closedIds(page)).toContain('cookies');
+
+    // closed before the first paint, so it never shows nor moves again
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const atLoad = await page.evaluate((sel) => {
+      const el = document.querySelector(sel)!;
+      return {
+        display: getComputedStyle(el).display,
+        moving: el.getAnimations({ subtree: true }).length,
+      };
+    }, NOTE);
+    expect(atLoad).toEqual({ display: 'none', moving: 0 });
+    for (const path of ['/galerie/', '/o-nas/']) {
+      await open(page, path);
+      await expect(page.locator(NOTE), path).toBeHidden();
+    }
+    await openWithBar(page);
+    await expect(page.locator(NOTE), 'the landing page').toBeHidden();
+  });
+
+  test('closing the cookie note leaves the notice bar open, and the other way round', async ({
+    page,
+  }) => {
+    test.skip(!noticeShown, noNotice);
+    await open(page, '/o-nas/');
+    const note = page.locator(NOTE);
+    const notice = page.locator('.notice-bar');
+    const closeNotice = '.notice-bar [data-notice-close]';
+
+    await page.locator(UNDERSTOOD).click();
+    await expect(note).toBeHidden();
+    await expect(notice).toBeVisible();
+    await page.reload();
+    await expect(note).toBeHidden();
+    await expect(notice).toBeVisible();
+    await clickInBar(page, closeNotice);
+    await expect(notice).toBeHidden();
+    expect(await closedIds(page)).toEqual(['cookies', site.notice.id]);
+    await page.reload();
+    await expect(note).toBeHidden();
+    await expect(notice).toBeHidden();
+
+    // a first visit again, the notice closed first
+    await page.evaluate(() => localStorage.removeItem('notice-closed'));
+    await page.reload();
+    await expect(note).toBeVisible();
+    await clickInBar(page, closeNotice);
+    await expect(notice).toBeHidden();
+    await expect(note).toBeVisible();
+    await page.reload();
+    await expect(note).toBeVisible();
+    await page.locator(UNDERSTOOD).click();
+    await expect(note).toBeHidden();
+    expect(await closedIds(page)).toEqual([site.notice.id, 'cookies']);
+  });
+
+  test('without storage the cookie note still closes', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    // a private window of Safari once: storage is there, but writing to it throws
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      };
+    });
+    await open(page, '/kontakty/');
+    const note = page.locator(NOTE);
+    await expect(note).toBeVisible();
+    await page.locator(UNDERSTOOD).click();
+    await settled(page, NOTE);
+    await expect(note).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('notice-closed'))).toBeNull();
+    // closed to the end of the page
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+    );
+    await expect(note).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    // it would have no way to go, and the footer says so as well
+    test('without JavaScript there is no cookie note', async ({ page }) => {
+      for (const path of ['/', '/kontakty/', '/galerie/']) {
+        await page.goto(path);
+        await expect(page.locator(NOTE), path).toHaveCount(1);
+        await expect(page.locator(NOTE), path).toBeHidden();
+      }
+    });
+  });
+
+  for (const width of [390, 1440]) {
+    test(`the cookie note covers neither the sign-up button nor the landing bar at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
+      await open(page);
+      const note = page.locator(NOTE);
+      // the landing opens on its scene: the note waits for the bar of the player (P30)
+      await expect(note).toBeHidden();
+      /** what of the bar, its notice and the buttons of the hero the note lies over */
+      const covered = () =>
+        page.evaluate(() => {
+          const n = document.querySelector('.cookie-note')!.getBoundingClientRect();
+          return [
+            '.site-nav',
+            '.site-nav__cta',
+            '.first-screen__notice',
+            '.hero__actions .paper-button',
+          ].flatMap((sel) =>
+            [...document.querySelectorAll(sel)]
+              .map((el) => el.getBoundingClientRect())
+              .filter(
+                (r) =>
+                  r.width > 0 &&
+                  Math.min(r.right, n.right) > Math.max(r.left, n.left) &&
+                  Math.min(r.bottom, n.bottom) > Math.max(r.top, n.top),
+              )
+              .map(() => sel),
+          );
+        });
+
+      // at the top of the scene, brought by a key
+      await page.keyboard.press('Shift');
+      await expect(note).toBeVisible();
+      await settled(page, NOTE);
+      expect(await page.locator('.hero__actions .paper-button').count()).toBe(2);
+      expect(await covered()).toEqual([]);
+
+      // a little way down, where the bar stays
+      await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+      await expect(note).toBeVisible();
+      await settled(page, NOTE);
+      expect(await covered()).toEqual([]);
+
+      // the settings, open, lie over the note wherever they reach
+      const form = await openSettings(page);
+      const hits = await form.evaluate((el) => {
+        const popover = el.closest('[popover]')!;
+        const r = popover.getBoundingClientRect();
+        const xs = [r.left + 2, (r.left + r.right) / 2, r.right - 2];
+        const ys = [r.top + 2, (r.top + r.bottom) / 2, Math.min(r.bottom, innerHeight) - 2];
+        return xs.flatMap((x) => ys.map((y) => popover.contains(document.elementFromPoint(x, y))));
+      });
+      expect(hits.every(Boolean)).toBe(true);
+    });
+  }
+
+  test('the cookie note leaves on translate and opacity only', async ({ page }) => {
+    await open(page, '/kontakty/');
+    await page.addStyleTag({ content: ':root { --dur-base: 2s; --dur-fast: 1s; }' });
+    // the button's own answer to the mouse (it lies straight under it) is over before the click
+    await page.locator(UNDERSTOOD).hover();
+    await settled(page, NOTE);
+    await page.locator(UNDERSTOOD).click();
+    const props = await animatedProps(page, NOTE);
+    expect(props).toContain('translate');
+    expect(props).toContain('opacity');
+    expect(props.filter((p) => !['translate', 'opacity', 'display'].includes(p))).toEqual([]);
+    // the lamp goes out first, by its light's opacity alone
+    expect(await animatedProps(page, `${NOTE}__light`)).toEqual(['opacity']);
+    await expect
+      .poll(() =>
+        page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).display, NOTE),
+      )
+      .toBe('none');
   });
 });
 
@@ -2863,7 +3050,12 @@ test.describe('the whole site', () => {
     test(`three materials on a screen at most${path === '/' ? '' : `: ${path}`}`, async ({
       page,
     }) => {
-      await open(page, path);
+      // the landing with its bar, which brings the cookie note: a board and a label of its own,
+      // never a fourth material (plan 6A, Review Focus 4). The other pages have the note open from
+      // the first paint
+      if (path === '/') await openWithBar(page);
+      else await open(page, path);
+      await expect(page.locator('.cookie-note')).toBeVisible();
       const { crowded, seen } = await page.evaluate(() => {
         const kinds = {
           paper: '.m-paper',

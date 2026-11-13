@@ -86,6 +86,26 @@ export async function calm(page: Page) {
   );
 }
 
+/**
+ * Opens the pages of a test as a visitor who has closed the cookie note (CookieNote.astro) on an
+ * earlier visit: its id is in the stored list of closed notices before the head script reads it.
+ * On a first visit the note lies over the foot of the window, fixed, so a test of where things lie
+ * on the page, or of what a screenshot of it shows, calls this before it opens a page. The note's
+ * own tests (site.spec.ts) open the site as a first visit.
+ */
+export async function cookieNoteClosed(page: Page) {
+  await page.addInitScript(() => {
+    try {
+      const closed = (localStorage.getItem('notice-closed') ?? '').split(' ').filter(Boolean);
+      if (!closed.includes('cookies')) {
+        localStorage.setItem('notice-closed', [...closed, 'cookies'].join(' '));
+      }
+    } catch {
+      // about:blank, or a test that has switched the storage off: that test sees the note
+    }
+  });
+}
+
 /** the gear in the bar (P10), which a phone keeps in its menu instead */
 export const GEAR = '.site-nav__bar [popovertarget="site-settings"]';
 

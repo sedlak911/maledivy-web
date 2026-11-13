@@ -31,6 +31,11 @@
     "label": "Oznámení",
     "close": "Zavřít oznámení"
   },
+  "cookies": {
+    "label": "Cookies",
+    "text": "Tento web nesbírá cookies. V prohlížeči si pamatuje jen vaše volby: den a noc, pauzu animací a zavřená oznámení.",
+    "rozumim": "Rozumím"
+  },
   "lighting": {
     "toggle": "Přepnout světlý a tmavý režim"
   },

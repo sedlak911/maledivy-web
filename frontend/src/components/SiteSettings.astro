@@ -26,7 +26,14 @@ interface Props {
 const { variant, class: className } = Astro.props;
 const bar = variant === 'bar';
 const SIDES = ['start', 'end'] as const;
-/** the names and values the head script reads (head.source.ts) */
+/**
+ * The names and values the head script reads (head.source.ts). Its showSettings writes both groups
+ * into every form[data-settings] without asking whether the form has them (code review Z21): a form
+ * without one of them would throw there, on load, on every opening of a copy and after every
+ * choice, and the copies after it would not show what holds. So every copy carries both groups and
+ * no other form wears data-settings (the cookie note is no form). The guard itself waits for the
+ * room ADR 0025 gives the head (plan 6A, Task 2): today's head has 1 byte to spare.
+ */
 const GROUPS = [
   {
     name: 'vzhled',

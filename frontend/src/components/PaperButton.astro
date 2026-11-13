@@ -19,6 +19,8 @@ interface Props {
   ariaLabel?: string;
   /** a button that waits for its script to show it (the cinema's Přehrát) */
   hidden?: boolean;
+  /** the id of the notice this button closes: the head script hears the click (ADR 0020) */
+  closesNotice?: string;
   tiltSign?: 1 | -1;
   seed?: number;
   class?: string;
@@ -31,6 +33,7 @@ const {
   popovertarget,
   ariaLabel,
   hidden = false,
+  closesNotice,
   seed = pageSeed(Astro),
   tiltSign = defaultTiltSign(seed),
   class: className,
@@ -40,6 +43,7 @@ const attrs = {
   ...(href ? { href } : { type, popovertarget }),
   ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
   ...(hidden ? { hidden: true } : {}),
+  ...(closesNotice ? { 'data-notice-close': closesNotice } : {}),
 };
 ---
 

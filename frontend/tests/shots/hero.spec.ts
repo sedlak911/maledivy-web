@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { type Browser, expect, type Page, test, type TestInfo } from './base';
 import sharp from 'sharp';
-import { calm, choose, clickInBar, GEAR, openSettings, stopClock } from './helpers';
+import {
+  calm,
+  choose,
+  clickInBar,
+  cookieNoteClosed,
+  GEAR,
+  openSettings,
+  stopClock,
+} from './helpers';
 
 /**
  * The first screen of the landing page. What the content says is in site.spec.ts; here is the
@@ -160,7 +168,7 @@ test.describe('the first screen', () => {
     test.skip(!noticeShown, 'the real pages carry no notice now');
     // the notice comes in with the bar, on the first bit of scrolling (P30)
     await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
-    await clickInBar(page, '[data-notice-close]');
+    await clickInBar(page, '.notice-bar [data-notice-close]');
     await expect(page.locator('.notice-bar')).toBeHidden();
     expect(Math.abs((await bottom()) - 900)).toBeLessThanOrEqual(1);
   });
@@ -1221,7 +1229,10 @@ test.describe('the bar comes and goes as the controls of a player', () => {
 
   const START = new Date('2026-07-15T12:00:00+02:00');
 
-  async function openPaused(page: Page) {
+  /** the cookie note, which comes with the bar, is closed: the mouse rests where it would lie (it
+      has a test of its own below) */
+  async function openPaused(page: Page, { cookieNote = false } = {}) {
+    if (!cookieNote) await cookieNoteClosed(page);
     await stopClock(page, START);
     await open(page);
     await page.waitForTimeout(300);
@@ -1379,6 +1390,37 @@ test.describe('the bar comes and goes as the controls of a player', () => {
     // in sight, the bar takes a tap as any page does
     await page.touchscreen.tap(toggle.x, toggle.y);
     await expect(page.locator('#site-menu')).toBeVisible();
+  });
+
+  // plan 6A: the cookie note is one of the controls of the player on the landing page
+  test('the cookie note comes and goes with the bar, and the mouse on it holds them', async ({
+    page,
+  }) => {
+    await openPaused(page, { cookieNote: true });
+    const note = page.locator('.cookie-note');
+    await page.clock.runFor(10_000);
+    await settle(page);
+    await expect(note, 'the bare scene').toBeHidden();
+    await moveMouse(page);
+    await settle(page);
+    await expectBarShown(page, 'after the mouse moved');
+    await expect(note, 'with the bar').toBeVisible();
+    await calmDown(page);
+    await expectBarGone(page, 'after three calm seconds');
+    await expect(note, 'with the bar gone').toBeHidden();
+
+    await moveMouse(page);
+    await settle(page);
+    const words = (await note.locator('p').boundingBox())!;
+    await page.mouse.move(words.x + words.width / 2, words.y + words.height / 2, { steps: 4 });
+    await page.clock.runFor(10_000);
+    await settle(page);
+    await expectBarShown(page, 'with the mouse on the cookie note');
+    await expect(note).toBeVisible();
+    await moveMouse(page);
+    await calmDown(page);
+    await expectBarGone(page, 'once the mouse has left the note');
+    await expect(note).toBeHidden();
   });
 
   test('the bar stays while the mouse is over it, while focus is in it and while the settings are open', async ({
@@ -1692,7 +1734,7 @@ test.describe('the notice comes with the menu', () => {
       expect(m.top, `words at ${top}`).toBeGreaterThanOrEqual(m.bar);
       expect(m.top, `words at ${top}`).toBeLessThanOrEqual(m.bar + 24);
     }
-    await clickInBar(page, '[data-notice-close]');
+    await clickInBar(page, '.notice-bar [data-notice-close]');
     await expect(page.locator('.notice-bar')).toBeHidden();
   });
 
@@ -1902,7 +1944,7 @@ test.describe('the landing catches up with what happened meanwhile', () => {
         const notice = page.locator(`.notice-bar[data-notice="${site.notice.id}"]`);
         await expect(notice).toHaveCount(1);
         await awayAndBack(page, async (there) => {
-          await clickInBar(there, '[data-notice-close]');
+          await clickInBar(there, '.notice-bar [data-notice-close]');
           await expect(there.locator('.notice-bar')).toBeHidden();
         });
         await expect(page.locator('html')).toHaveAttribute(
