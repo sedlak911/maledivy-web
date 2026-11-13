@@ -94,7 +94,12 @@ Po potvrzení stačí `draft: true` smazat.
 - **Texty k tématu 2027:** monolog a texty čtyř scén napíšu jako návrh, uvidíš je jen v labu. Přepíšeš je na hotovém webu. Jména postav budou v jednom souboru.
 - **O nás:** popisky vedoucích a celotáborová fotka.
 - **Fotogalerie:** výběr nejvýš asi 50 upravených fotek na akci a odkaz na kompletní sadu. Ověřím, jestli jde album na Rajčeti zamknout heslem.
-- **Kino:** skladby. Najdu kandidáty s volnou licencí, vybereš a můžeš přidat vlastní.
+- **Kino, hudba:** kino je hotové a hraje zatím potichu. Vybereš jednu skladbu pro každý ročník tábora a jednu výchozí pro ostatní alba. Najdu kandidáty s volnou licencí z Openverse, můžeš přidat i vlastní. U každé skladby potřebuji:
+  - název,
+  - autora,
+  - adresu zdroje,
+  - licenci.
+  Skladbu uložím u nás i se zdrojem a licencí. Stažení musíš nejdřív schválit, bez toho se nic nestahuje. Hlasitost přibude do pultu v kině (ADR 0024).
 - **Pro rodiče:** jak dítě připravit na tábor. Starý web to neuvádí.
 - **Během tábora:** kdo je na táboře k zastižení, na jakém čísle a kam posílat dopisy a balíčky.
 - **Přihláška (`/prihlaska/`):** co si rodič má připravit a co se stane po odeslání přihlášky. Starý web to neuvádí, stránka zatím ukáže jen stav přihlášek a tlačítko.

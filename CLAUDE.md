@@ -22,6 +22,8 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/components/sections/Letter.astro` | Obálka s adresou pro dopisy, otevírá se (ADR 0018). Vykreslí se jen s `site.behemTabora.adresa`. |
 | `frontend/src/components/board/`, `frontend/src/lib/board.ts` | Nástěnka na `/aktuality/`: co na kartonu visí a čím je přichycené (špendlík, páska), rozpočet 8 sousedů u každého kousku; pravidlo je v `lib/board.ts` (ADR 0021). |
 | `frontend/src/components/album/` | Police a album galerie: Album, AlbumPage, PhotoPage, Shelf, ModeTabs (ADR 0022); QuickViewer s `quick-viewer.css` (rychlý prohlížeč, ADR 0023; kotvy zastavuje `--sheet-stop` z `styles/base.css`). |
+| `frontend/src/components/album/Cinema.astro`, `cinema.css` | Kino: papírový sál, plátno, závěsy a sedačky (tvar `seat`); bez JS řada fotek (ADR 0024). Pohyb v `cinema.css` hlídá pojmenovaný test v `tools/motion-audit.test.ts`. |
+| `frontend/src/lib/kino.ts`, `frontend/src/scripts/kino.ts` | Kino: čistý reduktor promítání `step` (stavy, události, rychlosti) a skript, který ho napojí na DOM: celá obrazovka, světla, závěsy, klávesy, `inert`. Skript má jen stránka kina. |
 | `frontend/src/lib/album.ts` | `albumPages`: rozložení alba při sestavení (stránky, rámečky, filtry, pásky). |
 | `frontend/src/lib/shelf.ts` | Police: pořadí alb, policová místa, papír obálky. |
 | `frontend/src/lib/photo-id.ts` | `photoId` (jméno souboru → stabilní adresa) a `photoTransitionName`; `ALBUM_MODES`, jediné místo vyhrazených jmen režimů alba (`prohlizec`, `kino`, `stahnout`): odtud je bere schéma (fotka se tak jmenovat nesmí), `routes.mode` i mapa webu. |
@@ -66,7 +68,7 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 ## Pravidla, která platí vždy
 
 - Próza v `.md` česky; identifikátory, komentáře v kódu a commit messages anglicky.
-- Astro `output: 'static'`, bez UI frameworků; klientský JS jen na stránkách, které ho potřebují (ADR 0009: vlastní modul na stránku, GSAP pro pohyb se scrollem, bez JS i s omezeným pohybem je stránka celá), a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005, 0008). Neupravuje se ručně: píše se čitelně v `frontend/src/scripts/head.source.ts`, `make head` z něj vyrobí `head.inline.js` (≤ 2 048 B) i hash (ADR 0020).
+- Astro `output: 'static'`, bez UI frameworků; klientský JS jen na stránkách, které ho potřebují (ADR 0009: vlastní modul na stránku, GSAP pro pohyb se scrollem, bez JS i s omezeným pohybem je stránka celá), (z galerie ho má jen kino, `scripts/kino.ts`, ADR 0024), a jeden inline skript v `<head>` povolený hashem v CSP (ADR 0005, 0008). Neupravuje se ručně: píše se čitelně v `frontend/src/scripts/head.source.ts`, `make head` z něj vyrobí `head.inline.js` (≤ 2 048 B) i hash (ADR 0020).
 - `<html lang="cs" data-lighting="day">` na každé stránce; hlavní skript před vykreslením nastaví skutečný režim, fázi dne a roční dobu (ADR 0008). Nové barvy mají i noční hodnotu `night-*` v `DESIGN.md`.
 - Fonty: Caveat Brush 400, Caveat 600, Nunito 400 + 700; subsety `latin` + `latin-ext`; self-hosted přes Astro Fonts API; `font-display: swap`; preload jen Caveat Brush.
 - Barvy jen přes `var(--…)`; `border-radius` jen přes `var(--rounded-*)`; nikdy `transition`/`animation` na `filter`, `mask*`, `clip-path`, `box-shadow`; blur nad 10 px jen na `.static`. Stylelint to kontroluje.
