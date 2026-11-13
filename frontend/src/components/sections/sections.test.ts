@@ -72,8 +72,11 @@ describe('a draft says so wherever it can show (code review S4)', () => {
 describe('the cookie note (plan 6A, decision 1)', () => {
   const note = () => container.renderToString(CookieNote);
 
+  /** the note itself: the aside, up to the room that follows it */
+  const aside = (html: string) => html.slice(html.indexOf('<aside'), html.indexOf('</aside>'));
+
   it('says the sentence of cs.json once, with a button that reads Rozumím', async () => {
-    const html = await note();
+    const html = aside(await note());
     expect(cs.cookies.text).toBe(
       'Tento web nesbírá cookies. V prohlížeči si pamatuje jen vaše volby: den a noc, pauzu animací a zavřená oznámení.',
     );
@@ -86,6 +89,18 @@ describe('the cookie note (plan 6A, decision 1)', () => {
     const html = await note();
     expect(html.match(/data-notice-close="/g)).toHaveLength(1);
     expect(html).toMatch(/<aside[^>]*\bclass="[^"]*\bcookie-note\b/);
+  });
+
+  // the room the open note keeps at the end of the page: its twin, so exactly as tall, and nothing
+  // a reader, a hand or the keyboard can find
+  it('keeps a room at the end of the page that nobody can read, press or reach', async () => {
+    const html = await note();
+    const room = html.slice(html.indexOf('</aside>'));
+    expect(room).toMatch(/^<\/aside>\s*<div[^>]*\bclass="[^"]*\bcookie-note-room\b/);
+    const open = room.match(/^<\/aside>\s*(<div[^>]*>)/)![1]!;
+    expect(open).toContain('aria-hidden="true"');
+    expect(room).not.toContain('data-notice-close');
+    expect(room).toContain('m-cardboard');
   });
 
   it('links nowhere until the privacy page is out (Task 3)', async () => {

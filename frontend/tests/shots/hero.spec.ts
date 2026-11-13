@@ -165,7 +165,7 @@ test.describe('the first screen', () => {
       return box.y + box.height + (await page.evaluate(() => window.scrollY));
     };
     expect(Math.abs((await bottom()) - 900)).toBeLessThanOrEqual(1);
-    test.skip(!noticeShown, 'the real pages carry no notice now');
+    test.skip(!noticeShown, 'only while the real pages carry a notice (site.json)');
     // the notice comes in with the bar, on the first bit of scrolling (P30)
     await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
     await clickInBar(page, '.notice-bar [data-notice-close]');
@@ -1422,6 +1422,30 @@ test.describe('the bar comes and goes as the controls of a player', () => {
     await expectBarGone(page, 'once the mouse has left the note');
     await expect(note).toBeHidden();
   });
+
+  // closed, the note holds nothing: neither the hand that pressed Rozumím nor the focus it had
+  for (const by of ['mouse', 'keyboard'] as const) {
+    test(`closed by the ${by}, the cookie note lets the bar go`, async ({ page }) => {
+      await openPaused(page, { cookieNote: true });
+      const note = page.locator('.cookie-note');
+      const understood = note.locator('[data-notice-close="cookies"]');
+      await moveMouse(page);
+      await settle(page);
+      await expectBarShown(page, 'after the mouse moved');
+      await expect(note).toBeVisible();
+      if (by === 'mouse') {
+        const box = (await understood.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      } else {
+        await understood.focus();
+        await page.keyboard.press('Enter');
+      }
+      await expect(note).toBeHidden();
+      await calmDown(page);
+      await expectBarGone(page, `after Rozumím by the ${by} and three calm seconds`);
+    });
+  }
 
   test('the bar stays while the mouse is over it, while focus is in it and while the settings are open', async ({
     page,

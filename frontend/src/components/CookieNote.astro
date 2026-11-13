@@ -11,6 +11,9 @@
  * the note, and the footer says the same anyway. On the landing page it comes and goes with the
  * bar of the player (review P30, scripts/bar-arrived.ts), so the scene opens on its own.
  *
+ * While it is open the page keeps a room for it after the footer, its unseen twin, so the end of the
+ * page scrolls clear above it; the room goes when the note goes.
+ *
  * Closed, the lamp goes out first, by the opacity of its light, a painted radial halo like the
  * hero's sun and fire (never a filter), and then both ride down out of the window (translate,
  * opacity). The link to the privacy page comes with Task 3, once that page is out.
@@ -26,63 +29,91 @@ const ID = 'cookies';
 const SEED = 6100;
 ---
 
-<aside class="cookie-note" aria-label={cs.cookies.label}>
-  <Cardboard color="kraft" edge="straight" lift={3} static seed={SEED} class="cookie-note__board">
-    <div class="cookie-note__face">
-      <div class="cookie-note__row">
-        <div class="cookie-note__stand">
-          <div class="cookie-note__light" aria-hidden="true"></div>
-          {/* a desk lamp cut from paper, its shade turned to the label */}
-          <svg class="cookie-note__lamp drawing" viewBox="0 0 56 64" aria-hidden="true">
-            <path
-              d="M2 63c0-5.5 4.5-8.5 12-8.5h4c7.5 0 12 3 12 8.5z"
-              style="fill: var(--paper-deep)"
-            ></path>
-            <path
-              d="M16 55.5 8 31l20-17"
-              style="fill: none; stroke: var(--paper-deep)"
-              stroke-width="3.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            ></path>
-            <circle cx="8" cy="31" r="2.8" style="fill: var(--paper-sand)"></circle>
-            <circle cx="47.5" cy="30" r="4.8" style="fill: var(--paper-sand)"></circle>
-            <circle
-              class="cookie-note__bulb"
-              cx="47.5"
-              cy="30"
-              r="4.8"
-              style="fill: var(--paper-sun)"
-            ></circle>
-            <path d="M24 13.5 30 6l22 15-11 13z" style="fill: var(--paper-coral)"></path>
-            <path
-              d="M41 34 52 21"
-              style="fill: none; stroke: var(--paper-coral-text)"
-              stroke-width="1.8"
-            ></path>
-            <circle cx="27" cy="11" r="2.6" style="fill: var(--paper-sand)"></circle>
-          </svg>
-        </div>
-        <Paper
-          color="cream"
+{
+  /* the note to be seen, fixed to the foot of the window, and its twin in the room the open note
+     keeps at the end of the page: unseen, in the flow after the footer, exactly as tall, so the end
+     of the page scrolls clear above the note (WCAG 2.4.11). The twin is hidden (visibility), so
+     nothing to read, press or reach, and has no way to close */
+  (['note', 'room'] as const).map((part) => {
+    const room = part === 'room';
+    const Part = room ? 'div' : 'aside';
+    return (
+      <Part
+        class={room ? 'cookie-note-room' : 'cookie-note'}
+        aria-label={room ? undefined : cs.cookies.label}
+        aria-hidden={room ? 'true' : undefined}
+      >
+        <Cardboard
+          color="kraft"
+          edge="straight"
           lift={3}
-          onLift={3}
-          tilt="xs"
-          seed={SEED + 1}
-          tiltSign={-1}
-          class="cookie-note__label"
+          static
+          seed={SEED}
+          class="cookie-note__board"
         >
-          <div class="cookie-note__words">
-            <p class="body-sm">{cs.cookies.text}</p>
-            <PaperButton variant="secondary" closesNotice={ID} seed={SEED + 2} tiltSign={1}>
-              {cs.cookies.rozumim}
-            </PaperButton>
+          <div class="cookie-note__face">
+            <div class="cookie-note__row">
+              <div class="cookie-note__stand">
+                <div class="cookie-note__light" aria-hidden="true"></div>
+                {/* a desk lamp cut from paper, its shade turned to the label */}
+                <svg class="cookie-note__lamp drawing" viewBox="0 0 56 64" aria-hidden="true">
+                  <path
+                    d="M2 63c0-5.5 4.5-8.5 12-8.5h4c7.5 0 12 3 12 8.5z"
+                    style="fill: var(--paper-deep)"
+                  ></path>
+                  <path
+                    d="M16 55.5 8 31l20-17"
+                    style="fill: none; stroke: var(--paper-deep)"
+                    stroke-width="3.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  ></path>
+                  <circle cx="8" cy="31" r="2.8" style="fill: var(--paper-sand)"></circle>
+                  <circle cx="47.5" cy="30" r="4.8" style="fill: var(--paper-sand)"></circle>
+                  <circle
+                    class="cookie-note__bulb"
+                    cx="47.5"
+                    cy="30"
+                    r="4.8"
+                    style="fill: var(--paper-sun)"
+                  ></circle>
+                  <path d="M24 13.5 30 6l22 15-11 13z" style="fill: var(--paper-coral)"></path>
+                  <path
+                    d="M41 34 52 21"
+                    style="fill: none; stroke: var(--paper-coral-text)"
+                    stroke-width="1.8"
+                  ></path>
+                  <circle cx="27" cy="11" r="2.6" style="fill: var(--paper-sand)"></circle>
+                </svg>
+              </div>
+              <Paper
+                color="cream"
+                lift={3}
+                onLift={3}
+                tilt="xs"
+                seed={SEED + 1}
+                tiltSign={-1}
+                class="cookie-note__label"
+              >
+                <div class="cookie-note__words">
+                  <p class="body-sm">{cs.cookies.text}</p>
+                  <PaperButton
+                    variant="secondary"
+                    closesNotice={room ? undefined : ID}
+                    seed={SEED + 2}
+                    tiltSign={1}
+                  >
+                    {cs.cookies.rozumim}
+                  </PaperButton>
+                </div>
+              </Paper>
+            </div>
           </div>
-        </Paper>
-      </div>
-    </div>
-  </Cardboard>
-</aside>
+        </Cardboard>
+      </Part>
+    );
+  })
+}
 
 <style>
   @layer components {
@@ -142,9 +173,10 @@ const SEED = 6100;
       }
     }
 
-    /* while the note lies over the foot of the window, a control reached by the keyboard stops
-       above it, not under it (WCAG 2.4.11): about its height, which is the sentence and the
-       button side by side, or on a phone the button under the sentence */
+    /* while the note lies over the foot of the window, a control reached by the keyboard further
+       up the page stops above it, not under it (WCAG 2.4.11): about its height, which is the
+       sentence and the button side by side, or on a phone the button under the sentence. At the
+       end of the page the room below makes way */
     :global(html[data-season]:not([data-notice-closed~='cookies']):has(.cookie-note)) {
       scroll-padding-block-end: 7.5rem;
 
@@ -153,8 +185,25 @@ const SEED = 6100;
       }
     }
 
+    /* the room the open note keeps at the end of the page: there exactly while the note is open
+       (never without the head script, never once closed, so a returning visitor's page does not
+       move on load), a context of its own, so the board's margins count as they do in the note,
+       and clipped, so the faces and shadow of its board stretch the page by nothing more */
+    .cookie-note-room {
+      display: none;
+      overflow: clip;
+      visibility: hidden;
+      /* closed, it stays until the note has left: the end of the page moves once the note is gone,
+         not under the hand that pressed Rozumím */
+      transition: display var(--dur-base) var(--ease-in) var(--dur-fast) allow-discrete;
+    }
+
+    :global(html[data-season]:not([data-notice-closed~='cookies'])) .cookie-note-room {
+      display: flow-root;
+    }
+
     /* the board runs past the window at the start and at the foot: of its edge only the top shows */
-    .cookie-note :global(.cookie-note__board) {
+    :is(.cookie-note, .cookie-note-room) :global(.cookie-note__board) {
       --paper-pad: 0;
 
       margin-inline-start: calc(-1 * var(--edge-cardboard));
@@ -226,7 +275,7 @@ const SEED = 6100;
       opacity: 0;
     }
 
-    .cookie-note :global(.cookie-note__label) {
+    :is(.cookie-note, .cookie-note-room) :global(.cookie-note__label) {
       --paper-pad: var(--space-xs) var(--space-s);
 
       flex: 1 1 auto;

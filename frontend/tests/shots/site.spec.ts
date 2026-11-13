@@ -6,7 +6,7 @@ import { formatDate, formatKc, formatTermin } from '../../src/lib/format';
 import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
 import { contrastRatio } from '../../tools/lib/contrast';
-import { animatedProps, clickInBar, openSettings, settled } from './helpers';
+import { animatedProps, clickInBar, cookieNoteClosed, openSettings, settled } from './helpers';
 
 /**
  * What the site is built from right now. Tests about real pages read it, so confirming a text or
@@ -56,7 +56,8 @@ const newestArticle = () => {
   });
   return items.filter((a) => !a.draft).sort((a, b) => b.datum.localeCompare(a.datum))[0]!;
 };
-const noNotice = 'the real pages carry no notice now; lab/sections has the fixtures';
+const noNotice =
+  'only while the real pages carry a notice (site.json); lab/sections has the fixtures';
 
 /** The real pages: what a parent gets, on the paths production serves. */
 async function open(page: Page, path = '/') {
@@ -1475,6 +1476,11 @@ test.describe('the cookie note', () => {
     const note = page.locator(NOTE);
     await expect(note).toBeVisible();
     expect(plain(await note.textContent())).toContain(cs.cookies.text);
+    // its room at the end of the page is there, unseen: nothing in it to read, press or reach
+    const room = page.locator('.cookie-note-room');
+    expect(await room.evaluate((el) => getComputedStyle(el).display)).toBe('flow-root');
+    await expect(room).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Rozumím', exact: true })).toHaveCount(1);
     // the one button of the note, by its words
     await page.getByRole('button', { name: 'Rozumím', exact: true }).click();
     await settled(page, NOTE);
@@ -1491,6 +1497,12 @@ test.describe('the cookie note', () => {
       };
     }, NOTE);
     expect(atLoad).toEqual({ display: 'none', moving: 0 });
+    // and its room at the end of the page is gone with it, from the first paint
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.querySelector('.cookie-note-room')!).display,
+      ),
+    ).toBe('none');
     for (const path of ['/galerie/', '/o-nas/']) {
       await open(page, path);
       await expect(page.locator(NOTE), path).toBeHidden();
@@ -1568,6 +1580,13 @@ test.describe('the cookie note', () => {
         await page.goto(path);
         await expect(page.locator(NOTE), path).toHaveCount(1);
         await expect(page.locator(NOTE), path).toBeHidden();
+        // nor the room it would keep at the end of the page
+        expect(
+          await page.evaluate(
+            () => getComputedStyle(document.querySelector('.cookie-note-room')!).display,
+          ),
+          path,
+        ).toBe('none');
       }
     });
   });
@@ -1629,17 +1648,88 @@ test.describe('the cookie note', () => {
     });
   }
 
+  // WCAG 2.4.11: the open note keeps room for the end of the page, so nothing there lies under it
+  for (const width of [390, 1440]) {
+    test(`with the cookie note open the end of the page scrolls clear above it at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
+      for (const path of ['/kontakty/', '/']) {
+        if (path === '/') await openWithBar(page);
+        else await open(page, path);
+        await expect(page.locator(NOTE), path).toBeVisible();
+        await page.evaluate(() =>
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+        );
+        await expect(page.locator(NOTE), path).toBeVisible();
+        const end = await page.evaluate(() => ({
+          foot: document.querySelector('.site-footer')!.getBoundingClientRect().bottom,
+          note: document.querySelector('.cookie-note')!.getBoundingClientRect().top,
+        }));
+        // the footer ends where the note begins: room enough, and no more (a page is whole pixels
+        // tall, the note need not be)
+        expect(end.foot, `${path}: the footer clear of the note`).toBeLessThanOrEqual(end.note + 1);
+        expect(end.note - end.foot, `${path}: no gap under the footer`).toBeLessThanOrEqual(1);
+
+        const last = page
+          .locator('.site-footer')
+          .locator('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')
+          .last();
+        await last.focus();
+        const m = await last.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            focused: document.activeElement === el,
+            top: r.top,
+            bottom: r.bottom,
+            note: document.querySelector('.cookie-note')!.getBoundingClientRect().top,
+          };
+        });
+        expect(m.focused, path).toBe(true);
+        expect(m.top, `${path}: the last link of the footer in the window`).toBeGreaterThanOrEqual(
+          0,
+        );
+        expect(
+          m.bottom,
+          `${path}: the last link of the footer whole above the note`,
+        ).toBeLessThanOrEqual(m.note);
+      }
+    });
+  }
+
   test('the cookie note leaves on translate and opacity only', async ({ page }) => {
     await open(page, '/kontakty/');
     await page.addStyleTag({ content: ':root { --dur-base: 2s; --dur-fast: 1s; }' });
-    // the button's own answer to the mouse (it lies straight under it) is over before the click
     await page.locator(UNDERSTOOD).hover();
     await settled(page, NOTE);
     await page.locator(UNDERSTOOD).click();
-    const props = await animatedProps(page, NOTE);
-    expect(props).toContain('translate');
-    expect(props).toContain('opacity');
-    expect(props.filter((p) => !['translate', 'opacity', 'display'].includes(p))).toEqual([]);
+    /** every move under the note: its own, and the pose of the button in it */
+    const moves = await page.evaluate((sel) => {
+      const all = document.querySelector(sel)!.getAnimations({ subtree: true });
+      const of = (button: boolean) => [
+        ...new Set(
+          all
+            .filter((a) => a instanceof CSSTransition)
+            .filter(
+              (a) => !!(a.effect as KeyframeEffect).target?.closest('.paper-button') === button,
+            )
+            .map((a) => (a as CSSTransition).transitionProperty),
+        ),
+      ];
+      return {
+        keyframes: all.filter((a) => !(a instanceof CSSTransition)).length,
+        note: of(false).sort(),
+        button: of(true).sort(),
+      };
+    }, NOTE);
+    expect(moves.keyframes).toBe(0);
+    expect(moves.note).toContain('translate');
+    expect(moves.note).toContain('opacity');
+    expect(moves.note.filter((p) => !['translate', 'opacity', 'display'].includes(p))).toEqual([]);
+    // the button may lean back from the pose the hand or the focus gave it, as the browser lets
+    // go of both while the note leaves (focus going to the page after Rozumím is left for later):
+    // a passing move of its own, within 2 degrees, never more than that
+    expect(moves.button.filter((p) => !['rotate', 'translate'].includes(p))).toEqual([]);
     // the lamp goes out first, by its light's opacity alone
     expect(await animatedProps(page, `${NOTE}__light`)).toEqual(['opacity']);
     await expect
@@ -3654,6 +3744,8 @@ test.describe('how the page reads', () => {
   }
 
   test('nothing hangs out under the footer', async ({ page }) => {
+    // the open cookie note keeps a room of its own height under the footer (its own test)
+    await cookieNoteClosed(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, '/kontakty/');
     const m = await page.evaluate(() => ({
