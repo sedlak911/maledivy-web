@@ -34,6 +34,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 3D ([oddíl 9](#9-odloženo-z-plánu-3d)) | Z27–Z31 (krok 7); Z32–Z34 (krok 8) |
 | Odloženo z plánu 5A ([oddíl 10](#10-odloženo-z-plánu-5a)) | Z37 (5B); Z35, Z38, Z39 (krok 7); Z36 (krok 8) |
 | Odloženo z plánu 5B ([oddíl 11](#11-odloženo-z-plánu-5b)) | Z40, Z41 (krok 7); Z42, Z43 (krok 8) |
+| Odloženo z plánu 5C ([oddíl 12](#12-odloženo-z-plánu-5c)) | Z44–Z46 (krok 7); Z47, Z48 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -335,6 +336,33 @@ Drobnosti z revizí plánu 5B (fotka na obálce, rychlý prohlížeč). Žádná
   - Žádný test nehlídá, že `Instax` bez `widths` a `sizes` zůstal u `[320, 640, 960]` a `(max-width: 640px) 90vw, 420px`.
   - Strop 1500 px v prohlížeči se netestuje na vysokém okně.
   - Kresby na obálkách se hlídají jen v pořadí police, ne nad sebou (ADR 0023).
+
+## 12. Odloženo z plánu 5C
+
+Drobnosti z revizí plánu 5C (kino). Odškrtni je s hashem commitu.
+
+**Krok 7 (přístupnost, výkon, dokumentace)**
+
+- [ ] **Z44 · krok 7 · revize: kino bez Fullscreen API je ověřené jen v Chromiu.** Na skutečném iPhonu (`make dev`) zkusit Přehrát, potáhnout prstem a Odejít. Stránka pod sálem se nesmí posunout a po odchodu musí být na stejném místě. Podle výsledku opravit ADR 0024 § 3 a `DESIGN.md` § Kino.
+- [ ] **Z45 · krok 7 · revize: fokus spadne na `body`, když se uprostřed promítání schová Pozastavit.** Stane se to po vypnutí animací nebo po příchodu omezeného pohybu.
+  - Klávesy dál fungují.
+  - Čistší je dát fokus na sál.
+  - Navíc samotný Shift nebo Ctrl ukáže ovládání (`scripts/kino.ts:246`).
+- [ ] **Z46 · krok 7 · revize: při ← se předchozí fotka nepřednačte.**
+  - Při rychlém listování zpět je chvíli tmavé plátno.
+  - Pak prolínání přes třetí krok krátce ztmaví plátno.
+  - Přednačtení `at − 1` by znamenalo třetí požadavek po Přehrát. Je potřeba rozhodnout vědomě a upravit test „nejvýš dvě“.
+
+**Krok 8 (review commitů)**
+
+- [ ] **Z47 · krok 8 · revize: `cinema.css` má opsané pozadí velkého listu z `base.css`.**
+  - Změna listu se do sálu nedostane.
+  - Řešení: `--sheet-background` na `.page-sheet`.
+  - `--cinema-spare` spoléhá na to, že `100%` je všude výška (dnes platí, je to v komentáři).
+- [ ] **Z48 · krok 8 · revize: mezery v testech kina.**
+  - Test závěsů běží jen na počítači.
+  - Poslední fotka bez JS nemá kontrolu `top ≥ 0`.
+  - Zrušení `inert` se ověřuje jen po Odejít, ne po Esc prohlížeče, `pagehide` ani po odmítnutém `requestFullscreen` (kód má jednu cestu přes `done()`).
 
 ## Co zachovat
 
