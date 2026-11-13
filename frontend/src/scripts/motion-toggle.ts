@@ -71,15 +71,19 @@ export function initMotion(): void {
   });
 
   // Animace chosen on another page or in another tab holds here too once the page is shown again
-  // (code review K7): it is told as Animace chosen on this page, and the settings show it
-  onShownAgain(() => {
+  // (code review K7): it is told as Animace chosen on this page. Out of the cache the head script
+  // has put it on <html> and in the settings already, as on every page (code review Z2), so there
+  // is no telling whether it changed, and it is told anyway: whoever hears it only follows
+  // data-motion. A tab that has waited gets it here, and the settings show it
+  onShownAgain((fromCache) => {
     const stored = remembered();
     if (stored === null) return;
-    if (stored === (root.dataset.motion === 'paused') && !root.hasAttribute('data-motion-auto')) {
-      return;
+    if (!fromCache) {
+      const held = root.dataset.motion === 'paused';
+      if (stored === held && !root.hasAttribute('data-motion-auto')) return;
+      show(stored);
+      showSettingsAgain();
     }
-    show(stored);
     document.dispatchEvent(new Event(SETTINGS_MOTION_EVENT));
-    showSettingsAgain();
   });
 }

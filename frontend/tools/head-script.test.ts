@@ -164,9 +164,18 @@ function page(time: string, stored: Record<string, string> = {}) {
     return form;
   };
   const forms = [copy(), copy()];
+  /** the page's <main>: whether it may take focus, and how it was last given it */
+  const main = {
+    tabIndex: 0,
+    focused: undefined as FocusOptions | undefined,
+    focus(options?: FocusOptions) {
+      this.focused = options ?? {};
+    },
+  };
   new Function('document', 'localStorage', 'addEventListener', source)(
     {
       documentElement: { dataset },
+      querySelector: (selector: string) => (selector === 'main' ? main : null),
       querySelectorAll: (selector: string) => (selector === 'form[data-settings]' ? forms : []),
       dispatchEvent: (event: CustomEvent) => {
         events.push({ type: event.type, detail: event.detail });
@@ -197,7 +206,7 @@ function page(time: string, stored: Record<string, string> = {}) {
     forms[0]![name].value = value;
     fire('click', { target: { name, value, form: forms[0] } });
   };
-  return { dataset, storage, events, forms, fire, choose, done: () => vi.useRealTimers() };
+  return { dataset, storage, events, forms, main, fire, choose, done: () => vi.useRealTimers() };
 }
 
 describe('the settings in the head script', () => {
@@ -311,6 +320,159 @@ describe('the settings in the head script', () => {
     expect(p.dataset.motion).toBeUndefined();
     expect(p.storage).toEqual({});
     expect(p.events).toEqual([]);
+    p.done();
+  });
+
+  // code review Z21: SiteSettings.astro gives every copy both groups, but a copy without one must
+  // not throw on load, on every opening and after every choice, nor leave the copies after it
+  it('a copy of the settings without one of the groups shows the one it has', () => {
+    const p = page(noon.toISOString(), { 'lighting-mode': 'noc', 'motion-paused': '1' });
+    // the bar's copy has lost Vzhled, the menu's has lost Animace
+    delete (p.forms[0] as Partial<(typeof p.forms)[0]>).vzhled;
+    delete (p.forms[1] as Partial<(typeof p.forms)[1]>).animace;
+    expect(() => p.fire('beforetoggle', { newState: 'open' })).not.toThrow();
+    expect(p.forms[0]!.animace.value).toBe('off');
+    expect(p.forms[1]!.vzhled.value).toBe('noc');
+    expect(() => p.choose('animace', 'on')).not.toThrow();
+    expect(p.dataset.motion).toBeUndefined();
+    expect(p.forms[0]!.animace.value).toBe('on');
+    expect(() => p.fire('DOMContentLoaded', {})).not.toThrow();
+    p.done();
+  });
+});
+
+/** a click on the close button of a notice: the strip at the top, or Rozumím of the cookie note */
+const closeNotice = (id: string) => ({
+  target: {
+    closest: (selector: string) =>
+      selector === '[data-notice-close]' ? { dataset: { noticeClose: id } } : null,
+  },
+});
+
+describe('a notice closed in the head script', () => {
+  const noon = new Date(2026, 5, 15, 12);
+
+  it('closes apart from the others and keeps them all', () => {
+    const p = page(noon.toISOString(), { 'notice-closed': 'oznameni-2027' });
+    p.fire('click', closeNotice('cookies'));
+    expect(p.dataset.noticeClosed).toBe('oznameni-2027 cookies');
+    expect(p.storage['notice-closed']).toBe('oznameni-2027 cookies');
+    p.done();
+  });
+
+  // the button that had the focus is gone: focus goes on to the page, not back to <body>, and the
+  // window stays where the visitor had it
+  it('gives the focus to the page', () => {
+    const p = page(noon.toISOString());
+    expect(p.main.focused).toBeUndefined();
+    p.fire('click', closeNotice('cookies'));
+    expect(p.main.tabIndex, 'focusable by a script, never by Tab').toBe(-1);
+    expect(p.main.focused).toEqual({ preventScroll: true });
+    p.done();
+  });
+});
+
+/**
+ * code review Z2: a page back out of the browser's back/forward cache (pageshow, persisted) is a
+ * page loaded: whatever the visitor chose on another page meanwhile holds on it too, on every page
+ * of the site, before the page shows again and without a cross-fade
+ */
+describe('a page back out of the cache in the head script', () => {
+  const noon = new Date(2026, 5, 15, 12);
+  const back = { persisted: true };
+
+  it('takes up the look, the motion and the notices chosen on another page', () => {
+    const p = page(noon.toISOString());
+    expect(p.dataset).toMatchObject({ lighting: 'day', lightingMode: 'auto' });
+    // on another page: Noc, Vypnuté, and Rozumím of the cookie note
+    Object.assign(p.storage, {
+      'lighting-mode': 'noc',
+      'motion-paused': '1',
+      'notice-closed': 'oznameni-2027 cookies',
+    });
+    // an ordinary load ends with a pageshow too: the head has read it all already
+    p.fire('pageshow', { persisted: false });
+    expect(p.dataset.lighting).toBe('day');
+    p.fire('pageshow', back);
+    expect(p.dataset).toMatchObject({
+      lighting: 'night',
+      lightingMode: 'noc',
+      motion: 'paused',
+      noticeClosed: 'oznameni-2027 cookies',
+    });
+    // both copies of the settings say so, even where no popover opens them
+    for (const form of p.forms)
+      expect([form.vzhled.value, form.animace.value]).toEqual(['noc', 'off']);
+    // and back again on the other page: Podle slunce, Zapnuté
+    delete p.storage['lighting-mode'];
+    p.storage['motion-paused'] = '0';
+    p.fire('pageshow', back);
+    expect(p.dataset.lighting).toBe('day');
+    expect(p.dataset.lightingMode).toBe('auto');
+    expect(p.dataset.motion).toBeUndefined();
+    for (const form of p.forms)
+      expect([form.vzhled.value, form.animace.value]).toEqual(['auto', 'on']);
+    // a page shown again is a page loaded: the look is simply there, no cross-fade
+    expect(p.events).toEqual([]);
+    p.done();
+  });
+
+  it('counts a choice of the sun as a load does: over the same base and while it lasts', () => {
+    const p = page(noon.toISOString());
+    // a click on the sun on another page a minute ago: a night over the day of the clock
+    p.storage.lighting = `nd${noon.getTime() - 60_000}`;
+    p.fire('pageshow', back);
+    expect(p.dataset.lighting).toBe('night');
+    expect('lightingChosen' in p.dataset).toBe(true);
+    // a choice made over another base does not count, and is forgotten
+    p.storage.lighting = `dn${noon.getTime() - 60_000}`;
+    p.fire('pageshow', back);
+    expect(p.dataset.lighting).toBe('day');
+    expect('lightingChosen' in p.dataset, 'the weather may move the look again').toBe(false);
+    expect(p.storage.lighting).toBeUndefined();
+    // a fresh one on this page lapses in the cache: back 17 hours later, it is the clock's look
+    p.fire('click', {
+      target: { closest: (s: string) => (s === '[data-lighting-toggle]' ? {} : null) },
+    });
+    expect(p.dataset.lighting).toBe('night');
+    vi.setSystemTime(new Date(2026, 5, 16, 5));
+    p.fire('pageshow', back);
+    expect(p.dataset.lighting).toBe('day');
+    expect('lightingChosen' in p.dataset).toBe(false);
+    expect(p.storage.lighting).toBeUndefined();
+    p.done();
+  });
+
+  it('works the clock out anew: a page left at noon and back at night is night', () => {
+    const p = page(noon.toISOString());
+    expect(p.dataset).toMatchObject({ lighting: 'day', phase: 'day', season: 'summer' });
+    vi.setSystemTime(new Date(2026, 5, 15, 23));
+    p.fire('pageshow', back);
+    expect(p.dataset).toMatchObject({ lighting: 'night', phase: 'night', season: 'summer' });
+    // and Podle slunce chosen there is the clock of now
+    p.choose('vzhled', 'auto');
+    expect(p.dataset.lighting).toBe('night');
+    p.done();
+  });
+
+  it('keeps a pause a weak browser gave itself while the visitor has not chosen', () => {
+    const p = page(noon.toISOString(), {});
+    // motion-toggle.ts paused the loops by itself (data-motion-auto), nothing is stored
+    p.dataset.motion = 'paused';
+    p.fire('pageshow', back);
+    expect(p.dataset.motion).toBe('paused');
+    p.done();
+  });
+
+  it('without storage keeps what the page holds', () => {
+    const p = page(noon.toISOString());
+    p.choose('vzhled', 'noc');
+    p.choose('animace', 'off');
+    p.fire('click', closeNotice('cookies'));
+    // the storage is gone (a private window that has dropped it): nothing is read back
+    for (const key of Object.keys(p.storage)) delete p.storage[key];
+    p.fire('pageshow', back);
+    expect(p.dataset).toMatchObject({ motion: 'paused', noticeClosed: 'cookies' });
     p.done();
   });
 });

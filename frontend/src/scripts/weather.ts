@@ -278,13 +278,37 @@ function storage(): Storage | null {
 }
 
 /**
+ * what is stored, read anew on a page that has stayed open (a tab that has waited, a reading of the
+ * weather gone stale): a look chosen in another tab, a choice of the sun that has lapsed meanwhile,
+ * a notice closed elsewhere. Without storage the page keeps its own mode and its own choice of the
+ * sun to its end
+ */
+function takeUpStored(root: HTMLElement, now: Date): void {
+  const { dataset } = root;
+  const store = storage();
+  if (!store) return;
+  const mode = readMode(store);
+  if (dataset.lightingMode !== mode) dataset.lightingMode = mode;
+  // a choice of the sun counts as the head script counts it: over the base by its table
+  const base = baseOf(mode, clockPhaseOf(now) === 'night');
+  const chosen = chosenOver(readOverride(store), base, now.getTime());
+  root.toggleAttribute('data-lighting-chosen', chosen !== null);
+  if (chosen) setLighting(root, chosen === 'n' ? 'night' : 'day', true);
+  // the list of closed notices only grows: what this page closed stays closed too
+  const closed = `${dataset.noticeClosed ?? ''} ${store.getItem(NOTICE_KEY) ?? ''}`;
+  const list = [...new Set(closed.split(' ').filter(Boolean))].join(' ');
+  if (list && dataset.noticeClosed !== list) dataset.noticeClosed = list;
+  showSettingsAgain();
+}
+
+/**
  * the look, the phase, the season and the closed notices anew, for a page shown again after a
  * while: Back out of the browser's cache or a tab that has waited (code review K7). What is stored
- * holds, as it would on a fresh load: a look chosen on another page, a choice of the sun that has
- * lapsed meanwhile, a notice closed elsewhere. Out of the cache the page is like one loaded and
- * shows its look at once; a tab that has waited cross-fades
+ * holds, as it would on a fresh load. Out of the cache the head script has read it already, as on
+ * every page of the site (head.source.ts, code review Z2), and the page shows its look at once: the
+ * real sun is all that is left here. A tab that has waited reads it here, and cross-fades
  */
-function catchUp(hero: HTMLElement, now: Date, soft: boolean): void {
+function catchUp(hero: HTMLElement, now: Date, fromCache: boolean): void {
   const root = document.documentElement;
   const { dataset } = root;
   const weather = asked.get(hero)?.weather;
@@ -296,23 +320,8 @@ function catchUp(hero: HTMLElement, now: Date, soft: boolean): void {
   const season = seasonOf(now);
   if (dataset.phase !== phase) dataset.phase = phase;
   if (dataset.season !== season) dataset.season = season;
-  // without storage the page keeps its own mode and its own choice of the sun to its end
-  const store = storage();
-  if (store) {
-    const mode = readMode(store);
-    if (dataset.lightingMode !== mode) dataset.lightingMode = mode;
-    // a choice of the sun counts as the head script counts it: over the base by its table
-    const base = baseOf(mode, clockPhaseOf(now) === 'night');
-    const chosen = chosenOver(readOverride(store), base, now.getTime());
-    root.toggleAttribute('data-lighting-chosen', chosen !== null);
-    if (chosen) setLighting(root, chosen === 'n' ? 'night' : 'day', soft);
-    // the list of closed notices only grows: what this page closed stays closed too
-    const closed = `${dataset.noticeClosed ?? ''} ${store.getItem(NOTICE_KEY) ?? ''}`;
-    const list = [...new Set(closed.split(' ').filter(Boolean))].join(' ');
-    if (list && dataset.noticeClosed !== list) dataset.noticeClosed = list;
-  }
-  followSun(root, phase, now, soft);
-  showSettingsAgain();
+  if (!fromCache) takeUpStored(root, now);
+  followSun(root, phase, now, !fromCache);
 }
 
 /**
@@ -361,7 +370,7 @@ function followTime(hero: HTMLElement): void {
     const ask = Date.now() - (asked.get(hero)?.at ?? 0) > ASK_AGAIN_MS;
     // a reading too old goes now, unless a new one is asked for: then it goes if that one fails
     if (!ask) forgetOldWeather(hero, now);
-    catchUp(hero, now, !fromCache);
+    catchUp(hero, now, fromCache);
     if (ask) void fetchWeather(hero);
   });
   addEventListener('click', rebaseSunClick);
@@ -382,7 +391,7 @@ async function fetchWeather(hero: HTMLElement): Promise<void> {
     hero.dataset.weatherState = state;
     note('weather', state, detail);
     const now = new Date();
-    if (state !== 'ok' && forgetOldWeather(hero, now)) catchUp(hero, now, true);
+    if (state !== 'ok' && forgetOldWeather(hero, now)) catchUp(hero, now, false);
   };
   try {
     // a server that hangs leaves the collage as it is, rather than changing it half a minute later

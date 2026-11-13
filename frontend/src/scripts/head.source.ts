@@ -41,15 +41,73 @@ const write = (key: string, value?: string) => {
   }
 };
 
-const now = new Date();
-const month = now.getMonth();
-const hour = now.getHours() + now.getMinutes() / 60;
-const sunrise = SUNRISE[month];
-const sunset = SUNSET[month];
+/** the letter of the base of a fixed mode; by the sun it is the clock's */
+const BASE: Record<string, string> = { den: 'd', noc: 'n' };
+// 'n' or 'd': the clock, the base and the look, as `apply` worked them out last; the settings and
+// the sun change the last two while the page is open
+let clock: string;
+let base: string;
+let lighting: string;
 
-// Notices the visitor has closed before: ids separated by a space (an old single id is a list of one)
-const closedNotices = read(NOTICE_KEY);
-if (closedNotices) data.noticeClosed = closedNotices;
+const look = () => (lighting === 'n' ? NIGHT : 'day');
+const paintLighting = () => {
+  data.lighting = look();
+};
+
+/**
+ * What the stored choices and the clock make of <html>. It runs before the first paint, and again
+ * on a page that comes back out of the back/forward cache (code review Z2): the visitor may have
+ * chosen on another page meanwhile, or the sun may have set. Either way it is a page loaded, so the
+ * look is simply there, never a cross-fade.
+ */
+const apply = () => {
+  const now = new Date();
+  const month = now.getMonth();
+  const hour = now.getHours() + now.getMinutes() / 60;
+  const sunrise = SUNRISE[month];
+  const sunset = SUNSET[month];
+
+  // Notices the visitor has closed before: ids separated by a space (an old single id is a list of
+  // one). Without storage the page keeps what it has closed itself
+  const closedNotices = read(NOTICE_KEY);
+  if (closedNotices) data.noticeClosed = closedNotices;
+
+  // The stored pause of the hero loops is on before the first paint, so the loops never start.
+  // Nothing stored leaves the loops as they are: a weak browser may have paused them by itself
+  // (motion-toggle.ts)
+  const motion = read(MOTION_KEY);
+  if (motion === '1') data.motion = 'paused';
+  else if (motion) delete data.motion;
+
+  // Night is half an hour past sunset until half an hour before sunrise
+  clock = hour < sunrise - 0.5 || hour > sunset + 0.5 ? 'n' : 'd';
+
+  // The look is the base: the visitor's mode, else the clock (lighting.ts holds the same rule)
+  const stored = read(MODE_KEY);
+  data.lightingMode = stored === 'den' || stored === 'noc' ? stored : 'auto';
+  base = BASE[data.lightingMode] ?? clock;
+
+  // A chosen lighting is `<chosen><base then><time>`; it counts only while the base is still the
+  // same
+  lighting = base;
+  const chosen = read(LIGHTING_KEY);
+  if (chosen && chosen[1] === base && +now - +chosen.slice(2) < LIGHTING_LIFETIME) {
+    lighting = chosen[0];
+    // weather.ts leaves a look alone while this is on <html>: the head honoured the choice, so
+    // must it
+    data.lightingChosen = '';
+  } else {
+    delete data.lightingChosen;
+    if (chosen) write(LIGHTING_KEY);
+  }
+  paintLighting();
+
+  data.phase =
+    clock === 'n' ? NIGHT : hour < sunrise + 2 ? 'morning' : hour > sunset - 2 ? 'evening' : 'day';
+  data.season =
+    month > 10 || month < 2 ? 'winter' : month > 7 ? 'autumn' : month < 5 ? 'spring' : 'summer';
+};
+apply();
 
 // Coming from another page of the site, the landing page has no intro: the styles leave the bar
 // alone. Back ('back_forward') always counts: the visitor has been on this page in this history
@@ -63,34 +121,6 @@ if (/^[nb]/.test(type) && (type < 'c' || doc.referrer.startsWith(location.origin
   data.arrivedInside = '';
 }
 
-// The stored pause of the hero loops is on before the first paint, so the loops never start
-if (read(MOTION_KEY) === '1') data.motion = 'paused';
-
-// Night is half an hour past sunset until half an hour before sunrise: 'n' or 'd'
-const clock = hour < sunrise - 0.5 || hour > sunset + 0.5 ? 'n' : 'd';
-
-// The look is the base: the visitor's mode, else the clock (lighting.ts holds the same rule)
-const stored = read(MODE_KEY);
-data.lightingMode = stored === 'den' || stored === 'noc' ? stored : 'auto';
-/** the letter of the base of a fixed mode; by the sun it is the clock's */
-const BASE: Record<string, string> = { den: 'd', noc: 'n' };
-// the settings change it while the page is open
-let base = BASE[data.lightingMode] ?? clock;
-
-// A chosen lighting is `<chosen><base then><time>`; it counts only while the base is still the same
-let lighting = base;
-const chosen = read(LIGHTING_KEY);
-if (chosen && chosen[1] === base && +now - +chosen.slice(2) < LIGHTING_LIFETIME) {
-  lighting = chosen[0];
-  // weather.ts leaves a look alone while this is on <html>: the head honoured the choice, so must it
-  data.lightingChosen = '';
-} else if (chosen) write(LIGHTING_KEY);
-
-const look = () => (lighting === 'n' ? NIGHT : 'day');
-const paintLighting = () => {
-  data.lighting = look();
-};
-paintLighting();
 /** a change of the look while the page is open cross-fades where the browser can */
 const repaint = () => {
   if (data.lighting === look()) return;
@@ -98,16 +128,12 @@ const repaint = () => {
   else paintLighting();
 };
 
-data.phase =
-  clock === 'n' ? NIGHT : hour < sunrise + 2 ? 'morning' : hour > sunset - 2 ? 'evening' : 'day';
-data.season =
-  month > 10 || month < 2 ? 'winter' : month > 7 ? 'autumn' : month < 5 ? 'spring' : 'summer';
-
-// The settings: each copy is a form of its own, and both show what the page holds
+// The settings: each copy is a form of its own, and both show what the page holds. A copy without
+// one of the groups shows the other (code review Z21), and the copies after it still do
 const showSettings = () => {
   for (const form of doc.querySelectorAll<HTMLFormElement>(SETTINGS)) {
-    form.vzhled.value = data.lightingMode;
-    form.animace.value = data.motion ? 'off' : 'on';
+    if (form.vzhled) form.vzhled.value = data.lightingMode;
+    if (form.animace) form.animace.value = data.motion ? 'off' : 'on';
   }
 };
 
@@ -121,6 +147,14 @@ on('click', (event) => {
     if (!list.includes(id)) list.push(id);
     data.noticeClosed = list.join(' ');
     write(NOTICE_KEY, data.noticeClosed);
+    // the button goes with its notice, and the focus it had goes on to the page instead of dropping
+    // to <body>: the next Tab goes on in the page, and the window stays where it is. Only a script
+    // gives <main> the focus, Tab never stops on it
+    const main = doc.querySelector('main');
+    if (main) {
+      main.tabIndex = -1;
+      main.focus({ preventScroll: true });
+    }
   } else if (target.closest?.('[data-lighting-toggle]')) {
     lighting = data.lighting === NIGHT ? 'd' : 'n';
     data.lightingChosen = '';
@@ -163,3 +197,10 @@ on('click', (event) => {
 // popover nothing opens, so they show it from the start too
 on('beforetoggle', showSettings, true);
 on('DOMContentLoaded', showSettings);
+// Back out of the back/forward cache: the page as it was left, under what was chosen since. A load
+// ends with a pageshow too, but the head has read it all already
+on('pageshow', (event) => {
+  if (!(event as PageTransitionEvent).persisted) return;
+  apply();
+  showSettings();
+});

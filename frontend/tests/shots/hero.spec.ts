@@ -1815,6 +1815,188 @@ const cached = test.extend<object, { cacheChromium: Browser }>({
   ],
 });
 
+/**
+ * A page in the Chromium with the back/forward cache, as the project would have it. The window
+ * notes whether it came back out of the cache (`restored`) and counts the cross-fades of day and
+ * night (`fades`). A clock `stopped` passes only when the test says so (page.clock.runFor).
+ */
+async function cachedPage(
+  browser: Browser,
+  { project }: TestInfo,
+  baseURL: string | undefined,
+  time: string,
+  { stopped = false } = {},
+) {
+  const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, locale } =
+    project.use;
+  const context = await browser.newContext({
+    ...{ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId },
+    ...{ locale, colorScheme: 'light' },
+  });
+  if (stopped) {
+    await context.clock.install({ time: new Date(time) });
+    await context.clock.pauseAt(new Date(+new Date(time) + 1000));
+  } else await context.clock.setFixedTime(new Date(time));
+  await context.addInitScript(() => {
+    // the motion runs, as everywhere in the suite (base.ts)
+    if (localStorage.getItem('motion-paused') === null) {
+      localStorage.setItem('motion-paused', '0');
+    }
+    const w = window as unknown as { restored: boolean; fades: number };
+    w.fades = 0;
+    addEventListener('pageshow', (event) => {
+      w.restored = event.persisted;
+    });
+    const fade = document.startViewTransition?.bind(document);
+    if (fade) {
+      document.startViewTransition = ((update?: () => void) => {
+        w.fades++;
+        return fade(update);
+      }) as typeof document.startViewTransition;
+    }
+  });
+  const page = await context.newPage();
+  return { page, close: () => context.close() };
+}
+
+/**
+ * Code review Z2: every page of the site, not only the landing, comes back from Back in the look
+ * and the motion chosen on another page meanwhile, and with the notices closed there. The head
+ * script does it (head.source.ts, pageshow): these pages run no script of their own (ADR 0009).
+ * The Chromium here keeps its back/forward cache, so Back is the real one; each test checks that
+ * the page did come out of the cache.
+ */
+test.describe('every page comes back from Back as chosen on another page', () => {
+  /**
+   * A page that notes what <html> showed as it came back out of the cache: after every listener
+   * of pageshow, the head script's among them, and before the first frame of the page shown again
+   */
+  async function backPage(browser: Browser, testInfo: TestInfo, baseURL: string | undefined) {
+    const cached = await cachedPage(browser, testInfo, baseURL, '2026-07-15T12:00:00+02:00');
+    await cached.page.addInitScript(() => {
+      addEventListener('DOMContentLoaded', () =>
+        addEventListener('pageshow', (event) => {
+          if (!event.persisted) return;
+          const { lighting, motion } = document.documentElement.dataset;
+          (window as unknown as { shown: object }).shown = { lighting, motion: motion ?? null };
+        }),
+      );
+    });
+    return cached;
+  }
+
+  /** leaves the page by a link for /kontakty/, does there what the test does, and comes Back */
+  async function awayAndBack(page: Page, from: string, there: (page: Page) => Promise<void>) {
+    await test.step(`away from ${from} to /kontakty/`, async () => {
+      await page.evaluate(() => {
+        (window as unknown as { fades: number }).fades = 0;
+        location.href = '/kontakty/';
+      });
+      await page.waitForURL((url) => url.pathname === '/kontakty/');
+    });
+    await test.step('there', () => there(page));
+    // a page out of the cache has loaded long ago: no load event comes
+    await test.step(`back to ${from}`, async () => {
+      await page.goBack({ waitUntil: 'commit' });
+      await page.waitForURL((url) => url.pathname === from, { waitUntil: 'commit' });
+    });
+    expect(
+      await page.evaluate(() => (window as unknown as { restored?: boolean }).restored),
+      `${from} came back from the cache, as it was left`,
+    ).toBe(true);
+  }
+
+  /** what both copies of the settings show: the bar's and the menu's */
+  const settingsShown = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLFormElement>('form[data-settings]')].map((form) => [
+        (form.elements.namedItem('vzhled') as RadioNodeList).value,
+        (form.elements.namedItem('animace') as RadioNodeList).value,
+      ]),
+    );
+
+  for (const path of ['/o-nas/', '/galerie/']) {
+    cached(
+      `a page restored from the back-forward cache shows the look chosen elsewhere: ${path}`,
+      async ({ cacheChromium, baseURL }, testInfo) => {
+        const { page, close } = await backPage(cacheChromium, testInfo, baseURL);
+        try {
+          await cookieNoteClosed(page);
+          await open(page, path);
+          await expect(page.locator('html')).toHaveAttribute('data-lighting', 'day');
+          await awayAndBack(page, path, async (there) => {
+            await choose(await openSettings(there), 'Noc');
+            await expect(there.locator('html')).toHaveAttribute('data-lighting', 'night');
+          });
+          await expect(page.locator('html')).toHaveAttribute('data-lighting', 'night');
+          await expect(page.locator('html')).toHaveAttribute('data-lighting-mode', 'noc');
+          // night from the first frame shown again: no day before it, and no cross-fade from one
+          expect(await page.evaluate(() => (window as unknown as { shown: object }).shown)).toEqual(
+            { lighting: 'night', motion: null },
+          );
+          expect(await page.evaluate(() => (window as unknown as { fades: number }).fades)).toBe(0);
+          expect(await settingsShown(page)).toEqual([
+            ['noc', 'on'],
+            ['noc', 'on'],
+          ]);
+        } finally {
+          await close();
+        }
+      },
+    );
+  }
+
+  cached(
+    'a page restored from the back-forward cache keeps the animations turned off elsewhere',
+    async ({ cacheChromium, baseURL }, testInfo) => {
+      const { page, close } = await backPage(cacheChromium, testInfo, baseURL);
+      try {
+        await cookieNoteClosed(page);
+        await open(page, '/o-nas/');
+        await expect(page.locator('html')).not.toHaveAttribute('data-motion', /./);
+        await awayAndBack(page, '/o-nas/', async (there) => {
+          await choose(await openSettings(there), 'Vypnuté');
+          await expect(there.locator('html')).toHaveAttribute('data-motion', 'paused');
+        });
+        await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+        expect(await page.evaluate(() => (window as unknown as { shown: object }).shown)).toEqual({
+          lighting: 'day',
+          motion: 'paused',
+        });
+        expect(await settingsShown(page)).toEqual([
+          ['auto', 'off'],
+          ['auto', 'off'],
+        ]);
+      } finally {
+        await close();
+      }
+    },
+  );
+
+  cached(
+    'a page restored from the back-forward cache keeps the cookie note closed elsewhere',
+    async ({ cacheChromium, baseURL }, testInfo) => {
+      const { page, close } = await backPage(cacheChromium, testInfo, baseURL);
+      try {
+        await open(page, '/o-nas/');
+        const note = page.locator('.cookie-note');
+        await expect(note).toBeVisible();
+        await awayAndBack(page, '/o-nas/', async (there) => {
+          await there.locator('.cookie-note [data-notice-close="cookies"]').click();
+          await expect(there.locator('.cookie-note')).toBeHidden();
+        });
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-notice-closed',
+          /(^| )cookies( |$)/,
+        );
+        await expect(note).toBeHidden();
+      } finally {
+        await close();
+      }
+    },
+  );
+});
+
 /** code review K7: a page shown again after a while works out its look, phase and season anew */
 test.describe('the landing catches up with what happened meanwhile', () => {
   const html = (page: Page) =>
@@ -1823,50 +2005,6 @@ test.describe('the landing catches up with what happened meanwhile', () => {
       const chosen = 'lightingChosen' in document.documentElement.dataset;
       return { lighting, lightingMode, phase, chosen };
     });
-
-  /**
-   * A page in the Chromium with the back/forward cache, as the project would have it. The window
-   * notes whether it came back out of the cache (`restored`) and counts the cross-fades of day and
-   * night (`fades`). A clock `stopped` passes only when the test says so (page.clock.runFor).
-   */
-  async function cachedPage(
-    browser: Browser,
-    { project }: TestInfo,
-    baseURL: string | undefined,
-    time: string,
-    { stopped = false } = {},
-  ) {
-    const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, locale } =
-      project.use;
-    const context = await browser.newContext({
-      ...{ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId },
-      ...{ locale, colorScheme: 'light' },
-    });
-    if (stopped) {
-      await context.clock.install({ time: new Date(time) });
-      await context.clock.pauseAt(new Date(+new Date(time) + 1000));
-    } else await context.clock.setFixedTime(new Date(time));
-    await context.addInitScript(() => {
-      // the motion runs, as everywhere in the suite (base.ts)
-      if (localStorage.getItem('motion-paused') === null) {
-        localStorage.setItem('motion-paused', '0');
-      }
-      const w = window as unknown as { restored: boolean; fades: number };
-      w.fades = 0;
-      addEventListener('pageshow', (event) => {
-        w.restored = event.persisted;
-      });
-      const fade = document.startViewTransition?.bind(document);
-      if (fade) {
-        document.startViewTransition = ((update?: () => void) => {
-          w.fades++;
-          return fade(update);
-        }) as typeof document.startViewTransition;
-      }
-    });
-    const page = await context.newPage();
-    return { page, close: () => context.close() };
-  }
 
   /** leaves the landing by a link of the page, and returns to it by Back, out of the cache */
   async function awayAndBack(page: Page, there: (page: Page) => Promise<void>) {

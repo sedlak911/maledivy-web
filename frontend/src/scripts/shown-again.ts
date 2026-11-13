@@ -1,7 +1,9 @@
 /**
  * A page of the landing shown again after a while: Back out of the browser's back/forward cache,
  * or a tab that was hidden (code review K7). What the visitor did meanwhile on another page or in
- * another tab is stored, and the page catches up with it as a fresh load would.
+ * another tab is stored, and the page catches up with it as a fresh load would. Out of the cache
+ * the head script has read the stored choices anew already, on every page (code review Z2): what is
+ * left here is what only the landing knows (the real sun, the bar, the hero's loops).
  */
 
 /**

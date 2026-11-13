@@ -373,6 +373,12 @@
     outline-offset: var(--focus-offset);
   }
 
+  /* <main> takes the focus only from the head script, once a notice has closed (head.source.ts):
+     nothing to press there, and a ring round the whole page would mark none */
+  main:focus-visible {
+    outline: none;
+  }
+
   /* pieces lying on dark paper cast a deeper, darker shadow: without it they have no height there
      and the dark paper reads as the top layer. What lies on a light piece casts on that piece. */
   .on-dark :is(.m, .paper-button) {

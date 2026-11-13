@@ -15,8 +15,8 @@ describe('the head script and the CSP', () => {
     expect(scriptSrc).toContain(`'sha256-${hash}'`);
   });
 
-  it('stays within 2048 bytes', () => {
-    expect(script.byteLength).toBeLessThanOrEqual(2048);
+  it('stays within 2304 bytes (ADR 0025)', () => {
+    expect(script.byteLength).toBeLessThanOrEqual(2304);
   });
 
   it('inline scripts stay forbidden otherwise', () => {

@@ -1571,6 +1571,44 @@ test.describe('the cookie note', () => {
     expect(errors).toEqual([]);
   });
 
+  // the button that had the focus leaves with the note: the focus goes on to the page instead of
+  // dropping to <body>, without moving the window and without a ring round the whole page, and the
+  // next Tab goes on in it
+  for (const by of ['mouse', 'keyboard'] as const) {
+    test(`closed by the ${by}, the cookie note gives the focus to the page`, async ({ page }) => {
+      await open(page, '/kontakty/');
+      // a little way down, and no further than the page reaches once the note's room at its end
+      // has gone with the note
+      await page.evaluate(() => {
+        const room = document.querySelector<HTMLElement>('.cookie-note-room')!.offsetHeight;
+        const end = document.documentElement.scrollHeight - innerHeight - room;
+        window.scrollTo({ top: Math.min(300, end), behavior: 'instant' });
+      });
+      const at = await page.evaluate(() => scrollY);
+      expect(at).toBeGreaterThan(0);
+      if (by === 'mouse') await page.locator(UNDERSTOOD).click();
+      else {
+        await page.locator(UNDERSTOOD).focus();
+        await page.keyboard.press('Enter');
+      }
+      await expect(page.locator(NOTE)).toBeHidden();
+      expect(
+        await page.evaluate(() => {
+          const main = document.querySelector('main')!;
+          return {
+            focused: document.activeElement === main,
+            y: scrollY,
+            ring: getComputedStyle(main).outlineStyle,
+          };
+        }),
+      ).toEqual({ focused: true, y: at, ring: 'none' });
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => Boolean(document.activeElement?.closest('main')))).toBe(
+        true,
+      );
+    });
+  }
+
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 
@@ -1726,9 +1764,9 @@ test.describe('the cookie note', () => {
     expect(moves.note).toContain('translate');
     expect(moves.note).toContain('opacity');
     expect(moves.note.filter((p) => !['translate', 'opacity', 'display'].includes(p))).toEqual([]);
-    // the button may lean back from the pose the hand or the focus gave it, as the browser lets
-    // go of both while the note leaves (focus going to the page after Rozumím is left for later):
-    // a passing move of its own, within 2 degrees, never more than that
+    // the button may lean back from the pose the hand or the focus gave it, as the hand lets go
+    // and the focus goes on to the page while the note leaves: a passing move of its own, within
+    // 2 degrees, never more than that
     expect(moves.button.filter((p) => !['rotate', 'translate'].includes(p))).toEqual([]);
     // the lamp goes out first, by its light's opacity alone
     expect(await animatedProps(page, `${NOTE}__light`)).toEqual(['opacity']);
@@ -3081,7 +3119,7 @@ test.describe('the whole site', () => {
     const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
     expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(60_000);
     const inlineBytes = Buffer.byteLength(found.inline.join(''));
-    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(2048);
+    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(2304);
   });
 
   // ADR 0009: the cinema has a module of its own, within 60 kB, and no library; the rest of the
