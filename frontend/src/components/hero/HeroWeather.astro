@@ -131,15 +131,16 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
     }
 
     /* a phone's budget of layers has room for one of each, and for no veil in front: it has no
-       camp to cover anyway */
+       camp to cover anyway. Both outrank the rules above that show a layer by their selectors,
+       which name the hero as well, not by !important (review C2) */
     @media (max-width: 48rem) {
-      .hero-weather > :is(.hero-layer--far, .hero-fog--fore) {
-        display: none !important;
+      :global(.hero) .hero-weather > :is(.hero-layer--far, .hero-fog--fore) {
+        display: none;
       }
 
       /* and what falls for the season rests while the weather has a layer of its own */
       :global(.hero[data-weather]) :is(.hero-fall, .hero-petals) {
-        display: none !important;
+        display: none;
       }
     }
 

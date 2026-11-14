@@ -1,4 +1,5 @@
-/* Base layer: reset, the big sheet, typographic roles, focus. Tokens come from tokens*.css. */
+/* Base layer: reset, the big sheet, typographic roles, focus; then the utilities. Tokens come from
+   tokens*.css. */
 @layer base {
   *,
   *::before,
@@ -229,7 +230,6 @@
   .display-md,
   .display-sm {
     font-family: var(--font-face-display, var(--font-display)), cursive;
-    font-weight: var(--font-weight-display-hero);
     color: var(--color-heading);
     letter-spacing: var(--tracking-display-hero);
     text-wrap: balance;
@@ -237,21 +237,25 @@
 
   .display-hero {
     font-size: var(--display-hero);
+    font-weight: var(--font-weight-display-hero);
     line-height: var(--leading-display-hero);
   }
 
   .display-lg {
     font-size: var(--display-lg);
+    font-weight: var(--font-weight-display-lg);
     line-height: var(--leading-display-lg);
   }
 
   .display-md {
     font-size: var(--display-md);
+    font-weight: var(--font-weight-display-md);
     line-height: var(--leading-display-md);
   }
 
   .display-sm {
     font-size: var(--display-sm);
+    font-weight: var(--font-weight-display-sm);
     line-height: var(--leading-display-sm);
   }
 
@@ -345,6 +349,7 @@
 
   .body-sm {
     font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-body-sm);
     line-height: var(--leading-body-sm);
   }
 
@@ -392,7 +397,11 @@
     --shadow-gain: 1;
     --shadow-rgb: var(--shadow-table-rgb);
   }
+}
 
+/* helpers that outrank every rule of a component, whatever its selector (review C2) */
+@layer utilities {
+  /* read by screen readers, not shown: a heading the page needs, a radio behind a paper tag */
   .visually-hidden {
     position: absolute;
     width: 1px;

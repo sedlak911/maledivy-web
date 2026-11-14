@@ -24,7 +24,7 @@ export type EdgeStyle = 'cut' | 'torn' | 'deckle' | 'pinking';
 export type StripStyle = Exclude<EdgeStyle, 'cut'>;
 export type Side = 'top' | 'bottom';
 
-/** peak-to-peak amplitudes in px (DESIGN.md tokens --edge-*-amp) */
+/** peak-to-peak amplitudes in px, baked into the shapes: no token, CSS never reads them */
 export const AMPLITUDE = { cut: 1.4, torn: 8, deckle: 2.5, pinking: 4 } as const;
 /** strip heights in px (DESIGN.md tokens --edge-*-depth) */
 export const STRIP_DEPTH: Record<StripStyle, number> = { torn: 16, deckle: 6, pinking: 5 };
@@ -587,7 +587,6 @@ export function generateRipBand(kind: RipBand, seed: number, width = STRIP_WIDTH
 export function edgeTokensCss(): string {
   const lines = [
     `--edge-strip-width: ${STRIP_WIDTH}px;`,
-    ...Object.entries(AMPLITUDE).map(([k, v]) => `--edge-${k}-amp: ${v}px;`),
     ...Object.entries(STRIP_DEPTH).map(([k, v]) => `--edge-${k}-depth: ${v}px;`),
     `--edge-rip-depth: ${RIP_DEPTH}px;`,
   ];

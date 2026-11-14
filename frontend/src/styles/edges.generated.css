@@ -2,10 +2,6 @@
 @layer tokens {
   :root {
     --edge-strip-width: 1920px;
-    --edge-cut-amp: 1.4px;
-    --edge-torn-amp: 8px;
-    --edge-deckle-amp: 2.5px;
-    --edge-pinking-amp: 4px;
     --edge-torn-depth: 16px;
     --edge-deckle-depth: 6px;
     --edge-pinking-depth: 5px;

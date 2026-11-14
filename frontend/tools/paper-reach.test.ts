@@ -58,10 +58,6 @@ const ALLOWED: Record<string, string[]> = {
   'src/components/sections/FaqList.astro': [
     '.faq-list :global(.faq-list__ask > .m__lift > .m__paper)',
   ],
-  'src/components/sections/ParentsInfo.astro': [
-    '.parents :global(.parents__backing > .m__lift > .m__paper)',
-    '.parents :global(.parents__backing > .m__lift > .m__paper)',
-  ],
   'src/components/sections/Team.astro': ['.team :global(.team__letter > .m__lift > .m__paper)'],
   'src/components/sections/TeamCard.astro': [
     '.team-card :global(.team-card__label > .m__lift > .m__paper)',
@@ -100,10 +96,6 @@ const ALSO_ALLOWED: Record<string, { why: string; selectors: string[] }> = {
       '.hero-palm__coconut :global(.m__paper)',
       '.hero-leaf--flip :global(.m__paper)',
     ],
-  },
-  'src/components/sections/ParentsInfo.astro': {
-    why: 'the info cards pad their sheet from outside, at two widths; to move to --paper-pad (ruling)',
-    selectors: ['.parents__block :global(.m__paper)', '.parents__block :global(.m__paper)'],
   },
   'src/lab/lab.css': {
     why: 'prototypes of the lab, out of the production build (was skipped as a folder)',

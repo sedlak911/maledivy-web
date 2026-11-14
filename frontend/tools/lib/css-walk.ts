@@ -4,6 +4,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 // through Vite); declaring it would change package-lock.json
 import postcss, { type ChildNode, type Container, type Root } from 'postcss';
 import html from 'postcss-html';
+import ts from 'typescript';
 
 /**
  * One walk over the CSS of the site for the audits in tools/ (review G4): every declaration of every
@@ -27,6 +28,8 @@ export interface CssDeclaration {
   selector: string;
   /** outermost first, as written with whitespace collapsed: `@layer components`, `@media (hover: hover)` */
   atRules: string[];
+  /** set (true) only on a declaration marked `!important`, which `value` leaves out */
+  important?: true;
 }
 
 export interface CssRule {
@@ -69,6 +72,7 @@ export function parseCss(
         value: squash(node.value),
         selector,
         atRules,
+        ...(node.important && { important: true as const }),
       });
     } else if (node.type === 'rule') {
       const inKeyframes = atRules.some((at) => /^@(-\w+-)?keyframes\b/.test(at));
@@ -107,6 +111,37 @@ export function codeOutsideCss(roots: string[] = [SRC]): { file: string; text: s
     });
 }
 
+/**
+ * The TypeScript of the site under the roots (tests and declaration files left out), where CSS sits
+ * in strings: a style that materials/types.ts composes, a property a script reads. Comments are
+ * blanked, as TypeScript's own parser tells them from a string, so a token named in a comment is
+ * not a read and an index into `text` still gives the source line (`lineAt`).
+ */
+export function scriptCode(roots: string[] = [SRC]): { file: string; text: string }[] {
+  return files(roots, /(?<!\.test|\.d)\.ts$/).map((path) => {
+    const code = read(path);
+    let text = code;
+    for (const [from, to] of comments(code)) text = blank(text, from, to);
+    return { file: name(path), text };
+  });
+}
+
+/** every comment of a TypeScript source as [start, end): the trivia round each of its tokens */
+function comments(code: string): [number, number][] {
+  const file = ts.createSourceFile('x.ts', code, ts.ScriptTarget.Latest, true);
+  const found = new Map<number, number>();
+  const visit = (node: ts.Node) => {
+    const round = [
+      ...(ts.getLeadingCommentRanges(code, node.pos) ?? []),
+      ...(ts.getTrailingCommentRanges(code, node.end) ?? []),
+    ];
+    for (const range of round) found.set(range.pos, range.end);
+    for (const child of node.getChildren(file)) visit(child);
+  };
+  visit(file);
+  return [...found];
+}
+
 /** the 1-based line of an index into a text */
 export function lineAt(text: string, index: number): number {
   return text.slice(0, index).split('\n').length;
@@ -132,10 +167,14 @@ function cssRoots(code: string, file: string): Root[] {
 }
 
 function sources(roots: string[]): string[] {
+  return files(roots, /\.(css|astro)$/);
+}
+
+function files(roots: string[], kind: RegExp): string[] {
   return roots
     .map((root) => (isAbsolute(root) ? root : resolve(FRONTEND, root)))
     .flatMap((path) => (statSync(path).isDirectory() ? walk(path) : [path]))
-    .filter((path) => /\.(css|astro)$/.test(path))
+    .filter((path) => kind.test(path))
     .sort();
 }
 

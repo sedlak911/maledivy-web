@@ -70,8 +70,9 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
       gap: var(--space-l);
     }
 
-    .parents :global(.parents__backing > .m__lift > .m__paper) {
-      padding: var(--space-m) var(--space-m) 0;
+    /* the backing pads its sheet with --paper-pad, and every card inside it sets its own */
+    .parents :global(.parents__backing) {
+      --paper-pad: var(--space-m) var(--space-m) 0;
     }
 
     /* columns, not a grid: cards of different lengths close up instead of leaving holes */
@@ -81,14 +82,10 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
     }
 
     .parents__block {
+      --paper-pad: var(--space-m);
+
       margin-block-end: var(--space-m);
       break-inside: avoid;
-    }
-
-    .parents__block :global(.m__paper) {
-      position: relative;
-      display: flow-root;
-      padding: var(--space-m);
     }
 
     .parents__title {
@@ -135,16 +132,14 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
     }
 
     @media (max-width: 30rem) {
-      .parents :global(.parents__backing > .m__lift > .m__paper) {
-        padding: var(--space-xs) var(--space-xs) 0;
+      .parents :global(.parents__backing) {
+        --paper-pad: var(--space-xs) var(--space-xs) 0;
       }
 
       .parents__block {
-        margin-block-end: var(--space-xs);
-      }
+        --paper-pad: var(--space-s);
 
-      .parents__block :global(.m__paper) {
-        padding: var(--space-s);
+        margin-block-end: var(--space-xs);
       }
     }
   }

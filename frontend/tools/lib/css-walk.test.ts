@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { codeOutsideCss, cssDeclarations, cssRules, lineAt, nest, parseCss } from './css-walk';
+import {
+  codeOutsideCss,
+  cssDeclarations,
+  cssRules,
+  lineAt,
+  nest,
+  parseCss,
+  scriptCode,
+} from './css-walk';
 
 const TWO_STYLES = 'tools/lib/__fixtures__/two-styles.astro';
 const decls = () => cssDeclarations([TWO_STYLES]);
@@ -67,6 +75,31 @@ describe('the CSS walk (review G4)', () => {
     expect(lineAt(outside.text, tilt)).toBe(3);
     expect(outside.text).not.toContain('var(--ink-navy)');
     expect(outside.text).not.toContain('padding');
+  });
+
+  it('marks a declaration that is !important, and only that one', () => {
+    const { declarations } = parseCss('.a { color: red !important; margin: 0; }', 'x.css');
+    expect(declarations.map((d) => [d.prop, d.value, d.important])).toEqual([
+      ['color', 'red', true],
+      ['margin', '0', undefined],
+    ]);
+  });
+
+  it('gives the TypeScript of the site with its comments blanked, strings and lines kept', () => {
+    const fixture = 'tools/lib/__fixtures__/script-code.ts';
+    const [code] = scriptCode([fixture]);
+    expect(code.file).toBe(fixture);
+    const source = readFileSync(resolve(import.meta.dirname, '../..', fixture), 'utf8');
+    expect(code.text.length).toBe(source.length);
+    expect(code.text).not.toMatch(/in-a-(line|block|doc)-comment|after-the-code|important/);
+    const composed = code.text.indexOf('var(--edge-${k}-top-1); /* still the string */');
+    expect(lineAt(code.text, composed)).toBe(4);
+    expect(code.text).toContain('url(https://x.cz//y)');
+    expect(code.text).toContain("getPropertyValue('--hero-scrub')");
+    // the site's own scripts, never a test
+    const files = scriptCode().map((c) => c.file);
+    expect(files).toContain('src/components/materials/types.ts');
+    expect(files.some((f) => f.endsWith('.test.ts'))).toBe(false);
   });
 
   it('walks the whole site by default', () => {
