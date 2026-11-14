@@ -5,10 +5,12 @@ import FramedPhoto from '../../components/sections/FramedPhoto.astro';
 import References from '../../components/sections/References.astro';
 import Team from '../../components/sections/Team.astro';
 import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { splitReferences } from '../../lib/content';
 import { loadLanding, loadReferences, loadTeam } from '../../lib/load';
 import { photoFor } from '../../lib/photos';
+import { pageTitle } from '../../lib/title';
 
 /** the camp and its people (PRODUCT.md § Stránky): what it is, a day there, the team */
 const [landing, team, references] = await Promise.all([
@@ -19,13 +21,10 @@ const [landing, team, references] = await Promise.all([
 const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 ---
 
-<Layout
-  title="O nás — DT Maledivy"
-  description="Jaký je tábor DT Maledivy, jak vypadá jeden den na táboře, kdo se o děti stará a co o něm říkají rodiče."
->
+<Layout title={pageTitle(cs.nav.oNas)} description={cs.pages.oNas.popis}>
   <Sheet>
     <div class="about-us">
-      <h1 class="display-lg">O nás</h1>
+      <h1 class="display-lg">{cs.nav.oNas}</h1>
       <div class:list={['about-pair', { 'about-pair--two': hasDay }]}>
         <AboutCamp oTabore={landing.oTabore} />
         {hasDay && (

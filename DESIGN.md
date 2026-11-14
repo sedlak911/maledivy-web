@@ -763,7 +763,7 @@ frontend/src/
   components/hero/         ← HeroSun (i měsíc a přepínač), HeroSea, HeroPalm, HeroCloud, HeroCamp (stan a oheň), HeroBoat, HeroWeather
   content/                 ← kolekce events, team, references, faq, articles, gallery, documents, site, landing (schémata v lib/schemas.ts)
   lib/                     ← load.ts + content.ts (načtení, draft, co se zobrazí), format.ts, photos.ts, rss.ts, hero-scene.ts (seedovaná scéna: mraky a listy, mulberry32, seed z ročníku)
-  i18n/cs.json             ← UI texty; další locale přidá tools/translate, dnes se nevolá
+  i18n/cs.json             ← všechna čeština komponent, stránek a format.ts (A7, hlídá tools/i18n.test.ts); web je jednojazyčný
   pages/lab/*.astro        ← laboratoř prototypů (paper, hero, sheet, nav, gallery, registration); v produkčním buildu vyloučena
   scripts/run.ts           ← spustí moduly stránky jeden po druhém; modul, který selže, ostatní nezastaví (code review K3)
   scripts/hero.ts          ← GSAP timeline v gsap.matchMedia(); čte --hero-scrub a --hero-scroll

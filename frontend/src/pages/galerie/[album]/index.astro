@@ -11,9 +11,11 @@ import cs from '../../../i18n/cs.json';
 import Layout from '../../../layouts/Layout.astro';
 import { albumInput } from '../../../lib/album';
 import { albumHasPage } from '../../../lib/content';
+import { fill } from '../../../lib/format';
 import { loadGallery } from '../../../lib/load';
 import { photoFor } from '../../../lib/photos';
 import { routes } from '../../../lib/routes';
+import { pageTitle } from '../../../lib/title';
 
 export async function getStaticPaths() {
   const albums = (await loadGallery()).filter(albumHasPage);
@@ -25,8 +27,8 @@ const photos = album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor))
 ---
 
 <Layout
-  title={`${cs.gallery.nadpis}: ${album.nazev} — DT Maledivy`}
-  description={`Fotky z akce ${album.nazev}.`}
+  title={pageTitle(`${cs.gallery.nadpis}: ${album.nazev}`)}
+  description={fill(cs.pages.album.popis, { album: album.nazev })}
 >
   <Sheet>
     <h1 class="display-lg">{album.nazev}</h1>

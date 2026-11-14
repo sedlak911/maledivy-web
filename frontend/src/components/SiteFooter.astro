@@ -5,8 +5,9 @@
  * palm, on the right, is its only decoration.
  */
 import { mulberry32 } from '../../tools/lib/noise';
+import cs from '../i18n/cs.json';
 import type { NavLink } from '../lib/content';
-import { formatDate, telHref } from '../lib/format';
+import { fill, formatDate, telHref } from '../lib/format';
 import { routes } from '../lib/routes';
 import type { SiteData } from '../lib/schemas';
 import Logo from './brand/Logo.astro';
@@ -69,11 +70,11 @@ function cutWave(seed: number, level: number, swell: number): string {
   </div>
   <div class="site-footer__columns">
     <section>
-      <h2 class="display-sm">Pořadatel</h2>
+      <h2 class="display-sm">{cs.organizer.nadpis}</h2>
       <Organizer poradatel={poradatel} class="body-sm" />
     </section>
     <section>
-      <h2 class="display-sm">Kontakt</h2>
+      <h2 class="display-sm">{cs.footer.kontakt}</h2>
       <p class="body-sm">
         {kontakt.jmeno}
         {kontakt.doba && ` (${kontakt.doba})`}
@@ -92,7 +93,7 @@ function cutWave(seed: number, level: number, swell: number): string {
       </ul>
     </section>
     <section>
-      <h2 class="display-sm">Sledujte nás</h2>
+      <h2 class="display-sm">{cs.social.nadpis}</h2>
       <ul class="body-sm">
         {site.socialni.map(({ nazev, url }) => (
           <li>
@@ -105,14 +106,14 @@ function cutWave(seed: number, level: number, swell: number): string {
     </section>
   </div>
   <p class="body-sm site-footer__note">
-    Tento web nepoužívá cookies.{' '}
+    {cs.footer.bezCookies}{' '}
     {privacy && (
       <>
         <a href={privacy.href}>{privacy.text}</a>.{' '}
       </>
     )}
-    Aktualizováno {formatDate(site.aktualizovano)}. Počasí z Borače:{' '}
-    <a href="https://open-meteo.com/">Open-Meteo</a>. Web vytvořil Dominik Sedlák.
+    {fill(cs.footer.aktualizovano, { datum: formatDate(site.aktualizovano) })} {cs.footer.pocasi}{' '}
+    <a href="https://open-meteo.com/">Open-Meteo</a>. {cs.footer.autor}
   </p>
 </footer>
 

@@ -1,11 +1,13 @@
 ---
 import DraftNote from '../../components/DraftNote.astro';
 import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { formatDate } from '../../lib/format';
 import { loadArticles, renderArticle } from '../../lib/load';
 import { excerpt } from '../../lib/rss';
 import { routes } from '../../lib/routes';
+import { pageTitle } from '../../lib/title';
 
 export async function getStaticPaths() {
   const articles = await loadArticles();
@@ -15,7 +17,7 @@ export async function getStaticPaths() {
 const { titulek, datum, autor, body, draft, Content } = await renderArticle(Astro.params.slug);
 ---
 
-<Layout title={`${titulek} — DT Maledivy`} description={excerpt(body) || titulek}>
+<Layout title={pageTitle(titulek)} description={excerpt(body) || titulek}>
   <Sheet as="article">
     <header class="article__head">
       <h1 class="display-lg">{titulek}</h1>
@@ -30,7 +32,7 @@ const { titulek, datum, autor, body, draft, Content } = await renderArticle(Astr
     </div>
     <p>
       <a class="tap-link" href={routes.news}>
-        Všechny aktuality
+        {cs.pages.aktuality.vsechny}
       </a>
     </p>
   </Sheet>

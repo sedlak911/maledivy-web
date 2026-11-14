@@ -4,7 +4,9 @@ import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { applicationActions, campYear, mainEvent } from '../../lib/content';
+import { fill } from '../../lib/format';
 import { loadDocuments, loadEvents } from '../../lib/load';
+import { pageTitle } from '../../lib/title';
 
 /**
  * Where the yellow button leads (PRODUCT.md § Stránky). In 0.1 the form is a link of the year and
@@ -17,15 +19,13 @@ const event = mainEvent(events);
 const year = campYear(events);
 const state = event?.stav ?? 'pripravujeme';
 const actions = applicationActions(event, await loadDocuments());
+const t = cs.pages.prihlaska;
 ---
 
-<Layout
-  title="Přihláška — DT Maledivy"
-  description={`Přihláška na tábor DT Maledivy ${year}: jestli jsou přihlášky otevřené a jak dítě přihlásit.`}
->
+<Layout title={pageTitle(t.nazev)} description={fill(t.popis, { rok: year })}>
   <Sheet>
     <div class="application">
-      <h1 class="display-lg">Přihláška na tábor {year}</h1>
+      <h1 class="display-lg">{fill(t.nadpis, { rok: year })}</h1>
       <p class="body measure">{cs.event.stav[state]}</p>
       <p class="application__actions">
         {actions.map(({ text, href, primary }, i) => (

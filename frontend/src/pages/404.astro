@@ -2,26 +2,27 @@
 import PaperButton from '../components/PaperButton.astro';
 import Cardboard from '../components/materials/Cardboard.astro';
 import Paper from '../components/materials/Paper.astro';
+import cs from '../i18n/cs.json';
 import Layout from '../layouts/Layout.astro';
 import { routes } from '../lib/routes';
+import { pageTitle } from '../lib/title';
+
+const t = cs.pages.nenalezeno;
 ---
 
 {/* text lives only on Paper (DESIGN.md § Materials): a torn sheet on a cardboard base */}
-<Layout title="Tady ostrov není — DT Maledivy" description="Stránka nenalezena" chrome={false}>
+<Layout title={pageTitle(t.nazev)} description={t.popis} chrome={false}>
   <div class="not-found">
     <Cardboard color="kraft" lift={4} tilt="xs" tiltSign={1} class="not-found__base">
       <Paper color="cream" lift={2} tilt="sm" tiltSign={-1} edge="torn" class="not-found__sheet">
-        <h1 class="display-lg not-found__title">Tady ostrov není</h1>
-        <p class="body measure">
-          Mapa vedla jinam. Stránka, kterou hledáte, na tomhle ostrově není. Možná zůstala u starého
-          webu, nebo se přestěhovala i s adresou.
-        </p>
+        <h1 class="display-lg not-found__title">{t.nazev}</h1>
+        <p class="body measure">{t.text}</p>
         <p class="not-found__actions">
           <PaperButton href="/" variant="primary" tiltSign={-1}>
-            Zpět na úvod
+            {t.naUvod}
           </PaperButton>
           <PaperButton href={routes.gallery} variant="secondary" tiltSign={1}>
-            Podívat se na fotky
+            {t.naFotky}
           </PaperButton>
         </p>
       </Paper>

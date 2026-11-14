@@ -23,7 +23,7 @@ const { telefon } = kontakt;
 
 {faq.length > 0 && (
   <section class="faq-list" id="faq">
-    <h2 class="display-md">Časté otázky</h2>
+    <h2 class="display-md">{cs.faq.nadpis}</h2>
     <div class="faq-list__items">
       {faq.map(({ otazka, odpoved, draft }) => (
         <Faq otazka={otazka}>

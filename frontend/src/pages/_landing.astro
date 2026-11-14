@@ -19,6 +19,7 @@ import Layout from '../layouts/Layout.astro';
 import { ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
 import { formatTermin } from '../lib/format';
 import { jsonLd, structuredData } from '../lib/structured-data';
+import { pageTitle } from '../lib/title';
 import {
   loadArticles,
   loadEvents,
@@ -66,8 +67,8 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
 <Layout
   lab={Boolean(sample)}
   chrome
-  title="DT Maledivy — letní dětský tábor"
-  description="Neziskový letní dětský tábor v Borači u Doubravníku pro děti od 6 do 16 let. Čtrnáct dní v malém, rodinném kolektivu."
+  title={pageTitle(cs.pages.landing.nazev)}
+  description={cs.pages.landing.popis}
 >
   {/* data, not a script: no CSP exception, see docs/ops/security.md */}
   <script slot="head" is:inline type="application/ld+json" set:html={structured} />

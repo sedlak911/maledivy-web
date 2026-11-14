@@ -2757,6 +2757,20 @@ test.describe('pages of their own', () => {
     }
   });
 
+  test('every page title ends with the site name once', async () => {
+    // the built pages but the lab's own: each names itself, then the site (plan 6A, decision 5)
+    const pages = (readdirSync('dist', { recursive: true }) as string[]).filter(
+      (file) => file.endsWith('.html') && !file.startsWith('lab/'),
+    );
+    expect(pages.length, 'the build is there').toBeGreaterThan(10);
+    const wrong = pages.flatMap((file) => {
+      const title = plain(readFileSync(`dist/${file}`, 'utf8').match(/<title>([^<]*)</)?.[1] ?? '');
+      const once = title.endsWith('DT Maledivy') && title.split('DT Maledivy').length === 2;
+      return once ? [] : [`${file}: ${title}`];
+    });
+    expect(wrong).toEqual([]);
+  });
+
   test('rss is valid and lists the articles', async ({ page, request }) => {
     const res = await request.get('/rss.xml');
     expect(res.status()).toBe(200);

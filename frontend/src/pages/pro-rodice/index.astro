@@ -2,17 +2,16 @@
 import FaqList from '../../components/sections/FaqList.astro';
 import ParentsInfo from '../../components/sections/ParentsInfo.astro';
 import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { loadFaq, loadLanding, loadSite } from '../../lib/load';
+import { pageTitle } from '../../lib/title';
 
 /** what repeats every year (PRODUCT.md § Stránky): the people are on /o-nas/, contacts on /kontakty/ */
 const [site, landing, faq] = await Promise.all([loadSite(), loadLanding(), loadFaq()]);
 ---
 
-<Layout
-  title="Pro rodiče — DT Maledivy"
-  description="Platba, storno, doprava, ubytování, strava, zdravotnice, pošta pro děti a časté otázky rodičů o táboře DT Maledivy."
->
+<Layout title={pageTitle(cs.nav.proRodice)} description={cs.pages.proRodice.popis}>
   <Sheet>
     <div class="for-parents">
       <ParentsInfo heading="h1" bloky={landing.proRodice} kontakt={site.kontakt} />

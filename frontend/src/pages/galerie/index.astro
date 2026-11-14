@@ -9,11 +9,12 @@ import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { loadGallery } from '../../lib/load';
+import { pageTitle } from '../../lib/title';
 
 const albums = await loadGallery();
 ---
 
-<Layout title="Galerie — DT Maledivy" description="Fotky z táborů Maledivy, akce po akci.">
+<Layout title={pageTitle(cs.gallery.nadpis)} description={cs.pages.galerie.popis}>
   <Sheet>
     <h1 class="display-lg">{cs.gallery.nadpis}</h1>
     <Shelf albums={albums} />

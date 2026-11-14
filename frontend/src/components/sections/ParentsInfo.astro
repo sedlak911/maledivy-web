@@ -5,6 +5,7 @@
  * The stamp belongs to the storno alone. Only what repeats every year: the organiser is on
  * /kontakty/, the documents on /ke-stazeni/ and the price on the camp's card (PRODUCT.md).
  */
+import cs from '../../i18n/cs.json';
 import type { LandingData, SiteData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
@@ -24,7 +25,9 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
 ---
 
 <section class="parents" id="pro-rodice">
-  <Heading class:list={[Heading === 'h1' ? 'display-lg' : 'display-md']}>Pro rodiče</Heading>
+  <Heading class:list={[Heading === 'h1' ? 'display-lg' : 'display-md']}>
+    {cs.nav.proRodice}
+  </Heading>
   <Paper color="parchment" lift={1} class="parents__backing">
     <div class="parents__blocks">
       {bloky.map(({ id, nadpis, text, radky, poznamka, razitko, draft }) => (
@@ -33,7 +36,7 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
             {draft && <DraftNote />}
             {razitko && (
               <span class="parents__stamp">
-                <Stamp text="Důležité" />
+                <Stamp text={cs.parents.razitko} />
               </span>
             )}
             <Sub class="body parents__title">{nadpis}</Sub>

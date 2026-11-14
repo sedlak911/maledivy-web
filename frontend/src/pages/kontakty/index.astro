@@ -2,9 +2,11 @@
 import Paper from '../../components/materials/Paper.astro';
 import Organizer from '../../components/Organizer.astro';
 import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { telHref } from '../../lib/format';
+import { fill, telHref } from '../../lib/format';
 import { loadSite, loadTeam } from '../../lib/load';
+import { pageTitle } from '../../lib/title';
 
 /** who to call and who runs the camp (PRODUCT.md § Stránky); joining the team is on /o-nas/ */
 const [{ kontakt, poradatel, socialni }, team] = await Promise.all([loadSite(), loadTeam()]);
@@ -13,11 +15,15 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
 ---
 
 <Layout
-  title="Kontakty — DT Maledivy"
-  description={`Zeptejte se: ${kontakt.jmeno}, telefon ${kontakt.telefon}, e-mail ${kontakt.email}.`}
+  title={pageTitle(cs.nav.kontakty)}
+  description={fill(cs.pages.kontakty.popis, {
+    jmeno: kontakt.jmeno,
+    telefon: kontakt.telefon,
+    email: kontakt.email,
+  })}
 >
   <Sheet>
-    <h1 class="display-lg">Kontakty</h1>
+    <h1 class="display-lg">{cs.nav.kontakty}</h1>
     <div class="contact">
       <Paper color="parchment" lift={1} tilt="xs" tiltSign={-1} class="contact__card">
         <p class="note">{kontakt.jmeno}</p>
@@ -36,7 +42,7 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
       <div class="contact__more">
         {lide.length > 0 && (
           <>
-            <h2 class="body contact__title">Další lidé</h2>
+            <h2 class="body contact__title">{cs.pages.kontakty.dalsiLide}</h2>
             <ul class="contact__people">
               {lide.map(({ jmeno, role, telefon }) => (
                 <li class="body">
@@ -49,11 +55,11 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
             </ul>
           </>
         )}
-        <h2 class="body contact__title">Pořadatel</h2>
+        <h2 class="body contact__title">{cs.organizer.nadpis}</h2>
         <Organizer poradatel={poradatel} class="body" />
         {socialni.length > 0 && (
           <>
-            <h2 class="body contact__title">Sledujte nás</h2>
+            <h2 class="body contact__title">{cs.social.nadpis}</h2>
             <ul class="contact__social">
               {socialni.map(({ nazev, url }) => (
                 <li>

@@ -16,6 +16,7 @@ import '../styles/motion.generated.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import { routes } from '../lib/routes';
+import cs from '../i18n/cs.json';
 
 interface Props {
   title: string;
@@ -65,7 +66,7 @@ const notice = frame?.notice;
       <>
         <link rel="canonical" href={address} />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="DT Maledivy" />
+        <meta property="og:site_name" content={cs.nazevWebu} />
         <meta property="og:locale" content="cs_CZ" />
         <meta property="og:url" content={address} />
         <meta property="og:title" content={title} />
@@ -73,14 +74,9 @@ const notice = frame?.notice;
         <meta property="og:image" content={shareImage} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content="Papírová koláž ostrova s logem DT Maledivy" />
+        <meta property="og:image:alt" content={cs.share.obrazek} />
         <meta name="twitter:card" content="summary_large_image" />
-        <link
-          rel="alternate"
-          type="application/rss+xml"
-          title="Nástěnka DT Maledivy"
-          href={routes.rss}
-        />
+        <link rel="alternate" type="application/rss+xml" title={cs.share.rss} href={routes.rss} />
       </>
     )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

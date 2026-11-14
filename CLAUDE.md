@@ -16,7 +16,8 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `research/` | Podklady z průzkumu; čtou se, neupravují. |
 | `frontend/` | Astro 7, statický výstup. Viz `frontend/src/styles/README.md` pro pořadí vrstev CSS. |
 | `frontend/src/content/` | Obsah webu: kolekce (schémata v `frontend/src/lib/schemas.ts`). |
-| `frontend/src/lib/` | Načtení obsahu a pravidla zobrazení (`load.ts`, `content.ts`), adresy stránek (`routes.ts`, jinde se adresa ručně nepíše), formátování (`format.ts`), fotky, RSS. |
+| `frontend/src/lib/` | Načtení obsahu a pravidla zobrazení (`load.ts`, `content.ts`), adresy stránek (`routes.ts`, jinde se adresa ručně nepíše), formátování (`format.ts`), titulek stránky (`title.ts`, `pageTitle`), fotky, RSS. |
+| `frontend/src/i18n/cs.json` | Všechna čeština komponent, stránek a `format.ts`; v `.astro` se česky nepíše (test `tools/i18n.test.ts`, výjimky s důvodem v něm). Věty s místy (`{rok}`) plní `fill` z `format.ts`. |
 | `frontend/src/components/sections/` | Sekce stránek. Které sekce leží na které stránce, říká `PRODUCT.md` § Struktura webu; stránky jsou v `frontend/src/pages/` (`/`, `/tabor/<rok>/`, `/aktuality/`, `/galerie/`, `/o-nas/`, `/kontakty/`, `/ke-stazeni/`, `/pro-rodice/`, `/prihlaska/`). |
 | `frontend/src/components/Note.astro`, `frontend/src/lib/notes.ts` | Lísteček na velkém listu: barevný tón, páska z barevného papíru, náklon. Čtyři tóny papíru (`NOTE_PAPER`) a výběr tónu pásky jsou v `lib/notes.ts`. |
 | `frontend/src/components/sections/Letter.astro` | Obálka s adresou pro dopisy, otevírá se (ADR 0018). Vykreslí se jen s `site.behemTabora.adresa`. |

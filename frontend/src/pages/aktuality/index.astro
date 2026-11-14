@@ -1,9 +1,11 @@
 ---
 import Sheet from '../../components/Sheet.astro';
 import Board from '../../components/board/Board.astro';
+import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { boardItems } from '../../lib/board';
 import { loadArticles, loadGallery } from '../../lib/load';
+import { pageTitle } from '../../lib/title';
 
 /**
  * The news (PRODUCT.md § Stránky) as the camp board (P26, ADR 0021): every article hangs on one
@@ -13,12 +15,9 @@ import { loadArticles, loadGallery } from '../../lib/load';
 const items = boardItems(await loadArticles(), await loadGallery());
 ---
 
-<Layout
-  title="Nástěnka — DT Maledivy"
-  description="Nástěnka dětského tábora Maledivy: novinky, víkendovky a fotky."
->
+<Layout title={pageTitle(cs.nav.nastenka)} description={cs.pages.aktuality.popis}>
   <Sheet>
-    <h1 class="display-lg">Nástěnka</h1>
+    <h1 class="display-lg">{cs.nav.nastenka}</h1>
     <Board items={items} />
   </Sheet>
 </Layout>

@@ -35,7 +35,7 @@ const { uvod, body } = oTabore;
 {notes && (
   <>
     <section class="about about--notes">
-      <h2 class="visually-hidden">O táboře</h2>
+      <h2 class="visually-hidden">{cs.about.nadpis}</h2>
       <div class="about__notes">
         {body.map(({ nadpis, text, draft }, i) => (
           <Note
@@ -65,7 +65,7 @@ const { uvod, body } = oTabore;
 
 {!notes && (
   <section class="about" id="o-tabore">
-    <h2 class="display-md">O táboře</h2>
+    <h2 class="display-md">{cs.about.nadpis}</h2>
     {uvod.map((text) => (
       <p class="body about__intro">{text}</p>
     ))}

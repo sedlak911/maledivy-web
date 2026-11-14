@@ -1,5 +1,5 @@
 import cs from '../i18n/cs.json';
-import { pragueDay } from './format';
+import { fill, pragueDay } from './format';
 import { isLabEnabled } from './lab-flag';
 import type {
   ArticleData,
@@ -110,12 +110,12 @@ export function eventsWithPage<T extends EventData>(events: T[], today = pragueD
  */
 export function ctaFor(event: EventData | undefined): { text: string; href: string } {
   if (event?.stav === 'prihlasky-otevreny' && event.prihlaskaUrl) {
-    return { text: 'Přihlásit dítě', href: routes.registration };
+    return { text: cs.cta.prihlasit, href: routes.registration };
   }
   if (event?.stav === 'plno') {
-    return { text: 'Zapsat do pořadníku', href: event.prihlaskaUrl ?? routes.contacts };
+    return { text: cs.cta.poradnik, href: event.prihlaskaUrl ?? routes.contacts };
   }
-  return { text: 'Zeptat se na termín', href: routes.contacts };
+  return { text: cs.cta.zeptat, href: routes.contacts };
 }
 
 /** the main leader; lib/load.ts makes sure there is exactly one (teamProblems) */
@@ -236,7 +236,7 @@ export function applicationActions(
   }
   const apply: PageAction = event.prihlaskaUrl
     ? {
-        text: event.stav === 'plno' ? 'Zapsat do pořadníku' : 'Přihlásit dítě',
+        text: event.stav === 'plno' ? cs.cta.poradnik : cs.cta.prihlasit,
         href: event.prihlaskaUrl,
         primary: true,
       }
@@ -245,7 +245,11 @@ export function applicationActions(
   if (!doc || doc.soubor === apply.href) return [apply];
   return [
     apply,
-    { text: `Stáhnout přihlášku (${doc.velikost})`, href: doc.soubor, primary: false },
+    {
+      text: fill(cs.cta.stahnout, { velikost: doc.velikost }),
+      href: doc.soubor,
+      primary: false,
+    },
   ];
 }
 

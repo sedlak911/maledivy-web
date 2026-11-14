@@ -7,10 +7,13 @@
  * moves. The whole print fits on a laptop screen, the tallest one too (a standing classic print
  * with its caption under it), so its width follows its shape. lab/fotka shows that print.
  */
+import cs from '../../i18n/cs.json';
 import type { Filtr, Frame } from '../../lib/album';
+import { fill } from '../../lib/format';
 import { photoTransitionName } from '../../lib/photo-id';
 import { photoFor } from '../../lib/photos';
 import type { PhotoData } from '../../lib/schemas';
+import { pageTitle } from '../../lib/title';
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/view-transitions.css';
 import DraftNote from '../DraftNote.astro';
@@ -41,19 +44,13 @@ const src = photoFor(foto.soubor);
 const format = frame === 'classic' ? 'classic' : 'square';
 const ratio = printFrameRatio(format, src.width, src.height);
 const foot = format === 'classic' && foto.popisek ? CLASSIC_CAPTION_LINE : '0rem';
+const t = cs.gallery.fotka;
+const name = fill(t.nazev, { n, celkem: total, album: album.nazev });
 ---
 
-<Layout
-  title={`Fotka ${n} z ${total}, ${album.nazev} — DT Maledivy`}
-  description={foto.alt}
-  noindex
-  lab={lab}
-  chrome
->
+<Layout title={pageTitle(name)} description={foto.alt} noindex lab={lab} chrome>
   <Sheet>
-    <h1 class="display-md">
-      Fotka {n} z {total}, {album.nazev}
-    </h1>
+    <h1 class="display-md">{name}</h1>
     <div
       class="photo-page__frame"
       style={`--print-page-ratio: ${ratio.toFixed(4)}; --print-page-foot: ${foot}`}
@@ -65,18 +62,18 @@ const foot = format === 'classic' && foto.popisek ? CLASSIC_CAPTION_LINE : '0rem
       />
     </div>
     {foto.draft && <DraftNote />}
-    <nav class="photo-page__nav" aria-label="Další fotky">
+    <nav class="photo-page__nav" aria-label={t.dalsiFotky}>
       {prev && (
         <PaperButton href={prev} variant="secondary" tiltSign={-1}>
-          Předchozí
+          {t.predchozi}
         </PaperButton>
       )}
       <PaperButton href={back} variant="secondary" tiltSign={1}>
-        Zpět do alba
+        {t.zpet}
       </PaperButton>
       {next && (
         <PaperButton href={next} variant="secondary" tiltSign={-1}>
-          Další
+          {t.dalsi}
         </PaperButton>
       )}
     </nav>

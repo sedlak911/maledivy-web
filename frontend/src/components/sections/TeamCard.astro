@@ -3,6 +3,8 @@
  * One person: a print with the first name in handwriting, or, for someone without a photo, a paper
  * label with the same name. A person is never an empty frame.
  */
+import cs from '../../i18n/cs.json';
+import { fill } from '../../lib/format';
 import { photoFor } from '../../lib/photos';
 import type { TeamData } from '../../lib/schemas';
 import Instax from '../materials/Instax.astro';
@@ -24,7 +26,7 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
   {photo ? (
     <Instax
       src={photo}
-      alt={`Fotka: ${person.jmeno}`}
+      alt={fill(cs.team.fotka, { jmeno: person.jmeno })}
       caption={person.jmeno}
       fastener={big ? 'tape' : 'none'}
       tilt="sm"

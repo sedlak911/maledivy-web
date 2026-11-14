@@ -4,6 +4,8 @@
  * paper for each document with its name, year and size. The caller gives it only the documents of
  * the year that counts; with none there is no envelope.
  */
+import cs from '../i18n/cs.json';
+import { fill } from '../lib/format';
 import type { DocumentData } from '../lib/schemas';
 import DraftNote from './DraftNote.astro';
 import Paper from './materials/Paper.astro';
@@ -24,15 +26,13 @@ const { documents, heading: Heading = 'h3' } = Astro.props;
       <Paper color="cream" lift={1} tilt="xs" tiltSign={1} class="envelope__sheet" />
     </div>
     <Paper color="parchment" lift={2} class="envelope__body">
-      <Heading class="body envelope__title">Dokumenty</Heading>
+      <Heading class="body envelope__title">{cs.documents.nadpis}</Heading>
       <ul class="envelope__list">
         {documents.map(({ nazev, soubor, rocnik, velikost, draft }) => (
           <li>
             <Paper color="cream" lift={3} onLift={2} class="envelope__strip">
               <a href={soubor}>{nazev}</a>
-              <p class="body-sm">
-                ročník {rocnik}, {velikost}
-              </p>
+              <p class="body-sm">{fill(cs.documents.rocnik, { rocnik, velikost })}</p>
               {draft && <DraftNote />}
             </Paper>
           </li>

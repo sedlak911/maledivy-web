@@ -1,4 +1,5 @@
 {
+  "nazevWebu": "DT Maledivy",
   "nav": {
     "tabor": "Tábor",
     "nastenka": "Nástěnka",
@@ -112,9 +113,17 @@
       "pult": "Pult",
       "rychlost": "Rychlost",
       "sekund": "{n} s"
+    },
+    "fotka": {
+      "nazev": "Fotka {n} z {celkem}, {album}",
+      "dalsiFotky": "Další fotky",
+      "predchozi": "Předchozí",
+      "zpet": "Zpět do alba",
+      "dalsi": "Další"
     }
   },
   "faq": {
+    "nadpis": "Časté otázky",
     "nenasli": "Nenašli jste odpověď?"
   },
   "draft": "Návrh, čeká na potvrzení",
@@ -130,6 +139,8 @@
     "obalka": "Otevřít obálku"
   },
   "documents": {
+    "nadpis": "Dokumenty",
+    "rocnik": "ročník {rocnik}, {velikost}",
     "zadne": "Dokumenty na tábor {rok} zveřejníme spolu s přihláškou."
   },
   "brandKit": {
@@ -143,5 +154,119 @@
     "sirka": "šířka {sirka} px",
     "rozmery": "{sirka} × {vyska} px",
     "barvy": "Barvy"
+  },
+  "logo": {
+    "nav": "Maledivy",
+    "hero": "Dětský tábor Maledivy"
+  },
+  "share": {
+    "obrazek": "Papírová koláž ostrova s logem DT Maledivy",
+    "rss": "Nástěnka DT Maledivy"
+  },
+  "footer": {
+    "kontakt": "Kontakt",
+    "bezCookies": "Tento web nepoužívá cookies.",
+    "aktualizovano": "Aktualizováno {datum}.",
+    "pocasi": "Počasí z Borače:",
+    "autor": "Web vytvořil Dominik Sedlák."
+  },
+  "organizer": {
+    "nadpis": "Pořadatel",
+    "ico": "IČO {ico}"
+  },
+  "social": {
+    "nadpis": "Sledujte nás"
+  },
+  "cta": {
+    "prihlasit": "Přihlásit dítě",
+    "poradnik": "Zapsat do pořadníku",
+    "zeptat": "Zeptat se na termín",
+    "stahnout": "Stáhnout přihlášku ({velikost})"
+  },
+  "format": {
+    "terminUpresnime": "Termín upřesníme",
+    "kc": "{castka} Kč",
+    "mista": {
+      "jedno": "zbývá {n} místo",
+      "par": "zbývají {n} místa",
+      "mnoho": "zbývá {n} míst"
+    },
+    "dny": {
+      "jedno": "{n} den",
+      "par": "{n} dny",
+      "mnoho": "{n} dní"
+    },
+    "fotky": {
+      "jedno": "{n} fotka",
+      "par": "{n} fotky",
+      "mnoho": "{n} fotek"
+    }
+  },
+  "about": {
+    "nadpis": "O táboře"
+  },
+  "day": {
+    "nadpis": "Jeden den na táboře"
+  },
+  "references": {
+    "nadpis": "Co říkají rodiče"
+  },
+  "team": {
+    "nadpis": "Tým",
+    "cely": "Celý tým",
+    "fotka": "Fotka: {jmeno}"
+  },
+  "parents": {
+    "razitko": "Důležité"
+  },
+  "pages": {
+    "landing": {
+      "nazev": "Letní dětský tábor",
+      "popis": "Neziskový letní dětský tábor v Borači u Doubravníku pro děti od 6 do 16 let. Čtrnáct dní v malém, rodinném kolektivu."
+    },
+    "tabor": {
+      "popis": "Tábor DT Maledivy {rok}: {stav}"
+    },
+    "aktuality": {
+      "popis": "Nástěnka dětského tábora Maledivy: novinky, víkendovky a fotky.",
+      "vsechny": "Všechny aktuality"
+    },
+    "galerie": {
+      "popis": "Fotky z táborů Maledivy, akce po akci."
+    },
+    "album": {
+      "popis": "Fotky z akce {album}."
+    },
+    "prohlizec": {
+      "popis": "Všechny fotky z akce {album} pod sebou."
+    },
+    "kino": {
+      "popis": "Fotky z akce {album} promítané v papírovém kině."
+    },
+    "oNas": {
+      "popis": "Jaký je tábor DT Maledivy, jak vypadá jeden den na táboře, kdo se o děti stará a co o něm říkají rodiče."
+    },
+    "kontakty": {
+      "popis": "Zeptejte se: {jmeno}, telefon {telefon}, e-mail {email}.",
+      "dalsiLide": "Další lidé"
+    },
+    "keStazeni": {
+      "popis": "Dokumenty k táboru DT Maledivy ke stažení: přihláška, posudek o zdravotní způsobilosti, prohlášení o bezinfekčnosti a další."
+    },
+    "proRodice": {
+      "popis": "Platba, storno, doprava, ubytování, strava, zdravotnice, pošta pro děti a časté otázky rodičů o táboře DT Maledivy."
+    },
+    "prihlaska": {
+      "nazev": "Přihláška",
+      "nadpis": "Přihláška na tábor {rok}",
+      "popis": "Přihláška na tábor DT Maledivy {rok}: jestli jsou přihlášky otevřené a jak dítě přihlásit."
+    },
+    "nenalezeno": {
+      "nazev": "Tady ostrov není",
+      "popis": "Stránka nenalezena",
+      "text": "Mapa vedla jinam. Stránka, kterou hledáte, na tomhle ostrově není. Možná zůstala u starého webu, nebo se přestěhovala i s adresou.",
+      "naUvod": "Zpět na úvod",
+      "naFotky": "Podívat se na fotky"
+    }
   }
 }

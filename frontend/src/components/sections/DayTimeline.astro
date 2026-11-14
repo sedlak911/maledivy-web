@@ -4,6 +4,7 @@
  * and what happens when it rains. The stops are parts of the day, not hours, and their order is the
  * order of the data, so nothing here is numbered. Without data there is no section at all.
  */
+import cs from '../../i18n/cs.json';
 import type { PublishedLanding } from '../../lib/content';
 import { tapeStyle, TILT_DEG } from '../materials/types';
 import DraftNote from '../DraftNote.astro';
@@ -20,7 +21,7 @@ const { den } = Astro.props;
   <section class="day" id="den">
     <div class="day__head">
       {den.draft && <DraftNote />}
-      <h2 class="display-md">Jeden den na táboře</h2>
+      <h2 class="display-md">{cs.day.nadpis}</h2>
     </div>
     <ol class="day__route">
       {den.polozky.map(({ cas, text }, i) => (

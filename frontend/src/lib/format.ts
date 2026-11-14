@@ -1,3 +1,6 @@
+// the Playwright tests load this file as plain ESM too, where JSON needs its import attribute
+import cs from '../i18n/cs.json' with { type: 'json' };
+
 /**
  * Today where the camp is, as YYYY-MM-DD. The one place that asks the clock: a build server's time
  * zone must not decide when a notice ends or a camp is over.
@@ -18,7 +21,7 @@ export function formatDate(iso: string): string {
 }
 
 export function formatTermin(od?: string, do_?: string): string {
-  if (!od || !do_) return 'Termín upřesníme';
+  if (!od || !do_) return cs.format.terminUpresnime;
   if (od === do_) return formatDate(od);
   const a = parts(od);
   const b = parts(do_);
@@ -28,20 +31,21 @@ export function formatTermin(od?: string, do_?: string): string {
 }
 
 export function formatKc(castka: number): string {
-  return `${String(castka).replace(/\B(?=(\d{3})+$)/g, ' ')} Kč`;
+  return fill(cs.format.kc, { castka: String(castka).replace(/\B(?=(\d{3})+$)/g, ' ') });
 }
 
-/** Czech plural for the seats left on the card's sticker */
+/** The Czech plural of cs.json: one, two to four, and the rest. */
+function plural(n: number, forms: { jedno: string; par: string; mnoho: string }): string {
+  return fill(n === 1 ? forms.jedno : n >= 2 && n <= 4 ? forms.par : forms.mnoho, { n });
+}
+
+/** the seats left on the card's sticker */
 export function formatMista(n: number): string {
-  if (n === 1) return 'zbývá 1 místo';
-  if (n >= 2 && n <= 4) return `zbývají ${n} místa`;
-  return `zbývá ${n} míst`;
+  return plural(n, cs.format.mista);
 }
 
 export function formatDny(n: number): string {
-  if (n === 1) return '1 den';
-  if (n >= 2 && n <= 4) return `${n} dny`;
-  return `${n} dní`;
+  return plural(n, cs.format.dny);
 }
 
 /** A sentence of cs.json with its places filled: `{rok}` takes `values.rok`. */
@@ -63,7 +67,5 @@ export function telHref(telefon: string): string {
 }
 
 export function formatFotky(n: number): string {
-  if (n === 1) return '1 fotka';
-  if (n >= 2 && n <= 4) return `${n} fotky`;
-  return `${n} fotek`;
+  return plural(n, cs.format.fotky);
 }

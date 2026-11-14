@@ -5,6 +5,7 @@
  * On the landing page only the main leader, and the way to the others. Without people there is no
  * section at all.
  */
+import cs from '../../i18n/cs.json';
 import { leaderOf } from '../../lib/content';
 import type { TeamData } from '../../lib/schemas';
 import Paper from '../materials/Paper.astro';
@@ -26,7 +27,7 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
 
 {team.length > 0 && (
   <section class:list={['team', { 'team--lead': leaderOnly }]} id="tym">
-    <h2 class="display-md">Tým</h2>
+    <h2 class="display-md">{cs.team.nadpis}</h2>
     {leader && (
       <div class="team__leader">
         <TeamCard person={leader} big tiltSign={-1} />
@@ -50,7 +51,7 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
     {leaderOnly && team.length > 1 && (
       <p class="body">
         <a class="tap-link" href={routes.team}>
-          Celý tým
+          {cs.team.cely}
         </a>
       </p>
     )}
