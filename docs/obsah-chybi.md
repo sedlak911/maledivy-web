@@ -76,6 +76,16 @@ Potvrdit nebo rozhodnout:
 - **Kontaktní e-mail je Gmail.** Google je pak zpracovatel a údaje můžou jít mimo EU (rešerše § 4.9, osnova bod 5, a § 5, Rozhoduje majitel, bod 5). Text to zatím neříká.
 - **Přihláška online (0.2):** až přibude, text se rozšíří podle osnovy v rešerši § 4.9.
 
+## Hledání (ADR 0027)
+
+Titulky, popisy a strukturovaná data jsou hotové. Tohle může udělat jen majitel.
+
+- **Seznam věcí na tábor.** „Co sbalit na tábor“ je nejsilnější praktická fráze z průzkumu (`research/hledana-slova.md`). Seznam na webu není, otázka „Co sbalit na tábor?“ je v `faq.json` (`s-sebou`) jako koncept a titulek Pro rodiče ji neslibuje. Až seznam napíšeš, dostane vlastní text na `/pro-rodice/` a koncept se potvrdí.
+- **Firmy.cz** (Seznam): zápis je zdarma, stačí jméno, adresa sídla, telefon a odkaz na web. Pomáhá hlavně na Seznamu. Zapisuje majitel.
+- **Profil firmy na Googlu:** chce fyzickou adresu nebo oblast působení a tábor je sezónní bez provozovny, takže se neví, zda ho Google schválí. Zkusit se dá s adresou sídla spolku (průzkum § 6). Zapisuje majitel.
+- **Našeptávač Seznamu:** průzkum k němu nemá data. Napsat asi 10 frází z průzkumu § 3 do `search.seznam.cz` v anonymním okně a zapsat, co se našeptává (průzkum § 4). Podle toho se případně upraví titulky.
+- **Termín, cena a sraz 2027:** popisy je doplní samy, jakmile je zapíšeš. Už jsou v tabulce Tábor 2027 nahoře (`od`, `do`, `cena`, `nastup`). Do té doby popis ročníku říká „Termín upřesníme“, cenu neuvádí a `Event` ve strukturovaných datech chybí.
+
 ## Téma ročníku (`frontend/src/theme/`)
 
 Bez tohoto web téma neukazuje. Piráti v `theme/2027/` jsou jen ukázka slotů a vidět jsou jen s `LAB_ENABLED`.

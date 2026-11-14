@@ -34,7 +34,8 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
 5. Fotogalerie: police, album, rychlý prohlížeč, kino. Hotovo 5A (police a album, ADR 0022), 5B (fotka na obálce, rychlý prohlížeč, ADR 0023) a 5C (kino, ADR 0024). Fotogalerie je hotová; hudba do kina čeká na výběr majitele.
 6. Ke stažení, ochrana osobních údajů, průzkum hledaných slov a texty.
    - 6A Cookies, ochrana údajů, ke stažení. Hotovo: lišta o cookies (ADR 0026), hlava smí mít 2 304 B a po Zpět srovná vzhled na každé stránce (ADR 0025), návrh stránky Ochrana osobních údajů čeká na majitele, oddíl Pro média na `/ke-stazeni/`, čeština v `cs.json` (A7).
-   - 6B Titulky, popisy a texty podle `research/hledana-slova.md`, strukturovaná data. Čeká.
+   - 6B Titulky, popisy a strukturovaná data podle `research/hledana-slova.md`. Hotovo (ADR 0027): titulky a popisy ve slovech, která rodiče hledají, `Organization` a `Event` s adresou místa a cesta k podstránkám; co čeká na majitele, je v `docs/obsah-chybi.md` § Hledání.
+   Krok 6 je tím hotový.
 7. Zbytek plánu 2C: přístupnost, výkon, dokumentace.
 8. Review všech commitů od Opusu silnějším modelem.
 
@@ -210,6 +211,7 @@ Fotky: originály **mimo git** v `media/` u majitele, na server nejdou. Na web j
 - **Zálohy:** databázové dumpy denně šifrovaně přes rclone do S3‑kompatibilního úložiště (Cloudflare R2). Originály fotek jsou mimo server u majitele (ADR 0010). Obnova v `docs/ops/backup.md`.
 - **Měření:** bez cookies; návštěvnost a cesty po webu ze serveru, hledané výrazy z Google Search Console, kampaně přes parametry v odkazech (ADR 0011).
 - **Cookies:** web žádné nesbírá. Při první návštěvě to jednou řekne kartonový pruh dole s lampičkou a tlačítkem Rozumím (ADR 0011, postaveno v 6A, ADR 0026); po zavření se neukáže znovu a bez JS se neukáže vůbec. Odkaz na ochranu osobních údajů má, až bude zveřejněná. Scéna se souhlasem přes celou obrazovku je připravená jen v labu pro případ, že by cookies někdy byly potřeba.
+- **Vyhledávače:** titulky, popisy a strukturovaná data jsou hotové (ADR 0027), `noindex` drží lab a skryté stránky. Přesměrování 301 ze starých adres WordPressu přijde s verzí 1.0 (`research/hledana-slova.md` § 6).
 - **Přesměrování:** hlavní adresy starého webu (`/prihlaska/`, `/o-nas/`, `/kontakty/`, `/aktuality/`) má nový web stejné; `/feed/` vede na RSS, ostatní na papírovou 404.
 
 ## Ne-cíle (teď)

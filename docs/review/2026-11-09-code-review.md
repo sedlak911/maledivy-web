@@ -36,6 +36,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 5B ([oddíl 11](#11-odloženo-z-plánu-5b)) | Z40, Z41 (krok 7); Z42, Z43 (krok 8) |
 | Odloženo z plánu 5C ([oddíl 12](#12-odloženo-z-plánu-5c)) | Z44–Z46 (krok 7); Z47, Z48 (krok 8) |
 | Odloženo z plánu 6A ([oddíl 13](#13-odloženo-z-plánu-6a)) | Z49–Z53 (krok 7); Z54 (krok 8) |
+| Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58 (krok 7); Z59–Z62 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -396,6 +397,26 @@ Drobnosti z revizí plánu 6A (lišta o cookies, Zpět na každé stránce, ochr
   - Chybí test, že stránka ochrany údajů v produkci po zveřejnění opravdu existuje.
   - Místo pro lištu (`scroll-padding` 14 a 9 rem) je odhad z naměřených výšek, ne výpočet.
   - Test titulků potřebuje sestavený `dist`.
+
+## 14. Odloženo z plánu 6B
+
+Drobnosti z revizí plánu 6B (titulky, popisy, strukturovaná data). Odškrtni je s hashem commitu.
+
+**Krok 7 (přístupnost, výkon, dokumentace)**
+
+- [ ] **Z55 · krok 7 · revize: popis hlavní stránky má natvrdo 14 dní, 6–16 a „neziskový“.** Při změně akce se rozejde s obsahem (`cs.json` → `pages.landing.popis`). `Organization.description` ho přebírá.
+- [ ] **Z56 · krok 7 · revize: „nedaleko Tišnova“ je jen na `/pro-rodice/`, ne na hlavní stránce.** Popis hlavní stránky ho slibuje; tvrzení pochází z `faq.json` (`kde`).
+- [ ] **Z57 · krok 7 · revize: `Organization.address` je prostý řetězec.** Google uvítá `PostalAddress` jako u `Event`; `poradatel.adresa` je dnes jedno pole.
+- [ ] **Z58 · krok 7 · revize: stav `plno` dá `Offer` bez `availability` a `eventStatus` je vždy `EventScheduled`.**
+  - Pro minulý tábor to sedí (byl naplánovaný).
+  - Zrušený nebo přeložený tábor by stav musel umět.
+
+**Krok 8 (review commitů)**
+
+- [ ] **Z59 · krok 8 · revize: popis stránky Aktuality říká „brigády“ v množném čísle** a je jediný článek (`brigada-v-boraci`).
+- [ ] **Z60 · krok 8 · revize: popis Galerie jmenuje „celotáborovou hru a táborové dny“ podle článků k albům**, ne podle fotek; police má jen odkazy na Rajče.
+- [ ] **Z61 · krok 8 · revize: titulek Ke stažení nemá test slibů** (jen popis) a testy titulků věří čerstvému `dist-prod`.
+- [ ] **Z62 · krok 8 · revize: název kroku v drobečkové navigaci u ročníku a H1 mají stejnou formulaci, ale ne společnou proměnnou.** Rozchod chytí test.
 
 ## Co zachovat
 
