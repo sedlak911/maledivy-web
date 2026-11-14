@@ -237,20 +237,29 @@ describe('noticeNow', () => {
 
 describe('the schema refuses what would mislead a parent', () => {
   const ok = (over: Partial<EventData>) => eventSchema.safeParse(event(over)).success;
+  const adresa = { obec: 'Borač', psc: '592 03' };
   it('accepts a camp in preparation without a date', () => {
     expect(ok({})).toBe(true);
   });
   it('a full camp needs its date', () => {
     expect(ok({ stav: 'plno' })).toBe(false);
-    expect(ok({ stav: 'plno', ...dates })).toBe(true);
+    expect(ok({ stav: 'plno', ...dates, adresa })).toBe(true);
   });
   it('a start needs its end, and comes first', () => {
     expect(ok({ od: '2027-08-01' })).toBe(false);
     expect(ok({ od: '2027-08-14', do: '2027-08-01' })).toBe(false);
   });
   it('open registration needs its address', () => {
-    expect(ok({ stav: 'prihlasky-otevreny', ...dates })).toBe(false);
-    expect(ok({ stav: 'prihlasky-otevreny', ...dates, prihlaskaUrl: 'https://x.cz/' })).toBe(true);
+    expect(ok({ stav: 'prihlasky-otevreny', ...dates, adresa })).toBe(false);
+    expect(
+      ok({ stav: 'prihlasky-otevreny', ...dates, adresa, prihlaskaUrl: 'https://x.cz/' }),
+    ).toBe(true);
+  });
+  it('a camp with a date needs the address of its place', () => {
+    expect(ok({ typ: 'tabor', ...dates })).toBe(false);
+    expect(ok({ typ: 'tabor', ...dates, adresa })).toBe(true);
+    expect(ok({ typ: 'vikendovka', ...dates })).toBe(true);
+    expect(ok({ typ: 'tabor' })).toBe(true);
   });
   it('an instructor goes by first name only', () => {
     const person = { funkce: 'vedouci' as const, role: 'Vedoucí', poradi: 1 };

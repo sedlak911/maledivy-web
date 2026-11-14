@@ -63,6 +63,9 @@ export const eventSchema = z
     if (event.stav !== 'pripravujeme' && !event.od) {
       ctx.addIssue({ code: 'custom', message: 'only a plan may lack a date', path: ['od'] });
     }
+    if (event.typ === 'tabor' && event.od && !event.adresa) {
+      ctx.addIssue({ code: 'custom', message: 'a dated camp needs its address', path: ['adresa'] });
+    }
     if (event.stav === 'prihlasky-otevreny' && !event.prihlaskaUrl) {
       ctx.addIssue({ code: 'custom', message: 'needs where to apply', path: ['prihlaskaUrl'] });
     }

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -18,15 +19,97 @@ const EXCEPTIONS: Record<string, string> = {
 
 const CZECH = /\p{L}*[áčďéěíňóřšťúůýž]\p{L}*/giu;
 
-/** the source without its comments: HTML, block and line ones (never the // of an address) */
+/** the markup without its comments: HTML and {/* *\/} ones (script code goes to stringsOf instead) */
 export function withoutComments(source: string): string {
-  return source
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:\w'"`])\/\/.*$/gm, '$1');
+  return source.replace(/<!--[\s\S]*?-->/g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 }
 
-const czechWords = (source: string) => [...new Set(withoutComments(source).match(CZECH) ?? [])];
+/**
+ * The text of every string and template part in TypeScript code, found by the TypeScript scanner:
+ * comments are trivia it skips, and a // inside a template string stays part of the string.
+ */
+export function stringsOf(code: string): string[] {
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    false,
+    ts.LanguageVariant.Standard,
+    code,
+  );
+  const found: string[] = [];
+  const templates: number[] = []; // brace depth of each open ${ }
+  let depth = 0;
+  let previous = ts.SyntaxKind.Unknown;
+  // after one of these a slash divides, after anything else it starts a regular expression
+  const operand = new Set([
+    ts.SyntaxKind.Identifier,
+    ts.SyntaxKind.NumericLiteral,
+    ts.SyntaxKind.StringLiteral,
+    ts.SyntaxKind.CloseParenToken,
+    ts.SyntaxKind.CloseBracketToken,
+    ts.SyntaxKind.CloseBraceToken,
+    ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+    ts.SyntaxKind.TemplateTail,
+    ts.SyntaxKind.ThisKeyword,
+  ]);
+  for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFileToken; kind = scanner.scan()) {
+    if (kind === ts.SyntaxKind.OpenBraceToken) depth += 1;
+    if (kind === ts.SyntaxKind.CloseBraceToken) {
+      if (templates.at(-1) === depth) {
+        templates.pop();
+        kind = scanner.reScanTemplateToken(false);
+      } else {
+        depth -= 1;
+      }
+    }
+    if (
+      (kind === ts.SyntaxKind.SlashToken || kind === ts.SyntaxKind.SlashEqualsToken) &&
+      !operand.has(previous)
+    ) {
+      kind = scanner.reScanSlashToken();
+    }
+    if (
+      kind === ts.SyntaxKind.StringLiteral ||
+      kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
+      kind === ts.SyntaxKind.TemplateMiddle ||
+      kind === ts.SyntaxKind.TemplateTail ||
+      kind === ts.SyntaxKind.TemplateHead
+    ) {
+      found.push(scanner.getTokenValue());
+    }
+    if (kind === ts.SyntaxKind.TemplateHead || kind === ts.SyntaxKind.TemplateMiddle) {
+      templates.push(depth);
+    }
+    if (kind !== ts.SyntaxKind.WhitespaceTrivia && kind !== ts.SyntaxKind.NewLineTrivia) {
+      previous = kind;
+    }
+  }
+  return found;
+}
+
+const cssWithoutComments = (style: string) => style.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** an .astro file: its frontmatter and scripts are code, the rest is markup */
+function textOf(file: string, source: string): string {
+  if (!file.endsWith('.astro')) return stringsOf(source).join('\n');
+  const code: string[] = [];
+  const markup = source
+    .replace(/^---\n([\s\S]*?)\n---/, (_all, body: string) => {
+      code.push(body);
+      return '';
+    })
+    .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/g, (_all, body: string) => {
+      code.push(body);
+      return '';
+    });
+  return [
+    withoutComments(markup).replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, cssWithoutComments),
+    ...code.flatMap(stringsOf),
+  ].join('\n');
+}
+
+const czechWords = (file: string, source: string) => [
+  ...new Set(textOf(file, source).match(CZECH) ?? []),
+];
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -39,8 +122,12 @@ const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
 const measured = () => [
   ...walk(join(ROOT, 'src'))
     .map((file) => relative(ROOT, file).split(sep).join('/'))
-    .filter((file) => file.endsWith('.astro') && !file.startsWith('src/lab/')),
-  'src/lib/format.ts',
+    .filter(
+      (file) =>
+        !file.startsWith('src/lab/') &&
+        !file.endsWith('.test.ts') &&
+        (file.endsWith('.astro') || /^src\/(lib|scripts)\/[^/]+\.ts$/.test(file)),
+    ),
 ];
 
 describe('every Czech word lives in cs.json (A7)', () => {
@@ -48,7 +135,7 @@ describe('every Czech word lives in cs.json (A7)', () => {
     const found = measured()
       .filter((file) => !(file in EXCEPTIONS))
       .flatMap((file) => {
-        const words = czechWords(read(file));
+        const words = czechWords(file, read(file));
         return words.length > 0 ? [`${file}: ${words.join(', ')}`] : [];
       });
     expect(found).toEqual([]);
@@ -56,20 +143,41 @@ describe('every Czech word lives in cs.json (A7)', () => {
 
   it('each exception still has words to excuse', () => {
     for (const file of Object.keys(EXCEPTIONS)) {
-      expect(czechWords(read(file)).length, file).toBeGreaterThan(0);
+      expect(czechWords(file, read(file)).length, file).toBeGreaterThan(0);
     }
   });
 
   it('the measure skips comments and finds words in markup, attributes and code', () => {
     const source = [
+      '---',
+      "const site = 'https://dt-maledivy.cz/'; // Čtrnáct dní",
+      'const text = `zbývá ${n} míst`;',
+      '---',
       '<!-- Dětský tábor -->',
       '{/* Tábor */}',
-      "const site = 'https://dt-maledivy.cz/'; // Čtrnáct dní",
       '<p title="Léto">Ahoj</p>',
       '<h2>Tým</h2>',
-      'return `zbývá ${n} míst`;',
+      '<script>',
+      "  const x = 'Šíp'; /* Řeka */",
+      '</script>',
     ].join('\n');
-    expect(czechWords(source)).toEqual(['Léto', 'Tým', 'zbývá', 'míst']);
+    expect(czechWords('x.astro', source)).toEqual(['Léto', 'Tým', 'zbývá', 'míst', 'Šíp']);
+  });
+
+  it('a // inside a template string is no comment, so the words after it count', () => {
+    const code = 'const a = `https://x.cz/ // zbývá ${n} // míst`; // Čtrnáct';
+    expect(stringsOf(code)).toEqual(['https://x.cz/ // zbývá ', ' // míst']);
+    expect(czechWords('x.ts', code)).toEqual(['zbývá', 'míst']);
+  });
+
+  it('strings in a .ts file count, comments, names and regular expressions do not', () => {
+    const code = [
+      '/** Řádek */',
+      'const žluťoučký = 1; // Kůň',
+      'const re = /[á"]+/g; const d = a / 2;',
+      "const s = 'Ještě' + \"Dál\" + `Už ${f({ k: 'Tři' })} a ${g} Dost`;",
+    ].join('\n');
+    expect(stringsOf(code)).toEqual(['Ještě', 'Dál', 'Už ', 'Tři', ' a ', ' Dost']);
   });
 
   it('the site speaks one language: astro.config.ts sets up no i18n routing', () => {

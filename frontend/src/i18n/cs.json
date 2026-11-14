@@ -60,6 +60,17 @@
   "hero": {
     "proRodice": "Informace pro rodiče"
   },
+  "weather": {
+    "stitek": "V Borači teď: {teplota}\u00a0°C, {popis}",
+    "mlha": "mlha",
+    "dest": "déšť",
+    "snih": "sníh",
+    "bourka": "bouřka",
+    "jasno": "jasno",
+    "polojasno": "polojasno",
+    "oblacno": "oblačno",
+    "zatazeno": "zataženo"
+  },
   "event": {
     "kdy": "Kdy",
     "delka": "Délka",

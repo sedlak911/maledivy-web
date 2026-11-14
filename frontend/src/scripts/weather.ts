@@ -13,6 +13,8 @@ import {
   resolveLighting,
   setLighting,
 } from './lighting';
+import cs from '../i18n/cs.json';
+import { fill } from '../lib/format';
 import { note } from './diag';
 import { onShownAgain, showSettingsAgain } from './shown-again';
 
@@ -66,18 +68,20 @@ const NOTICE_KEY = 'notice-closed';
 const between = (code: number, low: number, high: number) => code >= low && code <= high;
 
 function precipitation(kod: number): { srazky: Srazky; popis: string } | undefined {
-  if (kod === 45 || kod === 48) return { srazky: 'mlha', popis: 'mlha' };
-  if (between(kod, 51, 67) || between(kod, 80, 82)) return { srazky: 'dest', popis: 'déšť' };
-  if (between(kod, 71, 77) || kod === 85 || kod === 86) return { srazky: 'snih', popis: 'sníh' };
-  if (between(kod, 95, 99)) return { srazky: 'bourka', popis: 'bouřka' };
+  if (kod === 45 || kod === 48) return { srazky: 'mlha', popis: cs.weather.mlha };
+  if (between(kod, 51, 67) || between(kod, 80, 82))
+    return { srazky: 'dest', popis: cs.weather.dest };
+  if (between(kod, 71, 77) || kod === 85 || kod === 86)
+    return { srazky: 'snih', popis: cs.weather.snih };
+  if (between(kod, 95, 99)) return { srazky: 'bourka', popis: cs.weather.bourka };
   return undefined;
 }
 
 function describeCover(oblacnost: number): string {
-  if (oblacnost < 20) return 'jasno';
-  if (oblacnost < 70) return 'polojasno';
-  if (oblacnost < 90) return 'oblačno';
-  return 'zataženo';
+  if (oblacnost < 20) return cs.weather.jasno;
+  if (oblacnost < 70) return cs.weather.polojasno;
+  if (oblacnost < 90) return cs.weather.oblacno;
+  return cs.weather.zatazeno;
 }
 
 export function weatherScene(w: Weather): WeatherScene {
@@ -99,7 +103,7 @@ export function weatherScene(w: Weather): WeatherScene {
 export function labelOf(w: Weather, scene: WeatherScene): string {
   const degrees = Math.round(w.teplota);
   const shown = degrees < 0 ? `−${-degrees}` : `${Math.abs(degrees)}`;
-  return `V Borači teď: ${shown}\u00a0°C, ${scene.popis}`;
+  return fill(cs.weather.stitek, { teplota: shown, popis: scene.popis });
 }
 
 /** what became of the weather on this page, kept on the hero as data-weather-state */
