@@ -36,7 +36,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 5B ([oddíl 11](#11-odloženo-z-plánu-5b)) | Z40, Z41 (krok 7); Z42, Z43 (krok 8) |
 | Odloženo z plánu 5C ([oddíl 12](#12-odloženo-z-plánu-5c)) | Z44–Z46 (krok 7); Z47, Z48 (krok 8) |
 | Odloženo z plánu 6A ([oddíl 13](#13-odloženo-z-plánu-6a)) | Z49–Z53 (krok 7); Z54 (krok 8) |
-| Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58 (krok 7); Z59–Z62 (krok 8) |
+| Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58, Z63–Z65 (krok 7); Z59–Z62, Z66, Z67 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -407,9 +407,10 @@ Drobnosti z revizí plánu 6B (titulky, popisy, strukturovaná data). Odškrtni 
 - [ ] **Z55 · krok 7 · revize: popis hlavní stránky má natvrdo 14 dní, 6–16 a „neziskový“.** Při změně akce se rozejde s obsahem (`cs.json` → `pages.landing.popis`). `Organization.description` ho přebírá.
 - [ ] **Z56 · krok 7 · revize: „nedaleko Tišnova“ je jen na `/pro-rodice/`, ne na hlavní stránce.** Popis hlavní stránky ho slibuje; tvrzení pochází z `faq.json` (`kde`).
 - [ ] **Z57 · krok 7 · revize: `Organization.address` je prostý řetězec.** Google uvítá `PostalAddress` jako u `Event`; `poradatel.adresa` je dnes jedno pole.
-- [ ] **Z58 · krok 7 · revize: stav `plno` dá `Offer` bez `availability` a `eventStatus` je vždy `EventScheduled`.**
+- [ ] **Z58 · krok 7 · revize: `eventStatus` je vždy `EventScheduled`.**
   - Pro minulý tábor to sedí (byl naplánovaný).
   - Zrušený nebo přeložený tábor by stav musel umět.
+  - Dostupnost nabídky podle stavu (`PreOrder`, `InStock`, `SoldOut`, po táboře bez nabídky) je hotová už v plánu 6B (závěrečná revize).
 
 **Krok 8 (review commitů)**
 
@@ -417,6 +418,11 @@ Drobnosti z revizí plánu 6B (titulky, popisy, strukturovaná data). Odškrtni 
 - [ ] **Z60 · krok 8 · revize: popis Galerie jmenuje „celotáborovou hru a táborové dny“ podle článků k albům**, ne podle fotek; police má jen odkazy na Rajče.
 - [ ] **Z61 · krok 8 · revize: titulek Ke stažení nemá test slibů** (jen popis) a testy titulků věří čerstvému `dist-prod`.
 - [ ] **Z62 · krok 8 · revize: název kroku v drobečkové navigaci u ročníku a H1 mají stejnou formulaci, ale ne společnou proměnnou.** Rozchod chytí test.
+- [ ] **Z63 · krok 7 · závěrečná revize: tábor s termínem bez `adresa` vypíše `Event` bez adresy místa.** Google adresu u akce vyžaduje; ročník 2028 zkopírovaný bez `adresa` by o ni tiše přišel. Řešení: schéma vyžaduje `adresa` u tábora s termínem.
+- [ ] **Z64 · krok 7 · závěrečná revize: `telephone` v datech spolku je v národním tvaru** (`736 210 687`). Google chce předvolbu; jen v datovém bloku `+420 736 210 687`, na stránce beze změny.
+- [ ] **Z65 · krok 7 · závěrečná revize: hlídače titulků, popisů a datových bloků čtou soubory `dist-prod`, ale jsou v Playwrightu**, který `make check` ani `make merge` nespouští. Titulek o 61 znacích projde do main. Přesunout je do `tools/site-check` nebo do Vitestu nad `dist-prod`.
+- [ ] **Z66 · krok 8 · závěrečná revize: titulek ročníku `{nazev} pro děti {od}–{do} let` nemá test délky.** Delší název ročníku by přešel 60 znaků.
+- [ ] **Z67 · krok 8 · závěrečná revize: `<slot name="head" />` v `Layout.astro` už nic nepoužívá.** Druhý datový blok přes něj by chytil jen Playwright; slot odstranit, nebo napsat, proč zůstává.
 
 ## Co zachovat
 
