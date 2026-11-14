@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+// postcss is not in package.json: it comes with postcss-html (its peer dependency, and Astro's
+// through Vite); declaring it would change package-lock.json
 import postcss, { type ChildNode, type Container, type Root } from 'postcss';
 import html from 'postcss-html';
 

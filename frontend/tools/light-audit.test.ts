@@ -44,25 +44,54 @@ interface Colour {
 }
 
 /**
+ * Each call of rgb(), rgba(), hsl() or hsla() in a value with its arguments, read with the
+ * parentheses balanced, so a var() or calc() among them (`rgb(0 0 0 / var(--a))`) does not hide it.
+ */
+function colourCalls(value: string): { text: string; name: string; args: string[] }[] {
+  return [...value.matchAll(/\b(rgba?|hsla?)\(/gi)].map((m) => {
+    const open = m.index + m[0].length - 1;
+    let depth = 0;
+    let end = open;
+    for (; end < value.length; end++) {
+      if (value[end] === '(') depth++;
+      else if (value[end] === ')' && --depth === 0) break;
+    }
+    const args: string[] = [];
+    let current = '';
+    let inner = 0;
+    for (const ch of value.slice(open + 1, end)) {
+      if (ch === '(') inner++;
+      if (ch === ')') inner--;
+      if (inner === 0 && /[\s,/]/.test(ch)) {
+        if (current) args.push(current);
+        current = '';
+      } else current += ch;
+    }
+    if (current) args.push(current);
+    return { text: value.slice(m.index, end + 1), name: m[1].toLowerCase(), args };
+  });
+}
+
+/**
  * Every colour a value spells out by number or name: hex, rgb(a), hsl(a) at 0 or 100 % lightness,
  * white, black, and a bare channel triplet like `255 255 255`, the form of the --*-rgb tokens.
  */
 function colours(value: string): Colour[] {
   const found: Colour[] = [];
   const add = (text: string, rgb: Rgb, bare = false) => found.push({ text, rgb, bare });
-  const args = (inside: string) => inside.split(/[\s,/]+/).filter(Boolean);
   // strings and url() hold names and fragments (#id), not colours
   let rest = value.replace(/url\([^)]*\)|'[^']*'|"[^"]*"/gi, ' ');
-  for (const m of rest.matchAll(/\brgba?\(([^()]*)\)/gi)) {
-    const [r, g, b] = args(m[1]).map(channel);
-    if (r !== undefined && g !== undefined && b !== undefined) add(m[0], [r, g, b]);
+  for (const { text, name, args } of colourCalls(rest)) {
+    if (name.startsWith('rgb')) {
+      const [r, g, b] = args.slice(0, 3).map(channel);
+      if (r !== undefined && g !== undefined && b !== undefined) add(text, [r, g, b]);
+    } else {
+      const lightness = channel(args[2] ?? '');
+      if (lightness === 255) add(text, WHITE);
+      if (lightness === 0) add(text, BLACK);
+    }
+    rest = rest.replace(text, ' ');
   }
-  for (const m of rest.matchAll(/\bhsla?\(([^()]*)\)/gi)) {
-    const lightness = channel(args(m[1])[2] ?? '');
-    if (lightness === 255) add(m[0], WHITE);
-    if (lightness === 0) add(m[0], BLACK);
-  }
-  rest = rest.replace(/\b(rgba?|hsla?)\([^()]*\)/gi, ' ');
   for (const m of rest.matchAll(/#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi)) {
     const hex = m[1].length <= 4 ? [...m[1]].map((c) => c + c).join('') : m[1];
     const byte = (i: number) => parseInt(hex.slice(i, i + 2), 16);
@@ -207,6 +236,9 @@ describe('no hard-coded light (spec § 4.2 audit)', () => {
       '19 brightness(90%) is a fixed face brightness: use --face-*-light',
       '20 a fixed bevel offset: use --light-dx/dy',
       "21 #fdfcf7 is the light's colour: read --light-rgb",
+      '22 rgb(0 0 0 / var(--lift-alpha)) is black: a shadow is --shadow-rgb',
+      '23 rgba(255, 255, 255, var(--gloss-alpha)) is white: the light is --light-rgb',
+      '24 hsl(0 0% 100% / calc(var(--gloss-alpha) * 2)) is white: the light is --light-rgb',
     ]);
     // the message names the file, the line and the declaration
     expect(lightFindings(cssDeclarations([FIXTURE]))[0]).toBe(
