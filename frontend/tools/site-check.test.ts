@@ -1,10 +1,15 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import cs from '../src/i18n/cs.json';
+import { fill } from '../src/lib/format';
+import { pageTitle } from '../src/lib/title';
 import {
   checkBuiltImages,
   checkBuiltSite,
+  checkEvents,
   checkPageHeads,
   devTraces,
+  headSecrets,
   metadataKinds,
   redirectsPage,
   themeTraces,
@@ -141,22 +146,72 @@ describe('checkBuiltImages: what a photo must not carry to a visitor', () => {
 
 describe('checkPageHeads: what a shared link and a search engine read', () => {
   const SITE = 'https://dt-maledivy.cz';
-  const head = (path: string, title = path, extra = '') => ({
-    path,
-    html: `<title>${title}</title><meta name="description" content="x">
-      <link rel="canonical" href="${SITE}${path}">
-      <meta property="og:image" content="${SITE}/brand/og.jpg">${extra}`,
-  });
   const NOINDEX = '<meta name="robots" content="noindex, nofollow">';
+  const ORGANISER = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${SITE}/#spolek`,
+  };
+  const trail = (...steps: [name: string, path: string][]) => ({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [['Úvod', '/'], ...steps].map(([name, path], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      item: `${SITE}${path}`,
+    })),
+  });
+  const block = (data: unknown) =>
+    `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+  const YEAR = /^\/tabor\/\d+\/$/;
+  interface Head {
+    name?: string;
+    title?: string;
+    description?: string;
+    blocks?: string[];
+    body?: string;
+    extra?: string;
+  }
+  /**
+   * A page as the build gives it, clean: its name in the title, the H1 and the last step of its
+   * trail; the landing and a year's page give the organiser.
+   */
+  const head = (
+    path: string,
+    {
+      name = `Stránka ${path}`,
+      title = `${name} — DT Maledivy`,
+      description = `${name}: co na ní rodiče najdou o dětském táboře Maledivy v Borači u Doubravníku.`,
+      blocks = [
+        block(
+          path === '/'
+            ? [ORGANISER]
+            : YEAR.test(path)
+              ? [ORGANISER, trail([name, path])]
+              : [trail([name, path])],
+        ),
+      ],
+      body = `<h1>${name}</h1>`,
+      extra = '',
+    }: Head = {},
+  ) => ({
+    path,
+    html: `<title>${title}</title><meta name="description" content="${description}">
+      <link rel="canonical" href="${SITE}${path}">
+      <meta property="og:image" content="${SITE}/brand/og.jpg">${extra}${blocks.join('')}${body}`,
+  });
 
   it('passes a clean page', () => {
     expect(checkPageHeads([head('/kontakt/')], SITE, ['/kontakt/'])).toEqual([]);
+    expect(checkPageHeads([head('/')], SITE, ['/'])).toEqual([]);
+    expect(checkPageHeads([head('/tabor/2027/')], SITE, ['/tabor/2027/'])).toEqual([]);
   });
 
   it('a redirect page asks for noindex and a canonical address of its target', () => {
     const redirect = (canonical: string, robots = '<meta name="robots" content="noindex">') => ({
       path: '/tabor/',
-      html: `<meta http-equiv="refresh" content="0; url=/tabor/2027/">${robots}<link rel="canonical" href="${canonical}"><title>Tábor 2027</title>`,
+      html: `<meta http-equiv="refresh" content="0; url=/tabor/2027/">${robots}<link rel="canonical" href="${canonical}"><title>Tábor 2027 — DT Maledivy</title>`,
     });
     expect(checkPageHeads([redirect(`${SITE}/tabor/2027/`)], SITE, [])).toEqual([]);
     expect(checkPageHeads([redirect(`${SITE}/tabor/`)], SITE, [])).toEqual([
@@ -173,7 +228,7 @@ describe('checkPageHeads: what a shared link and a search engine read', () => {
   });
 
   it('flags a canonical address of another page', () => {
-    const page = { path: '/a/', html: head('/b/', '/a/').html };
+    const page = { path: '/a/', html: head('/b/').html };
     expect(checkPageHeads([page], SITE, ['/a/'])).toEqual([
       '/a/: canonical address of another page',
     ]);
@@ -185,7 +240,8 @@ describe('checkPageHeads: what a shared link and a search engine read', () => {
   });
 
   it('flags two pages with one title', () => {
-    const pages = [head('/a/', 'Stejný'), head('/b/', 'Stejný')];
+    const same = { title: 'Stejný — DT Maledivy' };
+    const pages = [head('/a/', same), head('/b/', same)];
     expect(checkPageHeads(pages, SITE, ['/a/', '/b/'])).toEqual(['/b/: the same title as /a/']);
   });
 
@@ -195,10 +251,13 @@ describe('checkPageHeads: what a shared link and a search engine read', () => {
       html: head('/a/').html.replace(/<meta name="description"[^>]*>/, ''),
     };
     expect(checkPageHeads([page], SITE, ['/a/'])).toEqual(['/a/: no description']);
+    expect(checkPageHeads([head('/a/', { description: ' ' })], SITE, ['/a/'])).toEqual([
+      '/a/: no description',
+    ]);
   });
 
   it('flags a page in the sitemap with noindex', () => {
-    expect(checkPageHeads([head('/a/', '/a/', NOINDEX)], SITE, ['/a/'])).toEqual([
+    expect(checkPageHeads([head('/a/', { extra: NOINDEX, blocks: [] })], SITE, ['/a/'])).toEqual([
       '/a/: in the sitemap with noindex',
     ]);
   });
@@ -209,10 +268,302 @@ describe('checkPageHeads: what a shared link and a search engine read', () => {
     ]);
   });
 
-  it('asks nothing of the 404 but noindex', () => {
-    expect(checkPageHeads([{ path: '/404', html: NOINDEX }], SITE, [])).toEqual([]);
-    expect(checkPageHeads([{ path: '/404/', html: '<title>x</title>' }], SITE, [])).toEqual([
+  it('asks nothing of the 404 but noindex and a title that names the site', () => {
+    const notFound = '<title>Tady ostrov není — DT Maledivy</title>';
+    expect(checkPageHeads([{ path: '/404', html: NOINDEX + notFound }], SITE, [])).toEqual([]);
+    expect(checkPageHeads([{ path: '/404/', html: notFound }], SITE, [])).toEqual([
       '/404/: neither in the sitemap nor noindex',
+    ]);
+    expect(checkPageHeads([{ path: '/404/', html: NOINDEX }], SITE, [])).toEqual([
+      '/404/: no title',
+    ]);
+  });
+
+  it('every title ends with the site name, once (plan 6A, decision 5)', () => {
+    const titled = (title: string) => checkPageHeads([head('/a/', { title })], SITE, ['/a/']);
+    expect(titled('Kontakty')).toEqual([
+      '/a/: the title does not end with the site name once: Kontakty',
+    ]);
+    expect(titled('DT Maledivy — Kontakty — DT Maledivy')).toEqual([
+      '/a/: the title does not end with the site name once: DT Maledivy — Kontakty — DT Maledivy',
+    ]);
+    const page = { path: '/a/', html: head('/a/').html.replace(/<title>[^<]*<\/title>/, '') };
+    expect(checkPageHeads([page], SITE, ['/a/'])).toEqual(['/a/: no title']);
+  });
+
+  it('a fixed page has a title of at most 60 characters, the site name included', () => {
+    const named = (letters: number) =>
+      checkPageHeads([head('/a/', { name: 'x'.repeat(letters - 14) })], SITE, ['/a/']);
+    expect(named(60)).toEqual([]);
+    expect(named(61)).toEqual([
+      `/a/: a title of 61 characters, over 60: ${'x'.repeat(47)} — DT Maledivy`,
+    ]);
+  });
+
+  it('the year title stays within 60 characters (code review Z66)', () => {
+    // the year's page names its camp in the title (pages/tabor/[rok].astro): a longer name of the
+    // camp must stop the build, not go out
+    const year = (nazev: string) =>
+      head('/tabor/2028/', {
+        name: nazev,
+        title: pageTitle(fill(cs.pages.tabor.nazev, { nazev, od: 6, do: 16 })),
+      });
+    expect(checkPageHeads([year('Letní tábor 2028')], SITE, ['/tabor/2028/'])).toEqual([]);
+    expect(
+      checkPageHeads([year('Letní tábor 2028 na ostrově v Borači')], SITE, ['/tabor/2028/']),
+    ).toEqual([
+      '/tabor/2028/: a title of 68 characters, over 60: Letní tábor 2028 na ostrově v Borači pro děti 6–16 let — DT Maledivy',
+    ]);
+  });
+
+  it('a fixed page has a description of 70 to 160 characters, an entity counted as its letter', () => {
+    const described = (description: string) =>
+      checkPageHeads([head('/a/', { description })], SITE, ['/a/']);
+    expect(described('x'.repeat(70))).toEqual([]);
+    expect(described(`&quot;${'x'.repeat(158)}&quot;`)).toEqual([]);
+    expect(described('x'.repeat(69))).toEqual([
+      `/a/: a description of 69 characters, not 70 to 160: ${'x'.repeat(69)}`,
+    ]);
+    expect(described('x'.repeat(161))).toEqual([
+      `/a/: a description of 161 characters, not 70 to 160: ${'x'.repeat(161)}`,
+    ]);
+  });
+
+  it('an article keeps its own words, but no description is over 160', () => {
+    // an article's head is its title and the start of its text (pages/aktuality/[slug].astro)
+    const article = (description: string) =>
+      checkPageHeads(
+        [
+          head('/aktuality/kokosy/', {
+            name: 'Kokosy, tábornické zkoušky správného zálesáka a jak je trénujeme',
+            description,
+          }),
+        ],
+        SITE,
+        ['/aktuality/kokosy/'],
+      );
+    expect(article('Co jsou to kokosy?')).toEqual([]);
+    expect(article('x'.repeat(161))).toEqual([
+      `/aktuality/kokosy/: a description of 161 characters, over 160: ${'x'.repeat(161)}`,
+    ]);
+  });
+
+  it('no title or description shows a placeholder or a missing value', () => {
+    const found = (text: Head) => checkPageHeads([head('/a/', text)], SITE, ['/a/']);
+    const long =
+      'na táboře v Borači u Doubravníku, kde děti spí ve stanech a hrají celotáborovou hru';
+    expect(found({ title: 'Tábor undefined — DT Maledivy' })).toEqual([
+      '/a/: the title shows a missing value: Tábor undefined — DT Maledivy',
+    ]);
+    expect(found({ description: `Cena NaN Kč ${long}` })).toEqual([
+      `/a/: the description shows a missing value: Cena NaN Kč ${long}`,
+    ]);
+    expect(found({ description: `Tábor {rok} ${long}` })).toEqual([
+      `/a/: the description shows a placeholder: Tábor {rok} ${long}`,
+    ]);
+    expect(found({ title: 'Tábor [rok] — DT Maledivy' })).toEqual([
+      '/a/: the title shows a placeholder: Tábor [rok] — DT Maledivy',
+    ]);
+    expect(found({ description: `Tábor  ${long}` })).toEqual([
+      `/a/: the description shows a double space: Tábor  ${long}`,
+    ]);
+    // escaped twice: after one decoding an entity is left
+    expect(found({ description: `Tábor &amp;amp; spol. ${long}` })).toEqual([
+      `/a/: the description shows an entity escaped twice: Tábor &amp; spol. ${long}`,
+    ]);
+    // a no-break space of czech-typography is a space to a reader, not a double one
+    expect(found({ title: 'O\u00a0nás — DT Maledivy', name: 'O nás' })).toEqual([]);
+  });
+
+  it('titles and descriptions differ from page to page', () => {
+    const description = 'x'.repeat(80);
+    const pages = [head('/a/', { description }), head('/b/', { description })];
+    expect(checkPageHeads(pages, SITE, ['/a/', '/b/'])).toEqual([
+      '/b/: the same description as /a/',
+    ]);
+  });
+
+  it('a page has at most one data block, and it is JSON for schema.org', () => {
+    const blocks = (...blocks: string[]) => checkPageHeads([head('/', { blocks })], SITE, ['/']);
+    expect(blocks(block([ORGANISER]), block([ORGANISER]))).toEqual(['/: 2 data blocks']);
+    expect(blocks('<script type="application/ld+json">[{"@type":</script>')).toContainEqual(
+      expect.stringMatching(/^\/: a data block that is no JSON: /),
+    );
+    expect(blocks(block(ORGANISER))).toContain('/: a data block that is not a list of items');
+    expect(blocks(block([]))).toContain('/: a data block that is not a list of items');
+    const bare = { '@type': 'Organization', '@id': ORGANISER['@id'] };
+    expect(blocks(block([bare]))).toEqual(['/: Organization without its @context']);
+  });
+
+  it('a page search engines leave alone carries no data', () => {
+    expect(checkPageHeads([head('/a/', { extra: NOINDEX })], SITE, [])).toEqual([
+      '/a/: data on a page not to index',
+    ]);
+  });
+
+  it('the landing and a year page give the organiser, an Event points to the one on its page', () => {
+    const EVENT = {
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      organizer: { '@id': `${SITE}/#spolek` },
+    };
+    const landing = (...items: object[]) =>
+      checkPageHeads([head('/', { blocks: [block(items)] })], SITE, ['/']);
+    expect(landing(ORGANISER, EVENT)).toEqual([]);
+    expect(landing(EVENT)).toEqual([
+      '/: the organiser is not on the page',
+      '/: an Event whose organiser is not on the page',
+    ]);
+    expect(landing(ORGANISER, { ...EVENT, organizer: { '@id': `${SITE}/#jiny` } })).toEqual([
+      '/: an Event whose organiser is not on the page',
+    ]);
+    const year = head('/tabor/2027/', {
+      blocks: [block([trail(['Stránka /tabor/2027/', '/tabor/2027/'])])],
+    });
+    expect(checkPageHeads([year], SITE, ['/tabor/2027/'])).toEqual([
+      '/tabor/2027/: the organiser is not on the page',
+    ]);
+  });
+
+  it('every indexed subpage has one breadcrumb trail, the landing none', () => {
+    const trails = (path: string, items: object[]) =>
+      checkPageHeads([head(path, { blocks: [block(items)] })], SITE, [path]);
+    expect(trails('/a/', [])).toContain('/a/: 0 breadcrumb trails, not one');
+    expect(trails('/a/', [trail(['Stránka /a/', '/a/']), trail(['Stránka /a/', '/a/'])])).toEqual([
+      '/a/: 2 breadcrumb trails, not one',
+    ]);
+    expect(trails('/', [ORGANISER, trail()])).toEqual(['/: a breadcrumb trail on the landing']);
+  });
+
+  it('the trail starts at Úvod, numbers its steps and leads through pages to be found', () => {
+    const at = (path: string, items: object[], sitemap = [path]) =>
+      checkPageHeads([head(path, { name: 'Kokosy', blocks: [block(items)] })], SITE, sitemap);
+    const own = trail(['Kokosy', '/a/']);
+    const steps = own.itemListElement;
+    expect(
+      at('/a/', [{ ...own, itemListElement: [{ ...steps[0]!, name: 'Domů' }, steps[1]] }]),
+    ).toEqual(['/a/: the trail starts at Domů https://dt-maledivy.cz/, not at Úvod']);
+    expect(
+      at('/a/', [{ ...own, itemListElement: [steps[0], { ...steps[1]!, position: 3 }] }]),
+    ).toEqual(['/a/: Kokosy at position 3']);
+    const article = trail(['Aktuality', '/aktuality/'], ['Kokosy', '/aktuality/kokosy/']);
+    expect(at('/aktuality/kokosy/', [article])).toEqual([
+      '/aktuality/kokosy/: a step to https://dt-maledivy.cz/aktuality/, no page in the sitemap',
+    ]);
+    expect(at('/aktuality/kokosy/', [article], ['/aktuality/kokosy/', '/aktuality/'])).toEqual([]);
+  });
+
+  it('the trail ends at the canonical address and names the page as its H1 does', () => {
+    const page = (name: string, path: string, body?: string) =>
+      checkPageHeads(
+        [
+          head('/a/', {
+            name: 'O nás',
+            blocks: [block([trail([name, path])])],
+            ...(body && { body }),
+          }),
+        ],
+        SITE,
+        ['/a/'],
+      );
+    expect(page('O nás', '/b/')).toEqual([
+      '/a/: the trail ends at https://dt-maledivy.cz/b/, not at its canonical address https://dt-maledivy.cz/a/',
+    ]);
+    expect(page('Tým', '/a/')).toEqual(['/a/: the trail names the page Tým, its H1 O nás']);
+    // the H1 as a reader sees it: no tags, no-break spaces as spaces, entities decoded
+    expect(
+      page('O nás & tým', '/a/', '<h1 class="t">O&nbsp;<span>nás</span>\n &amp; tým</h1>'),
+    ).toEqual([]);
+  });
+
+  it('a description promises a day, a nurse, a letter or downloads only where its page shows one', () => {
+    // plan 6B, decision 3: the clauses that hang on a part of their page
+    const promise = (path: string, description: string, body: string) =>
+      checkPageHeads([head(path, { description, body: `<h1>Stránka ${path}</h1>${body}` })], SITE, [
+        path,
+      ]);
+    const about =
+      'Kdo tábor Maledivy pořádá a vede: spolek, hlavní vedoucí, zdravotnice a tým vedoucích.';
+    expect(promise('/o-nas/', about, '<h3>Zdravotnice</h3>')).toEqual([]);
+    expect(promise('/o-nas/', about, '')).toEqual([
+      `/o-nas/: the description promises the nurse, which the page does not show: ${about}`,
+    ]);
+    const day = `${about} A jak vypadá jeden den.`;
+    expect(
+      promise('/o-nas/', day, '<h3>Zdravotnice</h3><section class="day" id="den"></section>'),
+    ).toEqual([]);
+    expect(promise('/o-nas/', day, '<h3>Zdravotnice</h3>')).toEqual([
+      `/o-nas/: the description promises one day, which the page does not show: ${day}`,
+    ]);
+    const letter =
+      'Zavolejte nebo napište: Marek, telefon a e-mail, nebo pošlete dítěti na tábor dopis.';
+    expect(promise('/kontakty/', letter, '<div class="letter"></div>')).toEqual([]);
+    expect(promise('/kontakty/', letter, '')).toEqual([
+      `/kontakty/: the description promises a letter, which the page does not show: ${letter}`,
+    ]);
+    const downloads =
+      'Dokumenty k táboru 2027 ke stažení. Pro média logo, barvy a obrázky pro sociální sítě.';
+    expect(promise('/ke-stazeni/', downloads, '<div class="envelope"></div>')).toEqual([]);
+    expect(promise('/ke-stazeni/', downloads, '')).toEqual([
+      `/ke-stazeni/: the description promises documents to download, which the page does not show: ${downloads}`,
+    ]);
+  });
+});
+
+describe('headSecrets: drafts and the hidden theme reach no meta or data block', () => {
+  it('a secret in the title, a meta tag or a data block fails the build', () => {
+    const pages = [
+      page('/', '<title>Piráti — DT Maledivy</title>'),
+      page('/a/', '<meta property="og:description" content="Co když bude pršet?">'),
+      page('/b/', '<script type="application/ld+json">[{"name":"Pirata One"}]</script>'),
+    ];
+    expect(headSecrets(pages, ['Piráti', 'Pirata One', 'Co když bude pršet?'])).toEqual([
+      '/: names Piráti in its head or data',
+      '/a/: names Co když bude pršet? in its head or data',
+      '/b/: names Pirata One in its head or data',
+    ]);
+  });
+
+  it('as a reader gets it: entities decoded, no-break spaces as spaces', () => {
+    const pages = [
+      page('/', '<meta name="description" content="Co&nbsp;když bude &quot;pršet&quot;?">'),
+    ];
+    expect(headSecrets(pages, ['Co když bude "pršet"?'])).toEqual([
+      '/: names Co když bude "pršet"? in its head or data',
+    ]);
+  });
+
+  it('the body is the business of checkBuiltSite', () => {
+    expect(headSecrets([page('/', '<p>Piráti</p>')], ['Piráti'])).toEqual([]);
+  });
+});
+
+describe('checkEvents: an Event only for a camp with confirmed dates', () => {
+  const EVENT = { '@type': 'Event', startDate: '2027-07-04', endDate: '2027-07-17' };
+  const withEvent = (path: string) =>
+    page(path, `<script type="application/ld+json">${JSON.stringify([EVENT])}</script>`);
+  const dated = { rok: 2027, od: '2027-07-04', do: '2027-07-17' };
+
+  it('production gives no Event while the camp has no date', () => {
+    expect(checkEvents([withEvent('/')], [{ rok: 2027 }])).toEqual([
+      '/: an Event of a camp without confirmed dates',
+    ]);
+    expect(checkEvents([page('/', ''), page('/tabor/2027/', '')], [{ rok: 2027 }])).toEqual([]);
+  });
+
+  it('nor while the camp is a draft', () => {
+    expect(checkEvents([withEvent('/')], [{ ...dated, draft: true }])).toEqual([
+      '/: an Event of a camp without confirmed dates',
+    ]);
+  });
+
+  it('with its dates the camp is on the landing and on its year page, nowhere else', () => {
+    const pages = [withEvent('/'), withEvent('/tabor/2027/'), withEvent('/kontakty/')];
+    expect(checkEvents(pages, [dated])).toEqual([
+      "/kontakty/: an Event away from the landing and its year's page",
+    ]);
+    expect(checkEvents([withEvent('/'), page('/tabor/2027/', '')], [dated])).toEqual([
+      '/tabor/2027/: its camp has confirmed dates, but the page gives no Event',
     ]);
   });
 });

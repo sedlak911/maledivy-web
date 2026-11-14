@@ -1,8 +1,12 @@
 /**
  * Astro integration: a production build with a draft, a sample picture, a way into the lab or a
- * dead link in it fails (tools/site-check.ts). A build with the lab on has all of these on purpose,
- * but no build at all may hand out a photo's EXIF, an original from media/, the dev panel or a font
- * no page asks for; a production build also never names the font of a theme still in draft.
+ * dead link in it fails (tools/site-check.ts), and so does one whose page heads break plan 6B:
+ * a title or description too long, a placeholder in one, a data block a search engine cannot read,
+ * a draft in a meta tag or an Event of a camp without dates. These read the pages this build has
+ * just written, so `make check` and `make merge` hold them. A build with the lab on has all of
+ * these on purpose, but no build at all may hand out a photo's EXIF, an original from media/, the
+ * dev panel or a font no page asks for; a production build also never names the font of a theme
+ * still in draft.
  * The flag is read from the process, not from a `.env` file, so a `.env` that turns drafts on in a
  * production build fails here rather than publishing them.
  */
@@ -13,14 +17,19 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { isLabEnabled } from '../src/lib/lab-flag';
+import { routes } from '../src/lib/routes';
 import { theme } from '../src/theme/year';
+import { pageFile } from '../tools/lib/page-file';
 import {
   type BuiltImage,
   type BuiltPage,
+  type Camp,
   checkBuiltImages,
   checkBuiltSite,
+  checkEvents,
   checkPageHeads,
   devTraces,
+  headSecrets,
   metadataKinds,
   redirectsPage,
   themeTraces,
@@ -43,6 +52,31 @@ const imagesIn = (dir: string) => filesIn(dir, IMAGE);
 
 const hashOf = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
+const json = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
+
+/** the camps of src/content/events/, for checkEvents */
+const campsIn = (dir: string) =>
+  readdirSync(dir)
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => json(join(dir, file)) as Camp);
+
+/**
+ * What production keeps out of every title, meta tag and data block (headSecrets): the theme of a
+ * year still in draft, the questions in draft and, while it is one, the privacy page.
+ */
+function secretsIn(content: string): string[] {
+  const faq = Object.values(json(join(content, 'faq.json')) as object) as {
+    otazka: string;
+    draft?: boolean;
+  }[];
+  const privacy = readFileSync(join(content, 'privacy.md'), 'utf8').split('---')[1] ?? '';
+  return [
+    ...(theme.draft ? [theme.slovo, theme.font].filter((word): word is string => !!word) : []),
+    ...faq.filter(({ draft }) => draft).map(({ otazka }) => otazka),
+    ...(/^draft: true$/m.test(privacy) ? [routes.privacy] : []),
+  ];
+}
+
 function fail(problems: string[]) {
   if (problems.length > 0) {
     throw new Error(`The production build must not go out:\n${problems.join('\n')}`);
@@ -52,6 +86,7 @@ function fail(problems: string[]) {
 export default function siteCheck(): AstroIntegration {
   let media = '';
   let redirects = '';
+  let content = '';
   let site = '';
   return {
     name: 'site-check',
@@ -59,6 +94,7 @@ export default function siteCheck(): AstroIntegration {
       'astro:config:done': ({ config }) => {
         media = fileURLToPath(new URL('../media/', config.root));
         redirects = fileURLToPath(new URL('../ops/redirects.map', config.root));
+        content = fileURLToPath(new URL('src/content/', config.root));
         site = config.site ?? '';
       },
       'astro:build:done': async ({ dir, pages, logger }) => {
@@ -80,14 +116,11 @@ export default function siteCheck(): AstroIntegration {
 
         if (isLabEnabled(process.env.LAB_ENABLED)) return;
         const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
+        // the pages this build has just written, never a cache of an earlier one
         const built: BuiltPage[] = pages.flatMap(({ pathname }) => {
-          const direct = join(root, pathname);
-          const file = [`${direct.replace(/[\\/]+$/, '')}.html`, join(direct, 'index.html')].find(
-            isFile,
-          );
-          if (!file) return [];
-          const path = pathname === '' ? '/' : `/${pathname.replace(/^\/+/, '')}`;
-          return [{ path, html: readFileSync(file, 'utf8') }];
+          const file = pageFile(root, pathname);
+          if (!isFile(file)) return [];
+          return [{ path: `/${pathname.replace(/^\/+/, '')}`, html: readFileSync(file, 'utf8') }];
         });
         // the image of the Dockerfile's build stage has only frontend/
         const moved = existsSync(redirects) ? [redirectsPage(readFileSync(redirects, 'utf8'))] : [];
@@ -95,6 +128,8 @@ export default function siteCheck(): AstroIntegration {
         fail([
           ...checkBuiltSite([...built, ...moved], (path) => isFile(join(root, path))),
           ...checkPageHeads(built, site, sitemap),
+          ...headSecrets(built, secretsIn(content)),
+          ...checkEvents(built, campsIn(join(content, 'events'))),
           ...themeTraces(texts, theme),
         ]);
         logger.info(`${built.length} page(s) and ${images.length} image(s) checked`);

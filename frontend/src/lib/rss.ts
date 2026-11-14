@@ -41,13 +41,22 @@ export function rssXml(channel: Channel, items: Item[]): string {
   ].join('\n');
 }
 
-/** The first words of a Markdown text, for a description: no markup, cut at a word. */
+/**
+ * The first words of a Markdown text, for a description: no markup, cut at a word, and with its
+ * ellipsis at most `max` letters, counted as a reader and a search engine count them (an emoji is
+ * one); site-check stops a description over 160.
+ */
 export function excerpt(markdown: string, max = 160): string {
   const plain = markdown
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_#>`]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  if (plain.length <= max) return plain;
-  return `${plain.slice(0, plain.lastIndexOf(' ', max)).trimEnd()}…`;
+  const letters = [...plain];
+  if (letters.length <= max) return plain;
+  // the first max letters: a space among them leaves room for the ellipsis
+  const room = letters.slice(0, max).join('');
+  const space = room.lastIndexOf(' ');
+  const cut = space > 0 ? room.slice(0, space) : letters.slice(0, max - 1).join('');
+  return `${cut.trimEnd()}…`;
 }

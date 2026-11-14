@@ -3,15 +3,15 @@ import type { AstroIntegration } from 'astro';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pageFile } from '../tools/lib/page-file';
 import { indexablePage, sitemapXml } from '../tools/sitemap';
 
 const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
 
-/** the HTML of a page as it was built, `page.html` or `page/index.html` */
+/** the HTML of a page as it was built */
 function htmlOf(root: string, pathname: string): string {
-  const direct = join(root, pathname);
-  const file = [`${direct.replace(/[\\/]+$/, '')}.html`, join(direct, 'index.html')].find(isFile);
-  return file ? readFileSync(file, 'utf8') : '';
+  const file = pageFile(root, pathname);
+  return isFile(file) ? readFileSync(file, 'utf8') : '';
 }
 
 export default function sitemap(): AstroIntegration {

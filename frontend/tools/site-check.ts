@@ -1,3 +1,5 @@
+import cs from '../src/i18n/cs.json';
+import { routes } from '../src/lib/routes';
 import type { YearTheme } from '../src/theme/types';
 
 /**
@@ -114,47 +116,320 @@ export function checkBuiltSite(
 }
 
 const NOT_FOUND = /^\/404\/?$/;
+/** an article's head is its own title and the start of its text (pages/aktuality/[slug].astro) */
+const ARTICLE = new RegExp(`^${routes.news}[^/]+/$`);
+/** a year's page gives the organiser with its camp, so the camp's @id resolves (ADR 0027) */
+const YEAR_PAGE = new RegExp(`^${routes.year('\\d+')}$`);
+const SCHEMA = 'https://schema.org';
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+};
 
 /**
- * What a shared link and a search engine read of each page. Nothing but noindex is asked of the 404,
- * which is no address of its own, and a redirect page only has to name its target as canonical.
- * `sitemap` lists the paths in sitemap.xml.
+ * A text of a page as a search engine shows it: the entities decoded once, so a text escaped twice
+ * still shows one, and the no-break spaces of czech-typography as the spaces they are to a reader.
+ */
+const shown = (raw: string) =>
+  raw
+    .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, name: string) =>
+      name.startsWith('#')
+        ? String.fromCodePoint(Number(/^#x/i.test(name) ? `0${name.slice(1)}` : name.slice(1)))
+        : (ENTITIES[name] ?? whole),
+    )
+    .replace(/\u00a0/g, ' ');
+
+/** letter by letter, as a search engine counts */
+const letters = (text: string) => [...text].length;
+
+/** what a title or a description must never show (plan 6B) */
+const LEFTOVERS: [RegExp, string][] = [
+  [/undefined|NaN/, 'a missing value'],
+  [/[{[]/, 'a placeholder'],
+  [/ {2}/, 'a double space'],
+  [/&#?\w+;/, 'an entity escaped twice'],
+];
+
+/** plan 6B, decision 3: the clauses of a description that hang on a part of their page */
+const PROMISES = [
+  { path: routes.about, says: /jeden den/i, shows: /<section[^>]* id="?den"?/, what: 'one day' },
+  { path: routes.about, says: /zdravotnic/i, shows: />Zdravotnice</, what: 'the nurse' },
+  { path: routes.contacts, says: /dopis/i, shows: /class="letter"/, what: 'a letter' },
+  {
+    path: routes.downloads,
+    says: /ke stažení/i,
+    shows: /class="envelope"/,
+    what: 'documents to download',
+  },
+];
+
+type Item = Record<string, unknown> & { '@type'?: string; '@id'?: string };
+interface Step {
+  position?: number;
+  name?: string;
+  item?: string;
+}
+
+/** every data block of a page, so a second one shows */
+const dataBlocks = (html: string) =>
+  [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(
+    (match) => match[1]!,
+  );
+
+/** the items of the data blocks that parse as a list, as a search engine reads them */
+function itemsOf(html: string): Item[] {
+  return dataBlocks(html).flatMap((block) => {
+    try {
+      const data: unknown = JSON.parse(block);
+      return Array.isArray(data) ? (data as Item[]) : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** one data block at most (ADR 0027), a list of items, each for schema.org */
+function dataProblems(blocks: string[]): string[] {
+  if (blocks.length > 1) return [`${blocks.length} data blocks`];
+  return blocks.flatMap((block) => {
+    let data: unknown;
+    try {
+      data = JSON.parse(block);
+    } catch (error) {
+      return [`a data block that is no JSON: ${(error as Error).message}`];
+    }
+    if (!Array.isArray(data) || data.length === 0)
+      return ['a data block that is not a list of items'];
+    return (data as Item[])
+      .filter((item) => item['@context'] !== SCHEMA)
+      .map((item) => `${item['@type']} without its @context`);
+  });
+}
+
+/** what a reader sees in the H1, the name the trail gives the page */
+const heading = (html: string) =>
+  shown((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '').replace(/<[^>]+>/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * The way from Úvod to a subpage (lib/structured-data.ts, breadcrumbs): one trail, numbered from 1,
+ * through pages a search engine can find, ending at the page's own address under its H1.
+ */
+function trailProblems(
+  path: string,
+  html: string,
+  items: Item[],
+  canonical: string | undefined,
+  site: string,
+  sitemap: string[],
+): string[] {
+  const trails = items.filter((item) => item['@type'] === 'BreadcrumbList');
+  if (path === routes.home) return trails.length > 0 ? ['a breadcrumb trail on the landing'] : [];
+  if (trails.length !== 1) return [`${trails.length} breadcrumb trails, not one`];
+  const steps = (
+    Array.isArray(trails[0]!.itemListElement) ? trails[0]!.itemListElement : []
+  ) as Step[];
+  const first = steps[0];
+  const last = steps.at(-1);
+  if (!first || !last) return ['a breadcrumb trail without steps'];
+  const pathOf = (item = '') => new URL(item, site).pathname;
+  const named = heading(html);
+  return [
+    ...(first.name === cs.drobky.uvod && first.item === new URL(routes.home, site).href
+      ? []
+      : [`the trail starts at ${first.name} ${first.item}, not at ${cs.drobky.uvod}`]),
+    ...steps
+      .filter(({ position }, i) => position !== i + 1)
+      .map(({ name, position }) => `${name} at position ${position}`),
+    // every step on the way is a page of its own, there to be found
+    ...steps
+      .slice(1, -1)
+      .filter(({ item }) => !sitemap.includes(pathOf(item)))
+      .map(({ item }) => `a step to ${item}, no page in the sitemap`),
+    ...(!canonical || last.item === canonical
+      ? []
+      : [`the trail ends at ${last.item}, not at its canonical address ${canonical}`]),
+    ...(last.name === named ? [] : [`the trail names the page ${last.name}, its H1 ${named}`]),
+  ];
+}
+
+/**
+ * What a shared link and a search engine read of each page (plan 6B, ADR 0027), checked in every
+ * production build. Of the 404, which is no address of its own, only noindex and a title naming the
+ * site are asked, and a redirect page only has to name its target as canonical. A fixed page (any
+ * page to index but an article) has a title of at most 60 characters and a description of 70 to
+ * 160; no description is over 160. `sitemap` lists the paths in sitemap.xml.
  */
 export function checkPageHeads(pages: BuiltPage[], site: string, sitemap: string[]): string[] {
   const problems: string[] = [];
   const titles = new Map<string, string>();
+  const descriptions = new Map<string, string>();
 
   for (const { path, html } of pages) {
+    const flag = (problem: string) => problems.push(`${path}: ${problem}`);
     const noindex = /<meta name="robots" content="noindex/.test(html);
     const listed = sitemap.includes(path);
-    if (listed && noindex) problems.push(`${path}: in the sitemap with noindex`);
-    if (!listed && !noindex) problems.push(`${path}: neither in the sitemap nor noindex`);
-    if (NOT_FOUND.test(path)) continue;
+    if (listed && noindex) flag('in the sitemap with noindex');
+    if (!listed && !noindex) flag('neither in the sitemap nor noindex');
 
+    // each page names itself, then the site (plan 6A, decision 5)
+    const rawTitle = html.match(/<title>([^<]*)<\/title>/)?.[1];
+    const title = rawTitle === undefined ? undefined : shown(rawTitle).trim();
+    if (!title) flag('no title');
+    else if (!title.endsWith(cs.nazevWebu) || title.split(cs.nazevWebu).length !== 2) {
+      flag(`the title does not end with the site name once: ${title}`);
+    }
+
+    const blocks = dataBlocks(html);
+    dataProblems(blocks).forEach(flag);
+    // a page search engines are asked to leave alone tells them nothing either
+    if (blocks.length > 0 && noindex) flag('data on a page not to index');
+
+    if (NOT_FOUND.test(path)) continue;
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
     // a page that only sends the visitor on (/tabor/) names where it leads, and nothing else
     const target = html.match(/<meta http-equiv="refresh" content="0; ?url=([^"]+)"/)?.[1];
     if (target) {
       if (canonical !== new URL(target, site).href) {
-        problems.push(`${path}: a redirect whose canonical address is not its target`);
+        flag('a redirect whose canonical address is not its target');
       }
       continue;
     }
-    if (!canonical) problems.push(`${path}: no canonical address`);
-    else if (canonical !== new URL(path, site).href) {
-      problems.push(`${path}: canonical address of another page`);
-    }
-    if (!/<meta name="description" content="[^"]+"/.test(html)) {
-      problems.push(`${path}: no description`);
-    }
+    if (!canonical) flag('no canonical address');
+    else if (canonical !== new URL(path, site).href) flag('canonical address of another page');
+    const rawDescription = html.match(/<meta name="description" content="([^"]*)"/)?.[1];
+    const description = rawDescription === undefined ? '' : shown(rawDescription).trim();
+    if (!description) flag('no description');
     if (!/<meta property="og:image" content="https:\/\//.test(html)) {
-      problems.push(`${path}: no absolute og:image`);
+      flag('no absolute og:image');
     }
-    const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
     if (title) {
       const other = titles.get(title);
-      if (other) problems.push(`${path}: the same title as ${other}`);
+      if (other) flag(`the same title as ${other}`);
       else titles.set(title, path);
+    }
+
+    const indexed = listed && !noindex;
+    const fixed = indexed && !ARTICLE.test(path);
+    if (fixed && title && letters(title) > 60) {
+      flag(`a title of ${letters(title)} characters, over 60: ${title}`);
+    }
+    if (fixed && description && (letters(description) < 70 || letters(description) > 160)) {
+      flag(`a description of ${letters(description)} characters, not 70 to 160: ${description}`);
+    } else if (letters(description) > 160) {
+      flag(`a description of ${letters(description)} characters, over 160: ${description}`);
+    }
+
+    const items = itemsOf(html);
+    const organisers = new Set(
+      items.filter((item) => item['@type'] === 'Organization').map((item) => item['@id']),
+    );
+    if (indexed) {
+      // untrimmed, as the page has them
+      for (const [what, text] of [
+        ['title', rawTitle && shown(rawTitle)],
+        ['description', rawDescription && shown(rawDescription)],
+      ] as const) {
+        for (const [pattern, leftover] of LEFTOVERS) {
+          if (text && pattern.test(text)) flag(`the ${what} shows ${leftover}: ${text}`);
+        }
+      }
+      if (description) {
+        const other = descriptions.get(description);
+        if (other) flag(`the same description as ${other}`);
+        else descriptions.set(description, path);
+      }
+      if ((path === routes.home || YEAR_PAGE.test(path)) && organisers.size === 0) {
+        flag('the organiser is not on the page');
+      }
+      trailProblems(path, html, items, canonical, site, sitemap).forEach(flag);
+      for (const { says, shows, what } of PROMISES.filter((promise) => promise.path === path)) {
+        if (says.test(description) && !shows.test(html)) {
+          flag(`the description promises ${what}, which the page does not show: ${description}`);
+        }
+      }
+    }
+    // an @id resolves on its own page only: the organiser goes with its camp, wherever that is
+    items
+      .filter((item) => item['@type'] === 'Event')
+      .filter(
+        (event) => !organisers.has((event.organizer as { '@id'?: string } | undefined)?.['@id']),
+      )
+      .forEach(() => flag('an Event whose organiser is not on the page'));
+  }
+  return problems;
+}
+
+/** every text of a data item, however deep */
+const textsOf = (value: unknown): string[] =>
+  typeof value === 'string'
+    ? [value]
+    : value && typeof value === 'object'
+      ? Object.values(value).flatMap(textsOf)
+      : [];
+
+/**
+ * What must not reach a link preview or a search engine (plan 6B): a draft's words and the theme of
+ * a year still in draft, read from the title, the meta tags and the data blocks. The rest of the
+ * page is checkBuiltSite's and themeTraces' business.
+ */
+export function headSecrets(pages: BuiltPage[], secrets: string[]): string[] {
+  return pages.flatMap(({ path, html }) => {
+    const read = [
+      ...[...html.matchAll(/<title>[^<]*<\/title>|<meta\b[^>]*>/g)].map(([tag]) => tag),
+      ...dataBlocks(html).flatMap((block) => {
+        try {
+          return textsOf(JSON.parse(block));
+        } catch {
+          return [block];
+        }
+      }),
+    ]
+      .map(shown)
+      .join('\n');
+    return secrets
+      .filter((secret) => read.includes(secret))
+      .map((secret) => `${path}: names ${secret} in its head or data`);
+  });
+}
+
+/** A camp as its content file gives it (src/content/events/). */
+export interface Camp {
+  rok: number;
+  od?: string | undefined;
+  do?: string | undefined;
+  draft?: boolean | undefined;
+}
+
+/**
+ * A search result must not promise a camp that has no date yet (ADR 0027): an Event goes out only
+ * for a camp whose dates are confirmed and that is no draft, on the landing and on its year's page;
+ * such a camp's year page gives it.
+ */
+export function checkEvents(pages: BuiltPage[], camps: Camp[]): string[] {
+  const confirmed = camps.filter((camp) => camp.od && camp.do && !camp.draft);
+  const events = (html: string) => itemsOf(html).filter((item) => item['@type'] === 'Event');
+  const problems = pages.flatMap(({ path, html }) =>
+    events(html).flatMap((event) => {
+      const camp = confirmed.find(
+        (camp) => camp.od === event.startDate && camp.do === event.endDate,
+      );
+      if (!camp) return [`${path}: an Event of a camp without confirmed dates`];
+      return path === routes.home || path === routes.year(camp.rok)
+        ? []
+        : [`${path}: an Event away from the landing and its year's page`];
+    }),
+  );
+  for (const camp of confirmed) {
+    const year = pages.find(({ path }) => path === routes.year(camp.rok));
+    if (year && events(year.html).length === 0) {
+      problems.push(`${year.path}: its camp has confirmed dates, but the page gives no Event`);
     }
   }
   return problems;

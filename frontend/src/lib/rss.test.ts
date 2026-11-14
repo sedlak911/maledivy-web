@@ -42,7 +42,22 @@ describe('excerpt', () => {
 
   it('cuts at a word and says so', () => {
     const cut = excerpt('slovo '.repeat(100), 30);
-    expect(cut.length).toBeLessThanOrEqual(31);
+    expect(cut.length).toBeLessThanOrEqual(30);
     expect(cut.endsWith('slovo…')).toBe(true);
+  });
+
+  it('a cut text keeps its ellipsis within the length (plan 6B: no description over 160)', () => {
+    // a word ending right at the length left the ellipsis one letter over it
+    const text = `${'a'.repeat(150)} ${'b'.repeat(9)} ${'c'.repeat(20)}`;
+    expect(excerpt(text)).toBe(`${'a'.repeat(150)}…`);
+    // a first word longer than the length is cut inside it
+    expect(excerpt('a'.repeat(200))).toBe(`${'a'.repeat(159)}…`);
+    expect(excerpt('a'.repeat(160))).toBe('a'.repeat(160));
+  });
+
+  it('counts letters as a reader does: an emoji is one', () => {
+    const text = `${'🌴'.repeat(10)} ${'a'.repeat(140)}`;
+    expect(excerpt(text)).toBe(text);
+    expect(excerpt(`${'🌴'.repeat(10)} ${'a'.repeat(160)}`)).toBe(`${'🌴'.repeat(10)}…`);
   });
 });

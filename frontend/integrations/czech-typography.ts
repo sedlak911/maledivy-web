@@ -5,8 +5,8 @@
  */
 import type { AstroIntegration } from 'astro';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pageFile } from '../tools/lib/page-file';
 import { nbspHtml } from '../tools/nbsp';
 
 export default function czechTypography(): AstroIntegration {
@@ -17,14 +17,9 @@ export default function czechTypography(): AstroIntegration {
         const root = fileURLToPath(dir);
         let count = 0;
         for (const { pathname } of pages) {
-          // "about/" → about/index.html; "404" → 404.html (build.format decides, so try both)
-          const direct = join(root, pathname);
-          const file = [
-            direct,
-            `${direct.replace(/[\\/]+$/, '')}.html`,
-            join(direct, 'index.html'),
-          ].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
-          if (!file) continue;
+          const file = pageFile(root, pathname);
+          // an endpoint (rss.xml) is no page
+          if (!existsSync(file) || !statSync(file).isFile()) continue;
           const html = readFileSync(file, 'utf8');
           const fixed = nbspHtml(html);
           if (fixed !== html) {
