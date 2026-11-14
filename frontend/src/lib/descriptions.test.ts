@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import cs from '../i18n/cs.json';
 import camp from '../content/events/tabor-2027.json';
-import { campDescription, downloadsDescription } from './descriptions';
+import { campDescription, downloadsDescription, yearDescription } from './descriptions';
 import { fill, formatKc, formatTermin } from './format';
 import { eventSchema, type EventData } from './schemas';
 
@@ -48,10 +48,20 @@ describe('downloadsDescription', () => {
     expect(downloadsDescription(2027, false)).toBe(
       `${fill(cs.documents.zadne, { rok: 2027 })} ${kit}`,
     );
-    expect(downloadsDescription(2027, true)).toMatch(
-      /^Přihláška a další dokumenty k táboru 2027 ke stažení\. /,
+    // documents carry no kind: a form is never named, only that the year's documents are out
+    expect(downloadsDescription(2027, true)).toBe(`Dokumenty k táboru 2027 ke stažení. ${kit}`);
+  });
+});
+
+describe('yearDescription', () => {
+  it('a year without its camp names neither a place nor ages', () => {
+    const text = yearDescription(2028);
+    expect(text).toBe(
+      'Tábor DT Maledivy 2028: Přihlášky připravujeme. Termín, místo a cenu zveřejníme, jakmile je budeme znát.',
     );
-    expect(downloadsDescription(2027, true)).toContain(kit);
+    expect(text).not.toContain(real.misto);
+    expect(text).not.toMatch(/\d+–\d+| let\b/);
+    expect(text).not.toContain('..');
   });
 });
 
@@ -64,6 +74,7 @@ describe('the descriptions from the data', () => {
       campDescription({ ...real, delkaDni: undefined }),
       downloadsDescription(2027, false),
       downloadsDescription(2027, true),
+      yearDescription(2028),
     ];
     for (const text of all) {
       expect(length(text), text).toBeGreaterThanOrEqual(70);

@@ -22,7 +22,19 @@ export function campDescription(event: EventData): string {
   ].join(' ');
 }
 
-/** The downloads: a form only once the documents of the year are out, the kit for the media always. */
+/**
+ * A year whose camp is not entered yet: only that it is being prepared, no place, ages or date. The
+ * state is a sentence of its own, so its full stop gives way to the template's.
+ */
+export function yearDescription(year: number): string {
+  const stav = cs.event.stav.pripravujeme.replace(/\.$/, '');
+  return fill(cs.pages.tabor.popis, { rok: year, stav });
+}
+
+/**
+ * The downloads: the year's documents only once they are out, named as documents, since they
+ * carry no kind that would tell a form from the rest; the kit for the media always.
+ */
 export function downloadsDescription(year: number, hasDocuments: boolean): string {
   const t = cs.pages.keStazeni;
   const documents = hasDocuments ? t.dokumenty : cs.documents.zadne;

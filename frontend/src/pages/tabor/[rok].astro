@@ -4,7 +4,7 @@ import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { ctaFor, leaderPhone, nurseOf, yearPages } from '../../lib/content';
-import { campDescription } from '../../lib/descriptions';
+import { campDescription, yearDescription } from '../../lib/descriptions';
 import { fill } from '../../lib/format';
 import { loadEvents, loadTeam } from '../../lib/load';
 import { pageTitle } from '../../lib/title';
@@ -29,9 +29,7 @@ const name = `${cs.nav.tabor} ${rok}`;
 const title = event
   ? fill(cs.pages.tabor.nazev, { nazev: event.nazev, od: event.vek.od, do: event.vek.do })
   : name;
-const description = event
-  ? campDescription(event)
-  : fill(cs.pages.tabor.popis, { rok, stav: cs.event.stav.pripravujeme });
+const description = event ? campDescription(event) : yearDescription(rok);
 ---
 
 <Layout title={pageTitle(title)} {description}>

@@ -226,7 +226,7 @@
     },
     "tabor": {
       "nazev": "{nazev} pro děti {od}–{do} let",
-      "popis": "Tábor DT Maledivy {rok}: {stav}",
+      "popis": "Tábor DT Maledivy {rok}: {stav}. Termín, místo a cenu zveřejníme, jakmile je budeme znát.",
       "oTabore": "{nazev}, {misto}: {delka} ve stanech pro děti {od}–{do} let.",
       "oTaboreBezDelky": "{nazev}, {misto}: ve stanech pro děti {od}–{do} let.",
       "termin": "Termín {termin}.",
@@ -257,12 +257,12 @@
     },
     "kontakty": {
       "nazev": "Kontakty na tábor v Borači u Doubravníku",
-      "popis": "Telefon a e-mail na hlavního vedoucího {jmeno}, údaje o spolku a IČO a sociální sítě.",
+      "popis": "Zavolejte nebo napište: {jmeno}, telefon a e-mail. Údaje o spolku a IČO a sociální sítě tábora Maledivy.",
       "dalsiLide": "Další lidé"
     },
     "keStazeni": {
-      "nazev": "Ke stažení: loga",
-      "dokumenty": "Přihláška a další dokumenty k táboru {rok} ke stažení.",
+      "nazev": "Ke stažení: dokumenty k táboru a loga",
+      "dokumenty": "Dokumenty k táboru {rok} ke stažení.",
       "media": "Pro média logo, barvy a obrázky pro sociální sítě."
     },
     "proRodice": {
