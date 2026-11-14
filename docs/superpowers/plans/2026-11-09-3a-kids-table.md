@@ -1,5 +1,7 @@
 # Plán 3A: dětský stůl
 
+**Stav:** hotovo (main 1b33897)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Pod hero vyjede celá stránka jako školkový stůl z březové překližky. Kolem obsahu leží skutečné předměty dětského stolu a v noci je stůl pod lampičkou.

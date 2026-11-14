@@ -1,5 +1,7 @@
 # Material Fidelity Implementation Plan
 
+**Stav:** hotovo (main ea2fdb2)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Lab/paper přestane číst jako „CSS boxy s šumem“: každý list má nůžkový obrys, okraje jsou fBm místo sinusů, textura nemění barvu tokenu, stíny vycházejí z `--light-*`, karton má dvě zkosené hrany, páska je matná washi, fotografické objekty mají správné materiály.

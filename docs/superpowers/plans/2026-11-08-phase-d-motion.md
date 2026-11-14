@@ -1,5 +1,7 @@
 # Fáze D — Pohyb Implementation Plan
 
+**Stav:** hotovo (main 378b238)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Interaktivní prvky odpovídají na akci jako papír: kus se zvedne ke světlu, přilepená fotka se pohne kolem svého upevnění, fotka na šňůře se tlumeně zhoupne a dosedne, a to celé jen přes `translate`, `rotate`, `scale`, `opacity` a jednou `block-size`, bez skriptu.

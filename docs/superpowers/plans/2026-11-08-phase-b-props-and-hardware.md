@@ -1,5 +1,7 @@
 # Fáze B — Rekvizity a hardware Implementation Plan
 
+**Stav:** hotovo (main 9e9df89)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ovladač dronu a GoPro zezadu čtou jako skutečné předměty bez značek a textu; na stole přibývá špendlík, sponka a výraznější washi se stropem 2 druhy / 6 kusů na obrazovku, vynuceným testem labu.

@@ -1,5 +1,7 @@
 # Fáze C — Identita (logo a fixové nadpisy) Implementation Plan
 
+**Stav:** hotovo (main ab6c4cb)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Logo MALEDIVY jako sprej na bílém štítku vystřiženém nůžkami a nalepeném na karton (varianta A, v labu i varianta D), generované při buildu z vyčištěného zdrojového SVG; nadpisy Caveat Brush s texturou fixy přes `background-clip: text`; nová lab stránka `lab/brand`.

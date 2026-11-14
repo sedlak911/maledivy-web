@@ -1,5 +1,7 @@
 # Foundation + `lab/paper` Implementation Plan
 
+**Stav:** hotovo (main 222ad1c)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Stand up the `maledivy-web` monorepo foundation (Astro frontend, tokens generated from `DESIGN.md`, build-time textures and edges, lint that enforces the design language, Docker + docs) and ship the first laboratory page `lab/paper` showing all five materials, edge styles, lift ladder and tilt scale, with Playwright snapshots at 390 / 1024 / 1440.

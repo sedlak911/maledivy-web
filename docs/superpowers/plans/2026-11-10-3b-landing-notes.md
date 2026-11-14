@@ -1,5 +1,7 @@
 # Plán 3B: hlavní stránka na lístečcích na velkém listu
 
+**Stav:** hotovo (main 5893a02)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Pod hero je každý blok hlavní stránky barevný lísteček přilepený páskou z barevného papíru na velký list (ADR 0016), v pořadí z výzkumu konverze, a vede na svou stránku. Ve dnech tábora je nahoře blok Během tábora s obálkou, ze které vyjedou věci, co rodiče dětem posílají.

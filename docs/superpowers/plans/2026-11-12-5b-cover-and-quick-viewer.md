@@ -1,5 +1,7 @@
 # Fotogalerie, část B: fotka na obálce a rychlý prohlížeč (5B)
 
+**Stav:** hotovo (main 860843f)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Obálky alb na polici nesou první fotku alba jako instax a album bez fotek kresbu (rozhodnutí 8 plánu 5A). Album dostane druhý režim, **Rychlý prohlížeč** na `/galerie/<album>/prohlizec/`: všechny fotky alba pod sebou, velké, bez listování a bez klikání.

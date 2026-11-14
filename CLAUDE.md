@@ -36,6 +36,8 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/scripts/bar-arrived.ts` | Lišta hlavní stránky se chová jako ovládání videopřehrávače (review P30). |
 | `frontend/src/pages/_landing.astro` | Tělo hlavní stránky (lísteček za lístečkem); sdílí ho `/` a `lab/behem-tabora`. |
 | `frontend/src/scripts/camp-days.ts`, `frontend/src/scripts/letter.ts` | Ukáže blok Během tábora (a obálku) jen od prvního do posledního dne tábora; srdíčko a Escape u obálky. |
+| `frontend/src/assets/textures/` | Mezivýstupy textur (`*-1024.png`), z nichž `tools/generate-brand.ts` čte; do sestavení nejdou, nikdo je neimportuje. Zapisují je `tools/generate-textures.ts` a `tools/import-texture.ts`. V `frontend/public/` zůstává jen to, co web načítá, a rozpočet 6 000 000 B hlídá `tools/public-budget.test.ts`. |
+| `frontend/tools/lib/css-walk.ts`, `frontend/tools/lib/page-file.ts` | `css-walk`: jeden průchod deklaracemi všech stylů webu (postcss, pro `.astro` postcss-html) se zdrojovým řádkem a selektorem; stojí na něm audity CSS v `tools/`. `pageFile`: jediný převod adresy stránky na soubor v sestavení (`czech-typography.ts`, `site-check.ts`, `sitemap.ts`). |
 | `frontend/src/components/hero/` | Kusy koláže v hero: slunce a měsíc, mraky, moře, palmy, tábor, loďka, počasí. Choreografie je `frontend/src/scripts/hero.ts`, slabý prohlížeč `frontend/src/scripts/perf.ts`. |
 | `frontend/src/components/SiteSettings.astro` | Ozubené kolečko v liště (na telefonu v menu) a lístek Nastavení: Vzhled (podle slunce, den, noc) a Animace (zapnuté, vypnuté). Dvě kopie ukazují stejný stav; volbu obsluhuje hlavový skript (ADR 0020). |
 | `frontend/src/components/CookieNote.astro` | Lišta o cookies (ADR 0026): kartonový pruh dole s papírovou lampičkou a lístkem s větou a tlačítkem Rozumím; je to další oznámení hlavového skriptu. Neviditelné dvojče za patičkou drží místo. Odkaz na ochranu údajů má jen po zveřejnění. |
@@ -91,9 +93,22 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 - `docker-compose.yaml` a `.env` jsou živé a v `.gitignore`; verzují se jen `*.dist`.
 - Commit messages konvenční (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), s řádkem `Co-Authored-By` se **skutečným modelem, který commit udělal** (třeba `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`). Podle tohoto řádku se vybírá, co projde review silnějším modelem.
 
+## Co hlídá nástroj
+
+Co se rozjede se zdrojem, shodí `make check`. Nový hlídač píše `soubor:řádek` a hodnotu, kterou odmítl; výjimky jsou jen v seznamu v testu, každá s důvodem, nikdy se nepřeskakuje celý soubor.
+
+- `tools/generated-files.test.ts`: `tokens.generated.css`, `edges.generated.css`, `motion.generated.css`, `head.inline.js` a hash v CSP jsou bajt po bajtu to, co dnes vyrobí generátor. Rozchod říká: `make assets`. Binární soubory (kit pro média) hlídají vlastní testy.
+- `tools/public-budget.test.ts`: `frontend/public/` má nejvýš 6 000 000 B.
+- Audity CSS nad `css-walk` (`tools/light-audit.test.ts`, `motion-audit.test.ts`, `marker-css.test.ts`, `paper-reach.test.ts`): čtou deklarace, ne text zdroje, takže změna hodnoty, která pravidlo neporušuje, projde.
+- `tools/layers.test.ts`: každé pravidlo leží ve vrstvě `@layer` a `!important` se nepíše. `tools/dead-tokens.test.ts`: každý token někdo čte; výjimky jen pro formát `design.md`.
+- `tools/site-check.ts` (`checkPageHeads`) běží při každém produkčním sestavení, tedy i v `make check` a `make merge`: titulky, popisy, `canonical`, datové bloky. `tools/integrations-order.test.ts` hlídá pořadí integrací v `astro.config.ts` (jedna čte, co udělala předchozí).
+- `tools/i18n.test.ts`: čeština jen v `cs.json`, i ve `frontend/src/lib/` a `frontend/src/scripts/`; `tools/client-json.test.ts`: klientské skripty berou z `cs.json` klíče jménem (`import { weather } from …`), ne celý soubor. Tábor s termínem musí mít `adresa` (schéma).
+- `tools/docs-paths.test.ts`: každá cesta v backtickách v `CLAUDE.md` a `AGENTS.md` (začíná `frontend/`, `docs/`, `research/`, `ops/`, `backend/`, `media/`) existuje; vzor s `<…>` nebo `*` musí najít aspoň jeden soubor. Každý plán v `docs/superpowers/plans/` má pod nadpisem `**Stav:** hotovo (main <hash>)`, `**Stav:** nahrazeno: <čím>` nebo `**Stav:** rozpracováno`. `media/` je mimo git, v čerstvém klonu chybí, proto je výjimkou.
+
 ## Jak pracovat
 
 1. Nejdřív test (Vitest / Playwright), pak kód. Generátory v `frontend/tools/` mají testy vedle sebe.
 2. Nová komponenta materiálu = nový soubor v `frontend/src/components/materials/` + řádek v tabulce Materials v `DESIGN.md`.
 3. Prototypy patří do `frontend/src/lab/` a zapisují se do `frontend/src/lab/index.ts`; produkční build je neobsahuje (`LAB_ENABLED` není nastaveno).
-4. Před odevzdáním: `make lint && make test && make shots`, screenshoty si prohlédni. Do `main` přes `make merge`.
+4. Před odevzdáním: `make check` (lint, testy a produkční sestavení s kontrolou webu) a `make shots`, screenshoty si prohlédni. Do `main` přes `make merge`, který `make check` spustí sám.
+5. Nový plán v `docs/superpowers/plans/` dostane pod nadpis řádek `**Stav:**`; po sloučení do `main` se přepíše na `hotovo (main <hash>)`.

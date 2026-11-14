@@ -1,5 +1,7 @@
 # Fáze 2C: Fotky a příprava na produkci, implementační plán
 
+**Stav:** nahrazeno: zbytek je krok 7 (plány 7A–7D)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Web umí vzít skutečné fotky ze složky `media/` bez rizika pro děti, dá se sdílet a najít ve vyhledávačích, prošel kontrolou přístupnosti a výkonu a má připravený návrh textu o osobních údajích. Na server se nic nenasazuje.

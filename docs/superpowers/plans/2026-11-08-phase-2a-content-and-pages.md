@@ -1,5 +1,7 @@
 # Fáze 2A — Obsah a stránky Implementation Plan
 
+**Stav:** hotovo (main deef2fd)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Landing page a podstránky stojí na skutečném obsahu ze starého webu a na komponentách z laboratoře; co obsah nemá, to se nevykreslí, a co je jen návrh, do produkce neprojde.

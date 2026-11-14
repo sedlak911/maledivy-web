@@ -1,5 +1,7 @@
 # Plán 3C: nastavení, úvodní obrazovka a detaily hero
 
+**Stav:** hotovo (main dbc311c)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Vedle Přihlášení je ozubené kolečko s nastavením vzhledu a animací, zapamatovaným před vykreslením. Úvodní obrazovka hlavní stránky po 4 s sama ukáže lištu. Hero je odolnější (K2, K3, K6, K7, K9) a nesahá do `Paper` (A5). Hlavový skript má čitelný zdroj (G5). Na telefonu je stan s ohněm, pokud se vejde do rozpočtu vrstev (P41).

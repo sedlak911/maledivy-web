@@ -1,5 +1,7 @@
 # Nástěnka a obraz v O nás: implementační plán (3D)
 
+**Stav:** hotovo (main 5e09bc6)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `/aktuality/` je táborová nástěnka (P26): kartonová deska, články jako přišpendlené lístečky, akce jako plakátky, fotogalerie jako hromádky instaxů, nejnovější nahoře, filtr podle druhu jako štítky. Na O nás je připravený obraz (P27), který se ukáže, až majitel vybere fotku.

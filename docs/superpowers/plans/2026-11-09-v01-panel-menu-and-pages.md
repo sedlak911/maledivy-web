@@ -1,5 +1,7 @@
 # Verze 0.1, kroky 1–2: testovací panel, menu a nové stránky
 
+**Stav:** hotovo (main bafbde3)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Vývojový panel, který na každé stránce přepne světlo, fázi dne, roční dobu, počasí a slabý prohlížeč, a web přestavěný na nové menu a stránky z `PRODUCT.md` § Struktura webu.

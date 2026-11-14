@@ -36,7 +36,11 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
    - 6A Cookies, ochrana údajů, ke stažení. Hotovo: lišta o cookies (ADR 0026), hlava smí mít 2 304 B a po Zpět srovná vzhled na každé stránce (ADR 0025), návrh stránky Ochrana osobních údajů čeká na majitele, oddíl Pro média na `/ke-stazeni/`, čeština v `cs.json` (A7).
    - 6B Titulky, popisy a strukturovaná data podle `research/hledana-slova.md`. Hotovo (ADR 0027): titulky a popisy ve slovech, která rodiče hledají, `Organization` a `Event` s adresou místa a cesta k podstránkám; co čeká na majitele, je v `docs/obsah-chybi.md` § Hledání.
    Krok 6 je tím hotový.
-7. Zbytek plánu 2C: přístupnost, výkon, dokumentace.
+7. Zbytek plánu 2C: přístupnost, výkon, dokumentace, ve čtyřech částech (plány 7A–7D):
+   - 7A Hlídače, které chytí, co se rozjede. Hotovo: vygenerované soubory se musí shodovat se zdrojem, `public/` má rozpočet 6 000 000 B (texturové meziprodukty jsou v `frontend/src/assets/textures/`), audity CSS čtou deklarace přes `tools/lib/css-walk.ts`, vrstvy `@layer` a mrtvé tokeny jsou pod dohledem, kontroly hlaviček stránek běží při každém sestavení (tedy v `make check`), čeština jen v `cs.json`, každá cesta v `CLAUDE.md` a `AGENTS.md` existuje a každý plán říká svůj stav. Co plán odložil, je v code review § Odloženo z plánu 7A.
+   - 7B Výkon: měření přes Playwright, velikosti stránek.
+   - 7C Přístupnost: axe; čeká na souhlas majitele se stažením.
+   - 7D Opravy a dokumentace: zbylé položky kroku 7 z code review.
 8. Review všech commitů od Opusu silnějším modelem.
 
 Před každým krokem projdi `docs/review/`: `2026-11-09-code-review.md` § Podle kroků roadmapy a připomínky majitele v `2026-11-09-uzivatelske-review.md`. Co ke kroku patří, se opravuje v rámci něj. Položky označené „hned“ nečekají na žádný krok.

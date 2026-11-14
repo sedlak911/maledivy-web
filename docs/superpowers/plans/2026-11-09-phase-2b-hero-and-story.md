@@ -1,5 +1,7 @@
 # Fáze 2B: Hero a příběh, implementační plán
 
+**Stav:** hotovo (main 85b257b)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Nahradit dočasný `LandingHero` papírovou koláží ostrova, která se při scrollu rozletí, moře v ní plyne, palma reaguje na klepnutí a počasí odpovídá skutečnosti v Borači, přidat přepínač pauzy, vyměnitelnou tematickou vrstvu a sekci Příběh v průtrhu stolu.

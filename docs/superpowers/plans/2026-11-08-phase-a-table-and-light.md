@@ -1,5 +1,7 @@
 # Fáze A: stůl a světlo — implementační plán
 
+**Stav:** hotovo (main c54d4cb)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Stůl čte jako papír (reliéf místo zrna), každé světlo na stránce vychází z tokenů `--light-*`, stín závisí na rozdílu výšek, a v labu je průtrh ve stole s vnitřním stínem, ohnutý roh a páska překlenující hranu fotky.

@@ -1,5 +1,7 @@
 # Fotogalerie, část A: police a album (5A)
 
+**Stav:** hotovo (main bff7fde)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `/galerie/` je police s jedním albem na akci. Album `/galerie/<album>/` vypadá jako skutečné fotoalbum (dvoustrana na počítači, jedna strana na telefonu) s nalepenými instaxy a klasickými fotkami s filtry, rozloženými automaticky při sestavení. Adresa fotky je stabilní (code review A3) a kontrola soukromí hlídá všechna metadata (S8).

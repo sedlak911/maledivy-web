@@ -37,6 +37,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 5C ([oddíl 12](#12-odloženo-z-plánu-5c)) | Z44–Z46 (krok 7); Z47, Z48 (krok 8) |
 | Odloženo z plánu 6A ([oddíl 13](#13-odloženo-z-plánu-6a)) | Z49–Z53 (krok 7); Z54 (krok 8) |
 | Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58, Z63–Z65 (krok 7); Z59–Z62, Z66, Z67 (krok 8) |
+| Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74 (krok 7, část 7D); Z75 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -75,16 +76,16 @@ Největší páka na technický dluh: pravidla z `CLAUDE.md` dnes hlídá z velk
 
 - [x] **G1 · vysoká · hned · ověřeno: nic nespouští testy.** Není CI (`.github/` neexistuje), nejsou git hooky, Dockerfile testy nepouští. „`make lint && make test` před každým commitem“ je jen věta v `AGENTS.md`. Hotovo v `eb6acbe` (`make check`, `make merge`, hooky v `.githooks/`; CI až se vzdáleným repem).
   Oprava: cíl `make check` (lint + test + produkční build) a `.githooks/pre-merge-commit` + `pre-push`, které ho spustí, zapnuté přes `git config core.hooksPath .githooks`. Sedí na lokální fast-forward merge do `main`. GitHub Actions až s remote.
-- [ ] **G2 · vysoká · krok 7 (lépe hned) · ověřeno: rozjetí vygenerovaných souborů se zdrojem nic nechytí.** `tools/tokens-from-design.test.ts` kontroluje výstup generátoru v paměti, nikdy ho neporovná s commitnutým `src/styles/tokens.generated.css`. Totéž `edges.generated.css` a `motion.generated.css`. Kdo změní `DESIGN.md` nebo seed a zapomene `make assets`, testy projdou.
+- [x] **G2 · vysoká · krok 7 (lépe hned) · ověřeno: rozjetí vygenerovaných souborů se zdrojem nic nechytí.** `tools/tokens-from-design.test.ts` kontroluje výstup generátoru v paměti, nikdy ho neporovná s commitnutým `src/styles/tokens.generated.css`. Totéž `edges.generated.css` a `motion.generated.css`. Kdo změní `DESIGN.md` nebo seed a zapomene `make assets`, testy projdou. Hotovo v plánu 7A, `e72dcb2` (`tools/generated-files.test.ts`; manifest sha256 pro binárky zůstává C5, krok 8).
   Oprava: test, který zavolá čisté funkce `*Css()` a porovná je bajt po bajtu s commitnutými soubory; pro binárky manifest sha256 (viz C5).
 - [ ] **G3 · střední · krok 7 · ověřeno (počty): Playwright nemá vizuální baseline a čeká natvrdo.** 0× `toHaveScreenshot`, `page.screenshot` jen ukládá obrázky k prohlédnutí, vizuální regresi chytí jen lidské oko. 30× `waitForTimeout` (12 v `hero.spec.ts`, 1300 ms v `hero-scene.spec.ts:44`), `retries: 0`, chybí `trace: 'retain-on-failure'`. `site.spec.ts` má 2170 řádků, `motion.spec.ts` 1541.
   Oprava: `toHaveScreenshot` s tolerancí na 5–8 stabilních stránkách v jednom viewportu; čekání nahradit `settled()` z `helpers.ts`, `expect.poll` nebo atributem `data-ready`; `trace: 'retain-on-failure'`; `site.spec.ts` rozdělit podle stránek se sdíleným `fixtures.ts`.
-- [ ] **G4 · střední · krok 7 · ověřeno: auditní testy jsou regexy nad zdrojákem.** `tools/light-audit.test.ts:30-40` zakazuje `255 255 255`, ale projde `#fff`, `white`, `rgb(255,255,255)`, `-135deg`. `tools/motion-audit.test.ts` neodhalí `transition: var(--x)` ani přechod nastavený z JS. `marker-css.test.ts` hlídá přesné řetězce a padá na neškodné ladění. Chybová hláška neukáže řádek ani text.
+- [x] **G4 · střední · krok 7 · ověřeno: auditní testy jsou regexy nad zdrojákem.** `tools/light-audit.test.ts:30-40` zakazuje `255 255 255`, ale projde `#fff`, `white`, `rgb(255,255,255)`, `-135deg`. `tools/motion-audit.test.ts` neodhalí `transition: var(--x)` ani přechod nastavený z JS. `marker-css.test.ts` hlídá přesné řetězce a padá na neškodné ladění. Chybová hláška neukáže řádek ani text. Hotovo v plánu 7A, `fd6d250` a `2c072f9` (`tools/lib/css-walk.ts` a čtyři audity nad ním; plugin stylelintu se nedělal, hláška ukazuje `soubor:řádek`).
   Oprava: sdílený průchod deklaracemi přes postcss (`postcss-html` už je v závislostech) s výpisem `file:line prop: value`; jednoduchá pravidla přesunout do vlastního pluginu stylelintu, aby je editor ukázal hned.
 - [x] **G5 · střední · krok 6 (před cookie bannerem) · ověřeno: head skript je na limitu.** `frontend/src/scripts/head.inline.js` má 990 z 1000 bajtů (`tools/csp.test.ts:18`), je ručně minifikovaný a nemá čitelný zdroj. Banner z ADR 0011 se má pamatovat jako lišta (bez probliknutí), takže potřebuje bajty v hlavě. `notice-closed` drží jediné id, banner se stejným mechanismem by přepsal zavřenou lištu. Hotovo v `5b51f3a` (čitelný zdroj, generátor, ADR 0020) a `ab4abe5` (seznam zavřených lišt); bajty pro cookie banner zůstávají v Z1.
   Oprava: čitelný zdroj, z něj generovat minifikovaný soubor i hash do `security-headers.conf`; ukládat víc id a porovnávat `[data-notice-closed~=id]`; nový ADR: zvednout limit, nebo povolit externí blokující `/head.js` (`'self'` ho pustí).
 - [ ] **G6 · nízká · krok 8 · ověřeno (tsconfig): přísnost typů.** `frontend/tsconfig.json` jen `astro/tsconfigs/strict`, chybí `noUncheckedIndexedAccess`. Testy stojí na `!` (`html.match(...)![1]` v `materials.test.ts`), takže chybějící shoda skončí „Cannot read properties of null“ místo srozumitelné hlášky. Eslint jen `recommended`, chybí `@typescript-eslint/no-floating-promises` pro `tests/**` (nečekané `expect` v Playwrightu tiše projde).
-- [ ] **G7 · nízká · krok 7 · reviewer: dokumentace pro agenty bez kontroly.** Cesty v `CLAUDE.md` dnes existují, ale nic to nehlídá. `AGENTS.md` říká lint a test, `CLAUDE.md` lint, test a shots. Plány v `docs/superpowers/plans/` (10 souborů, 3631 řádků) nemají stav hotovo/nahrazeno. `CHANGELOG.md` „Unreleased“ roste jako vyprávění bez verzí.
+- [x] **G7 · nízká · krok 7 · reviewer: dokumentace pro agenty bez kontroly.** Cesty v `CLAUDE.md` dnes existují, ale nic to nehlídá. `AGENTS.md` říká lint a test, `CLAUDE.md` lint, test a shots. Plány v `docs/superpowers/plans/` (10 souborů, 3631 řádků) nemají stav hotovo/nahrazeno. `CHANGELOG.md` „Unreleased“ roste jako vyprávění bez verzí. Hotovo v plánu 7A, v commitu kroku 7A (`tools/docs-paths.test.ts`, `**Stav:**` v každém plánu, `AGENTS.md` odkazuje na `CLAUDE.md`). `CHANGELOG.md` zůstává vyprávěním bez verzí.
   Oprava: malý test, který vytáhne cesty v backtickách z `CLAUDE.md` a `AGENTS.md` a ověří, že existují; řádek `status:` v každém plánu; sjednotit `AGENTS.md` s `CLAUDE.md`.
 
 Která pravidla z `CLAUDE.md` hlídá nástroj (podle reviewera):
@@ -123,7 +124,7 @@ Která pravidla z `CLAUDE.md` hlídá nástroj (podle reviewera):
 - [x] **A7 · nízká · krok 6 · reviewer: i18n napůl.** `cs.json` používá 13 z 60 komponent a stránek; čeština natvrdo v `SiteFooter`, `ParentsInfo`, `LandingLinks`, `Team`, `OtherEvents`, `format.ts:21` („Termín upřesníme“) a devíti titulcích `" — DT Maledivy"`. Blok `i18n` v `astro.config.ts` se nikde nepoužívá.
   Oprava: rozhodnout jedno pravidlo (typované `t()`, nebo se i18n vzdát, dokud nepřijdou překlady); příponu titulku přidává `Layout`.
   Hotovo v plánu 6A (úkol 4): čeština komponent, stránek a `format.ts` je v `cs.json` a `tools/i18n.test.ts` hlídá, že se tam nevrátí; titulek skládá `pageTitle` v `lib/title.ts` (volá ho stránka, ne `Layout`, a test nad sestavenými stránkami hlídá, že každý titulek končí jménem webu); blok `i18n` z `astro.config.ts` zmizel. `LandingLinks` a `OtherEvents` už neexistovaly.
-- [ ] **A8 · nízká · krok 7 · reviewer: integrace závisí na skrytém pořadí.** `site-check` čte `sitemap.xml` z integrace sitemap a spoléhá, že už proběhlo `prune-images`; zaručuje to jen pořadí pole v `astro.config.ts:12`. Převod stránky na cestu k souboru je napsaný dvakrát s různými kandidáty (`czech-typography.ts`, `site-check.ts`).
+- [x] **A8 · nízká · krok 7 · reviewer: integrace závisí na skrytém pořadí.** `site-check` čte `sitemap.xml` z integrace sitemap a spoléhá, že už proběhlo `prune-images`; zaručuje to jen pořadí pole v `astro.config.ts:12`. Převod stránky na cestu k souboru je napsaný dvakrát s různými kandidáty (`czech-typography.ts`, `site-check.ts`). Hotovo v plánu 7A, `515c6dd` a `c911026` (`pageFile` v `tools/lib/page-file.ts`, `tools/integrations-order.test.ts`).
 - [ ] **A9 · nízká · krok 8 · reviewer: názvy a navigace.** `lib/content.ts` obsahuje pravidla zobrazení, ne obsah (lépe `visibility.ts`); `contentConflicts` používají jen testy. `tools/` a `integrations/` sdílejí tři názvy souborů. `src/` importuje z `tools/lib/{noise,cut}`. České názvy props (`bloky`, `vedouci`, `slovo`) jdou proti pravidlu „identifikátory anglicky“.
 - [ ] **A10 · nízká · krok 8 · reviewer: drobnosti v typech.** `PhotoFrame.astro` přetypuje `ramecek as 'drone'|'gopro'|'dslr'` (nový rámeček selže až při renderu); `Astro.site!` v `index.astro:43`; `as LabPage` v lab route; `telHref` předpokládá české číslo bez `+420` a schéma formát telefonu nekontroluje.
 
@@ -160,11 +161,11 @@ Bez úniků: web nemá ClientRouter, každá navigace je plné načtení a úkli
 
 - [ ] **C1 · střední · krok 7 · reviewer: `materials.css` je monolit (1680 řádků) a materiály jsou provázané.** Selektory přes všechny materiály `:is(.m-paper,.m-cardboard,.m-drone,.m-gopro,.m-dslr,.m-film).cast-N > .m__lift` (od ř. 60, blok pro každou úroveň) a `:not(...)` od ř. 85; řetězce o 4–5 úrovních (`.m-drone > .m__lift > .m__frame > .m-drone__phone > .m__photo`). Nový materiál = úpravy na několika místech.
   Oprava: `core.css` (`.m`, `.m__lift`, cast, náklon) + soubor na materiál vedle jeho `.astro`; bloky `cast-N` generovat smyčkou nebo nahradit custom property `--cast: N`. Zapsat pravidlo, kdy styl patří do `.css` a kdy do `<style>` komponenty (dnes v `styles/README.md` jen „Komponenty mají styly u sebe“).
-- [ ] **C2 · střední · krok 7 · ověřeno (`!important`) / reviewer: vrstvy `@layer` nikdo nevynucuje.** Pořadí je deklarované v `Layout.astro:50` a popsané v `styles/README.md`, ale nevrstvené CSS tiše přebije všechny vrstvy a nic to nehlídá. `Faq.astro:25` je `<style is:global>`; `hero/HeroWeather.astro:82` má jediné `!important`; vrstva `utilities` je deklarovaná a prázdná; `.visually-hidden` (`base.css:404`) je ve vrstvě `base`, takže ji přebije každé pravidlo komponenty.
+- [x] **C2 · střední · krok 7 · ověřeno (`!important`) / reviewer: vrstvy `@layer` nikdo nevynucuje.** Pořadí je deklarované v `Layout.astro:50` a popsané v `styles/README.md`, ale nevrstvené CSS tiše přebije všechny vrstvy a nic to nehlídá. `Faq.astro:25` je `<style is:global>`; `hero/HeroWeather.astro:82` má jediné `!important`; vrstva `utilities` je deklarovaná a prázdná; `.visually-hidden` (`base.css:404`) je ve vrstvě `base`, takže ji přebije každé pravidlo komponenty. Hotovo v plánu 7A, `c125915` (`tools/layers.test.ts`, `!important` pryč).
   Oprava: pravidlo stylelintu (průchod rootem), že každé pravidlo nejvyšší úrovně je v `@layer`; `.visually-hidden` do `utilities`; `!important` nahradit pravidlem ve vrstvě.
-- [ ] **C3 · nízká–střední · krok 7 · ověřeno (8 tokenů): mrtvé tokeny a selektory.** Nikde nečtené: `--depth-0..5`, `--section-gap`, `--reveal-shift`, `--z-dialog`, `--paper-brightness`, `--ambient-alpha`, `--light-gloss` (vše `tokens.css`), z generátoru `--color-primary/-secondary/-surface-alt/-shadow`, `--font-weight-display-*`, `--font-weight-body-sm`, `--rounded-none`. `--edge-*` žijí, jen se skládají v template literálech (`materials/types.ts:213-217`), takže je žádný lint nevidí. Selektor `.visually-hidden` nemá uživatele; `.m__tape-print--dots/stripes/waves` nemají statického uživatele (možná z props, ověřit).
+- [x] **C3 · nízká–střední · krok 7 · ověřeno (8 tokenů): mrtvé tokeny a selektory.** Nikde nečtené: `--depth-0..5`, `--section-gap`, `--reveal-shift`, `--z-dialog`, `--paper-brightness`, `--ambient-alpha`, `--light-gloss` (vše `tokens.css`), z generátoru `--color-primary/-secondary/-surface-alt/-shadow`, `--font-weight-display-*`, `--font-weight-body-sm`, `--rounded-none`. `--edge-*` žijí, jen se skládají v template literálech (`materials/types.ts:213-217`), takže je žádný lint nevidí. Selektor `.visually-hidden` nemá uživatele; `.m__tape-print--dots/stripes/waves` nemají statického uživatele (možná z props, ověřit). Hotovo v plánu 7A, `c125915` (`tools/dead-tokens.test.ts`; pět tokenů zůstává pro `design.md`, se zdůvodněním v testu).
   Oprava: test, že každá custom property z `tokens*.css` má aspoň jedno `var()` nebo shodu prefixu v template literálu, s allowlistem dynamických prefixů.
-- [ ] **C4 · střední · krok 7 (výkon) · ověřeno: 3,3 MB nepoužitých PNG.** `public/textures/{fibre,grain,plastic,cardboard,formation}-1024.png` (≈ 460–760 kB každé) nic nenačítá: tokeny používají jen `.webp`/`.avif` a testy si dlaždice staví samy. Zapisuje je `tools/generate-textures.ts:291` a `tools/import-texture.ts:88`. Každá regenerace přidá do historie gitu až 3,3 MB a soubory jdou i do `dist`.
+- [x] **C4 · střední · krok 7 (výkon) · ověřeno: 3,3 MB nepoužitých PNG.** `public/textures/{fibre,grain,plastic,cardboard,formation}-1024.png` (≈ 460–760 kB každé) nic nenačítá: tokeny používají jen `.webp`/`.avif` a testy si dlaždice staví samy. Zapisuje je `tools/generate-textures.ts:291` a `tools/import-texture.ts:88`. Každá regenerace přidá do historie gitu až 3,3 MB a soubory jdou i do `dist`. Hotovo v plánu 7A, `9ec27f9` (PNG v `frontend/src/assets/textures/`, `public/` pod 6 000 000 B). Velikosti stránek měří 7B.
   Oprava: PNG nezapisovat, `git rm`, přidat test rozpočtu velikosti `public/`.
 - [ ] **C5 · nízká · krok 8 · pravděpodobné: binárky nejsou bajtově stabilní.** Seedy jsou pevné, ale finální kódování jde přes `sharp`/libvips (`generate-textures.ts:228,251,277`, `generate-relief.ts`, `generate-logo.ts`, `import-texture.ts`); bajty WebP/AVIF závisí na verzi knihoven v `sharp`. Upgrade `sharp` může změnit všechny binárky.
   Oprava: pinovat `sharp` přesně, hashovat surová data pixelů (stabilní část), u ztrátového kódování hlídat jen velikost a σ.
@@ -225,9 +226,9 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 
 - [ ] **Z3 · krok 7 · ověřeno: rozpočet vrstev na telefonu se měří jen v poledne.** Počet je závislý na časování (25 platí jen při 0,9 s zatahování, potom 22) a test nepokrývá noc ani prosté zataženo. V noci při zatahování oblohy je 26 vrstev po 0,9 s; viz P41.
 - [ ] **Z4 · krok 7 · reviewer: mezerník na už zaškrtnutém přepínači nepošle událost.** Chromium i WebKit; opětovná volba z klávesnice jde šipkami. Zvážit při revizi přístupnosti.
-- [ ] **Z5 · krok 7 · reviewer: regex v `tools/paper-reach.test.ts` chytí jen `.m__lift > .m__paper`.** Holé `:global(.m__paper)` jinde zůstává nepoznané. Souvisí s G4.
+- [x] **Z5 · krok 7 · reviewer: regex v `tools/paper-reach.test.ts` chytí jen `.m__lift > .m__paper`.** Holé `:global(.m__paper)` jinde zůstává nepoznané. Souvisí s G4. Hotovo v plánu 7A, `fd6d250` a `2c072f9`.
 - [ ] **Z6 · krok 7 · ověřeno: komentář v `ops/nginx/security-headers.conf` jmenuje jen `csp.test.ts`.** Chybí zmínka, že hash se po změně hlavového skriptu generuje přes `make head`.
-- [ ] **Z7 · krok 7 · ověřeno: `head.source.ts` je globální skript (bez `export {}`).** Jména nejvyšší úrovně se můžou srazit s jiným souborem `.ts` bez exportu.
+- [x] **Z7 · krok 7 · ověřeno: `head.source.ts` je globální skript (bez `export {}`).** Jména nejvyšší úrovně se můžou srazit s jiným souborem `.ts` bez exportu. Hotovo v plánu 7A, `e72dcb2` (`export {}`).
 
 **Krok 8 (review commitů)**
 
@@ -377,7 +378,7 @@ Drobnosti z revizí plánu 6A (lišta o cookies, Zpět na každé stránce, ochr
 
 **Krok 7 (přístupnost, výkon, dokumentace)**
 
-- [ ] **Z49 · krok 7 · revize: `tools/i18n.test.ts` měří jen slova s diakritikou, a jen v `.astro` a `format.ts`.**
+- [x] **Z49 · krok 7 · revize: `tools/i18n.test.ts` měří jen slova s diakritikou, a jen v `.astro` a `format.ts`.** Hotovo v plánu 7A, `8a6c9a5` (měří i `lib/` a `scripts/`); věta bez diakritiky zůstává, viz Z68.
   - Česká věta bez diakritiky projde.
   - `lib/content.ts`, odkud plán 6A přestěhoval čtyři texty, `weather.ts` ani `panel.ts` se neměří.
   - Regulární výraz pro řádkový komentář by spolkl `//` uvnitř textu šablony (jen falešně negativní).
@@ -418,11 +419,29 @@ Drobnosti z revizí plánu 6B (titulky, popisy, strukturovaná data). Odškrtni 
 - [ ] **Z60 · krok 8 · revize: popis Galerie jmenuje „celotáborovou hru a táborové dny“ podle článků k albům**, ne podle fotek; police má jen odkazy na Rajče.
 - [ ] **Z61 · krok 8 · revize: titulek Ke stažení nemá test slibů** (jen popis) a testy titulků věří čerstvému `dist-prod`.
 - [ ] **Z62 · krok 8 · revize: název kroku v drobečkové navigaci u ročníku a H1 mají stejnou formulaci, ale ne společnou proměnnou.** Rozchod chytí test.
-- [ ] **Z63 · krok 7 · závěrečná revize: tábor s termínem bez `adresa` vypíše `Event` bez adresy místa.** Google adresu u akce vyžaduje; ročník 2028 zkopírovaný bez `adresa` by o ni tiše přišel. Řešení: schéma vyžaduje `adresa` u tábora s termínem.
+- [x] **Z63 · krok 7 · závěrečná revize: tábor s termínem bez `adresa` vypíše `Event` bez adresy místa.** Google adresu u akce vyžaduje; ročník 2028 zkopírovaný bez `adresa` by o ni tiše přišel. Řešení: schéma vyžaduje `adresa` u tábora s termínem. Hotovo v plánu 7A, `8a6c9a5` (schéma vyžaduje `adresa` u tábora s termínem).
 - [ ] **Z64 · krok 7 · závěrečná revize: `telephone` v datech spolku je v národním tvaru** (`736 210 687`). Google chce předvolbu; jen v datovém bloku `+420 736 210 687`, na stránce beze změny.
-- [ ] **Z65 · krok 7 · závěrečná revize: hlídače titulků, popisů a datových bloků čtou soubory `dist-prod`, ale jsou v Playwrightu**, který `make check` ani `make merge` nespouští. Titulek o 61 znacích projde do main. Přesunout je do `tools/site-check` nebo do Vitestu nad `dist-prod`.
-- [ ] **Z66 · krok 8 · závěrečná revize: titulek ročníku `{nazev} pro děti {od}–{do} let` nemá test délky.** Delší název ročníku by přešel 60 znaků.
+- [x] **Z65 · krok 7 · závěrečná revize: hlídače titulků, popisů a datových bloků čtou soubory `dist-prod`, ale jsou v Playwrightu**, který `make check` ani `make merge` nespouští. Titulek o 61 znacích projde do main. Přesunout je do `tools/site-check` nebo do Vitestu nad `dist-prod`. Hotovo v plánu 7A, `515c6dd` a `c911026` (`checkPageHeads` v `tools/site-check.ts` běží při každém sestavení).
+- [x] **Z66 · krok 8 · závěrečná revize: titulek ročníku `{nazev} pro děti {od}–{do} let` nemá test délky.** Delší název ročníku by přešel 60 znaků. Hotovo v plánu 7A, `515c6dd`: `checkPageHeads` měří titulek každé stránky k indexaci, i ročníku.
 - [ ] **Z67 · krok 8 · závěrečná revize: `<slot name="head" />` v `Layout.astro` už nic nepoužívá.** Druhý datový blok přes něj by chytil jen Playwright; slot odstranit, nebo napsat, proč zůstává.
+
+## 15. Odloženo z plánu 7A
+
+Drobnosti z revizí plánu 7A (hlídače, které chytí, co se rozjede). Odškrtni je s hashem commitu.
+
+**Krok 7, část 7D (opravy a dokumentace)**
+
+- [ ] **Z68 · krok 7 · revize: `tools/i18n.test.ts` pořád nezachytí českou větu bez diakritiky.** Zbytek Z49.
+- [ ] **Z69 · krok 7 · revize: komentář v `tools/public-budget.test.ts` říká „these three“, ale jmen je čtyři** (`cardboard`, `fibre`, `grain`, `plastic`).
+- [ ] **Z70 · krok 7 · revize: audit pohybu s `var()` může schovat další část `transition`.** Hodnota `var(--x)` se nerozbaluje (`tools/motion-audit.test.ts`).
+- [ ] **Z71 · krok 7 · revize: tokeny značky (`marker`) se kontrolují jen v první definici.** Druhá definice téhož tokenu by prošla.
+- [ ] **Z72 · krok 7 · revize: `transparent` se zakazuje jen jako barva výplně textu** (`tools/marker-css.test.ts`).
+- [ ] **Z73 · krok 7 · revize: složený název `var(--paper-${…})` drží při životě všechny barvy papíru, a komentář `//` ve frontmatter `.astro` se počítá jako čtení.** Mrtvý token papíru, nebo token jmenovaný jen v komentáři, tak `tools/dead-tokens.test.ts` nechytí.
+- [ ] **Z74 · krok 7 · revize: `checkEvents` v `tools/site-check.ts`: se dvěma tábory s termínem hlavní stránka přijme jakýkoli `Event`** (zobrazuje jen `mainEvent`). Shoda `Event` s táborem podle řetězců dat není vyzkoušená na skutečných datech a kontroly počtů z dřívějších Playwrightových testů se nepřevzaly.
+
+**Krok 8 (review commitů)**
+
+- [ ] **Z75 · krok 8 · revize: `tools/docs-paths.test.ts` ověřuje jen cesty s pěti předponami z plánu a existenci, ne obsah.** Odkaz na soubor bez `frontend/` (například `tools/…`, `src/…`) a čísla řádků v dokumentaci nehlídá.
 
 ## Co zachovat
 

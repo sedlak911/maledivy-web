@@ -1,5 +1,7 @@
 # Krok 6, část B: titulky, popisy a strukturovaná data (6B)
 
+**Stav:** hotovo (main 6b9d917)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Každá stránka řekne vyhledávači v titulku a popisu, co je a kde, slovy, která rodiče opravdu píšou. Strukturovaná data popíšou spolek, tábor a cestu ke stránce.
