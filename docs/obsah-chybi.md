@@ -110,7 +110,7 @@ Po potvrzení stačí `draft: true` smazat.
 
 ## Dokumenty (`frontend/src/content/documents.json`)
 
-- Dokumenty na rok 2027: posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, přihláška. Zobrazí se jen dokument s ročníkem 2027, dnes tedy žádný.
+- Dokumenty na rok 2027: posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, přihláška. Zobrazí se jen dokument s ročníkem 2027, dnes tedy žádný. Oddíl Pro média pod nimi na `/ke-stazeni/` je hotový a dokumenty nepotřebuje.
 
 ## Nové stránky (verze 0.1, PRODUCT.md § Struktura webu)
 

@@ -214,8 +214,10 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 
 **Krok 6 (cookie banner)**
 
-- [ ] **Z1 · krok 6 · ověřeno: hlavový skript je na 2 047 z 2 048 B.** Cookie banner se má pamatovat jako lišta, takže potřebuje bajty v hlavě. Je k tomu potřeba nový ADR o místě v hlavě (limit nastavil ADR 0020).
-- [ ] **Z2 · krok 6 · ověřeno: ostatní stránky po Zpět drží starý vzhled.** Hlavní stránku po Zpět (bfcache) srovná `pageshow`, ostatní stránky ne: noc přepnutá jinde se tam neprojeví. Oprava potřebuje bajty v hlavě, takže jde spolu s Z1.
+- [x] **Z1 · krok 6 · ověřeno: hlavový skript je na 2 047 z 2 048 B.** Cookie banner se má pamatovat jako lišta, takže potřebuje bajty v hlavě. Je k tomu potřeba nový ADR o místě v hlavě (limit nastavil ADR 0020).
+  Hotovo v plánu 6A (úkol 2, `0ce87fa`, `c09f438`): ADR 0025 zvedá limit na 2 304 B, hlava má 2 273 B. Lišta o cookies bajty nepotřebovala.
+- [x] **Z2 · krok 6 · ověřeno: ostatní stránky po Zpět drží starý vzhled.** Hlavní stránku po Zpět (bfcache) srovná `pageshow`, ostatní stránky ne: noc přepnutá jinde se tam neprojeví. Oprava potřebuje bajty v hlavě, takže jde spolu s Z1.
+  Hotovo v plánu 6A (úkol 2, `0ce87fa`, `c09f438`): hlava znovu nastaví vzhled, hodiny, Animace a zavřená oznámení na `pageshow` na každé stránce (ADR 0025); s nečitelným úložištěm nic nemění. Hlídá `every page comes back from Back as chosen on another page`.
 
 **Krok 7 (přístupnost, výkon, dokumentace)**
 
@@ -243,11 +245,13 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 - [ ] **Z18 · krok 8 · revize: hlava přijme poškozené písmeno volby slunce, stránka ne.** `head.source.ts:83-86` bere cokoli, `lighting.ts` `chosenOver` jen `d`/`n`. Sjednotit buď v `chosenOver` (vše kromě `n` je den), nebo v hlavě.
 - [ ] **Z19 · krok 8 · revize: `onShownAgain` se může spustit dvakrát,** pokud prohlížeč pošle `pageshow` a `visibilitychange` v různých úlohách (`shown-again.ts:20-25`). Držet `ran` do příštího `pagehide`.
 - [ ] **Z20 · krok 8 · revize: `ask` v `weather.ts:358-366` se měří od posledního dotazu, zapomenutí od stáří údaje.** Údaj starý 2 h 50 min se zapomene dřív, než se zeptá znovu; doplnit podmínku o stáří údaje.
-- [ ] **Z21 · krok 6 · revize: `showSettings` nemá pojistku pro formulář bez skupiny** (`head.source.ts:108-111`). Dnes bezpečné; hlídat při cookie liště (krok 6) a poznamenat u `GROUPS` v `SiteSettings.astro`.
+- [x] **Z21 · krok 6 · revize: `showSettings` nemá pojistku pro formulář bez skupiny** (`head.source.ts:108-111`). Dnes bezpečné; hlídat při cookie liště (krok 6) a poznamenat u `GROUPS` v `SiteSettings.astro`.
+  Hotovo v plánu 6A (úkol 1 `7e2babc`, úkol 2 `0ce87fa`): `showSettings` zapíše skupinu jen do kopie, která ji má; poznámka u `GROUPS` v `SiteSettings.astro`.
 - [x] **Z22 · krok 7 · revize: čtyři vteřiny úvodu se počítají od spuštění modulu hera, ne od prvního vykreslení.** Na pomalé lince panel čeká déle; zvážit čistě CSS záložní animaci po 4 s, nebo mez zapsat do `DESIGN.md` § Pohyb. Odpadá (2026-11-12): úvod po 4 s nahradila lišta jako ovládání přehrávače (uživatelské review P30) a sama od sebe se už neukazuje.
 - [ ] **Z23 · krok 7 · revize: časová osa hera se na slabém prohlížeči staví dvakrát** (s parallaxem, pak bez po `WEAK_EVENT`). Spustit `initMotion` před `initHero`, nebo číst `weakByNature` přímo v `initHero`.
 - [ ] **Z24 · krok 7 · revize: ADR 0020 nezapisuje, jak se pozná „přišel zevnitř“** (`head.source.ts:62`: Zpět vždy uvnitř, odkaz jen se stejným původem, reload nikdy). Doplnit větu do § Rozhodnutí.
-- [ ] **Z25 · krok 7 · revize: `DESIGN.md` § Den a noc říká, že hlavní stránka dohání, ale ne že ostatní ne** (Z2). Doplnit jednu větu.
+- [x] **Z25 · krok 7 · revize: `DESIGN.md` § Den a noc říká, že hlavní stránka dohání, ale ne že ostatní ne** (Z2). Doplnit jednu větu.
+  Hotovo v plánu 6A (úkol 2, `0ce87fa`): `DESIGN.md` § Den a noc říká, že po Zpět to platí na každé stránce, a že kartu přes západ slunce a skutečné slunce dohání jen hlavní stránka.
 - [ ] **Z26 · krok 7 · revize: komentáře se rozešly s kódem.** `motion-toggle.ts:33` (`pauseAsWeak` volá i `scene-dom.ts` pro lab) a `weather.ts:60` vs `head.source.ts:22` (tabulku drží `weather.ts`, ne `lighting.ts`); odkázat na `head-script.test.ts`.
 
 ## 9. Odloženo z plánu 3D
