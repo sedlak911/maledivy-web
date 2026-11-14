@@ -17,6 +17,7 @@ import sharp, { type Sharp } from 'sharp';
 import { BRAND_SIZES } from '../src/lib/brand-kit';
 import { roughenPath } from './generate-edges';
 import { LIGHT_DAY } from './generate-relief';
+import { TEXTURE_SOURCES_DIR } from './generate-textures';
 import { parseDesignMd } from './tokens-from-design';
 
 export const BRAND_SPEC = {
@@ -41,7 +42,6 @@ export const BRAND_SPEC = {
 } as const;
 
 const LOGO_SVG = fileURLToPath(new URL('../public/brand/logo-flat.svg', import.meta.url));
-const TEXTURES = fileURLToPath(new URL('../public/textures/', import.meta.url));
 const DESIGN_MD = fileURLToPath(new URL('../../DESIGN.md', import.meta.url));
 const TOKENS_CSS = fileURLToPath(new URL('../src/styles/tokens.css', import.meta.url));
 
@@ -98,7 +98,7 @@ interface Tile {
 }
 
 async function readTile(name: string): Promise<Tile> {
-  const { data, info } = await sharp(join(TEXTURES, `${name}-1024.png`))
+  const { data, info } = await sharp(join(TEXTURE_SOURCES_DIR, `${name}-1024.png`))
     .greyscale()
     .raw()
     .toBuffer({ resolveWithObject: true });

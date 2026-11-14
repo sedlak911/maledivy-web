@@ -12,7 +12,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { boxBlurWrap } from './lib/noise';
-import { encodeTexture, TEXTURE_CENTRE, type TextureOutput } from './generate-textures';
+import {
+  encodeTexture,
+  TEXTURE_CENTRE,
+  TEXTURE_SOURCES_DIR,
+  type TextureOutput,
+} from './generate-textures';
 
 export interface TextureSource {
   /** path relative to tools/ */
@@ -69,13 +74,16 @@ export async function importTexture(src: Buffer, spec: TextureSource): Promise<B
 
 async function writeAll(outDir: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
+  mkdirSync(TEXTURE_SOURCES_DIR, { recursive: true });
   for (const [name, spec] of Object.entries(TEXTURE_SOURCES)) {
     const src = readFileSync(new URL(spec.file, import.meta.url));
     const png = await importTexture(src, spec);
     const base = join(outDir, `${name}-${spec.size}`);
-    writeFileSync(`${base}.png`, png);
+    writeFileSync(join(TEXTURE_SOURCES_DIR, `${name}-${spec.size}.png`), png);
     writeFileSync(`${base}.${spec.output.format}`, await encodeTexture(png, spec.output));
-    console.log(`wrote ${base}.{png,${spec.output.format}} from ${spec.file} (${spec.license})`);
+    console.log(
+      `wrote ${base}.${spec.output.format} (+ PNG in ${TEXTURE_SOURCES_DIR}) from ${spec.file} (${spec.license})`,
+    );
   }
 }
 

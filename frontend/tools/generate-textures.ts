@@ -32,6 +32,10 @@ export const TEXTURE_KINDS: readonly TextureKind[] = [
   'speckle',
 ];
 export const TEXTURE_SIZE = 1024;
+/** where the lossless PNG intermediates live: nothing on the site loads them, so not in public/ (review C4) */
+export const TEXTURE_SOURCES_DIR = fileURLToPath(
+  new URL('../src/assets/textures/', import.meta.url),
+);
 export const TEXTURE_CENTRE = 0x80;
 const DESIGN_MD = fileURLToPath(new URL('../../DESIGN.md', import.meta.url));
 
@@ -354,15 +358,17 @@ export async function encodeTexture(png: Buffer, out: TextureOutput): Promise<Bu
 
 async function writeAll(outDir: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
+  mkdirSync(TEXTURE_SOURCES_DIR, { recursive: true });
   for (const kind of TEXTURE_KINDS) {
     const png = await generateTexture(kind);
     const base = join(outDir, `${kind}-${TEXTURE_SIZE}`);
     const out = TEXTURE_OUTPUT[kind];
     // the marker tile is RGB, 390 kB as PNG, and its tests build it themselves; nothing reads the
     // speckle PNG either (code review C4), so it is not written
-    if (kind !== 'marker' && kind !== 'speckle') writeFileSync(`${base}.png`, png);
+    if (kind !== 'marker' && kind !== 'speckle')
+      writeFileSync(join(TEXTURE_SOURCES_DIR, `${kind}-${TEXTURE_SIZE}.png`), png);
     writeFileSync(`${base}.${out.format}`, await encodeTexture(png, out));
-    console.log(`wrote ${base}.{png,${out.format}}`);
+    console.log(`wrote ${base}.${out.format} (+ PNG in ${TEXTURE_SOURCES_DIR})`);
   }
 }
 
