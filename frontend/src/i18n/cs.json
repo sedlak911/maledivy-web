@@ -243,7 +243,7 @@
     },
     "album": {
       "nazev": "Fotky: {album}",
-      "popis": "Fotky z akce {album} dětského tábora Maledivy v Borači u Doubravníku, vybrané a seřazené jako v albu."
+      "popis": "Fotky z akce {album} dětského tábora Maledivy, vybrané a seřazené jako v albu."
     },
     "prohlizec": {
       "popis": "Všechny fotky z akce {album} pod sebou."
