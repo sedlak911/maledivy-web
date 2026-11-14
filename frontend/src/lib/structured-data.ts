@@ -76,16 +76,25 @@ export function eventData(event: EventData, origin: string): object | undefined 
     description: campDescription(event),
     image: absolute('/brand/og.jpg', origin),
     organizer: { '@id': organiserId(origin) },
-    ...(event.cena?.rok === event.rok && {
-      offers: {
-        '@type': 'Offer',
-        price: event.cena.castka,
-        priceCurrency: 'CZK',
-        url: absolute(routes.registration, origin),
-      },
-    }),
+    ...(event.cena?.rok === event.rok &&
+      event.stav !== 'probehlo' && {
+        offers: {
+          '@type': 'Offer',
+          price: event.cena.castka,
+          priceCurrency: 'CZK',
+          url: absolute(routes.registration, origin),
+          availability: `${SCHEMA}/${AVAILABILITY[event.stav]}`,
+        },
+      }),
   };
 }
+
+/** Whether a place can be had: a search result must not offer a full camp; one that is over offers nothing. */
+const AVAILABILITY = {
+  pripravujeme: 'PreOrder',
+  'prihlasky-otevreny': 'InStock',
+  plno: 'SoldOut',
+} as const satisfies Record<Exclude<EventData['stav'], 'probehlo'>, string>;
 
 /** A step on the way to a page: its name is the page's H1, its path one of routes. */
 export interface Crumb {

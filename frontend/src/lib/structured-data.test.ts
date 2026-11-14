@@ -114,7 +114,18 @@ describe('structuredData', () => {
       price: 5500,
       priceCurrency: 'CZK',
       url: `https://dt-maledivy.cz${routes.registration}`,
+      availability: 'https://schema.org/PreOrder',
     });
+  });
+
+  it('an offer says whether places are left, and a camp that is over offers nothing', () => {
+    const priced = { ...dated, cena: { castka: 5500, rok: 2027 } };
+    const availability = (stav: EventData['stav']) =>
+      node(node(eventData({ ...priced, stav }, ORIGIN)).offers ?? {}).availability;
+    expect(availability('pripravujeme')).toBe('https://schema.org/PreOrder');
+    expect(availability('prihlasky-otevreny')).toBe('https://schema.org/InStock');
+    expect(availability('plno')).toBe('https://schema.org/SoldOut');
+    expect(node(eventData({ ...priced, stav: 'probehlo' }, ORIGIN)).offers).toBeUndefined();
   });
 });
 

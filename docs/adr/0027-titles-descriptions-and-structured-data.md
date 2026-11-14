@@ -26,7 +26,7 @@ Průzkum `research/hledana-slova.md` zjistil, že web staví na nápaditém hero
   - Seznam věcí čeká na majitele (`docs/obsah-chybi.md` § Hledání).
 - **Strukturovaná data** jsou v `lib/structured-data.ts` a Layout je zapíše jako jediný blok `application/ld+json` na stránku (props `structured` a `crumbs`).
   - `Organization` má `@id` (`/#spolek`), `name` (název spolku), `alternateName` (jméno webu), `logo` (PNG z kitu pro média), `description` (popis hlavní stránky), `foundingDate` (z `poradatel.odRoku`), IČO jako `identifier`, adresu, telefon, e-mail a `sameAs` ze `site.json`.
-  - `Event` dostane adresu místa (`PostalAddress` z `adresa` v `events/tabor-2027.json`: obec a PSČ), věk (`typicalAgeRange`), popis z `campDescription`, stav, způsob účasti (na místě) a obrázek. U nabídky má odkaz na přihlášku, a ta je jen s cenou téhož roku. Vypíše se jen s potvrzeným termínem a bez `draft`, takže dnes (2027 nemá termín) se nevypíše.
+  - `Event` dostane adresu místa (`PostalAddress` z `adresa` v `events/tabor-2027.json`: obec a PSČ), věk (`typicalAgeRange`), popis z `campDescription`, stav, způsob účasti (na místě) a obrázek. U nabídky má odkaz na přihlášku a dostupnost podle stavu (připravujeme `PreOrder`, přihlášky otevřené `InStock`, plno `SoldOut`); nabídka je jen s cenou téhož roku a po táboře žádná, aby výsledek hledání nenabízel plný nebo proběhlý tábor. Vypíše se jen s potvrzeným termínem a bez `draft`, takže dnes (2027 nemá termín) se nevypíše.
   - Podstránky dostanou `BreadcrumbList` od Úvodu; název kroku je H1 stránky. Hlavní stránka cestu nemá.
   - Stránka skrytá vyhledávačům (lab, stránky bez rámu, `noindex`) data nemá žádná.
   - `FAQPage` ani `Article` ne: FAQ výsledky Google už neukazuje (průzkum § 6) a články nepotřebují víc než titulek.
