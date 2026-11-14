@@ -5,6 +5,7 @@ import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { boardItems } from '../../lib/board';
 import { loadArticles, loadGallery } from '../../lib/load';
+import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /**
@@ -15,7 +16,11 @@ import { pageTitle } from '../../lib/title';
 const items = boardItems(await loadArticles(), await loadGallery());
 ---
 
-<Layout title={pageTitle(cs.pages.aktuality.nazev)} description={cs.pages.aktuality.popis}>
+<Layout
+  title={pageTitle(cs.pages.aktuality.nazev)}
+  description={cs.pages.aktuality.popis}
+  crumbs={[{ name: cs.nav.nastenka, path: routes.news }]}
+>
   <Sheet>
     <h1 class="display-lg">{cs.nav.nastenka}</h1>
     <Board items={items} />

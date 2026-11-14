@@ -6,6 +6,7 @@ import Layout from '../../layouts/Layout.astro';
 import { applicationActions, campYear, mainEvent } from '../../lib/content';
 import { fill } from '../../lib/format';
 import { loadDocuments, loadEvents } from '../../lib/load';
+import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /**
@@ -20,12 +21,17 @@ const year = campYear(events);
 const state = event?.stav ?? 'pripravujeme';
 const actions = applicationActions(event, await loadDocuments());
 const t = cs.pages.prihlaska;
+const heading = fill(t.nadpis, { rok: year });
 ---
 
-<Layout title={pageTitle(fill(t.nazev, { rok: year }))} description={fill(t.popis, { rok: year })}>
+<Layout
+  title={pageTitle(fill(t.nazev, { rok: year }))}
+  description={fill(t.popis, { rok: year })}
+  crumbs={[{ name: heading, path: routes.registration }]}
+>
   <Sheet>
     <div class="application">
-      <h1 class="display-lg">{fill(t.nadpis, { rok: year })}</h1>
+      <h1 class="display-lg">{heading}</h1>
       <p class="body measure">{cs.event.stav[state]}</p>
       <p class="application__actions">
         {actions.map(({ text, href, primary }, i) => (

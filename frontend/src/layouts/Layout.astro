@@ -16,6 +16,7 @@ import '../styles/motion.generated.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import { routes } from '../lib/routes';
+import { breadcrumbs, jsonLd, type Crumb } from '../lib/structured-data';
 import cs from '../i18n/cs.json';
 
 interface Props {
@@ -27,13 +28,30 @@ interface Props {
   chrome?: boolean;
   /** a page search engines should leave alone; the lab and the 404 are that anyway */
   noindex?: boolean;
+  /** what the page tells a search engine of the camp (lib/structured-data.ts) */
+  structured?: object[];
+  /** the way to the page from Úvod, which breadcrumbs adds; the landing has none */
+  crumbs?: readonly Crumb[];
 }
 
-const { title, description, lab = false, chrome = !lab, noindex = false } = Astro.props;
+const {
+  title,
+  description,
+  lab = false,
+  chrome = !lab,
+  noindex = false,
+  structured = [],
+  crumbs = [],
+} = Astro.props;
+const hidden = lab || !chrome || noindex;
 
 /** the lab and the 404 are no addresses of their own: nothing to share or to list */
 const address = chrome && !lab ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 const shareImage = new URL('/brand/og.jpg', Astro.site).href;
+/** the page's one data block, and none on a page search engines leave alone */
+const data = hidden
+  ? []
+  : [...structured, ...(crumbs.length > 0 ? [breadcrumbs(Astro.site!.href, crumbs)] : [])];
 
 /** with a hero the notice belongs to the first screen, which ends on the fold */
 const hasHero = Astro.slots.has('hero');
@@ -61,7 +79,7 @@ const notice = frame?.notice;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
-    {(lab || !chrome || noindex) && <meta name="robots" content="noindex, nofollow" />}
+    {hidden && <meta name="robots" content="noindex, nofollow" />}
     {address && (
       <>
         <link rel="canonical" href={address} />
@@ -80,6 +98,8 @@ const notice = frame?.notice;
       </>
     )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/* data, not a script: no CSP exception, see docs/ops/security.md */}
+    {data.length > 0 && <script is:inline type="application/ld+json" set:html={jsonLd(data)} />}
     <slot name="head" />
     <Font cssVariable="--font-face-display" preload />
     <Font cssVariable="--font-face-note" />

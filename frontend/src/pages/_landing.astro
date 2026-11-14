@@ -18,7 +18,7 @@ import cs from '../i18n/cs.json';
 import Layout from '../layouts/Layout.astro';
 import { ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
 import { formatTermin } from '../lib/format';
-import { jsonLd, structuredData } from '../lib/structured-data';
+import { structuredData } from '../lib/structured-data';
 import { pageTitle } from '../lib/title';
 import {
   loadArticles,
@@ -57,7 +57,8 @@ const reference = splitReferences(references).featured;
 /** newest first, no drafts: the first is the newest */
 const newest = articles[0];
 const showTheme = themeShown();
-const structured = jsonLd(structuredData(site, Astro.site!.href, event));
+/** the organiser and, once its dates are set, the camp: Layout writes them as the data block */
+const structured = structuredData(site, Astro.site!.href, event);
 /** the notes' seeds, by hand: a note keeps its tape and its lean whatever comes before it */
 const SEED = 3100;
 /** the card's strip: one, coral, not as wide as on a note (the card is twice as wide) */
@@ -69,9 +70,8 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
   chrome
   title={pageTitle(cs.pages.landing.nazev)}
   description={cs.pages.landing.popis}
+  {structured}
 >
-  {/* data, not a script: no CSP exception, see docs/ops/security.md */}
-  <script slot="head" is:inline type="application/ld+json" set:html={structured} />
   <Hero
     slot="hero"
     seed={event?.rok ?? 2027}

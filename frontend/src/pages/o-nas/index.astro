@@ -10,6 +10,7 @@ import Layout from '../../layouts/Layout.astro';
 import { splitReferences } from '../../lib/content';
 import { loadLanding, loadReferences, loadTeam } from '../../lib/load';
 import { photoFor } from '../../lib/photos';
+import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /** the camp and its people (PRODUCT.md § Stránky): what it is, a day there, the team */
@@ -21,7 +22,11 @@ const [landing, team, references] = await Promise.all([
 const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 ---
 
-<Layout title={pageTitle(cs.pages.oNas.nazev)} description={cs.pages.oNas.popis}>
+<Layout
+  title={pageTitle(cs.pages.oNas.nazev)}
+  description={cs.pages.oNas.popis}
+  crumbs={[{ name: cs.nav.oNas, path: routes.about }]}
+>
   <Sheet>
     <div class="about-us">
       <h1 class="display-lg">{cs.nav.oNas}</h1>

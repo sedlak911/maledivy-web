@@ -6,6 +6,7 @@ import { BRAND_FILES } from '../../src/lib/brand-kit';
 import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/lib/format';
 import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
+import { theme } from '../../src/theme/year';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { indexablePage } from '../../tools/sitemap';
 import { parseDesignMd } from '../../tools/tokens-from-design';
@@ -2892,6 +2893,127 @@ test.describe('pages of their own', () => {
     expect(wrong).toEqual([]);
   });
 
+  /**
+   * The structured data of the production build (plan 6B, Task 2), read from the files: every data
+   * block a page has, so a second one shows, parsed as a search engine parses it.
+   */
+  type Item = Record<string, unknown> & { '@type'?: string };
+  const builtFiles = () =>
+    (readdirSync(PROD, { recursive: true }) as string[]).filter((file) => file.endsWith('.html'));
+  const pathOf = (file: string) => `/${file.replace(/index\.html$/, '')}`;
+  const dataBlocks = (html: string) =>
+    [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(
+      (match) => match[1]!,
+    );
+  const itemsOf = (html: string) =>
+    dataBlocks(html).flatMap((block) => JSON.parse(block) as Item[]);
+
+  test('every data block on a built page is valid JSON for schema.org', () => {
+    const files = builtFiles();
+    expect(files.length, 'the production build is there').toBeGreaterThan(10);
+    const wrong = files.flatMap((file) => {
+      const html = readFileSync(`${PROD}/${file}`, 'utf8');
+      const blocks = dataBlocks(html);
+      if (blocks.length > 1) return [`${file}: ${blocks.length} data blocks`];
+      if (blocks.length === 0) return [];
+      // a page search engines are asked to leave alone tells them nothing either
+      if (!indexablePage(pathOf(file), html)) return [`${file}: data on a page not to index`];
+      let data: unknown;
+      try {
+        data = JSON.parse(blocks[0]!);
+      } catch (error) {
+        return [`${file}: ${String(error)}`];
+      }
+      if (!Array.isArray(data) || data.length === 0) return [`${file}: not a list of items`];
+      return (data as Item[])
+        .filter((item) => item['@context'] !== 'https://schema.org')
+        .map((item) => `${file}: ${item['@type']} without its @context`);
+    });
+    expect(wrong).toEqual([]);
+    expect(dataBlocks(readFileSync(`${PROD}/index.html`, 'utf8')), 'the landing').toHaveLength(1);
+  });
+
+  test('every indexed subpage has one breadcrumb trail ending at its own address', () => {
+    const pages = indexedPages();
+    expect(pages.length, 'the production build is there').toBeGreaterThan(10);
+    /** what a reader sees in the H1, the name the trail gives the page */
+    const heading = (html: string) =>
+      plain(
+        decodedOnce((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '').replace(/<[^>]+>/g, '')),
+      )
+        .replace(/\s+/g, ' ')
+        .trim();
+    const wrong = pages.flatMap((file) => {
+      const html = readFileSync(`${PROD}/${file}`, 'utf8');
+      const trails = itemsOf(html).filter((item) => item['@type'] === 'BreadcrumbList');
+      if (file === 'index.html')
+        return trails.length > 0 ? ['index.html: a trail on the landing'] : [];
+      if (trails.length !== 1) return [`${file}: ${trails.length} breadcrumb trails`];
+      const items = trails[0]!.itemListElement as {
+        position: number;
+        name: string;
+        item: string;
+      }[];
+      const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+      const last = items.at(-1)!;
+      return [
+        ...(items[0]?.name === cs.drobky.uvod && items[0].item === new URL('/', canonical).href
+          ? []
+          : [`starts at ${items[0]?.name} ${items[0]?.item}`]),
+        ...items
+          .filter(({ position }, i) => position !== i + 1)
+          .map(({ name, position }) => `${name} at position ${position}`),
+        // every step on the way is a page of its own, there to be found
+        ...items
+          .filter(({ item }) => !existsSync(`${PROD}${new URL(item).pathname}index.html`))
+          .map(({ item }) => `no page at ${item}`),
+        ...(last.item === canonical ? [] : [`ends at ${last.item}, not ${canonical}`]),
+        ...(last.name === heading(html) ? [] : [`names it ${last.name}, the H1 ${heading(html)}`]),
+      ].map((problem) => `${file}: ${problem}`);
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  test('production gives no Event while the camp has no date', () => {
+    // with its dates confirmed the camp is on the landing and on its year's page, nowhere else
+    const dated = Boolean(camp.od && camp.do && !camp.draft);
+    const withEvent = builtFiles()
+      .filter((file) =>
+        itemsOf(readFileSync(`${PROD}/${file}`, 'utf8')).some((item) => item['@type'] === 'Event'),
+      )
+      .sort();
+    expect(withEvent).toEqual(dated ? ['index.html', `tabor/${camp.rok}/index.html`].sort() : []);
+  });
+
+  test('drafts and the hidden theme reach no meta or data block', () => {
+    const privacyDraft = /^draft: true$/m.test(
+      readFileSync('src/content/privacy.md', 'utf8').split('---')[1]!,
+    );
+    const faq = Object.values(content('faq')) as { otazka: string; draft?: boolean }[];
+    const secrets = [
+      // the theme's word and the name of its typeface, while it is a secret (theme/current.ts)
+      ...(theme.draft ? [theme.slovo, theme.font].filter((word): word is string => !!word) : []),
+      ...faq.filter(({ draft }) => draft).map(({ otazka }) => otazka),
+      ...(privacyDraft ? [routes.privacy] : []),
+    ];
+    expect(secrets.length, 'something is still a draft today').toBeGreaterThan(0);
+    const files = builtFiles();
+    expect(files.length, 'the production build is there').toBeGreaterThan(10);
+    const wrong = files.flatMap((file) => {
+      const html = readFileSync(`${PROD}/${file}`, 'utf8');
+      const read = [
+        ...[...html.matchAll(/<title>[^<]*<\/title>|<meta\b[^>]*>/g)].map(([tag]) => tag),
+        ...itemsOf(html).map((item) => JSON.stringify(item)),
+      ]
+        .map((text) => plain(decodedOnce(text)))
+        .join('\n');
+      return secrets
+        .filter((secret) => read.includes(secret))
+        .map((secret) => `${file}: ${secret}`);
+    });
+    expect(wrong).toEqual([]);
+  });
+
   test('rss is valid and lists the articles', async ({ page, request }) => {
     const res = await request.get('/rss.xml');
     expect(res.status()).toBe(200);
@@ -2949,8 +3071,11 @@ test.describe('pages of their own', () => {
   ]) {
     test(`a page without hero runs no script but the head one: ${path}`, async ({ page }) => {
       await open(page, path);
+      // the structured data are a data block, nothing runs them
       const scripts = await page.evaluate(() =>
-        [...document.scripts].map((script) => script.getAttribute('src')),
+        [...document.querySelectorAll('script:not([type="application/ld+json"])')].map((script) =>
+          script.getAttribute('src'),
+        ),
       );
       expect(scripts).toEqual([null]);
     });
@@ -3466,7 +3591,9 @@ test.describe('the whole site', () => {
     ]) {
       await open(page, path);
       const scripts = await page.evaluate(() =>
-        [...document.scripts].map((script) => script.getAttribute('src')),
+        [...document.querySelectorAll('script:not([type="application/ld+json"])')].map((script) =>
+          script.getAttribute('src'),
+        ),
       );
       expect(scripts, path).toEqual([null]);
     }

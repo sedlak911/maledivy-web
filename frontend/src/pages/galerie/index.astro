@@ -9,12 +9,17 @@ import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { loadGallery } from '../../lib/load';
+import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 const albums = await loadGallery();
 ---
 
-<Layout title={pageTitle(cs.pages.galerie.nazev)} description={cs.pages.galerie.popis}>
+<Layout
+  title={pageTitle(cs.pages.galerie.nazev)}
+  description={cs.pages.galerie.popis}
+  crumbs={[{ name: cs.gallery.nadpis, path: routes.gallery }]}
+>
   <Sheet>
     <h1 class="display-lg">{cs.gallery.nadpis}</h1>
     <Shelf albums={albums} />

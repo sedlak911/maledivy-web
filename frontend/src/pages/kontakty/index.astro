@@ -6,6 +6,7 @@ import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { fill, telHref } from '../../lib/format';
 import { loadSite, loadTeam } from '../../lib/load';
+import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /** who to call and who runs the camp (PRODUCT.md § Stránky); joining the team is on /o-nas/ */
@@ -17,6 +18,7 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
 <Layout
   title={pageTitle(cs.pages.kontakty.nazev)}
   description={fill(cs.pages.kontakty.popis, { jmeno: kontakt.jmeno })}
+  crumbs={[{ name: cs.nav.kontakty, path: routes.contacts }]}
 >
   <Sheet>
     <h1 class="display-lg">{cs.nav.kontakty}</h1>

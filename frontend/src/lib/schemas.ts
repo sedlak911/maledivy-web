@@ -34,6 +34,11 @@ export const eventSchema = z
     do: isoDate.optional(),
     delkaDni: z.number().int().positive().optional(),
     misto: z.string().min(1),
+    /** the postal address of the place, as Pošta pro děti in landing.json gives it (structured data) */
+    adresa: z
+      .object({ obec: z.string().min(1), psc: z.string().regex(/^\d{3} \d{2}$/) })
+      .strict()
+      .optional(),
     vek: z.object({ od: z.number().int(), do: z.number().int() }).strict(),
     kapacita: z.number().int().positive().optional(),
     volnaMista: z.number().int().nonnegative().optional(),

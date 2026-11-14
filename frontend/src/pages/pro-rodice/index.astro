@@ -5,13 +5,18 @@ import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { loadFaq, loadLanding, loadSite } from '../../lib/load';
+import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /** what repeats every year (PRODUCT.md § Stránky): the people are on /o-nas/, contacts on /kontakty/ */
 const [site, landing, faq] = await Promise.all([loadSite(), loadLanding(), loadFaq()]);
 ---
 
-<Layout title={pageTitle(cs.pages.proRodice.nazev)} description={cs.pages.proRodice.popis}>
+<Layout
+  title={pageTitle(cs.pages.proRodice.nazev)}
+  description={cs.pages.proRodice.popis}
+  crumbs={[{ name: cs.nav.proRodice, path: routes.parents }]}
+>
   <Sheet>
     <div class="for-parents">
       <ParentsInfo heading="h1" bloky={landing.proRodice} kontakt={site.kontakt} />

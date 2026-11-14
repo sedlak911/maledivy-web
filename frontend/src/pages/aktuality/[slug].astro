@@ -14,10 +14,15 @@ export async function getStaticPaths() {
   return articles.map(({ id }) => ({ params: { slug: id } }));
 }
 
-const { titulek, datum, autor, body, draft, Content } = await renderArticle(Astro.params.slug);
+const { slug } = Astro.params;
+const { titulek, datum, autor, body, draft, Content } = await renderArticle(slug);
+const crumbs = [
+  { name: cs.nav.nastenka, path: routes.news },
+  { name: titulek, path: routes.article(slug) },
+];
 ---
 
-<Layout title={pageTitle(titulek)} description={excerpt(body) || titulek}>
+<Layout title={pageTitle(titulek)} description={excerpt(body) || titulek} {crumbs}>
   <Sheet as="article">
     <header class="article__head">
       <h1 class="display-lg">{titulek}</h1>

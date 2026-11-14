@@ -8,6 +8,7 @@ import { campYear, currentDocuments, mainEvent } from '../../lib/content';
 import { downloadsDescription } from '../../lib/descriptions';
 import { fill } from '../../lib/format';
 import { loadDocuments, loadEvents } from '../../lib/load';
+import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /**
@@ -23,6 +24,7 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
 <Layout
   title={pageTitle(cs.pages.keStazeni.nazev)}
   description={downloadsDescription(year, ofTheYear.length > 0)}
+  crumbs={[{ name: cs.nav.keStazeni, path: routes.downloads }]}
 >
   <Sheet>
     <div class="documents">

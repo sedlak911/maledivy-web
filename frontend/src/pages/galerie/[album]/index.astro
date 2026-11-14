@@ -24,11 +24,16 @@ export async function getStaticPaths() {
 
 const { album } = Astro.props;
 const photos = album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor)));
+const crumbs = [
+  { name: cs.gallery.nadpis, path: routes.gallery },
+  { name: album.nazev, path: routes.album(album.id) },
+];
 ---
 
 <Layout
   title={pageTitle(fill(cs.pages.album.nazev, { album: album.nazev }))}
   description={fill(cs.pages.album.popis, { album: album.nazev })}
+  {crumbs}
 >
   <Sheet>
     <h1 class="display-lg">{album.nazev}</h1>

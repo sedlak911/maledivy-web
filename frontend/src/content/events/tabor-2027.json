@@ -5,6 +5,10 @@
   "stav": "pripravujeme",
   "delkaDni": 14,
   "misto": "Borač u Doubravníku",
+  "adresa": {
+    "obec": "Borač",
+    "psc": "592 61"
+  },
   "vek": {
     "od": 6,
     "do": 16

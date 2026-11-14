@@ -1,28 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import type { EventData, SiteData } from './schemas';
-import { jsonLd, structuredData } from './structured-data';
+import campJson from '../content/events/tabor-2027.json';
+import cs from '../i18n/cs.json';
+import { BRAND_FILES } from './brand-kit';
+import { campDescription } from './descriptions';
+import { routes } from './routes';
+import { eventSchema, type EventData, type SiteData } from './schemas';
+import { breadcrumbs, eventData, jsonLd, structuredData } from './structured-data';
 
+/** as Astro.site gives it: the origin with its slash */
 const ORIGIN = 'https://dt-maledivy.cz/';
 const site = {
   slogan: 'x',
-  poradatel: { nazev: 'Spolek z. s.', ico: '14185946', adresa: 'Nové sady 988/2, 602 00 Brno' },
+  poradatel: {
+    nazev: 'Spolek z. s.',
+    ico: '14185946',
+    adresa: 'Nové sady 988/2, 602 00 Brno',
+    odRoku: 2022,
+  },
   kontakt: { jmeno: 'J', telefon: '736 210 687', email: 'a@b.cz' },
   socialni: [{ nazev: 'Instagram', url: 'https://www.instagram.com/x/' }],
 } as unknown as SiteData;
-const camp = {
-  typ: 'tabor',
-  nazev: 'Letní tábor 2027',
-  rok: 2027,
-  stav: 'pripravujeme',
-  misto: 'Borač u Doubravníku',
-  vek: { od: 6, do: 16 },
-  zahrnuje: [],
-} as unknown as EventData;
+/** the camp as the content has it: its place and ages, no dates yet */
+const camp = eventSchema.parse(campJson);
+const dated: EventData = { ...camp, od: '2027-07-03', do: '2027-07-17' };
 const typeOf = (found: object[]) => found.map((item) => (item as { '@type': string })['@type']);
+const node = (item: unknown) => item as Record<string, unknown>;
 
 describe('structuredData', () => {
   it('describes the organiser from site.json', () => {
-    const [organiser] = structuredData(site, ORIGIN) as Record<string, unknown>[];
+    const [organiser] = structuredData(site, ORIGIN);
     expect(organiser).toMatchObject({
       '@context': 'https://schema.org',
       '@type': 'Organization',
@@ -36,43 +42,119 @@ describe('structuredData', () => {
     });
   });
 
-  it('gives no Event without a confirmed date', () => {
-    expect(typeOf(structuredData(site, ORIGIN, camp))).toEqual(['Organization']);
+  it('the organisation names its logo, founding year and other name', () => {
+    const png = BRAND_FILES.find(({ id }) => id === 'logoPng')!;
+    const [organiser] = structuredData(site, ORIGIN);
+    expect(organiser).toMatchObject({
+      '@id': 'https://dt-maledivy.cz/#spolek',
+      alternateName: cs.nazevWebu,
+      logo: `https://dt-maledivy.cz/brand/${png.file}`,
+      description: cs.pages.landing.popis,
+      foundingDate: '2022',
+    });
+    expect(node(organiser).logo).toMatch(/\.png$/);
   });
 
-  it('gives no Event from a draft', () => {
-    const draft = { ...camp, od: '2027-07-03', do: '2027-07-17', draft: true };
-    expect(typeOf(structuredData(site, ORIGIN, draft))).toEqual(['Organization']);
-  });
-
-  it('gives an Event with its dates and place once they are confirmed', () => {
-    const dated = { ...camp, od: '2027-07-03', do: '2027-07-17' };
-    const [, event] = structuredData(site, ORIGIN, dated) as Record<string, unknown>[];
+  it('an event with dates gives its address, ages and description', () => {
+    const event = eventData(dated, ORIGIN);
     expect(event).toMatchObject({
+      '@context': 'https://schema.org',
       '@type': 'Event',
       name: 'Letní tábor 2027',
       startDate: '2027-07-03',
       endDate: '2027-07-17',
-      location: { '@type': 'Place', name: 'Borač u Doubravníku' },
-      organizer: { '@type': 'Organization', name: 'Spolek z. s.' },
+      eventStatus: 'https://schema.org/EventScheduled',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: {
+        '@type': 'Place',
+        name: 'Borač u Doubravníku',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Borač',
+          postalCode: '592 61',
+          addressCountry: 'CZ',
+        },
+      },
+      typicalAgeRange: '6-16',
+      description: campDescription(dated),
+      image: 'https://dt-maledivy.cz/brand/og.jpg',
+      organizer: { '@id': 'https://dt-maledivy.cz/#spolek' },
+    });
+    // the landing gives it after the organisation it points to
+    expect(typeOf(structuredData(site, ORIGIN, dated))).toEqual(['Organization', 'Event']);
+    expect(structuredData(site, ORIGIN, dated)[1]).toEqual(event);
+    // a place with no address entered is named, never given an address
+    expect(node(eventData({ ...dated, adresa: undefined }, ORIGIN)).location).toEqual({
+      '@type': 'Place',
+      name: 'Borač u Doubravníku',
     });
   });
 
-  it('offers a price only for the year of the camp', () => {
-    const dated = { ...camp, od: '2027-07-03', do: '2027-07-17' };
-    const old = { ...dated, cena: { castka: 5000, rok: 2026 } };
-    const now = { ...dated, cena: { castka: 5500, rok: 2027 } };
-    const offersOf = (event: EventData) =>
-      (structuredData(site, ORIGIN, event)[1] as Record<string, unknown>).offers;
-    expect(offersOf(old)).toBeUndefined();
-    expect(offersOf(now)).toMatchObject({ price: 5500, priceCurrency: 'CZK' });
+  it('an event without dates or in draft gives no Event', () => {
+    const draft = { ...dated, draft: true };
+    expect(eventData(camp, ORIGIN)).toBeUndefined();
+    expect(eventData(draft, ORIGIN)).toBeUndefined();
+    expect(typeOf(structuredData(site, ORIGIN, camp))).toEqual(['Organization']);
+    expect(typeOf(structuredData(site, ORIGIN, draft))).toEqual(['Organization']);
+  });
+
+  it('an offer carries the sign-up address, and only with the price of the year', () => {
+    const offersOf = (event: EventData) => node(eventData(event, ORIGIN)).offers;
+    expect(offersOf({ ...dated, cena: { castka: 5000, rok: 2026 } })).toBeUndefined();
+    expect(offersOf({ ...dated, cena: undefined })).toBeUndefined();
+    expect(offersOf({ ...dated, cena: { castka: 5500, rok: 2027 } })).toEqual({
+      '@type': 'Offer',
+      price: 5500,
+      priceCurrency: 'CZK',
+      url: `https://dt-maledivy.cz${routes.registration}`,
+    });
+  });
+});
+
+describe('breadcrumbs', () => {
+  it('breadcrumbs start at Úvod and number their items from 1', () => {
+    const trail = [
+      { name: cs.nav.nastenka, path: routes.news },
+      { name: 'Po stopách Borače', path: routes.article('po-stopach-borace') },
+    ];
+    // canonical as Layout gives it: the page's path against the site
+    const canonical = (path: string) => new URL(path, ORIGIN).href;
+    expect(breadcrumbs(ORIGIN, trail)).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: cs.drobky.uvod, item: canonical(routes.home) },
+        { '@type': 'ListItem', position: 2, name: 'Nástěnka', item: canonical(routes.news) },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: 'Po stopách Borače',
+          item: 'https://dt-maledivy.cz/aktuality/po-stopach-borace/',
+        },
+      ],
+    });
+    expect(cs.drobky.uvod).toBe('Úvod');
   });
 });
 
 describe('jsonLd', () => {
-  it('escapes a closing script tag', () => {
-    const text = jsonLd([{ name: '</script><script>alert(1)</script>' }]);
+  it('a name with </script> cannot end the data block', () => {
+    const name = '</script><script>alert(1)</script>"&';
+    const data = [
+      ...structuredData({ ...site, poradatel: { ...site.poradatel, nazev: name } }, ORIGIN, {
+        ...dated,
+        nazev: name,
+        misto: name,
+      }),
+      breadcrumbs(ORIGIN, [{ name, path: '/aktuality/x/' }]),
+    ];
+    const text = jsonLd(data);
+    expect(text).not.toMatch(/<\/script/i);
     expect(text).not.toContain('<');
-    expect(JSON.parse(text)).toEqual([{ name: '</script><script>alert(1)</script>' }]);
+    const [organiser, event, trail] = JSON.parse(text) as Record<string, unknown>[];
+    expect(organiser!.name).toBe(name);
+    expect(event!.name).toBe(name);
+    expect(node(event!.location).name).toBe(name);
+    expect((trail!.itemListElement as { name: string }[])[1]!.name).toBe(name);
   });
 });
