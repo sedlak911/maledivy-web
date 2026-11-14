@@ -5,6 +5,7 @@
  * This is the readable source. `make head` (tools/generate-head.ts) builds the shipped
  * `head.inline.js` from it and writes its CSP hash into ops/nginx/security-headers.conf.
  */
+export {};
 const doc = document;
 const on = addEventListener;
 const data = doc.documentElement.dataset;
