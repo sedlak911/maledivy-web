@@ -9,7 +9,7 @@ Web nesbírá cookies, ale pamatuje si volby návštěvníka (ADR 0020). ADR 001
 ## Rozhodnutí
 
 - **Lišta o cookies je `CookieNote.astro`.**
-  - Kartonový pruh (`Cardboard`, kraft) přišpendlený dole přes šířku okna, na něm papírová lampička a lístek `Paper` s větou a tlačítkem Rozumím (`data-notice-close="cookies"`). Věta je v `cs.json` → `cookies`: „Tento web nesbírá cookies. V prohlížeči si pamatuje jen vaše volby: den a noc, pauzu animací a zavřená oznámení.“
+  - Kartonový pruh (`Cardboard`, kraft) dole v okně přes celou šířku, na něm papírová lampička a lístek `Paper` s větou a tlačítkem Rozumím (`data-notice-close="cookies"`). Věta je v `cs.json` → `cookies`: „Tento web nesbírá cookies. V prohlížeči si pamatuje jen vaše volby: den a noc, pauzu animací a zavřená oznámení.“
   - Je to další oznámení hlavového skriptu (ADR 0020): Rozumím přidá `cookies` do seznamu zavřených oznámení a do úložiště a pravidlo ve stylu ji od prvního vykreslení skryje. Na to nepotřebovala žádný bajt v hlavě.
   - Ukáže se jen tam, kde hlavový skript běžel (`html[data-season]`). Bez něj by ji nic nezavřelo a web nic nesbírá, což říká i patička. Bez JS se tedy neukáže vůbec.
   - Po zavření lampička zhasne (`opacity` jejího světla, malovaný radiální přechod jako slunce a oheň v hero, ne filtr) a pak obojí odjede dolů (`translate`, `opacity`). Znovu se neukáže.

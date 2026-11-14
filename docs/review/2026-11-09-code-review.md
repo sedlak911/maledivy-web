@@ -35,6 +35,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 5A ([oddíl 10](#10-odloženo-z-plánu-5a)) | Z37 (5B); Z35, Z38, Z39 (krok 7); Z36 (krok 8) |
 | Odloženo z plánu 5B ([oddíl 11](#11-odloženo-z-plánu-5b)) | Z40, Z41 (krok 7); Z42, Z43 (krok 8) |
 | Odloženo z plánu 5C ([oddíl 12](#12-odloženo-z-plánu-5c)) | Z44–Z46 (krok 7); Z47, Z48 (krok 8) |
+| Odloženo z plánu 6A ([oddíl 13](#13-odloženo-z-plánu-6a)) | Z49–Z53 (krok 7); Z54 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -368,6 +369,33 @@ Drobnosti z revizí plánu 5C (kino). Odškrtni je s hashem commitu.
   - Test závěsů běží jen na počítači.
   - Poslední fotka bez JS nemá kontrolu `top ≥ 0`.
   - Zrušení `inert` se ověřuje jen po Odejít, ne po Esc prohlížeče, `pagehide` ani po odmítnutém `requestFullscreen` (kód má jednu cestu přes `done()`).
+
+## 13. Odloženo z plánu 6A
+
+Drobnosti z revizí plánu 6A (lišta o cookies, Zpět na každé stránce, ochrana osobních údajů, Ke stažení, `cs.json`). Odškrtni je s hashem commitu.
+
+**Krok 7 (přístupnost, výkon, dokumentace)**
+
+- [ ] **Z49 · krok 7 · revize: `tools/i18n.test.ts` měří jen slova s diakritikou, a jen v `.astro` a `format.ts`.**
+  - Česká věta bez diakritiky projde.
+  - `lib/content.ts`, odkud plán 6A přestěhoval čtyři texty, `weather.ts` ani `panel.ts` se neměří.
+  - Regulární výraz pro řádkový komentář by spolkl `//` uvnitř textu šablony (jen falešně negativní).
+- [ ] **Z50 · krok 7 · revize: `BrandKit.astro` čte `DESIGN.md` a `public/brand` přes `process.cwd()`.** Funguje jen sestavení spuštěné z `frontend/`; generátor cestu bere z `import.meta.url`, stránka by měla taky.
+- [ ] **Z51 · krok 7 · revize: SVG ke stažení má po stranách asi 18 % prázdna, PNG je oříznuté k inkoustu.**
+  - `logo-flat.svg` (viewBox 4000 × 800) je zároveň maska loga v hero, takže se měnit nesmí.
+  - Novinář, který použije obě verze, dostane jiné okraje.
+  - Řešení: generátor zapíše oříznutou kopii (`inkBox` už okraj počítá), nebo lísteček okraj zmíní.
+- [ ] **Z52 · krok 7 · revize: profilový a úvodní obrázek jsou PNG po zhruba 1 MB.** Ke stažení to stačí; JPG vedle by víc sedělo k doporučení Facebooku.
+- [ ] **Z53 · krok 7 · revize: po Rozumím z klávesnice jde fokus na `main`.** Lišta je v DOM poslední, takže kdo k ní došel tabulátorem, začne další Tab zase nahoře. Zvážit první odkaz patičky a zapsat to k ADR 0025.
+
+**Krok 8 (review commitů)**
+
+- [ ] **Z54 · krok 8 · revize: mezery v testech plánu 6A.**
+  - Náklon Rozumím při stisku nemá ověřenou velikost.
+  - Test, že citace z `privacy.md` nejdou na stránku, je tenký.
+  - Chybí test, že stránka ochrany údajů v produkci po zveřejnění opravdu existuje.
+  - Místo pro lištu (`scroll-padding` 14 a 9 rem) je odhad z naměřených výšek, ne výpočet.
+  - Test titulků potřebuje sestavený `dist`.
 
 ## Co zachovat
 
