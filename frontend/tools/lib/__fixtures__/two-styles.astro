@@ -1,0 +1,45 @@
+---
+// a component with two style blocks, one of them global, and a style attribute (review focus 3)
+const tilt = '--card-tilt: 2deg';
+---
+
+<div class="card" style="color: var(--ink-navy); --card-shift: 1px">
+  <p class="card__title" style={tilt}></p>
+</div>
+
+<style>
+  @layer components {
+    .card {
+      padding: var(--space-m);
+
+      & > p {
+        margin: 0;
+      }
+
+      .note & {
+        rotate: 1deg;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          translate: 0 -2px;
+        }
+      }
+    }
+  }
+</style>
+
+<style is:global>
+  .card--loud,
+  .card--quiet {
+    & .card__title {
+      color: var(--color-heading);
+    }
+  }
+
+  @keyframes card-sway {
+    from {
+      rotate: 0deg;
+    }
+  }
+</style>

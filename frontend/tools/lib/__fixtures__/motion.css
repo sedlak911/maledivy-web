@@ -1,0 +1,43 @@
+/* the first rule and the first keyframes move what may not move or cannot be checked; the rest may */
+.hall {
+  transition: var(--hall-move);
+  transition:
+    translate 1s,
+    var(--hall-more);
+  transition-property: var(--hall-fade);
+  transition: var(--dur-fast) var(--ease-out);
+  transition: 1s;
+  transition: filter 1s;
+  -webkit-transition: box-shadow 1s;
+}
+
+@keyframes hall-glow {
+  to {
+    box-shadow: 0 0 4px rgb(var(--shadow-rgb) / 0.2);
+  }
+}
+
+.fine {
+  transition: translate var(--dur-fast) var(--ease-out);
+  transition: var(--dur-fast) var(--ease-out) opacity;
+  transition: display var(--dur-base) var(--ease-in) var(--dur-fast) allow-discrete;
+  transition: scale calc(var(--dur-fast) / 2) cubic-bezier(0.3, 0, 0, 1);
+  transition: rotate var(--dur-swing) steps(4, end);
+  transition: none;
+  transition-property: translate, opacity;
+  --hall-fade: opacity var(--dur-fast);
+}
+
+.fine--listed {
+  --hall-move: translate 1s, filter 1s;
+}
+
+@keyframes hall-sway {
+  from {
+    rotate: 0deg;
+  }
+
+  to {
+    translate: 0 -2px;
+  }
+}

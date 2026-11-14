@@ -1,0 +1,37 @@
+/* every declaration of the first rule reads the light by a fixed number; none of the second does */
+.fixed {
+  --a: #fff;
+  --b: #ffffff;
+  --c: #ffff;
+  --d: white;
+  --e: rgb(255, 255, 255);
+  --f: rgb(255 255 255 / 0.4);
+  --g: rgba(255, 255, 255, 0.5);
+  --h: hsl(0 0% 100%);
+  --i: 255 255 255;
+  --j: 0 0 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  background-image: linear-gradient(135deg, var(--paper-sun), var(--paper-coral));
+  border-image-source: linear-gradient(-135deg, var(--paper-sun), var(--paper-coral));
+  rotate: 225deg;
+  --k: 0.375turn;
+  background: linear-gradient(to right bottom, var(--paper-sun), var(--paper-coral));
+  filter: brightness(90%);
+  translate: -0.4px -0.4px;
+  color: #fdfcf7;
+}
+
+.fine {
+  white-space: nowrap;
+  color: var(--paper-note-white);
+  background: rgb(var(--light-rgb) / 0.4);
+  box-shadow: 0 0 0 1px rgb(var(--shadow-rgb) / 0.2);
+  rotate: -45deg;
+  background-image: linear-gradient(var(--light-angle), var(--paper-sun), var(--paper-coral));
+  mask-image: linear-gradient(#000 0 0);
+  border-image-source: url('/textures/white.webp');
+  inset: 0 0 0;
+  --l: 147deg;
+  --m: 60 38 20;
+  filter: brightness(var(--face-top-light));
+}

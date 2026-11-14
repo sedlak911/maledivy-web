@@ -1,0 +1,35 @@
+/* the marker headings written another way, every value moved within its rule: nothing to find */
+:root {
+  --ink-navy: #123456;
+  --color-heading: var(--ink-navy);
+  --tex-marker: url('/textures/marker-1024.webp');
+  --marker-size: 9.5em;
+  --marker-veil-md: 0.25;
+  --marker-veil-sm: 0.45;
+  --heading-rgb: 18 52 86;
+}
+
+@layer base {
+  @supports (paint-order: stroke fill) and (background-clip: text) {
+    @media screen and (forced-colors: none) {
+      :is(.display-hero, .display-lg):not(.on-dark *, .flat-ink) {
+        margin: -0.3em -0.12em -0.2em;
+        padding: 0.3em 0.12em 0.2em;
+        color: transparent;
+        -webkit-text-stroke: 0.015em var(--color-heading);
+        paint-order: stroke;
+        background-image: var(--tex-marker), linear-gradient(var(--color-heading) 0 0);
+        background-size: var(--marker-size), auto;
+        background-clip: text;
+      }
+
+      :is(.display-hero, .display-lg):not(.on-dark *, .flat-ink) > * {
+        color: var(--color-heading);
+      }
+
+      :is(.display-hero, .display-lg):not(.on-dark *, .flat-ink)::selection {
+        -webkit-text-fill-color: var(--paper-white);
+      }
+    }
+  }
+}

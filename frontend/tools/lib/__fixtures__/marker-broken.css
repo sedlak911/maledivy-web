@@ -1,0 +1,36 @@
+/* the marker headings with each rule broken once */
+:root {
+  --ink-navy: #123456;
+  --color-heading: var(--ink-navy);
+  --tex-marker: url('/textures/marker-512.png');
+  --marker-size: 120px;
+  --marker-veil-md: 1.2;
+  --marker-veil-sm: 0.5;
+  --heading-rgb: 18 48 74;
+}
+
+@layer base {
+  @supports (background-clip: text) and (paint-order: stroke fill) {
+    @media screen and (forced-colors: none) {
+      :is(.display-hero, .display-lg):not(.flat-ink) {
+        padding: 0.3em 0.1em;
+        margin: -0.25em -0.1em;
+        color: transparent;
+        -webkit-text-stroke: 0.012em var(--ink-coral);
+        paint-order: stroke fill;
+        background-image: linear-gradient(var(--color-heading) 0 0), var(--tex-marker);
+        background-clip: text;
+        background-blend-mode: multiply;
+        text-shadow: 0 1px 0 var(--paper-cream);
+      }
+
+      :is(.display-hero, .display-lg):not(.flat-ink, .on-dark *) > * {
+        color: var(--ink-coral);
+      }
+    }
+  }
+
+  .display-md {
+    color: transparent;
+  }
+}

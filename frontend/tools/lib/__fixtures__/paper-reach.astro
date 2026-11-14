@@ -1,0 +1,45 @@
+---
+// every rule of the first block names Paper's inner sheet; none of the second does
+---
+
+<div class="card"></div>
+
+<style>
+  .card {
+    display: grid;
+  }
+
+  .card :global(.m__paper) {
+    padding: 0;
+  }
+
+  .card > :global(.m > .m__lift > .m__paper) {
+    padding: 0;
+  }
+
+  .card :global(.m__lift > .m__paper) {
+    padding: 0;
+  }
+
+  .card:has(:global(.m__paper)) {
+    gap: 0;
+  }
+
+  .card {
+    & :global(.m__paper) {
+      padding: 0;
+
+      & > p {
+        margin: 0;
+      }
+    }
+  }
+</style>
+
+<style>
+  .card :global(.m__papers),
+  .card :global(.m__paper-fold),
+  .card :global(.m__lift) {
+    padding: 0;
+  }
+</style>
