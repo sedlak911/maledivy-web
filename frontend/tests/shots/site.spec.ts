@@ -2974,6 +2974,24 @@ test.describe('pages of their own', () => {
     expect(wrong).toEqual([]);
   });
 
+  test('every page carrying an Event also carries the Organization it points to', () => {
+    // an @id resolves on its own page only: the organiser goes with its camp, wherever that is
+    const wrong = builtFiles().flatMap((file) => {
+      const items = itemsOf(readFileSync(`${PROD}/${file}`, 'utf8'));
+      const organisers = new Set(
+        items.filter((item) => item['@type'] === 'Organization').map((item) => item['@id']),
+      );
+      return items
+        .filter((item) => item['@type'] === 'Event')
+        .filter((event) => !organisers.has((event.organizer as { '@id'?: string })['@id']))
+        .map(() => `${file}: an Event whose organiser is not on the page`);
+    });
+    expect(wrong).toEqual([]);
+    // the year's page gives the organiser with its camp, so it is there before the dates are too
+    const year = itemsOf(readFileSync(`${PROD}/tabor/${camp.rok}/index.html`, 'utf8'));
+    expect(year.map((item) => item['@type'])).toContain('Organization');
+  });
+
   test('production gives no Event while the camp has no date', () => {
     // with its dates confirmed the camp is on the landing and on its year's page, nowhere else
     const dated = Boolean(camp.od && camp.do && !camp.draft);

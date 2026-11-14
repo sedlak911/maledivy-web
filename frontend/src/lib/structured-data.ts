@@ -6,8 +6,9 @@ import type { EventData, SiteData } from './schemas';
 
 /**
  * What a search engine reads about the camp, only from what the content files confirm (plan 6B).
- * Layout writes it as the page's one data block: the organiser and the camp on the landing, the
- * camp on its year's page, and on every other page the way there from Úvod.
+ * Layout writes it as the page's one data block: the organiser and its camp on the landing and on
+ * the year's page (the camp points to the organiser by @id, which resolves on its own page only),
+ * and on every page but the landing the way there from Úvod.
  */
 
 const SCHEMA = 'https://schema.org';

@@ -90,6 +90,13 @@ describe('structuredData', () => {
     });
   });
 
+  it('the Event points to the organisation given with it', () => {
+    // what the landing and the year's page pass to Layout: the organiser first, then its camp
+    const [organiser, event] = structuredData(site, ORIGIN, dated).map(node);
+    expect(node(event!.organizer)['@id']).toBe(organiser!['@id']);
+    expect(organiser!['@type']).toBe('Organization');
+  });
+
   it('an event without dates or in draft gives no Event', () => {
     const draft = { ...dated, draft: true };
     expect(eventData(camp, ORIGIN)).toBeUndefined();

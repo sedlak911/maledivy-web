@@ -6,9 +6,9 @@ import Layout from '../../layouts/Layout.astro';
 import { ctaFor, leaderPhone, nurseOf, yearPages } from '../../lib/content';
 import { campDescription, yearDescription } from '../../lib/descriptions';
 import { fill } from '../../lib/format';
-import { loadEvents, loadTeam } from '../../lib/load';
+import { loadEvents, loadSite, loadTeam } from '../../lib/load';
 import { routes } from '../../lib/routes';
-import { eventData } from '../../lib/structured-data';
+import { structuredData } from '../../lib/structured-data';
 import { pageTitle } from '../../lib/title';
 
 /**
@@ -23,7 +23,7 @@ export async function getStaticPaths() {
 }
 
 const { rok, event } = Astro.props;
-const team = await loadTeam();
+const [team, site] = await Promise.all([loadTeam(), loadSite()]);
 const vedouci = leaderPhone(team);
 const zdravotnice = nurseOf(team);
 const name = `${cs.nav.tabor} ${rok}`;
@@ -32,12 +32,15 @@ const title = event
   ? fill(cs.pages.tabor.nazev, { nazev: event.nazev, od: event.vek.od, do: event.vek.do })
   : name;
 const description = event ? campDescription(event) : yearDescription(rok);
-/** the camp once its dates are set; the trail names the page by its H1 */
-const camp = event && eventData(event, Astro.site!.href);
+/**
+ * the organiser and, once its dates are set, the camp: the Event names its organiser by @id, which
+ * resolves on its own page only. The trail names the page by its H1.
+ */
+const structured = structuredData(site, Astro.site!.href, event);
 const crumbs = [{ name: event?.nazev ?? name, path: routes.year(rok) }];
 ---
 
-<Layout title={pageTitle(title)} {description} structured={camp ? [camp] : []} {crumbs}>
+<Layout title={pageTitle(title)} {description} {structured} {crumbs}>
   <Sheet>
     {event ? (
       <EventCard event={event} cta={ctaFor(event)} vedouci={vedouci} {zdravotnice} heading="h1" />
