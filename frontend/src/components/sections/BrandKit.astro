@@ -1,0 +1,136 @@
+---
+/**
+ * The kit for the media under the documents on /ke-stazeni/ (plan 6A, decision 4; DESIGN.md
+ * § Components → Pro média): a note on the big sheet for each file, with the link that downloads
+ * it under the camp's name, its size in pixels and in bytes; then a swatch of paper for each colour
+ * of the core palette with its token's name and hex from DESIGN.md. A swatch shows the colour its
+ * hex names by night too, where the papers around it turn to their moonlit tones: its item sets
+ * the token back to the day's value for itself. The notes are glued down, without tape, so the
+ * page needs no hardware.
+ */
+import { readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parseDesignMd } from '../../../tools/tokens-from-design';
+import cs from '../../i18n/cs.json';
+import { BRAND_FILES, BRAND_PALETTE, BRAND_SIZES, type BrandFile } from '../../lib/brand-kit';
+import { fill, formatVelikost } from '../../lib/format';
+import { POINT_TONES } from '../../lib/notes';
+import Paper from '../materials/Paper.astro';
+import { pageSeed } from '../materials/types';
+import Note from '../Note.astro';
+
+const t = cs.brandKit;
+const { colors } = parseDesignMd(readFileSync(resolve(process.cwd(), '..', 'DESIGN.md'), 'utf8'));
+/** the pixels of each file, from the sizes the generator draws at; a vector has none */
+const pixels: Record<BrandFile['id'], string | undefined> = {
+  logoSvg: undefined,
+  logoPng: fill(t.sirka, { sirka: BRAND_SIZES.logo.width }),
+  profil: fill(t.rozmery, { sirka: BRAND_SIZES.profil.width, vyska: BRAND_SIZES.profil.height }),
+  uvod: fill(t.rozmery, { sirka: BRAND_SIZES.uvod.width, vyska: BRAND_SIZES.uvod.height }),
+};
+const files = BRAND_FILES.map(({ id, file, download }) => ({
+  href: `/brand/${file}`,
+  download,
+  label: t.soubory[id],
+  pixels: pixels[id],
+  size: formatVelikost(statSync(resolve(process.cwd(), 'public/brand', file)).size),
+}));
+const swatches = BRAND_PALETTE.map((color) => {
+  const token = `paper-${color}`;
+  return { color, token, hex: colors[token]! };
+});
+const seed = pageSeed(Astro);
+const lean = (i: number) => (i % 2 ? 1 : -1);
+---
+
+<section class="brand-kit" aria-labelledby="pro-media">
+  <h2 class="display-md" id="pro-media">
+    {t.nadpis}
+  </h2>
+  <ul class="brand-kit__files">
+    {files.map(({ href, download, label, pixels, size }, i) => (
+      <li class="brand-kit__file">
+        <Note
+          tone={POINT_TONES[i % POINT_TONES.length]!}
+          seed={seed + i}
+          tiltSign={lean(i)}
+          tape={false}
+        >
+          <a class="tap-link body brand-kit__link" href={href} download={download}>
+            {label}
+          </a>
+          <p class="body-sm">
+            {pixels && <span class="brand-kit__pixels">{pixels}, </span>}
+            <span class="brand-kit__size">{size}</span>
+          </p>
+        </Note>
+      </li>
+    ))}
+  </ul>
+  <h3 class="display-sm">{t.barvy}</h3>
+  <ul class="brand-kit__swatches">
+    {swatches.map(({ color, token, hex }, i) => (
+      <li class="brand-kit__swatch" data-token={token} style={`--${token}: ${hex}`}>
+        <Paper color={color} lift={1} tilt="xs" tiltSign={lean(i)} class="brand-kit__chip">
+          <span class="brand-kit__face"></span>
+        </Paper>
+        <p class="body-sm">
+          <span class="brand-kit__token">{token}</span> <span>{hex}</span>
+        </p>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  @layer components {
+    .brand-kit {
+      display: grid;
+      gap: var(--space-m);
+    }
+
+    .brand-kit__files,
+    .brand-kit__swatches {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .brand-kit__files {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--space-m);
+    }
+
+    .brand-kit__link {
+      font-weight: 700;
+    }
+
+    .brand-kit__swatches {
+      grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+      gap: var(--space-m) var(--space-s);
+    }
+
+    .brand-kit__swatch {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .brand-kit :global(.brand-kit__chip) {
+      --paper-pad: 0;
+    }
+
+    .brand-kit__face {
+      display: block;
+      block-size: 4.5rem;
+    }
+
+    .brand-kit__pixels {
+      white-space: nowrap;
+    }
+
+    .brand-kit__token {
+      display: block;
+    }
+  }
+</style>

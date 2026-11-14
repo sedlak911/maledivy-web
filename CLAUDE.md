@@ -29,6 +29,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `frontend/src/lib/photo-id.ts` | `photoId` (jméno souboru → stabilní adresa) a `photoTransitionName`; `ALBUM_MODES`, jediné místo vyhrazených jmen režimů alba (`prohlizec`, `kino`, `stahnout`): odtud je bere schéma (fotka se tak jmenovat nesmí), `routes.mode` i mapa webu. |
 | `frontend/src/components/paper-tag.css` | Jeden styl papírového štítku pro filtr nástěnky i štítky režimů alba. |
 | `frontend/src/components/sections/FramedPhoto.astro` | Obraz v O nás: rám se svislou fotkou. Vykreslí se jen s `landing.obraz`. |
+| `frontend/src/components/sections/BrandKit.astro`, `frontend/src/lib/brand-kit.ts` | Ke stažení → Pro média: lístečky se soubory kitu (kreslí je `tools/generate-brand.ts`) a vzorky jádra palety z `DESIGN.md`. |
 | `frontend/src/components/drawings/` | Kreslené instaxy pro hromádku bez fotek (nikdy skutečná fotka). |
 | `frontend/src/scripts/bar-arrived.ts` | Lišta hlavní stránky se chová jako ovládání videopřehrávače (review P30). |
 | `frontend/src/pages/_landing.astro` | Tělo hlavní stránky (lísteček za lístečkem); sdílí ho `/` a `lab/behem-tabora`. |
@@ -56,7 +57,7 @@ make shots     # Playwright snapshoty lab a skutečných stránek do frontend/la
 make check     # lint + lint DESIGN.md + vitest + produkční sestavení s kontrolou webu; to musí projít main
 make merge     # make check, pak fast-forward main na aktuální větev (nikdy nepushuje; fast-forward nespustí žádný git hook)
 make hooks     # .githooks/: make check před pushem a merge commitem
-make brand     # logo: nav, hero, logo-flat.svg, metadata (tools/generate-logo.ts)
+make brand     # logo: nav, hero, logo-flat.svg, metadata (tools/generate-logo.ts), pak z něj kit pro média na /ke-stazeni/ (tools/generate-brand.ts)
 make motion    # křivka zhoupnutí --ease-swing (tools/generate-motion.ts)
 make head      # hlavový skript: head.inline.js a jeho hash v CSP ze head.source.ts (tools/generate-head.ts, ADR 0020)
 make assets    # tokens + textures + edges + motion + brand + head (vše generované, deterministické)

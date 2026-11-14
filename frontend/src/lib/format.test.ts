@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  fill,
   formatDate,
   formatDny,
   formatFotky,
   formatKc,
   formatMista,
   formatTermin,
+  formatVelikost,
   pragueDay,
   telHref,
 } from './format';
@@ -78,5 +80,30 @@ describe('formatFotky', () => {
     expect(formatFotky(1)).toBe('1 fotka');
     expect(formatFotky(3)).toBe('3 fotky');
     expect(formatFotky(12)).toBe('12 fotek');
+  });
+});
+
+describe('formatVelikost', () => {
+  it('says a file size the way the documents do', () => {
+    expect(formatVelikost(236_400)).toBe('236 kB');
+    expect(formatVelikost(52_556)).toBe('53 kB');
+    expect(formatVelikost(800)).toBe('1 kB');
+  });
+  it('from a megabyte on, in MB with a decimal comma', () => {
+    expect(formatVelikost(1_000_000)).toBe('1 MB');
+    expect(formatVelikost(1_449_000)).toBe('1,4 MB');
+    expect(formatVelikost(12_380_000)).toBe('12,4 MB');
+  });
+});
+
+describe('fill', () => {
+  it('puts each value in its place in a sentence of cs.json', () => {
+    expect(fill('Obrázek {sirka} × {vyska}', { sirka: 1640, vyska: 624 })).toBe(
+      'Obrázek 1640 × 624',
+    );
+    expect(fill('{n} s, {n} s', { n: 2 })).toBe('2 s, 2 s');
+  });
+  it('a place without its value is a mistake, not a hole in the page', () => {
+    expect(() => fill('Tábor {rok}', {})).toThrow(/rok/);
   });
 });

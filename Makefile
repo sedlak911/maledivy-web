@@ -62,7 +62,7 @@ edges: ## regenerate torn/deckle/pinking strips and roughened shapes
 motion: ## regenerate the swing easing token
 	$(FRONTEND) motion
 
-brand: ## regenerate the logo (nav, hero, flat SVG, metadata)
+brand: ## regenerate the logo (nav, hero, flat SVG, metadata), then the media kit drawn from it
 	$(FRONTEND) brand
 
 head: ## the head script from head.source.ts, with its hash in the CSP (ADR 0020)

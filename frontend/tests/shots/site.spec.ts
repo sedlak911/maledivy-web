@@ -1,11 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { expect, type Page, test } from './base';
-import { formatDate, formatKc, formatTermin } from '../../src/lib/format';
+import { BRAND_FILES } from '../../src/lib/brand-kit';
+import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/lib/format';
 import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
 import { contrastRatio } from '../../tools/lib/contrast';
+import { parseDesignMd } from '../../tools/tokens-from-design';
 import { animatedProps, clickInBar, cookieNoteClosed, openSettings, settled } from './helpers';
 
 /**
@@ -2629,6 +2631,66 @@ test.describe('pages of their own', () => {
     expect(gone.status()).toBe(404);
   });
 
+  test('the downloads page offers the logo, the colours and the social images', async ({
+    page,
+  }) => {
+    await open(page, '/ke-stazeni/');
+    const kit = page.locator('main .brand-kit');
+    await expect(kit.locator('h2')).toHaveText(cs.brandKit.nadpis);
+    // under the documents (plan 6A, decision 4)
+    const below = await page.evaluate(() => {
+      const docs = document.querySelector('main :is(.envelope, .documents__empty)')!;
+      const kitEl = document.querySelector('main .brand-kit')!;
+      return Boolean(docs.compareDocumentPosition(kitEl) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(below).toBe(true);
+
+    // every file is there, saved under the camp's name, and the slip says its real size
+    const slips = await kit.locator('.brand-kit__file').evaluateAll((els) =>
+      els.map((el) => ({
+        href: el.querySelector('a')!.getAttribute('href')!,
+        download: el.querySelector('a')!.getAttribute('download')!,
+        size: el.querySelector('.brand-kit__size')!.textContent!.trim(),
+      })),
+    );
+    expect(slips.map(({ href }) => href)).toEqual(BRAND_FILES.map(({ file }) => `/brand/${file}`));
+    for (const { href, download, size } of slips) {
+      expect((await page.request.get(href)).status(), href).toBe(200);
+      expect(download, href).toMatch(/^dt-maledivy-[a-z0-9-]+\.(svg|png)$/);
+      expect(plain(size), href).toBe(formatVelikost(statSync(`public${href}`).size));
+    }
+
+    // the core of the palette, each swatch a token of DESIGN.md in its own colour (by day)
+    const design = readFileSync('../DESIGN.md', 'utf8');
+    const { colors } = parseDesignMd(design);
+    const core = design
+      .match(/jádro je \*\*([^*]+)\*\*/)![1]!
+      .split(' + ')
+      .map((name) => `paper-${name}`);
+    const swatches = await kit.locator('[data-token]').evaluateAll((els) =>
+      els.map((el) => ({
+        token: (el as HTMLElement).dataset.token!,
+        text: el.textContent!.replace(/\s+/g, ' ').trim(),
+        color: getComputedStyle(el.querySelector('.m__paper')!).backgroundColor,
+      })),
+    );
+    expect(swatches.map(({ token }) => token)).toEqual(core);
+    for (const { token, text, color } of swatches) {
+      const hex = colors[token]!;
+      expect(hex, token).toMatch(/^#[0-9A-F]{6}$/);
+      expect(text, token).toBe(`${token} ${hex}`);
+      expect(color, token).toBe(rgb(hex));
+    }
+    // by night the papers around turn moonlit, and a swatch still shows the colour its hex names
+    await page.evaluate(() => localStorage.setItem('lighting-mode', 'noc'));
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('data-lighting', 'night');
+    const night = await kit
+      .locator('[data-token] .m__paper')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+    expect(night).toEqual(swatches.map(({ token }) => rgb(colors[token]!)));
+  });
+
   test('the board and the page for parents carry their names from the menu', async ({ page }) => {
     await open(page, '/aktuality/');
     await expect(page.locator('main h1')).toHaveText('Nástěnka');
@@ -3275,12 +3337,14 @@ test.describe('the whole site', () => {
     }
   });
 
-  // the landing page, an album of 48 photos, the shelf and the quick viewer of those 48, under the
-  // logo of the bar (plans 5A and 5B); and the cinema, which is paper alone under that cardboard
-  // logo: its photos are projected, no print (plan 5C)
+  // the landing page, the downloads with their kit for the media (plan 6A), an album of 48 photos,
+  // the shelf and the quick viewer of those 48, under the logo of the bar (plans 5A and 5B); and
+  // the cinema, which is paper alone under that cardboard logo: its photos are projected, no print
+  // (plan 5C)
   const HALL = ['paper', 'cardboard'];
   for (const [path, only] of [
     ['/'],
+    ['/ke-stazeni/'],
     ['/lab/album/'],
     ['/galerie/'],
     ['/lab/police/'],

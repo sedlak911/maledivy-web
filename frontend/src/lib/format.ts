@@ -44,6 +44,20 @@ export function formatDny(n: number): string {
   return `${n} dní`;
 }
 
+/** A sentence of cs.json with its places filled: `{rok}` takes `values.rok`. */
+export function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => {
+    if (!(key in values)) throw new Error(`fill: no value for {${key}} in "${template}"`);
+    return String(values[key]);
+  });
+}
+
+/** a file's size as the documents give it (documents.json: "236 kB"), 1 kB = 1000 B */
+export function formatVelikost(bytes: number): string {
+  if (bytes < 999_500) return `${Math.max(1, Math.round(bytes / 1000))} kB`;
+  return `${String(Math.round(bytes / 100_000) / 10).replace('.', ',')} MB`;
+}
+
 export function telHref(telefon: string): string {
   return `tel:+420${telefon.replace(/\s/g, '')}`;
 }

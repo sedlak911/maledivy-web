@@ -1,5 +1,6 @@
 ---
 import DocumentEnvelope from '../../components/DocumentEnvelope.astro';
+import BrandKit from '../../components/sections/BrandKit.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
@@ -8,8 +9,8 @@ import { loadDocuments, loadEvents } from '../../lib/load';
 
 /**
  * Everything to download on one page, the documents first (PRODUCT.md § Stránky): the documents
- * of the coming camp only, since last year's form must not look like this year's. Logos, banners,
- * T-shirt prints and wallpapers come under them in step 6.
+ * of the coming camp only, since last year's form must not look like this year's. Under them the
+ * kit for the media: the logo, the colours and the pictures for social networks (plan 6A).
  */
 const [events, documents] = await Promise.all([loadEvents(), loadDocuments()]);
 const year = campYear(events);
@@ -31,6 +32,7 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
           <p class="body measure">{cs.documents.zadne.replace('{rok}', String(year))}</p>
         </section>
       )}
+      <BrandKit />
     </div>
   </Sheet>
 </Layout>

@@ -613,6 +613,8 @@ Upevnění a drobnosti na listu (špendlík, sponka, washi, kolíček) popisuje 
 
 **Dokumenty**: v sekci Pro rodiče blok „Dokumenty“ jako obálka (parchment, `cut`) s vykukujícími listy; každý dokument je papírový proužek s názvem, ročníkem a velikostí. Dokument bez platného ročníku se nezobrazí.
 
+**Pro média** (`BrandKit.astro`, na `/ke-stazeni/` pod dokumenty, plán 6A): každý soubor je lísteček na velkém listu (tóny lístečků, bez pásky, sousedé se naklánějí opačně) s odkazem, který soubor stáhne pod jménem `dt-maledivy-…`, a pod ním rozměry a velikost souboru. Pod lístečky vzorky jádra palety: `Paper` v barvě tokenu, pod ním název a hex z front matter. Vzorek má svou denní barvu i v noci, protože hex vedle něj mluví o ní; papíry kolem něj jsou v měsíčním světle. Obrázky kreslí `tools/generate-brand.ts` (`make brand`, po logu) z `logo-flat.svg` a dlaždic webu: logo PNG na průhledném pozadí, profilový obrázek 1080 × 1080 (logo na `paper-cream`) a úvodní obrázek pro Facebook 1640 × 624 (logo na štítku `paper-rim` nalepeném na kraftovém kartonu, inkoust nikdy přímo na kraftu). Papír i karton mají v průměru barvu svého tokenu jako na webu (dlaždice přes `hard-light`, síla z `--tex-strength-*`).
+
 **Podpis na papír** (verze 0.2): `SignaturePad`, parchment list s linkou a popiskem „Podpis zákonného zástupce“, kreslí se prstem nebo myší fixem barvy ink (canvas, tah 2,5 px s mírnou proměnlivou šířkou), tlačítko „Smazat a podepsat znovu“ jako sekundární. Výsledek se vkládá do PDF přihlášky.
 
 **404**: kartonový list s utrženým rohem, slogan „Tady ostrov není“, odkazy na galerii a úvod, bez animace.
@@ -770,8 +772,10 @@ frontend/src/
   theme/<rok>/             ← tematická vrstva: SVG prvky, Pribeh.astro, HeroProp.astro, theme.css (jen když téma nějakou hodnotu potřebuje)
 frontend/public/textures/grain-1024.webp, fibre-1024.webp, marker-1024.webp, cardboard-1024.avif (+ .png mezivýstupy kromě markeru, SOURCES.md)
 frontend/public/brand/logo-nav-{240,480,720}.{avif,webp}, logo-hero-{600,1200,1760}.{avif,webp} (jen lab), logo-flat.svg (maska loga v hero)
+frontend/public/brand/logo-1024.png, profil-1080.png, uvod-facebook-1640x624.png   ← kit pro média ke stažení (tools/generate-brand.ts)
 frontend/src/assets/brand/logo-source.svg, logo.generated.json   ← zdroj majitele a metadata generátoru
 frontend/tools/generate-logo.ts    ← štítek loga: čištění zdroje, SDF, sprej, střih (tools/lib/raster.ts, contour.ts)
+frontend/tools/generate-brand.ts   ← kit pro média z logo-flat.svg a dlaždic textur (seznam souborů v src/lib/brand-kit.ts)
 frontend/public/edges/{torn,deckle,pinking}-{top,bottom}-{1,2,3}.svg, torn-rim-*, deckle-rim-*, rip-shade-{near,far}-top-*, rip-rim-bottom-*, tape-{1,2,3}.svg, flute.svg
 frontend/tools/generate-clouds.ts  ← obrysy čtyř mraků z tabulky boulí (src/assets/shapes/cloud*.svg), běží v `npm run edges` před okraji
 frontend/tools/generate-edges.ts   ← build-time generátor okrajů (fBm podél normály cesty) + src/styles/edges.generated.css
