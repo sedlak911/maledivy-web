@@ -410,7 +410,7 @@ export interface Camp {
 /**
  * A search result must not promise a camp that has no date yet (ADR 0027): an Event goes out only
  * for a camp whose dates are confirmed and that is no draft, on the landing and on its year's page;
- * such a camp's year page gives it.
+ * such a camp's landing and year page both give it.
  */
 export function checkEvents(pages: BuiltPage[], camps: Camp[]): string[] {
   const confirmed = camps.filter((camp) => camp.od && camp.do && !camp.draft);
@@ -426,10 +426,13 @@ export function checkEvents(pages: BuiltPage[], camps: Camp[]): string[] {
         : [`${path}: an Event away from the landing and its year's page`];
     }),
   );
+  // a confirmed camp is on the landing and on its year's page, both
   for (const camp of confirmed) {
-    const year = pages.find(({ path }) => path === routes.year(camp.rok));
-    if (year && events(year.html).length === 0) {
-      problems.push(`${year.path}: its camp has confirmed dates, but the page gives no Event`);
+    for (const shown of [routes.home, routes.year(camp.rok)]) {
+      const page = pages.find(({ path }) => path === shown);
+      if (page && events(page.html).length === 0) {
+        problems.push(`${page.path}: its camp has confirmed dates, but the page gives no Event`);
+      }
     }
   }
   return problems;

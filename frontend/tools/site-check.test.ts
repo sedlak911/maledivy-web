@@ -565,6 +565,9 @@ describe('checkEvents: an Event only for a camp with confirmed dates', () => {
     expect(checkEvents([withEvent('/'), page('/tabor/2027/', '')], [dated])).toEqual([
       '/tabor/2027/: its camp has confirmed dates, but the page gives no Event',
     ]);
+    expect(checkEvents([page('/', ''), withEvent('/tabor/2027/')], [dated])).toEqual([
+      '/: its camp has confirmed dates, but the page gives no Event',
+    ]);
   });
 });
 
