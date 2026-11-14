@@ -169,6 +169,19 @@ function unexcused(found: Reach[]): string[] {
     .map(show);
 }
 
+/** allowances no reach uses any more: a fixed reach must leave the list, or it excuses its return */
+function unusedAllowances(found: Reach[]): string[] {
+  const files = new Set([...Object.keys(ALLOWED), ...Object.keys(ALSO_ALLOWED)]);
+  return [...files].flatMap((file) => {
+    const left = [...(ALLOWED[file] ?? []), ...(ALSO_ALLOWED[file]?.selectors ?? [])];
+    for (const { selector } of found.filter((r) => r.file === file)) {
+      const at = left.indexOf(selector);
+      if (at >= 0) left.splice(at, 1);
+    }
+    return left.map((selector) => `${file}: allowance for ${selector} is unused, drop it`);
+  });
+}
+
 describe('paper padding', () => {
   const found = () => [...reaches(cssRules()), ...textReaches(codeOutsideCss())];
 
@@ -193,6 +206,19 @@ describe('paper padding', () => {
     // one old reach of Team.astro is fixed and a new one written: the count stays, the reach is caught
     const fresh = { file: today[gone].file, line: 1, selector: '.team :global(.m__paper)' };
     expect(unexcused([...today.filter((_, i) => i !== gone), fresh])).toEqual([show(fresh)]);
+  });
+
+  it('every allowance still excuses a reach: a fixed one is dropped from the list', () => {
+    expect(unusedAllowances(found()), 'allowance for a reach that is gone: drop it').toEqual([]);
+  });
+
+  it('an allowance whose reach is fixed shows as unused', () => {
+    const today = found();
+    const gone = today.findIndex((r) => r.file === 'src/components/sections/Team.astro');
+    expect(gone).toBeGreaterThanOrEqual(0);
+    expect(unusedAllowances(today.filter((_, i) => i !== gone))).toEqual([
+      `${today[gone].file}: allowance for ${today[gone].selector} is unused, drop it`,
+    ]);
   });
 
   it('a bare :global(.m__paper) and any selector naming the sheet is a reach', () => {
