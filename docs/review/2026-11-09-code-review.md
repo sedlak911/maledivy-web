@@ -37,7 +37,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 5C ([oddíl 12](#12-odloženo-z-plánu-5c)) | Z44–Z46 (krok 7); Z47, Z48 (krok 8) |
 | Odloženo z plánu 6A ([oddíl 13](#13-odloženo-z-plánu-6a)) | Z49–Z53 (krok 7); Z54 (krok 8) |
 | Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58, Z63–Z65 (krok 7); Z59–Z62, Z66, Z67 (krok 8) |
-| Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74 (krok 7, část 7D); Z75 (krok 8) |
+| Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -438,6 +438,10 @@ Drobnosti z revizí plánu 7A (hlídače, které chytí, co se rozjede). Odškrt
 - [ ] **Z72 · krok 7 · revize: `transparent` se zakazuje jen jako barva výplně textu** (`tools/marker-css.test.ts`).
 - [ ] **Z73 · krok 7 · revize: složený název `var(--paper-${…})` drží při životě všechny barvy papíru, a komentář `//` ve frontmatter `.astro` se počítá jako čtení.** Mrtvý token papíru, nebo token jmenovaný jen v komentáři, tak `tools/dead-tokens.test.ts` nechytí.
 - [ ] **Z74 · krok 7 · revize: `checkEvents` v `tools/site-check.ts`: se dvěma tábory s termínem hlavní stránka přijme jakýkoli `Event`** (zobrazuje jen `mainEvent`). Shoda `Event` s táborem podle řetězců dat není vyzkoušená na skutečných datech a kontroly počtů z dřívějších Playwrightových testů se nepřevzaly.
+- [ ] **Z76 · krok 7 · závěrečná revize: kontrola zbytků (`undefined`, `NaN`, `{`, dvojitá mezera) běží jen na indexovaných stránkách** (`tools/site-check.ts`). Titulek 404 a stránek s `noindex` by mohl ukázat `undefined — DT Maledivy`; kontrolu titulku pustit před `continue` u 404.
+- [ ] **Z77 · krok 7 · závěrečná revize: `tools/client-json.test.ts` chytí jen výchozí import `cs.json`.** `import * as cs` by přibalil celý soubor a prošel; vložené `<script>` v `.astro` se neprohledávají a test nemá rozbitou ukázku.
+- [ ] **Z78 · krok 7 · závěrečná revize: hledání `!important` v `tools/layers.test.ts` nevynechá komentáře `//` ve frontmatter `.astro`.** Neškodná poznámka typu „no !important here“ shodí sestavení.
+- [ ] **Z79 · krok 7 · závěrečná revize: `tools/integrations-order.test.ts` čte `integrations/<jméno>.ts` relativně k pracovní složce.** Z kořene repa by spadl; cestu brát z `import.meta.dirname`.
 
 **Krok 8 (review commitů)**
 
