@@ -221,21 +221,29 @@
   },
   "pages": {
     "landing": {
-      "nazev": "Letní dětský tábor",
-      "popis": "Neziskový letní dětský tábor v Borači u Doubravníku pro děti od 6 do 16 let. Čtrnáct dní v malém, rodinném kolektivu."
+      "nazev": "Dětský tábor v Borači u Doubravníku",
+      "popis": "Neziskový dětský tábor ve stanech pro děti 6–16 let v Borači u Doubravníku, nedaleko Tišnova. Čtrnáct dní, celotáborová hra, malý kolektiv a bez mobilů."
     },
     "tabor": {
-      "popis": "Tábor DT Maledivy {rok}: {stav}"
+      "nazev": "{nazev} pro děti {od}–{do} let",
+      "popis": "Tábor DT Maledivy {rok}: {stav}",
+      "oTabore": "{nazev}, {misto}: {delka} ve stanech pro děti {od}–{do} let.",
+      "oTaboreBezDelky": "{nazev}, {misto}: ve stanech pro děti {od}–{do} let.",
+      "termin": "Termín {termin}.",
+      "cena": "Cena {cena}."
     },
     "aktuality": {
-      "popis": "Nástěnka dětského tábora Maledivy: novinky, víkendovky a fotky.",
+      "nazev": "Aktuality a víkendové akce",
+      "popis": "Nástěnka dětského tábora Maledivy: víkendové akce, brigády v Borači a fotky z minulých let.",
       "vsechny": "Všechny aktuality"
     },
     "galerie": {
-      "popis": "Fotky z táborů Maledivy, akce po akci."
+      "nazev": "Fotky z dětského tábora",
+      "popis": "Fotky z dětského tábora Maledivy v Borači u Doubravníku, rok po roku: celotáborová hra a táborové dny."
     },
     "album": {
-      "popis": "Fotky z akce {album}."
+      "nazev": "Fotky: {album}",
+      "popis": "Fotky z akce {album} dětského tábora Maledivy v Borači u Doubravníku, vybrané a seřazené jako v albu."
     },
     "prohlizec": {
       "popis": "Všechny fotky z akce {album} pod sebou."
@@ -244,22 +252,27 @@
       "popis": "Fotky z akce {album} promítané v papírovém kině."
     },
     "oNas": {
-      "popis": "Jaký je tábor DT Maledivy, jak vypadá jeden den na táboře, kdo se o děti stará a co o něm říkají rodiče."
+      "nazev": "O táboře: spolek a tým",
+      "popis": "Kdo tábor Maledivy pořádá a vede: spolek, hlavní vedoucí, zdravotnice a tým vedoucích."
     },
     "kontakty": {
-      "popis": "Zeptejte se: {jmeno}, telefon {telefon}, e-mail {email}.",
+      "nazev": "Kontakty na tábor v Borači u Doubravníku",
+      "popis": "Telefon a e-mail na hlavního vedoucího {jmeno}, údaje o spolku a IČO a sociální sítě.",
       "dalsiLide": "Další lidé"
     },
     "keStazeni": {
-      "popis": "Dokumenty k táboru DT Maledivy ke stažení: přihláška, posudek o zdravotní způsobilosti, prohlášení o bezinfekčnosti a další."
+      "nazev": "Ke stažení: loga",
+      "dokumenty": "Přihláška a další dokumenty k táboru {rok} ke stažení.",
+      "media": "Pro média logo, barvy a obrázky pro sociální sítě."
     },
     "proRodice": {
-      "popis": "Platba, storno, doprava, ubytování, strava, zdravotnice, pošta pro děti a časté otázky rodičů o táboře DT Maledivy."
+      "nazev": "Informace pro rodiče: doprava, stany, strava",
+      "popis": "Platba, storno, doprava vlakem, spaní ve stanech s podsadou, strava pětkrát denně a pošta pro děti. Odpovědi na časté otázky rodičů."
     },
     "prihlaska": {
-      "nazev": "Přihláška",
+      "nazev": "Přihláška na dětský tábor {rok}",
       "nadpis": "Přihláška na tábor {rok}",
-      "popis": "Přihláška na tábor DT Maledivy {rok}: jestli jsou přihlášky otevřené a jak dítě přihlásit."
+      "popis": "Přihláška na dětský tábor Maledivy {rok} v Borači u Doubravníku: jestli jsou přihlášky otevřené."
     },
     "nenalezeno": {
       "nazev": "Tady ostrov není",

@@ -7,6 +7,7 @@ import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/li
 import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
 import { contrastRatio } from '../../tools/lib/contrast';
+import { indexablePage } from '../../tools/sitemap';
 import { parseDesignMd } from '../../tools/tokens-from-design';
 import { animatedProps, clickInBar, cookieNoteClosed, openSettings, settled } from './helpers';
 
@@ -2626,7 +2627,7 @@ test.describe('pages of their own', () => {
     await open(page, '/ke-stazeni/');
     await expect(page.locator('main h1')).toHaveText('Ke stažení');
     await expect(page.locator('main :is(h2, h3)').first()).toHaveText('Dokumenty');
-    await expect(page).toHaveTitle('Ke stažení — DT Maledivy');
+    await expect(page).toHaveTitle(`${cs.pages.keStazeni.nazev} — DT Maledivy`);
     const gone = await page.request.get('/dokumenty/');
     expect(gone.status()).toBe(404);
   });
@@ -2692,11 +2693,13 @@ test.describe('pages of their own', () => {
   });
 
   test('the board and the page for parents carry their names from the menu', async ({ page }) => {
+    // in the heading; the title says it in the words parents search (plan 6B, decision 2)
     await open(page, '/aktuality/');
     await expect(page.locator('main h1')).toHaveText('Nástěnka');
-    await expect(page).toHaveTitle('Nástěnka — DT Maledivy');
+    await expect(page).toHaveTitle(`${cs.pages.aktuality.nazev} — DT Maledivy`);
     await open(page, '/pro-rodice/');
-    await expect(page).toHaveTitle('Pro rodiče — DT Maledivy');
+    await expect(page.locator('main h1')).toHaveText('Pro rodiče');
+    await expect(page).toHaveTitle(`${cs.pages.proRodice.nazev} — DT Maledivy`);
   });
 
   test('without documents of the year the page says so', async ({ page }) => {
@@ -2767,6 +2770,124 @@ test.describe('pages of their own', () => {
       const title = plain(readFileSync(`dist/${file}`, 'utf8').match(/<title>([^<]*)</)?.[1] ?? '');
       const once = title.endsWith('DT Maledivy') && title.split('DT Maledivy').length === 2;
       return once ? [] : [`${file}: ${title}`];
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  /**
+   * Titles and descriptions of the production build (plan 6B) as a search engine reads them: the
+   * entities decoded once, so a text escaped twice still shows an entity, and no-break spaces as
+   * spaces. Read from the files, so no server is needed.
+   */
+  const PROD = 'node_modules/.cache/dist-prod';
+  const ENTITIES: Record<string, string> = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
+    nbsp: '\u00a0',
+  };
+  const decodedOnce = (raw: string) =>
+    raw.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, name: string) =>
+      name.startsWith('#')
+        ? String.fromCodePoint(Number(/^#x/i.test(name) ? `0${name.slice(1)}` : name.slice(1)))
+        : (ENTITIES[name] ?? whole),
+    );
+  const headOf = (file: string) => {
+    const html = readFileSync(`${PROD}/${file}`, 'utf8');
+    const shown = (raw?: string) => (raw === undefined ? undefined : plain(decodedOnce(raw)));
+    return {
+      title: shown(html.match(/<title>([^<]*)<\/title>/)?.[1]),
+      description: shown(html.match(/<meta name="description" content="([^"]*)"/)?.[1]),
+    };
+  };
+  /** letter by letter, as a search engine counts */
+  const letters = (text = '') => [...text].length;
+  /** what production asks search engines to index (tools/sitemap.ts), as files of the build */
+  const indexedPages = () =>
+    (readdirSync(PROD, { recursive: true }) as string[]).filter(
+      (file) =>
+        file.endsWith('.html') &&
+        indexablePage(
+          `/${file.replace(/index\.html$/, '')}`,
+          readFileSync(`${PROD}/${file}`, 'utf8'),
+        ),
+    );
+
+  test('every fixed page has a title of at most 60 characters and a description of 70 to 160', () => {
+    // the pages of plan 6B's table; an album has its page and the privacy page is built only once
+    // they are out, so those two are measured when production has them
+    const always = [
+      'index.html',
+      `tabor/${camp.rok}/index.html`,
+      'aktuality/index.html',
+      'galerie/index.html',
+      'o-nas/index.html',
+      'kontakty/index.html',
+      'ke-stazeni/index.html',
+      'pro-rodice/index.html',
+      'prihlaska/index.html',
+    ];
+    const once = [
+      ...Object.keys(content('gallery')).map((id) => `galerie/${id}/index.html`),
+      'ochrana-osobnich-udaju/index.html',
+    ].filter((file) => existsSync(`${PROD}/${file}`));
+    for (const file of always) expect(existsSync(`${PROD}/${file}`), file).toBe(true);
+    const wrong = [...always, ...once].flatMap((file) => {
+      const { title, description } = headOf(file);
+      return [
+        ...(letters(title) > 60 ? [`title of ${letters(title)}: ${title}`] : []),
+        ...(letters(description) < 70 || letters(description) > 160
+          ? [`description of ${letters(description)}: ${description}`]
+          : []),
+        // escaped twice: after one decoding an entity is left
+        ...[title, description].filter((text) => /&(#?\w+);/.test(text ?? '')),
+      ].map((problem) => `${file}: ${problem}`);
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  test('no title or description shows a placeholder or a missing value', () => {
+    const pages = indexedPages();
+    expect(pages.length, 'the production build is there').toBeGreaterThan(10);
+    const wrong = pages.flatMap((file) =>
+      Object.entries(headOf(file)).flatMap(([what, text]) =>
+        text?.trim() && !/undefined|NaN|[{[]| {2}|&(#?\w+);/.test(text)
+          ? []
+          : [`${file}, ${what}: ${text}`],
+      ),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  test('titles and descriptions differ from page to page', () => {
+    const pages = indexedPages();
+    expect(pages.length, 'the production build is there').toBeGreaterThan(10);
+    const seen = new Map<string, string>();
+    const wrong = pages.flatMap((file) =>
+      Object.entries(headOf(file)).flatMap(([what, text]) => {
+        const key = `${what}: ${text}`;
+        const other = seen.get(key);
+        seen.set(key, file);
+        return other ? [`${file} as ${other}, ${key}`] : [];
+      }),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  test('a description promises a day, a nurse, a letter or a form only where its page shows one', () => {
+    // plan 6B, decision 3: the clauses that hang on a part of their page
+    const promises = [
+      { file: 'o-nas/index.html', says: /jeden den/i, shows: /<section[^>]* id="?den"?/ },
+      { file: 'o-nas/index.html', says: /zdravotnic/i, shows: />Zdravotnice</ },
+      { file: 'kontakty/index.html', says: /dopis/i, shows: /class="letter"/ },
+      { file: 'ke-stazeni/index.html', says: /ke stažení/i, shows: /class="envelope"/ },
+    ];
+    const wrong = promises.flatMap(({ file, says, shows }) => {
+      const { description = '' } = headOf(file);
+      const html = readFileSync(`${PROD}/${file}`, 'utf8');
+      return says.test(description) && !shows.test(html) ? [`${file}: ${description}`] : [];
     });
     expect(wrong).toEqual([]);
   });

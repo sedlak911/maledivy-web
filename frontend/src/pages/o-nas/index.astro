@@ -21,7 +21,7 @@ const [landing, team, references] = await Promise.all([
 const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 ---
 
-<Layout title={pageTitle(cs.nav.oNas)} description={cs.pages.oNas.popis}>
+<Layout title={pageTitle(cs.pages.oNas.nazev)} description={cs.pages.oNas.popis}>
   <Sheet>
     <div class="about-us">
       <h1 class="display-lg">{cs.nav.oNas}</h1>

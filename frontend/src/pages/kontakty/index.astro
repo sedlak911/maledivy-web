@@ -15,12 +15,8 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
 ---
 
 <Layout
-  title={pageTitle(cs.nav.kontakty)}
-  description={fill(cs.pages.kontakty.popis, {
-    jmeno: kontakt.jmeno,
-    telefon: kontakt.telefon,
-    email: kontakt.email,
-  })}
+  title={pageTitle(cs.pages.kontakty.nazev)}
+  description={fill(cs.pages.kontakty.popis, { jmeno: kontakt.jmeno })}
 >
   <Sheet>
     <h1 class="display-lg">{cs.nav.kontakty}</h1>

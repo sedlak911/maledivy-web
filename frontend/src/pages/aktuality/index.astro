@@ -15,7 +15,7 @@ import { pageTitle } from '../../lib/title';
 const items = boardItems(await loadArticles(), await loadGallery());
 ---
 
-<Layout title={pageTitle(cs.nav.nastenka)} description={cs.pages.aktuality.popis}>
+<Layout title={pageTitle(cs.pages.aktuality.nazev)} description={cs.pages.aktuality.popis}>
   <Sheet>
     <h1 class="display-lg">{cs.nav.nastenka}</h1>
     <Board items={items} />

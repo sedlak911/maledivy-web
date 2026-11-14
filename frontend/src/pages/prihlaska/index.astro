@@ -22,7 +22,7 @@ const actions = applicationActions(event, await loadDocuments());
 const t = cs.pages.prihlaska;
 ---
 
-<Layout title={pageTitle(t.nazev)} description={fill(t.popis, { rok: year })}>
+<Layout title={pageTitle(fill(t.nazev, { rok: year }))} description={fill(t.popis, { rok: year })}>
   <Sheet>
     <div class="application">
       <h1 class="display-lg">{fill(t.nadpis, { rok: year })}</h1>

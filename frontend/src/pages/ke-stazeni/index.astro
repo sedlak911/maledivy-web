@@ -5,6 +5,7 @@ import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { campYear, currentDocuments, mainEvent } from '../../lib/content';
+import { downloadsDescription } from '../../lib/descriptions';
 import { fill } from '../../lib/format';
 import { loadDocuments, loadEvents } from '../../lib/load';
 import { pageTitle } from '../../lib/title';
@@ -19,7 +20,10 @@ const year = campYear(events);
 const ofTheYear = currentDocuments(documents, mainEvent(events));
 ---
 
-<Layout title={pageTitle(cs.nav.keStazeni)} description={cs.pages.keStazeni.popis}>
+<Layout
+  title={pageTitle(cs.pages.keStazeni.nazev)}
+  description={downloadsDescription(year, ofTheYear.length > 0)}
+>
   <Sheet>
     <div class="documents">
       <h1 class="display-lg">{cs.nav.keStazeni}</h1>

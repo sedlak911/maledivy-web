@@ -14,7 +14,7 @@ import { pageTitle } from '../../lib/title';
 const albums = await loadGallery();
 ---
 
-<Layout title={pageTitle(cs.gallery.nadpis)} description={cs.pages.galerie.popis}>
+<Layout title={pageTitle(cs.pages.galerie.nazev)} description={cs.pages.galerie.popis}>
   <Sheet>
     <h1 class="display-lg">{cs.gallery.nadpis}</h1>
     <Shelf albums={albums} />

@@ -27,7 +27,7 @@ const photos = album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor))
 ---
 
 <Layout
-  title={pageTitle(`${cs.gallery.nadpis}: ${album.nazev}`)}
+  title={pageTitle(fill(cs.pages.album.nazev, { album: album.nazev }))}
   description={fill(cs.pages.album.popis, { album: album.nazev })}
 >
   <Sheet>
