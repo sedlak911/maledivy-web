@@ -1,6 +1,14 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { SHAPE_NAMES, seaTileDataUri, shapeDataUri, shapeRimDataUri, shapeSvg } from './shapes';
+import {
+  SHAPE_NAMES,
+  seaTileDataUri,
+  shapeDataUri,
+  shapeRimDataUri,
+  shapeRimSvg,
+  shapeSvg,
+  svgDataUri,
+} from './shapes';
 import { svgMask, svgUrl, sweptHull } from './types';
 
 /** the SVG a data URI holds, undone by hand: only these four are escaped */
@@ -27,17 +35,32 @@ const uris: [string, string, string][] = [
       string,
       string,
     ],
-    [`${name} rim`, shapeRimDataUri(name), shapeSvg(name, 'torn')] as [string, string, string],
+    [`${name} rim`, shapeRimDataUri(name), shapeRimSvg(name)] as [string, string, string],
   ]),
   ['sea tile', seaTileDataUri('front'), ''],
 ];
+
+describe('svgDataUri: every reserved character', () => {
+  it('escapes % # < > exactly, turns " into \' and squashes white space', () => {
+    const svg = '<svg a="50%"\n  b=\'#fff\'>x</svg> ';
+    const uri = svgDataUri(svg);
+    expect(uri).toBe("data:image/svg+xml,%3Csvg a='50%25' b='%23fff'%3Ex%3C/svg%3E");
+    expect(decode(uri)).toBe(squash(svg));
+  });
+  it('escapes % before the escapes it writes, so a literal %23 survives the round trip', () => {
+    const svg = "<svg a='%23 %3C'/>";
+    const uri = svgDataUri(svg);
+    expect(uri).toContain('%2523 %253C');
+    expect(decode(uri)).toBe(svg);
+  });
+});
 
 describe.each(uris)('the mask %s', (_label, uri, svg) => {
   it('a mask data URI decodes back to its SVG', () => {
     const back = decode(uri);
     expect(back.startsWith('<svg')).toBe(true);
     expect(back.endsWith('</svg>')).toBe(true);
-    if (svg && !_label.endsWith('rim')) expect(back).toBe(squash(svg));
+    if (svg) expect(back).toBe(squash(svg));
   });
   it('it carries no double quote', () => {
     expect(uri).not.toContain('"');
@@ -52,9 +75,6 @@ describe.each(uris)('the mask %s', (_label, uri, svg) => {
     expect(uri.startsWith('data:image/svg+xml,')).toBe(true);
     const body = uri.slice('data:image/svg+xml,'.length);
     expect(body).not.toMatch(/[<>#]/);
-    expect(
-      body.match(/%[0-9A-Fa-f]{2}/g)?.every((e) => ['%25', '%23', '%3C', '%3E'].includes(e)),
-    ).not.toBe(false);
     expect(body.replace(/%(25|23|3C|3E)/g, '')).not.toContain('%');
   });
 });
@@ -71,7 +91,6 @@ describe('svgUrl', () => {
     expect(uri).not.toContain('"');
     const svg = decode(uri);
     expect(svg).toMatch(/^<svg .*<\/svg>$/);
-    expect(svg).toBe(squash(decode(uri)));
     expect(uri.slice(0, 40)).toBe("data:image/svg+xml,%3Csvg xmlns='http://");
     await sharp(Buffer.from(svg)).png().toBuffer();
   });

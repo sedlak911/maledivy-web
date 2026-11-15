@@ -100,16 +100,12 @@ describe('a compact shape draws the same outline', () => {
   const root = resolve(import.meta.dirname, '..');
   const files = generateShapeFiles(resolve(root, 'src/assets/shapes'));
   const wanted = files.filter(([file]) => {
-    const [name, outline] = file.replace(/\.svg$/, '').split('.');
-    return (
-      file.startsWith('sea-tile-') ||
-      ((SHAPE_NAMES as readonly string[]).includes(name!) &&
-        (outline === 'cut-1' || outline === 'torn'))
-    );
+    const [name] = file.replace(/\.svg$/, '').split('.');
+    return file.startsWith('sea-tile-') || (SHAPE_NAMES as readonly string[]).includes(name!);
   });
 
-  it('draws a shape and a sea tile for every name', () => {
-    expect(wanted.length).toBe(SHAPE_NAMES.length * 2 + 2);
+  it('draws the five outlines of every shape and both sea tiles', () => {
+    expect(wanted.length).toBe(SHAPE_NAMES.length * 5 + 2);
   });
 
   it.each(wanted)(
