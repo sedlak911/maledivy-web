@@ -11,7 +11,7 @@
  * Usage: tsx tools/generate-edges.ts
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svgPathProperties } from 'svg-path-properties';
 import { compactSvg } from './lib/svg-path';
@@ -661,10 +661,7 @@ export function generateSeaTile(seed: number, crest: number, gain = 1): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none"><path d="${run} L${width} ${height} L0 ${height} Z"/></svg>\n`;
 }
 
-/**
- * Every outline of src/assets/shapes/*.svg (five per shape) and the two sea tiles, as the generator
- * draws them, before compactSvg: [file name, svg]. The raster test holds the compact files to these.
- */
+/** Every outline of src/assets/shapes/*.svg (five per shape) and the two sea tiles: [file name, svg]. */
 export function generateShapeFiles(shapesDir: string): [string, string][] {
   const out: [string, string][] = [];
   const shapes = readdirSync(shapesDir).filter((f) => f.endsWith('.svg'));
@@ -700,64 +697,67 @@ export function generateShapeFiles(shapesDir: string): [string, string][] {
   return out;
 }
 
-const writeSvg = (path: string, svg: string) => writeFileSync(path, compactSvg(svg));
-
-function writeAll(root: string): void {
-  writeFileSync(join(root, 'src/styles/edges.generated.css'), edgeTokensCss());
-  const edgesDir = join(root, 'public/edges');
+/**
+ * Every file the generator writes, as frontend-relative path -> content, before compactSvg:
+ * the CSS tokens, the strips of public/edges/ and the shape outlines of src/assets/shapes/generated/.
+ * The raster test holds the compact files to these.
+ */
+export function rawEdgeFiles(root: string): Map<string, string> {
+  const files = new Map<string, string>();
   const shapesDir = join(root, 'src/assets/shapes');
-  const outShapes = join(shapesDir, 'generated');
-  mkdirSync(edgesDir, { recursive: true });
-  mkdirSync(outShapes, { recursive: true });
+  files.set('src/styles/edges.generated.css', edgeTokensCss());
 
-  let strips = 0;
+  const strip = (name: string, svg: string) => files.set(`public/edges/${name}.svg`, svg);
   for (const side of ['top', 'bottom'] as Side[]) {
     for (const variant of [1, 2, 3]) {
       const seed = 2027 + variant * 17 + (side === 'top' ? 0 : 500);
       for (const style of ['torn', 'deckle', 'pinking'] as StripStyle[]) {
-        writeSvg(
-          join(edgesDir, `${style}-${side}-${variant}.svg`),
-          generateStrip(style, side, seed),
-        );
-        strips++;
+        strip(`${style}-${side}-${variant}`, generateStrip(style, side, seed));
       }
-      writeSvg(join(edgesDir, `torn-rim-${side}-${variant}.svg`), generateRimStrip(side, seed));
-      writeSvg(
-        join(edgesDir, `deckle-rim-${side}-${variant}.svg`),
-        generateDeckleRimStrip(side, seed),
-      );
-      strips += 2;
+      strip(`torn-rim-${side}-${variant}`, generateRimStrip(side, seed));
+      strip(`deckle-rim-${side}-${variant}`, generateDeckleRimStrip(side, seed));
       // rip bands follow the same tear as torn-<side>-<variant>: same seed, same phase
       for (const kind of (side === 'top' ? ['shade-near', 'shade-far'] : ['rim']) as RipBand[]) {
-        writeSvg(join(edgesDir, `rip-${kind}-${side}-${variant}.svg`), generateRipBand(kind, seed));
-        strips++;
+        strip(`rip-${kind}-${side}-${variant}`, generateRipBand(kind, seed));
       }
     }
   }
   for (const variant of [1, 2, 3]) {
-    writeSvg(join(edgesDir, `tape-${variant}.svg`), generateTape(2027 + variant * 17));
-    strips++;
+    strip(`tape-${variant}`, generateTape(2027 + variant * 17));
   }
-  writeSvg(join(edgesDir, 'flute.svg'), generateFlute(2027));
-  strips++;
+  strip('flute', generateFlute(2027));
   const design = parseDesignMd(readFileSync(resolve(root, '../DESIGN.md'), 'utf8'));
   for (const variant of [1, 2, 3]) {
     const seed = 2027 + variant * 31;
-    writeSvg(
-      join(edgesDir, `underline-${variant}.svg`),
-      generateUnderline(seed, resolveRef(design, design.colors.link)),
-    );
-    writeSvg(
-      join(edgesDir, `underline-on-dark-${variant}.svg`),
+    strip(`underline-${variant}`, generateUnderline(seed, resolveRef(design, design.colors.link)));
+    strip(
+      `underline-on-dark-${variant}`,
       generateUnderline(seed, resolveRef(design, design.colors['on-dark'])),
     );
-    strips += 2;
   }
-  console.log(`wrote ${strips} strips to ${edgesDir}`);
+  for (const [file, svg] of generateShapeFiles(shapesDir)) {
+    files.set(`src/assets/shapes/generated/${file}`, svg);
+  }
+  return files;
+}
 
-  const shapes = generateShapeFiles(shapesDir);
-  for (const [file, svg] of shapes) writeFileSync(join(outShapes, file), compactSvg(svg));
-  console.log(`wrote ${shapes.length} shape outlines to ${outShapes}`);
+/** what is committed: every output, the SVGs through compactSvg in this one place */
+export function generateEdgeFiles(root: string): Map<string, string> {
+  return new Map(
+    [...rawEdgeFiles(root)].map(([path, content]) => [
+      path,
+      path.endsWith('.svg') ? compactSvg(content) : content,
+    ]),
+  );
+}
+
+function writeAll(root: string): void {
+  const files = generateEdgeFiles(root);
+  for (const [path, content] of files) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  console.log(`wrote ${files.size} files (CSS tokens, strips, shape outlines)`);
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];

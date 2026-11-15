@@ -108,12 +108,12 @@ export interface DeviceProps extends Omit<PhotoProps, 'caption' | 'fastener' | '
 
 export const svgUrl = (width: number, height: number, body: string): string =>
   `url("${svgUri(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}' preserveAspectRatio='none'>${body}</svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">${body}</svg>`,
   )}")`;
 
 /** one path as a CSS mask; `evenodd` makes the inner subpaths holes */
 export const svgMask = (path: string, width: number, height: number, rule?: 'evenodd'): string =>
-  svgUrl(width, height, `<path${rule ? ` fill-rule='${rule}'` : ''} d='${path}'/>`);
+  svgUrl(width, height, `<path${rule ? ` fill-rule="${rule}"` : ''} d="${path}"/>`);
 
 const HULL_STEPS = 16;
 
@@ -132,9 +132,9 @@ export function sweptHull(
   const copies = Array.from({ length: HULL_STEPS + 1 }, (_, i) => {
     const x = +(dx * (1 - i / HULL_STEPS)).toFixed(3);
     const y = +((dy * i) / HULL_STEPS).toFixed(3);
-    return `<use href='#h' x='${x}' y='${y}'/>`;
+    return `<use href="#h" x="${x}" y="${y}"/>`;
   }).join('');
-  return svgUrl(width, height, `<defs><path id='h' d='${path}'/></defs>${copies}`);
+  return svgUrl(width, height, `<defs><path id="h" d="${path}"/></defs>${copies}`);
 }
 
 export const MAX_MOVING_LIFT: Lift = 3;

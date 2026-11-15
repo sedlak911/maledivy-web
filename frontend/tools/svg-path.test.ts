@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { SHAPE_NAMES } from '../src/components/materials/shapes';
-import { generateShapeFiles } from './generate-edges';
+import { generateShapeFiles, rawEdgeFiles } from './generate-edges';
 import { compactPathData, compactSvg } from './lib/svg-path';
 import { mulberry32 } from './lib/noise';
 
@@ -85,6 +85,20 @@ describe('compactPathData', () => {
     expect(compactSvg(svg)).toBe(svg);
   });
 
+  it('compactSvg rewrites a d in single quotes too (Z84)', () => {
+    expect(compactSvg("<svg><path d='M0 0 L1.04 1 Z'/></svg>")).toBe(
+      "<svg><path d='m0 0l1 1z'/></svg>",
+    );
+    expect(compactSvg('<svg><path fill="red" d="M0 0 L2 2"/></svg>')).toBe(
+      '<svg><path fill="red" d="m0 0l2 2"/></svg>',
+    );
+  });
+
+  it('an odd count of coordinates is an error that shows the path (Z89)', () => {
+    expect(() => compactPathData('M0 0 L1 1 L2')).toThrow(/odd.*M0 0 L1 1 L2/);
+    expect(() => compactPathData('M0 0 L1 1 L2 L3 3')).toThrow(/M0 0 L1 1 L2 L3 3/);
+  });
+
   it('compactSvg rewrites every d of an svg and nothing else', () => {
     const svg = '<svg viewBox="0 0 2 2"><path d="M0 0 L1.04 1 Z"/><path d="M1 1 L2 2"/></svg>';
     expect(compactSvg(svg)).toBe(
@@ -93,8 +107,8 @@ describe('compactPathData', () => {
   });
 });
 
-const alpha = async (svg: string): Promise<Buffer> =>
-  sharp(Buffer.from(svg)).resize({ width: 2560 }).ensureAlpha().extractChannel(3).raw().toBuffer();
+const alpha = async (svg: string, width = 2560): Promise<Buffer> =>
+  sharp(Buffer.from(svg)).resize({ width }).ensureAlpha().extractChannel(3).raw().toBuffer();
 
 describe('a compact shape draws the same outline', () => {
   const root = resolve(import.meta.dirname, '..');
@@ -123,4 +137,50 @@ describe('a compact shape draws the same outline', () => {
     },
     30_000,
   );
+});
+
+describe('a compact strip draws the same edge (Z92)', () => {
+  const root = resolve(import.meta.dirname, '..');
+  const strips = [...rawEdgeFiles(root)].filter(([path]) => path.startsWith('public/edges/'));
+
+  it('covers every strip the generator writes', () => {
+    expect(strips.length).toBeGreaterThanOrEqual(49);
+  });
+
+  /**
+   * 2560 px wide, or 3 times the tile for a tile drawn small (the underline is 96 px wide, a 1.5 px
+   * stroke: at 2560 px a deviation of 0.05 would show 27 times, a size no one ever sees it at)
+   */
+  const renderWidth = (svg: string) => Math.min(2560, 3 * +/viewBox="0 0 (\d+)/.exec(svg)![1]!);
+
+  it.each(strips)(
+    'a compact strip draws the same edge at 2560 px: %s',
+    async (_path, svg) => {
+      const compact = compactSvg(svg);
+      // curves are left as they are: nothing to compare
+      if (compact === svg) return;
+      const width = renderWidth(svg);
+      const [before, after] = await Promise.all([alpha(svg, width), alpha(compact, width)]);
+      expect(after.length).toBe(before.length);
+      let inside = 0;
+      let differ = 0;
+      for (let i = 0; i < before.length; i++) {
+        if (before[i]! > 127) inside++;
+        if (Math.abs(before[i]! - after[i]!) > 127) differ++;
+      }
+      expect(inside).toBeGreaterThan(0);
+      expect(differ / inside).toBeLessThanOrEqual(0.002);
+    },
+    30_000,
+  );
+
+  it('the measure finds a strip that was drawn differently', async () => {
+    const [, svg] = strips.find(([path]) => path.includes('torn-top-1'))!;
+    const shifted = svg.replace(/d="M([\d.]+) /, (_all, x: string) => `d="M${+x + 40} `);
+    expect(shifted).not.toBe(svg);
+    const [before, after] = await Promise.all([alpha(svg), alpha(shifted)]);
+    let differ = 0;
+    for (let i = 0; i < before.length; i++) if (Math.abs(before[i]! - after[i]!) > 127) differ++;
+    expect(differ).toBeGreaterThan(0);
+  });
 });

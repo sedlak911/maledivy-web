@@ -1,5 +1,6 @@
 import type { CloudName } from '../../tools/generate-clouds';
 import { mulberry32 } from '../../tools/lib/noise';
+import { compactSvg } from '../../tools/lib/svg-path';
 
 /**
  * What lies in the hero, decided at build from the year: positions and phases are seeded, so the
@@ -145,7 +146,9 @@ export function starTile(seed: number): string {
     const at = (dx: number, dy: number) => `${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}`;
     return `M${at(0, -long)}L${at(short, -short)}L${at(long, 0)}L${at(short, short)}L${at(0, long)}L${at(-short, short)}L${at(-long, 0)}L${at(-short, -short)}Z`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420"><path d="${stars.join('')}"/></svg>`;
+  return compactSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420"><path d="${stars.join('')}"/></svg>`,
+  );
 }
 
 /** one side of a square tile of falling paper, in px and in viewBox units */

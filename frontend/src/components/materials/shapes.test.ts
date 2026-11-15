@@ -42,16 +42,20 @@ const uris: [string, string, string][] = [
 
 describe('svgDataUri: every reserved character', () => {
   it('escapes % # < > exactly, turns " into \' and squashes white space', () => {
-    const svg = '<svg a="50%"\n  b=\'#fff\'>x</svg> ';
+    const svg = '<svg a="50%"\n  b="#fff">x</svg> ';
     const uri = svgDataUri(svg);
     expect(uri).toBe("data:image/svg+xml,%3Csvg a='50%25' b='%23fff'%3Ex%3C/svg%3E");
     expect(decode(uri)).toBe(squash(svg));
   });
   it('escapes % before the escapes it writes, so a literal %23 survives the round trip', () => {
-    const svg = "<svg a='%23 %3C'/>";
+    const svg = '<svg a="%23 %3C"/>';
     const uri = svgDataUri(svg);
     expect(uri).toContain('%2523 %253C');
-    expect(decode(uri)).toBe(svg);
+    expect(decode(uri)).toBe(squash(svg));
+  });
+  it('throws on a single quote, which the swap of " for \' would turn into a broken value (Z90)', () => {
+    expect(() => svgDataUri('<svg a=\'1\' b="2"/>')).toThrow(/single quote/);
+    expect(() => svgDataUri("<svg><text>it's</text></svg>")).toThrow(/it's/);
   });
 });
 

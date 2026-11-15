@@ -50,7 +50,10 @@ describe('the build integrations', () => {
 
   it('every integration that reads a built page finds it through pageFile', () => {
     const own = ['czech-typography', 'site-check', 'sitemap'].flatMap((name) => {
-      const source = readFileSync(`integrations/${name}.ts`, 'utf8');
+      const source = readFileSync(
+        join(import.meta.dirname, '../integrations', `${name}.ts`),
+        'utf8',
+      );
       return [
         ...(source.includes("from '../tools/lib/page-file'") ? [] : [`${name}: no pageFile`]),
         ...(source.includes('index.html') ? [`${name}: a way of its own to index.html`] : []),

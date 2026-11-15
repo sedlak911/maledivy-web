@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, it } from 'vitest';
-import { edgeTokensCss } from './generate-edges';
+import { describe, expect, it } from 'vitest';
+import { edgeTokensCss, generateEdgeFiles } from './generate-edges';
 import { generateHead, OUTPUT, POLICY, SOURCE, withHash } from './generate-head';
 import { motionTokensCss } from './generate-motion';
 import { parseDesignMd, renderCss } from './tokens-from-design';
@@ -36,6 +36,29 @@ describe('generated files are what their sources give (make assets)', () => {
   it('edges.generated.css is what the edge generator gives', () => {
     const file = styles('edges.generated.css');
     expectSame(file, read(file), edgeTokensCss());
+  });
+
+  it('every strip and shape outline is what the edge generator gives (Z88)', () => {
+    const root = resolve(__dirname, '..');
+    const files = generateEdgeFiles(root);
+    expect(files.size).toBeGreaterThan(100);
+    for (const [path, content] of files) {
+      expectSame(path, read(resolve(root, path)), content);
+    }
+    // and no SVG is left in the folders it writes that it no longer writes
+    for (const dir of ['public/edges', 'src/assets/shapes/generated']) {
+      const stale = readdirSync(resolve(root, dir))
+        .filter((name) => name.endsWith('.svg'))
+        .filter((name) => !files.has(`${dir}/${name}`));
+      expect(stale, dir).toEqual([]);
+    }
+  });
+
+  it('a hand-edited file is found, with its first differing line', () => {
+    expect(() =>
+      expectSame('x.svg', '<svg><path d="m0 0l1 1z"/></svg>', '<svg><path d="m0 0l1 2z"/></svg>'),
+    ).toThrow(/x\.svg:1 differs[\s\S]*l1 1z[\s\S]*l1 2z/);
+    expect(() => expectSame('x.svg', 'a\n', 'a\n')).not.toThrow();
   });
 
   it('motion.generated.css is what the motion generator gives', () => {

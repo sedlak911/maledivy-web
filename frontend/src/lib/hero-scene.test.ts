@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FALL_TILE, heroScene, TILE, weatherTile } from './hero-scene';
+import { FALL_TILE, heroScene, starTile, TILE, weatherTile } from './hero-scene';
 
 const scene = heroScene(2027);
 const leaves = [...scene.palms.left, ...scene.palms.right];
@@ -197,5 +197,14 @@ describe('what falls, after the graphic review', () => {
   it('a snowflake is cut with points, not a round dot', () => {
     const corners = flakes(weatherTile('snow', 2027)).map((flake) => flake.split('L').length);
     for (const count of corners) expect(count).toBe(12);
+  });
+});
+
+describe('the star tile (Z84)', () => {
+  it('draws its stars as a compact relative path, not as absolute M/L pairs', () => {
+    const tile = starTile(2027);
+    expect(tile).toMatch(/ d="m[-\d.]/);
+    expect(tile).not.toMatch(/[ML]\d/);
+    expect(tile.length).toBeLessThan(1800);
   });
 });

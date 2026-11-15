@@ -107,6 +107,55 @@ function textOf(file: string, source: string): string {
   ].join('\n');
 }
 
+/**
+ * Czech words that English comments, identifiers and strings never use (not "a", "to", "by", "no"
+ * or "pro", which are English too). A string or a text of markup with three words or more, two of
+ * them from this list, is a Czech sentence, with or without diacritics (code review Z68).
+ */
+const STOP_WORDS = new Set(
+  (
+    'je jsou jsem jsme byl byla bylo byt se na nebo kde jak ale uz kdyz ze tak take jeste ' +
+    'ktery ktera ktere mezi pred pri podle bez nas vas muzete mate budete'
+  )
+    .split(' ')
+    .concat('už když že také ještě který která které před při náš váš můžete máte být'.split(' ')),
+);
+
+/** the strings of code and the texts and attribute values of markup, as written */
+function sayings(file: string, source: string): string[] {
+  if (!file.endsWith('.astro')) return stringsOf(source);
+  const code: string[] = [];
+  const markup = source
+    .replace(/^---\n([\s\S]*?)\n---/, (_all, body: string) => {
+      code.push(body);
+      return '';
+    })
+    .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/g, (_all, body: string) => {
+      code.push(body);
+      return '';
+    });
+  const text = withoutComments(markup)
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '')
+    .replace(/\{[^{}]*\}/g, ' ')
+    .split(/<[^>]*>/)
+    .concat([...markup.matchAll(/="([^"{}]*)"/g)].map((m) => m[1]!));
+  return [...text, ...code.flatMap(stringsOf)];
+}
+
+const normal = (word: string) => word.normalize('NFD').replace(/\p{M}/gu, '');
+const PLAIN_STOP_WORDS = new Set([...STOP_WORDS].map(normal));
+
+/** the sayings of a file that read as a Czech sentence */
+export function czechSentences(file: string, source: string): string[] {
+  return sayings(file, source)
+    .map((text) => text.trim())
+    .filter((text) => {
+      const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+      const stops = words.filter((word) => PLAIN_STOP_WORDS.has(normal(word)));
+      return words.length >= 3 && stops.length >= 2;
+    });
+}
+
 const czechWords = (file: string, source: string) => [
   ...new Set(textOf(file, source).match(CZECH) ?? []),
 ];
@@ -139,6 +188,39 @@ describe('every Czech word lives in cs.json (A7)', () => {
         return words.length > 0 ? [`${file}: ${words.join(', ')}`] : [];
       });
     expect(found).toEqual([]);
+  });
+
+  it('no sentence without diacritics either: stop words, three words, two of them Czech', () => {
+    const found = measured()
+      .filter((file) => !(file in EXCEPTIONS))
+      .flatMap((file) => czechSentences(file, read(file)).map((text) => `${file}: ${text}`));
+    expect(found).toEqual([]);
+  });
+
+  it('the sentence measure falls on Czech without diacritics and lets English through', () => {
+    const czech = [
+      '---',
+      "const a = 'Tabor je na kopci';",
+      '---',
+      '<p>Kde se vzala voda</p>',
+      '<img alt="Dite jak se spi">',
+    ].join('\n');
+    expect(czechSentences('x.astro', czech).sort()).toEqual([
+      'Dite jak se spi',
+      'Kde se vzala voda',
+      'Tabor je na kopci',
+    ]);
+    expect(czechSentences('x.ts', 'const s = "Zbyva mist, kdyz je plno";')).toHaveLength(1);
+    const english = [
+      '---',
+      '// Tabor je na kopci, a comment',
+      "const a = 'to be or not to be, a list of items by name';",
+      "const b = 'no match for this one';",
+      '---',
+      '<!-- Kde se vzala voda -->',
+      '<p>Hello world</p>',
+    ].join('\n');
+    expect(czechSentences('x.astro', english)).toEqual([]);
   });
 
   it('each exception still has words to excuse', () => {

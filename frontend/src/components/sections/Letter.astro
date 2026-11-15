@@ -28,7 +28,7 @@ const { adresa, seed = 3150 } = Astro.props;
  */
 const mask = (width: number, height: number, path: string) =>
   svgDataUri(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}'><path d='${path}'/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><path d="${path}"/></svg>`,
   );
 const INSIDE = mask(145, 100, 'M0 0H145V100H0Z');
 const POCKET = mask(145, 100, 'M0 0L72.5 54L145 0V100H0Z');

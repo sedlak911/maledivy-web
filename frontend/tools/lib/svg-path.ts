@@ -17,10 +17,9 @@ function tenths(n: number): string {
   return `${sign}${whole === 0 ? '' : whole}${frac === 0 ? '' : `.${frac}`}`;
 }
 
-export function compactPathData(d: string, decimals = 1): string {
+export function compactPathData(d: string): string {
   const tokens = d.match(TOKEN) ?? [];
   if (tokens.some((t) => /^[A-Za-z]/.test(t) && !/^[MLZ]$/.test(t))) return d;
-  if (decimals !== 1) throw new Error('compactPathData writes one decimal');
 
   let out = '';
   let cmd = '';
@@ -52,8 +51,12 @@ export function compactPathData(d: string, decimals = 1): string {
       }
       continue;
     }
+    const next = tokens[i + 1];
+    if (next === undefined || /^[A-Za-z]/.test(next)) {
+      throw new Error(`compactPathData: an odd number of coordinates in "${d.slice(0, 80)}"`);
+    }
     const nx = Math.round(+t * 10);
-    const ny = Math.round(+tokens[i + 1]! * 10);
+    const ny = Math.round(+next * 10);
     i += 2;
     if (cmd === 'M') {
       out += 'm';
@@ -76,9 +79,9 @@ export function compactPathData(d: string, decimals = 1): string {
   return out;
 }
 
-/** every `d="…"` of an SVG, compacted */
+/** every `d="…"` and `d='…'` of an SVG, compacted */
 export function compactSvg(svg: string): string {
-  return svg.replace(/(\sd=")([^"]*)(")/g, (_, a: string, d: string, c: string) => {
-    return a + compactPathData(d) + c;
+  return svg.replace(/(\sd=)(["'])([^"']*)\2/g, (_, a: string, q: string, d: string) => {
+    return a + q + compactPathData(d) + q;
   });
 }

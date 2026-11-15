@@ -300,6 +300,12 @@ export function checkPageHeads(pages: BuiltPage[], site: string, sitemap: string
     else if (!title.endsWith(cs.nazevWebu) || title.split(cs.nazevWebu).length !== 2) {
       flag(`the title does not end with the site name once: ${title}`);
     }
+    // the 404 and a page with noindex show their title too
+    const shownTitle = rawTitle && shown(rawTitle);
+    for (const [pattern, leftover] of LEFTOVERS) {
+      if (shownTitle && pattern.test(shownTitle))
+        flag(`the title shows ${leftover}: ${shownTitle}`);
+    }
 
     const blocks = dataBlocks(html);
     dataProblems(blocks).forEach(flag);
@@ -347,13 +353,9 @@ export function checkPageHeads(pages: BuiltPage[], site: string, sitemap: string
     );
     if (indexed) {
       // untrimmed, as the page has them
-      for (const [what, text] of [
-        ['title', rawTitle && shown(rawTitle)],
-        ['description', rawDescription && shown(rawDescription)],
-      ] as const) {
-        for (const [pattern, leftover] of LEFTOVERS) {
-          if (text && pattern.test(text)) flag(`the ${what} shows ${leftover}: ${text}`);
-        }
+      for (const [pattern, leftover] of LEFTOVERS) {
+        const text = rawDescription && shown(rawDescription);
+        if (text && pattern.test(text)) flag(`the description shows ${leftover}: ${text}`);
       }
       if (description) {
         const other = descriptions.get(description);

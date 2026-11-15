@@ -51,6 +51,28 @@ describe('the performance budget', () => {
     );
   });
 
+  it('the exceptions in DESIGN.md are the ceilings of OVER_BUDGET (Z87)', () => {
+    const rowOf: Partial<Record<BudgetKey, string>> = {
+      fontBytes: 'Fonty',
+      imageFirstViewBytes: 'Obrázky nad ohybem',
+    };
+    for (const [key, { ceiling }] of Object.entries(OVER_BUDGET)) {
+      const item = rowOf[key as BudgetKey];
+      expect(item, `${key}: add its row of the table to this test`).toBeDefined();
+      expect(read(row(item!), /dnes výjimka do (\d+) kB/) * KB, key).toBe(ceiling);
+    }
+  });
+
+  it('a table that disagrees with a ceiling is caught', () => {
+    expect(
+      () => read('Fonty: dnes výjimka do 220 kB', /dnes výjimka do (\d+) kB/) * KB,
+    ).not.toThrow();
+    expect(read('Fonty: dnes výjimka do 220 kB', /dnes výjimka do (\d+) kB/) * KB).not.toBe(
+      OVER_BUDGET.fontBytes!.ceiling,
+    );
+    expect(() => read('Fonty: bez výjimky', /dnes výjimka do (\d+) kB/)).toThrow(/does not match/);
+  });
+
   it('an exception says why and what lifts it', () => {
     expect(Object.keys(OVER_BUDGET).length).toBeGreaterThan(0);
     for (const [key, exception] of Object.entries(OVER_BUDGET)) {

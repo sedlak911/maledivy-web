@@ -351,6 +351,25 @@ describe('checkPageHeads: what a shared link and a search engine read', () => {
     ]);
   });
 
+  it('the leftovers are looked for on the 404 and on a page with noindex too (Z76)', () => {
+    const notFound = (title: string) => ({
+      path: '/404/',
+      html: `${NOINDEX}<title>${title}</title>`,
+    });
+    expect(checkPageHeads([notFound('Nic tu není — DT Maledivy')], SITE, [])).toEqual([]);
+    expect(checkPageHeads([notFound('undefined — DT Maledivy')], SITE, [])).toEqual([
+      '/404/: the title shows a missing value: undefined — DT Maledivy',
+    ]);
+    const hidden = head('/skryta/', {
+      title: 'Skrytá  stránka — DT Maledivy',
+      extra: NOINDEX,
+      blocks: [],
+    });
+    expect(checkPageHeads([hidden], SITE, [])).toEqual([
+      '/skryta/: the title shows a double space: Skrytá  stránka — DT Maledivy',
+    ]);
+  });
+
   it('no title or description shows a placeholder or a missing value', () => {
     const found = (text: Head) => checkPageHeads([head('/a/', text)], SITE, ['/a/']);
     const long =
