@@ -254,18 +254,9 @@
     margin: 0;
     overflow: hidden;
     overscroll-behavior: none;
-    /* the big sheet's paper (base.css): the walls of the hall */
+    /* the big sheet's paper (--sheet-paper, tokens.css): the walls of the hall */
     background-color: var(--paper-cream);
-    background-image:
-      linear-gradient(
-        color-mix(
-            in srgb,
-            var(--paper-cream) calc(100% - var(--tex-strength-page) * 100%),
-            transparent
-          )
-          0 0
-      ),
-      var(--tex-page);
+    background-image: var(--sheet-paper);
     background-size: auto, var(--tex-size);
     background-blend-mode: normal, var(--tex-blend);
 

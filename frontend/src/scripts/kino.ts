@@ -27,7 +27,15 @@
  *   curtains close), the row and Přehrát are out of reach, and the page behind the hall is `inert`,
  *   for a screen reader too.
  */
-import { SPEED, SPEEDS, step, type Interval, type Show, type ShowEvent } from '../lib/kino';
+import {
+  PHOTO_WAIT_MS,
+  SPEED,
+  SPEEDS,
+  step,
+  type Interval,
+  type Show,
+  type ShowEvent,
+} from '../lib/kino';
 import { debugging } from './diag';
 import { SETTINGS_MOTION_EVENT } from './motion-toggle';
 
@@ -147,14 +155,17 @@ export function initCinema(doc: Document): void {
       timer = 0;
       const img = next === 'tick' ? pending() : undefined;
       if (!img) return dispatch({ type: next } as ShowEvent);
-      // the next photo is on its way: the tick comes when it has arrived, or failed (once; a late
-      // end after any other arm() does nothing, the listeners are gone)
+      // the next photo is on its way: the tick comes when it has arrived, or failed, or after
+      // PHOTO_WAIT_MS, whichever is first (once; a late end after any other arm() does nothing, the
+      // listeners and the ceiling are gone)
       const go = () => {
         unwait();
         unwait = () => {};
         dispatch({ type: 'tick' });
       };
+      const ceiling = win.setTimeout(go, PHOTO_WAIT_MS);
       unwait = () => {
+        win.clearTimeout(ceiling);
         img.removeEventListener('load', go);
         img.removeEventListener('error', go);
       };

@@ -31,6 +31,19 @@
     --tex-speckle: url('/textures/speckle-1024.webp');
     --tex-page: var(--tex-speckle);
     --tex-strength-page: 0.15;
+    /* the big sheet's paper over --paper-cream (the colour under it stays with each user): declared
+       on the root, so it is worked out with the cream the root has, and the night's is the night's
+       (ADR 0016) */
+    --sheet-paper:
+      linear-gradient(
+        color-mix(
+            in srgb,
+            var(--paper-cream) calc(100% - var(--tex-strength-page) * 100%),
+            transparent
+          )
+          0 0
+      ),
+      var(--tex-page);
     --tex-relief-shade: url('/textures/relief-shade-1024.webp');
     --relief-shade-alpha: 0.02;
 

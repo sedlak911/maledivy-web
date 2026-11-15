@@ -5,6 +5,7 @@ import { animatedProps, settled, sizesInPx, stopClock } from './helpers';
 import { labAlbums } from '../../src/lab/album-samples';
 import { LAB_EMPTY, labShelf } from '../../src/lab/shelf-samples';
 import { photoId } from '../../src/lib/photo-id';
+import { PHOTO_WAIT_MS } from '../../src/lib/kino';
 import { routes } from '../../src/lib/routes';
 import type { GalleryData } from '../../src/lib/schemas';
 
@@ -1300,6 +1301,7 @@ test.describe('the cinema without JavaScript', () => {
     expect(s.img.right).toBeLessThanOrEqual(s.reel.right + 0.5);
     expect(s.img.top).toBeGreaterThanOrEqual(s.reel.top - 0.5);
     expect(s.img.bottom).toBeLessThanOrEqual(s.reel.bottom + 0.5);
+    expect(s.img.top, 'in the window').toBeGreaterThanOrEqual(-0.5);
     expect(s.img.left, 'in the window').toBeGreaterThanOrEqual(-0.5);
     expect(s.img.right, 'in the window').toBeLessThanOrEqual(s.width + 0.5);
     expect(s.img.bottom, 'in the window').toBeLessThanOrEqual(s.window + 0.5);
@@ -1525,8 +1527,8 @@ test.describe('the projection', () => {
   const CURTAINS = 1600;
 
   /** the hall of the lab's long album, its clock stopped, Přehrát in sight and the page scrolled */
-  async function openHall(page: Page) {
-    await stopClock(page);
+  async function openHall(page: Page, at?: Date) {
+    await stopClock(page, at);
     await open(page, CINEMA_LAB);
     await page.evaluate(() => window.scrollTo({ top: 150, behavior: 'instant' }));
     const play = page.locator('main .cinema__play');
@@ -1695,6 +1697,93 @@ test.describe('the projection', () => {
     await nextPhotoLoaded(page);
     await page.clock.runFor(5000);
     expect(await onScreen(page)).toBe(IDS[2]);
+  });
+
+  test('a photo that never comes does not hold the show past ten seconds', async ({ page }) => {
+    const play = await openHall(page);
+    const held: (() => void)[] = [];
+    await page.route(/[?]held/, (route) => {
+      held.push(() => void route.abort());
+    });
+    await askAgain(page, IDS[1]!);
+    await play.click();
+    await page.clock.runFor(CURTAINS + 5100);
+    expect(await onScreen(page)).toBe(IDS[0]);
+    await page.clock.runFor(PHOTO_WAIT_MS - 200);
+    expect(await onScreen(page)).toBe(IDS[0]);
+    await page.clock.runFor(400);
+    await expect.poll(() => onScreen(page)).toBe(IDS[1]);
+    for (const release of held.splice(0)) release();
+  });
+
+  test('a photo that comes after the ceiling does not move the show again', async ({ page }) => {
+    const play = await openHall(page);
+    const held: (() => void)[] = [];
+    await page.route(/[?]held/, (route) => {
+      held.push(() => void route.continue());
+    });
+    await askAgain(page, IDS[1]!);
+    await play.click();
+    await page.clock.runFor(CURTAINS + 5100);
+    await page.clock.runFor(PHOTO_WAIT_MS + 200);
+    await expect.poll(() => onScreen(page)).toBe(IDS[1]);
+    for (const release of held.splice(0)) release();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (id) =>
+            document.querySelector<HTMLImageElement>(
+              `main .cinema__reel li[data-photo-id="${id}"] img`,
+            )!.complete,
+          IDS[1]!,
+        ),
+      )
+      .toBe(true);
+    expect(await onScreen(page)).toBe(IDS[1]);
+    await nextPhotoLoaded(page);
+    await page.clock.runFor(5000);
+    expect(await onScreen(page)).toBe(IDS[2]);
+  });
+
+  for (const way of ["the browser's Esc", 'pagehide', 'Odejít after a refused full screen'])
+    test(`every way out gives the page back: ${way}`, async ({ page }) => {
+      if (way.startsWith('Odejít'))
+        await page.addInitScript(() => {
+          Element.prototype.requestFullscreen = () => Promise.reject(new Error('refused'));
+        });
+      const play = await openHall(page);
+      await play.click();
+      if (!way.startsWith('Odejít'))
+        await expect.poll(async () => (await look(page)).full, 'the full screen').toBe(true);
+      await page.clock.runFor(CURTAINS);
+      expect(
+        await page.evaluate(() => document.querySelectorAll('[inert]').length),
+      ).toBeGreaterThan(0);
+      if (way === "the browser's Esc") await page.evaluate(() => document.exitFullscreen());
+      else if (way === 'pagehide')
+        await page.evaluate(() =>
+          window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })),
+        );
+      else {
+        await reveal(page);
+        await control(page, 'Odejít').click();
+        await page.clock.runFor(CURTAINS);
+      }
+      await expect
+        .poll(() => page.evaluate(() => document.querySelectorAll('[inert]').length))
+        .toBe(0);
+    });
+
+  test('at night the hall has the night paper of the big sheet', async ({ page }) => {
+    const play = await openHall(page, new Date('2026-07-15T23:30:00+02:00'));
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    const paper = (selector: string) =>
+      page.evaluate((sel) => {
+        const style = getComputedStyle(document.querySelector(sel)!);
+        return `${style.backgroundColor}|${style.backgroundImage}`;
+      }, selector);
+    expect(await paper('main .cinema')).toEqual(await paper('body'));
   });
 
   test('play fills the screen, dims the lights and opens the curtains', async ({ page }) => {

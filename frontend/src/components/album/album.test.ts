@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseCss } from '../../../tools/lib/css-walk';
+import { cssDeclarations, parseCss } from '../../../tools/lib/css-walk';
 import { labAlbums, type LabPhoto } from '../../lab/album-samples';
 import { albumPages, type AlbumInput, type Orientation } from '../../lib/album';
 import { SPEED, SPEEDS } from '../../lib/kino';
@@ -336,6 +336,11 @@ describe('Cinema', () => {
     list.map((foto) => ({ foto, image: photoFor(foto.soubor) }));
   const render = (list: readonly LabPhoto[]) =>
     container.renderToString(Cinema, { props: { album: LONG.key, photos: photosOf(list) } });
+
+  it("the big sheet's paper is written once, as a token", () => {
+    const uses = cssDeclarations().filter((d) => d.value.includes('var(--tex-page)'));
+    expect(uses.map((d) => `${d.file} ${d.prop}`)).toEqual(['src/styles/tokens.css --sheet-paper']);
+  });
 
   it('the cinema lists every photo once, in album order', async () => {
     const html = await render(LONG.photos);

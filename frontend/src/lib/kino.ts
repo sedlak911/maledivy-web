@@ -18,6 +18,8 @@ export const SPEEDS = [3, 5, 8, 12] as const;
 export type Interval = (typeof SPEEDS)[number];
 /** the speed a show starts with */
 export const SPEED: Interval = 5;
+/** the longest a show waits after a tick for the next photo to arrive, in ms (plan 8C, Z145) */
+export const PHOTO_WAIT_MS = 10_000;
 
 export type Show = {
   phase: 'idle' | 'opening' | 'playing' | 'paused' | 'closing';
