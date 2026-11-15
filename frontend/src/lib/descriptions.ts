@@ -23,17 +23,18 @@ export function campDescription(event: EventData): string {
 }
 
 /**
- * The landing's: what its camp card shows, the length, the ages and the place, from the camp it
- * shows (plan 7D). Without a camp, only that the date is not known yet.
+ * The landing's: what the page shows of the camp. The length and the ages come from the camp it
+ * shows (plan 7D); the place stays text, as in the landing's title. No "Neziskový", no Tišnov.
  */
 export function landingDescription(event: EventData | undefined): string {
   const t = cs.pages.landing;
   if (!event) return t.popisBezTaboru;
-  const { misto, vek, delkaDni } = event;
-  const about = { misto, od: vek.od, do: vek.do };
-  return delkaDni
-    ? fill(t.popis, { ...about, delka: formatDny(delkaDni) })
-    : fill(t.popisBezDelky, about);
+  const { vek, delkaDni } = event;
+  const about = { od: vek.od, do: vek.do };
+  if (!delkaDni) return fill(t.popisBezDelky, about);
+  // the length opens a sentence: a word gets its capital, a number stays as it is
+  const delka = formatDny(delkaDni).replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+  return fill(t.popis, { ...about, delka });
 }
 
 /**

@@ -236,9 +236,9 @@
   "pages": {
     "landing": {
       "nazev": "Dětský tábor v Borači u Doubravníku",
-      "popis": "Dětský tábor Maledivy ve stanech pro děti {od}–{do} let: {delka}, {misto}.",
-      "popisBezDelky": "Dětský tábor Maledivy ve stanech pro děti {od}–{do} let. Kde: {misto}.",
-      "popisBezTaboru": "Dětský tábor Maledivy ve stanech v Borači u Doubravníku. Termín upřesníme."
+      "popis": "Dětský tábor ve stanech pro děti {od}–{do} let v Borači u Doubravníku. {delka}, celotáborová hra, malý kolektiv a bez mobilů.",
+      "popisBezDelky": "Dětský tábor ve stanech pro děti {od}–{do} let v Borači u Doubravníku. Celotáborová hra, malý kolektiv a bez mobilů.",
+      "popisBezTaboru": "Dětský tábor ve stanech v Borači u Doubravníku. Celotáborová hra, malý kolektiv a bez mobilů."
     },
     "tabor": {
       "nazev": "{nazev} pro děti {od}–{do} let",

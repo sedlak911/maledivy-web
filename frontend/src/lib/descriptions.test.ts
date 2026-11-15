@@ -89,39 +89,35 @@ describe('the descriptions from the data', () => {
 });
 
 describe('landingDescription', () => {
-  it('the landing description takes the length, age and place from the camp', () => {
-    const text = landingDescription(real);
-    expect(text).toContain('14 dní');
-    expect(text).toContain('6–16 let');
-    expect(text).toContain('Borač u Doubravníku');
-    const changed = landingDescription({
-      ...real,
-      delkaDni: 10,
-      vek: { od: 8, do: 12 },
-      misto: 'Rudice',
-    });
-    expect(changed).toContain('10 dní');
+  it('the landing description takes the length and age from the camp', () => {
+    expect(landingDescription(real)).toBe(
+      'Dětský tábor ve stanech pro děti 6–16 let v Borači u Doubravníku. 14 dní, celotáborová hra, malý kolektiv a bez mobilů.',
+    );
+    const changed = landingDescription({ ...real, delkaDni: 10, vek: { od: 8, do: 12 } });
     expect(changed).toContain('8–12 let');
-    expect(changed).toContain('Rudice');
-    expect(changed).not.toContain('Borač');
-    for (const text of [landingDescription(real), changed]) {
+    expect(changed).toContain('10 dní');
+    expect(changed).not.toContain('6–16');
+    expect(changed).not.toContain('14 dní');
+    for (const text of [landingDescription(real), changed, landingDescription(undefined)]) {
       expect(text).not.toContain('Neziskov');
       expect(text).not.toContain('Tišnov');
     }
   });
 
+  it('keeps what the landing shows: tents, the game, a small group, no phones', () => {
+    for (const text of [landingDescription(real), landingDescription(undefined)]) {
+      for (const word of ['stanech', 'celotáborová hra', 'malý kolektiv', 'bez mobilů']) {
+        expect(text.toLowerCase()).toContain(word);
+      }
+    }
+  });
+
   it('is a head description in length, without a length when the camp has none', () => {
-    for (const event of [real, { ...real, delkaDni: undefined }]) {
+    for (const event of [real, { ...real, delkaDni: undefined }, undefined]) {
       const n = length(landingDescription(event));
       expect(n).toBeGreaterThanOrEqual(70);
       expect(n).toBeLessThanOrEqual(160);
     }
     expect(landingDescription({ ...real, delkaDni: undefined })).not.toContain('dní');
-  });
-
-  it('with no camp it names only the place and what is not known yet', () => {
-    const n = length(landingDescription(undefined));
-    expect(n).toBeGreaterThanOrEqual(70);
-    expect(landingDescription(undefined)).not.toMatch(/\d/);
   });
 });
