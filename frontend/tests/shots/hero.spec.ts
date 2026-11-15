@@ -2224,6 +2224,34 @@ test.describe('the landing catches up with what happened meanwhile', () => {
     await expect(page.locator('.hero__weather')).toBeHidden();
   });
 
+  test.describe('in front the whole time', () => {
+    test.use({ fixedClock: false });
+
+    test('a tab left in front follows the sunset without being hidden', async ({ page }) => {
+      let asked = 0;
+      await stopClock(page, new Date('2026-07-15T21:10:00+02:00'));
+      await page.route('**/weather.json', (route) => {
+        asked++;
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ...READING,
+            cas: Date.parse('2026-07-15T21:05:00+02:00') / 1000,
+          }),
+        });
+      });
+      await open(page);
+      expect(await html(page)).toMatchObject({ phase: 'evening' });
+      expect(asked).toBe(1);
+      await page.clock.runFor(20 * 60_000);
+      expect(asked, 'not more often than every half hour').toBe(1);
+      await page.clock.runFor(11 * 60_000); // no visibilitychange
+      await expect.poll(() => html(page)).toMatchObject({ lighting: 'night', phase: 'night' });
+      await expect.poll(() => asked).toBe(2);
+    });
+  });
+
   // ADR 0007: older than three hours is no weather, on a page shown again as on one loaded
   test('an open tab shows no weather older than three hours when the new one fails', async ({
     page,

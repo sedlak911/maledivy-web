@@ -16,7 +16,7 @@ import {
 import { weather } from '../i18n/cs.json';
 import { fill } from '../lib/format';
 import { note } from './diag';
-import { onShownAgain, showSettingsAgain } from './shown-again';
+import { everyWhileVisible, onShownAgain, showSettingsAgain } from './shown-again';
 
 export interface Weather {
   /** when it was measured, unix seconds */
@@ -58,6 +58,8 @@ const HALF_HOUR_S = 1800;
 const TWO_HOURS_S = 7200;
 /** the server writes the file every half hour; a page shown again after longer asks anew */
 const ASK_AGAIN_MS = HALF_HOUR_S * 1000;
+/** a timer and Date.now() may part by a millisecond or two */
+const TICK_SLACK_MS = 1000;
 
 /**
  * Sunrise and sunset at Borač by the month (decimal hours). This file keeps the table; the head
@@ -371,22 +373,28 @@ function rebaseSunClick(event: Event): void {
 }
 
 function followTime(hero: HTMLElement): void {
-  onShownAgain((fromCache) => {
+  const look = (fromCache: boolean) => {
     const now = new Date();
-    const ask = Date.now() - (asked.get(hero)?.at ?? 0) > ASK_AGAIN_MS;
+    // a tick comes exactly one interval after the last question: it asks too
+    const ask = Date.now() - (asked.get(hero)?.at ?? 0) >= ASK_AGAIN_MS - TICK_SLACK_MS;
     // a reading too old goes now, unless a new one is asked for: then it goes if that one fails
     if (!ask) forgetOldWeather(hero, now);
     catchUp(hero, now, fromCache);
     if (ask) void fetchWeather(hero);
-  });
+  };
+  onShownAgain(look);
+  everyWhileVisible(() => look(false), ASK_AGAIN_MS);
   addEventListener('click', rebaseSunClick);
 }
 
 /** Reads the weather for the hero, and again whenever the page is shown after a while. */
 export async function loadWeather(hero: HTMLElement): Promise<void> {
   if (!hero.dataset.weatherSource) return;
-  if (!asked.has(hero)) followTime(hero);
-  await fetchWeather(hero);
+  const first = !asked.has(hero);
+  // the question is stamped before the timer starts, so the first tick is never a hair too early
+  const reading = fetchWeather(hero);
+  if (first) followTime(hero);
+  await reading;
 }
 
 async function fetchWeather(hero: HTMLElement): Promise<void> {

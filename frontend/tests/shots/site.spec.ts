@@ -1615,6 +1615,13 @@ test.describe('the cookie note', () => {
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 
+    test('without JavaScript the notice has no close button', async ({ page }) => {
+      test.skip(!noticeShown, noNotice);
+      await page.goto('/');
+      await expect(page.locator('.notice-bar').first()).toBeVisible();
+      await expect(page.locator('.notice-bar__close').first()).toBeHidden();
+    });
+
     // it would have no way to go, and the footer says so as well
     test('without JavaScript there is no cookie note', async ({ page }) => {
       for (const path of ['/', '/kontakty/', '/galerie/']) {

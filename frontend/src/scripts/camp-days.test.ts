@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { campIsOn, revealDuringCamp } from './camp-days';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { campIsOn, initCampDays, revealDuringCamp } from './camp-days';
 
 /** a moment given in Prague's own clock, summer time (UTC+2) */
 const prague = (date: string, time: string) => new Date(`${date}T${time}+02:00`);
@@ -53,5 +53,51 @@ describe('revealDuringCamp', () => {
 
   it('does nothing on a page without the block', () => {
     expect(() => revealDuringCamp(pageWith(null))).not.toThrow();
+  });
+});
+
+describe('a page that stays open', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const setup = () => {
+    const block = { hidden: true, dataset: { od: '2027-07-12', do: '2027-07-26' } };
+    const doc = Object.assign(new EventTarget(), {
+      visibilityState: 'visible',
+      querySelector: (sel: string) => (sel === '#behem-tabora' ? block : null),
+    });
+    return { block, doc, win: new EventTarget() };
+  };
+
+  it('a block shown inside the dates is hidden again outside them', () => {
+    const block = { hidden: false, dataset: { od: '2027-07-12', do: '2027-07-26' } };
+    const doc = { querySelector: () => block } as unknown as Document;
+    revealDuringCamp(doc, prague('2027-07-27', '00:00:01'));
+    expect(block.hidden).toBe(true);
+  });
+
+  it('a page left in front shows the block on the first day and hides it after the last', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(prague('2027-07-11', '23:50:00'));
+    const { block, doc, win } = setup();
+    initCampDays(doc as unknown as Document, win);
+    expect(block.hidden).toBe(true);
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(block.hidden).toBe(false);
+    vi.setSystemTime(prague('2027-07-27', '00:10:00'));
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(block.hidden).toBe(true);
+  });
+
+  it('shown again, the page looks at the day again', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(prague('2027-07-11', '12:00:00'));
+    const { block, doc, win } = setup();
+    initCampDays(doc as unknown as Document, win);
+    expect(block.hidden).toBe(true);
+    vi.setSystemTime(prague('2027-07-12', '08:00:00'));
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(block.hidden).toBe(false);
   });
 });

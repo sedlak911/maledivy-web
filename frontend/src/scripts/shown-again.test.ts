@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onShownAgain } from './shown-again';
+import { everyWhileVisible, onShownAgain } from './shown-again';
 
 /** a window and a document that only dispatch what a test sends, as a browser would on Back */
 function page() {
@@ -59,5 +59,23 @@ describe('onShownAgain', () => {
     onShownAgain((fromCache) => runs.push(fromCache), win, doc);
     transition('pageshow', false);
     expect(runs).toEqual([]);
+  });
+});
+
+describe('everyWhileVisible', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('a visible page runs it every interval, a hidden one does not', () => {
+    vi.useFakeTimers();
+    const doc = { visibilityState: 'visible' };
+    let runs = 0;
+    everyWhileVisible(() => runs++, 1000, doc);
+    vi.advanceTimersByTime(2500);
+    expect(runs).toBe(2);
+    doc.visibilityState = 'hidden';
+    vi.advanceTimersByTime(5000);
+    expect(runs).toBe(2);
   });
 });

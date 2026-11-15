@@ -39,6 +39,20 @@ export function onShownAgain(
 }
 
 /**
+ * Calls `run` every `ms` while the page is in front: a tab left open for days catches up on its
+ * own, a hidden one waits for onShownAgain.
+ */
+export function everyWhileVisible(
+  run: () => void,
+  ms: number,
+  doc: { readonly visibilityState: string } = document,
+): void {
+  setInterval(() => {
+    if (doc.visibilityState === 'visible') run();
+  }, ms);
+}
+
+/**
  * The head script checks the radios of both copies of the settings on every beforetoggle
  * (head.source.ts, showSettings). A page that has changed what they stand for asks it to, as a copy
  * that opens would: an open copy shows the new state at once.

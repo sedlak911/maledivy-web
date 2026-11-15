@@ -126,6 +126,11 @@ const hidden = `html[data-notice-closed~="${id}"] .notice-bar[data-notice="${id}
       font-weight: 700;
     }
 
+    /* without the head script nothing would close it */
+    :global(html:not([data-season])) .notice-bar__close {
+      display: none;
+    }
+
     /* 44 px around the little cross */
     .notice-bar__close {
       position: relative;

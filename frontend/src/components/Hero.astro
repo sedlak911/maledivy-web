@@ -130,7 +130,7 @@ const scene = heroScene(seed);
   // and tell it (the visitor's own pause is on from the head script, before the first paint)
   import { debugging } from '../scripts/diag';
   import { initBar } from '../scripts/bar-arrived';
-  import { revealDuringCamp } from '../scripts/camp-days';
+  import { initCampDays } from '../scripts/camp-days';
   import { initHero } from '../scripts/hero';
   import { initLetters } from '../scripts/letter';
   import { initMotion } from '../scripts/motion-toggle';
@@ -144,7 +144,7 @@ const scene = heroScene(seed);
     ['initBar', () => initBar(document)],
     // the landing's own modules: the block for camp days (hidden until the days of the camp) and
     // the envelope in it, whose seal opens it without a mouse (ADR 0018)
-    ['revealDuringCamp', () => revealDuringCamp(document)],
+    ['initCampDays', () => initCampDays(document)],
     ['initLetters', () => initLetters(document)],
     // ?debug only: the panel is a chunk of its own, fetched by nobody else (code review K1)
     [
