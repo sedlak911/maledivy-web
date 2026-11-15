@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import cs from '../i18n/cs.json';
 import { loadArticles } from '../lib/load';
 import { excerpt, rssXml } from '../lib/rss';
 import { routes } from '../lib/routes';
@@ -8,9 +9,9 @@ export const GET: APIRoute = async ({ site }) => {
   const articles = await loadArticles();
   const xml = rssXml(
     {
-      title: 'DT Maledivy: nástěnka',
+      title: cs.share.rss,
       link: url(routes.news),
-      description: 'Novinky z dětského tábora Maledivy.',
+      description: cs.share.rssPopis,
     },
     articles.map(({ id, titulek, datum, body }) => ({
       title: titulek,

@@ -24,6 +24,12 @@ const eventStates = z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probe
 /** a camp or a weekend: an event, and the album of its photos */
 const eventKinds = z.enum(['tabor', 'vikendovka']);
 
+/** a YYYY-MM-DD day as the arguments of Date.UTC */
+const ymd = (day: string): [number, number, number] => {
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  return [y, m - 1, d];
+};
+
 export const eventSchema = z
   .object({
     typ: eventKinds,
@@ -43,7 +49,10 @@ export const eventSchema = z
     kapacita: z.number().int().positive().optional(),
     volnaMista: z.number().int().nonnegative().optional(),
     /** a price or a meeting point from another year says which year it is */
-    cena: z.object({ castka: z.number().positive(), rok: z.number().int() }).strict().optional(),
+    cena: z
+      .object({ castka: z.number().int().positive(), rok: z.number().int() })
+      .strict()
+      .optional(),
     zahrnuje: z.array(z.string().min(1)),
     nastup: z
       .object({ misto: z.string().min(1), rok: z.number().int() })
@@ -65,6 +74,27 @@ export const eventSchema = z
     }
     if (event.typ === 'tabor' && event.od && !event.adresa) {
       ctx.addIssue({ code: 'custom', message: 'a dated camp needs its address', path: ['adresa'] });
+    }
+    if (event.od && event.do && event.delkaDni) {
+      const nights = (Date.UTC(...ymd(event.do)) - Date.UTC(...ymd(event.od))) / 86_400_000;
+      if (event.delkaDni !== nights && event.delkaDni !== nights + 1) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `${event.delkaDni} days do not fit ${event.od}–${event.do}: ${nights + 1} days, ${nights} nights`,
+          path: ['delkaDni'],
+        });
+      }
+    }
+    if (
+      event.volnaMista !== undefined &&
+      event.kapacita !== undefined &&
+      event.volnaMista > event.kapacita
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'free places are more than the places',
+        path: ['volnaMista'],
+      });
     }
     if (event.stav === 'prihlasky-otevreny' && !event.prihlaskaUrl) {
       ctx.addIssue({ code: 'custom', message: 'needs where to apply', path: ['prihlaskaUrl'] });

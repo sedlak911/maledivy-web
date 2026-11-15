@@ -1,6 +1,7 @@
 import cs from '../i18n/cs.json';
 import { BRAND_FILES } from './brand-kit';
 import { campDescription, landingDescription } from './descriptions';
+import { internationalPhone } from './format';
 import { routes } from './routes';
 import type { EventData, SiteAddress, SiteData } from './schemas';
 
@@ -27,10 +28,6 @@ const postalAddress = (adresa: SiteAddress) => ({
   addressCountry: 'CZ',
 });
 
-/** the number as a search engine wants it, with the Czech dialling code unless it brings its own */
-const internationalPhone = (telefon: string) =>
-  telefon.startsWith('+') ? telefon : `+420 ${telefon}`;
-
 export function structuredData(site: SiteData, origin: string, event?: EventData): object[] {
   const { nazev, ico, adresa, odRoku } = site.poradatel;
   const details = {
@@ -51,7 +48,7 @@ export function structuredData(site: SiteData, origin: string, event?: EventData
       url: origin,
       logo: absolute(`/brand/${LOGO}`, origin),
       description: landingDescription(event),
-      foundingDate: String(odRoku),
+      ...(odRoku && { foundingDate: String(odRoku) }),
       ...details,
     },
     ...(camp ? [camp] : []),

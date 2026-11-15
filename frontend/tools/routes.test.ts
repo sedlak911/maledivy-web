@@ -58,6 +58,19 @@ describe('the addresses of the site', () => {
     expect(writers).toEqual([]);
   });
 
+  it('nothing but lib/routes.ts writes the home address by hand', () => {
+    const writers = files(SRC)
+      .filter((file) => /\.(ts|astro)$/.test(file) && !file.endsWith('.test.ts'))
+      .map((file) => relative(SRC, file))
+      .filter(
+        (file) =>
+          file !== 'lib/routes.ts' && !file.startsWith('lab/') && !file.startsWith('pages/lab/'),
+      )
+      .filter((file) => /\bhref=(["'])\/\1/.test(readFileSync(join(SRC, file), 'utf8')))
+      .sort();
+    expect(writers).toEqual([]);
+  });
+
   it('every address in it has its page', () => {
     const addresses = Object.values(routes).map((route) =>
       typeof route === 'function'

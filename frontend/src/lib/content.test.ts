@@ -265,6 +265,22 @@ describe('the schema refuses what would mislead a parent', () => {
     expect(ok({ stav: 'plno' })).toBe(false);
     expect(ok({ stav: 'plno', ...dates, adresa })).toBe(true);
   });
+  it('the length of an event is its days or its nights', () => {
+    expect(ok({ ...dates, adresa, delkaDni: 14 })).toBe(true);
+    expect(ok({ ...dates, adresa, delkaDni: 13 })).toBe(true);
+    expect(ok({ ...dates, adresa, delkaDni: 10 })).toBe(false);
+    expect(ok({ typ: 'vikendovka', od: '2028-04-01', do: '2028-04-01', delkaDni: 1 })).toBe(true);
+    expect(ok({ typ: 'vikendovka', od: '2028-04-01', do: '2028-04-02', delkaDni: 2 })).toBe(true);
+    expect(ok({ delkaDni: 14 })).toBe(true);
+  });
+  it('free places are never more than the places', () => {
+    expect(ok({ kapacita: 40, volnaMista: 41 })).toBe(false);
+    expect(ok({ kapacita: 40, volnaMista: 40 })).toBe(true);
+    expect(ok({ volnaMista: 5 })).toBe(true);
+  });
+  it('a price is in whole crowns', () => {
+    expect(ok({ cena: { castka: 5000.5, rok: 2027 } })).toBe(false);
+  });
   it('a start needs its end, and comes first', () => {
     expect(ok({ od: '2027-08-01' })).toBe(false);
     expect(ok({ od: '2027-08-14', do: '2027-08-01' })).toBe(false);

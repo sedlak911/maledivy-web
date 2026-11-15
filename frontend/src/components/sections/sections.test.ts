@@ -8,17 +8,22 @@ import { routes } from '../../lib/routes';
 import {
   documentSchema,
   gallerySchema,
+  eventSchema,
   siteSchema,
   teamSchema,
   type GalleryData,
+  type SiteData,
 } from '../../lib/schemas';
 import { shelfLayout } from '../../lib/shelf';
+import campJson from '../../content/events/tabor-2027.json';
 import cs from '../../i18n/cs.json';
 import CookieNote from '../CookieNote.astro';
 import DocumentEnvelope from '../DocumentEnvelope.astro';
 import DraftNote from '../DraftNote.astro';
 import Hero from '../Hero.astro';
 import Organizer from '../Organizer.astro';
+import DuringCamp from './DuringCamp.astro';
+import EventCard from './EventCard.astro';
 import FramedPhoto from './FramedPhoto.astro';
 import GalleryPreview from './GalleryPreview.astro';
 import TeamCard from './TeamCard.astro';
@@ -320,5 +325,26 @@ describe('the landing preview follows the album, whatever frame a photo has (rev
     expect(prints(html)).toEqual([]);
     expect(html).toContain(`href="${RAJCE}"`);
     expect((await preview([])).trim()).toBe('');
+  });
+});
+
+describe('the camp days and the card of a camp (Z106, Z114)', () => {
+  it('the phone of the camp days dials from abroad too', async () => {
+    const site = {
+      socialni: [],
+      behemTabora: { telefon: '123 456 789' },
+    } as unknown as SiteData;
+    const html = await container.renderToString(DuringCamp, {
+      props: { od: '2027-07-12', konec: '2027-07-26', site },
+    });
+    expect(html).toContain('href="tel:+420123456789"');
+  });
+
+  it('the ages of a camp read as before', async () => {
+    const event = eventSchema.parse({ ...campJson, vek: { od: 6, do: 16 } });
+    const html = await container.renderToString(EventCard, {
+      props: { event, cta: { text: 'x', href: '/x/' } },
+    });
+    expect(html).toContain('6–16 let');
   });
 });

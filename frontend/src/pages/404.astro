@@ -18,7 +18,7 @@ const t = cs.pages.nenalezeno;
         <h1 class="display-lg not-found__title">{t.nazev}</h1>
         <p class="body measure">{t.text}</p>
         <p class="not-found__actions">
-          <PaperButton href="/" variant="primary" tiltSign={-1}>
+          <PaperButton href={routes.home} variant="primary" tiltSign={-1}>
             {t.naUvod}
           </PaperButton>
           <PaperButton href={routes.gallery} variant="secondary" tiltSign={1}>

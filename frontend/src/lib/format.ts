@@ -68,8 +68,13 @@ export function formatVelikost(bytes: number): string {
   return `${String(Math.round(bytes / 100_000) / 10).replace('.', ',')} MB`;
 }
 
+/** the number as it is dialled from abroad: with the Czech code unless it brings its own */
+export function internationalPhone(telefon: string): string {
+  return telefon.startsWith('+') ? telefon : `+420 ${telefon}`;
+}
+
 export function telHref(telefon: string): string {
-  return `tel:+420${telefon.replace(/\s/g, '')}`;
+  return `tel:${internationalPhone(telefon).replace(/\s/g, '')}`;
 }
 
 export function formatFotky(n: number): string {

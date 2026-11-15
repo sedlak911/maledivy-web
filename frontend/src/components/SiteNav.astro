@@ -10,6 +10,7 @@
  */
 import cs from '../i18n/cs.json';
 import { isNavGroup, type NavEntry, type NavLink } from '../lib/content';
+import { routes } from '../lib/routes';
 import InfoMenu from './InfoMenu.astro';
 import Logo from './brand/Logo.astro';
 import PaperButton from './PaperButton.astro';
@@ -33,7 +34,7 @@ const { entries, cta } = Astro.props;
     <div class="site-nav__plate"></div>
   </div>
   <div class="site-nav__bar">
-    <a class="site-nav__home" href="/">
+    <a class="site-nav__home" href={routes.home}>
       <Logo variant="nav" />
     </a>
     <nav class="site-nav__items" aria-label={cs.nav.ariaMain}>

@@ -23,7 +23,6 @@ Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se 
 - Fotka pro obraz v O nás (P27): svislá společná fotka z tábora; soubor do `media/`, název a popis do `landing.json` → `obraz`.
 - Instruktoři jsou uvedení přezdívkou (`Mazel`, `Viki`…), protože dvě Kateřiny by se slily. Stačí změnit `jmeno`.
 - Doba, kdy volat (`site.json`, `kontakt.doba`).
-- Od kterého roku spolek funguje (`site.json`, `poradatel.odRoku`).
 
 ## Během tábora (blok pod hero)
 

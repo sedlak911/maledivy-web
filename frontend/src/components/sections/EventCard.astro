@@ -7,7 +7,7 @@
  */
 import cs from '../../i18n/cs.json';
 import { routes } from '../../lib/routes';
-import { formatDny, formatKc, formatMista, formatTermin, telHref } from '../../lib/format';
+import { fill, formatDny, formatKc, formatMista, formatTermin, telHref } from '../../lib/format';
 import type { EventData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
@@ -41,7 +41,7 @@ const facts: {
   { label: t.kdy, value: formatTermin(event.od, event.do), wide: true },
   { label: t.kde, value: event.misto, wide: true },
   ...(event.delkaDni ? [{ label: t.delka, value: formatDny(event.delkaDni) }] : []),
-  { label: t.vek, value: `${event.vek.od}–${event.vek.do} let` },
+  { label: t.vek, value: fill(t.vekRozsah, { od: event.vek.od, do: event.vek.do }) },
   {
     label: t.cena,
     value: event.cena ? formatKc(event.cena.castka) : t.cenaUpresnime,

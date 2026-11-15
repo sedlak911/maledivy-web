@@ -51,6 +51,14 @@ describe('structuredData', () => {
     expect(node(organiser).description).toBe(landingDescription(camp));
   });
 
+  it('an organiser without odRoku has no foundingDate', () => {
+    const withoutYear = {
+      ...site,
+      poradatel: { ...site.poradatel, odRoku: undefined },
+    } as unknown as SiteData;
+    expect(structuredData(withoutYear, ORIGIN)[0]).not.toHaveProperty('foundingDate');
+  });
+
   it('describes the organiser from site.json', () => {
     const [organiser] = structuredData(site, ORIGIN);
     expect(organiser).toMatchObject({

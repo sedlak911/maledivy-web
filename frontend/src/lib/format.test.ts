@@ -9,6 +9,7 @@ import {
   formatTermin,
   formatVelikost,
   pragueDay,
+  internationalPhone,
   telHref,
 } from './format';
 
@@ -72,6 +73,16 @@ describe('formatDny', () => {
 describe('telHref', () => {
   it('makes a phone link without the spaces', () => {
     expect(telHref('736 210 687')).toBe('tel:+420736210687');
+  });
+  it('keeps a number that brings its own dialling code', () => {
+    expect(telHref('+421 900 111 222')).toBe('tel:+421900111222');
+  });
+});
+
+describe('internationalPhone', () => {
+  it('adds the Czech code unless the number has one', () => {
+    expect(internationalPhone('736 210 687')).toBe('+420 736 210 687');
+    expect(internationalPhone('+421 900 111 222')).toBe('+421 900 111 222');
   });
 });
 

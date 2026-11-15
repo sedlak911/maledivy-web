@@ -76,6 +76,7 @@
     "delka": "Délka",
     "kde": "Kde",
     "vek": "Věk",
+    "vekRozsah": "{od}–{do} let",
     "cena": "Cena",
     "cenaUpresnime": "Upřesníme",
     "cenaZRoku": "cena z roku",
@@ -172,7 +173,8 @@
   },
   "share": {
     "obrazek": "Papírová koláž ostrova s logem DT Maledivy",
-    "rss": "Nástěnka DT Maledivy"
+    "rss": "Nástěnka DT Maledivy",
+    "rssPopis": "Novinky z dětského tábora Maledivy."
   },
   "footer": {
     "kontakt": "Kontakt",

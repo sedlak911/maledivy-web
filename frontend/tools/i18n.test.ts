@@ -175,7 +175,7 @@ const measured = () => [
       (file) =>
         !file.startsWith('src/lab/') &&
         !file.endsWith('.test.ts') &&
-        (file.endsWith('.astro') || /^src\/(lib|scripts)\/[^/]+\.ts$/.test(file)),
+        (file.endsWith('.astro') || /^src\/(lib|scripts|pages)\/[^/]+\.ts$/.test(file)),
     ),
 ];
 

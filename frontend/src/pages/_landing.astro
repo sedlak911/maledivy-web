@@ -16,7 +16,7 @@ import Sheet from '../components/Sheet.astro';
 import type { SiteData } from '../lib/schemas';
 import cs from '../i18n/cs.json';
 import Layout from '../layouts/Layout.astro';
-import { ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
+import { campYear, ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
 import { landingDescription } from '../lib/descriptions';
 import { formatTermin } from '../lib/format';
 import { structuredData } from '../lib/structured-data';
@@ -75,7 +75,7 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
 >
   <Hero
     slot="hero"
-    seed={event?.rok ?? 2027}
+    seed={campYear(events)}
     weatherSource="/weather.json"
     slovo={showTheme ? theme.slovo : undefined}
     sample={theme.draft}
