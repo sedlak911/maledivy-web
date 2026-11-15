@@ -72,6 +72,15 @@ describe.each(['cardboard'] as const)('importTexture %s (CC0 photo → tile)', (
     expect(encoded.length).toBeLessThan(110_000);
   });
 
+  it('cardboard keeps ≥ 95 % of its grain under 65 kB', async () => {
+    const png = await importTexture(src, spec);
+    const encoded = await encodeTexture(png, spec.output);
+    const a = await stats(png);
+    const b = await stats(encoded);
+    expect(b.sd).toBeGreaterThanOrEqual(a.sd * 0.95);
+    expect(encoded.length).toBeLessThan(65_000);
+  });
+
   it('is deterministic', async () => {
     const a = await importTexture(src, spec);
     const b = await importTexture(src, spec);

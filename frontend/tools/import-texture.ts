@@ -38,7 +38,7 @@ export const TEXTURE_SOURCES: Record<'cardboard', TextureSource> = {
     sd: 7,
     highPass: 48,
     size: 1024,
-    output: { format: 'avif', quality: 60 },
+    output: { format: 'avif', quality: 45 },
     license: 'CC0 1.0',
     url: 'https://ambientcg.com/view?id=Cardboard002',
   },

@@ -140,14 +140,21 @@ describe('generateTexture (hard-light tiles centred on mid grey)', () => {
 });
 
 describe('encodeTexture', () => {
+  // the file the page loads, per kind (plan 7B, decision 5)
+  const LIMIT: Record<string, number> = {
+    grain: 76_000,
+    fibre: 76_000,
+    plastic: 76_000,
+    speckle: 40_000,
+  };
   for (const kind of ['grain', 'fibre', 'plastic', 'speckle'] as TextureKind[]) {
-    it(`${kind}: the file the page loads keeps ≥ 80 % of the grain under 110 kB`, async () => {
+    it(`${kind}: the file the page loads keeps ≥ 80 % of the grain under ${LIMIT[kind] / 1000} kB`, async () => {
       const png = await generateTexture(kind);
       const encoded = await encodeTexture(png, TEXTURE_OUTPUT[kind]);
       const a = await stats(png);
       const b = await stats(encoded);
       expect(b.sd).toBeGreaterThanOrEqual(a.sd * 0.8);
-      expect(encoded.length).toBeLessThan(110_000);
+      expect(encoded.length).toBeLessThan(LIMIT[kind]);
     });
   }
 });

@@ -1,6 +1,6 @@
 # Textury — původ
 
-Dlaždice jsou (až na reliéf stolu, viz níže) šedé, bezešvé, 1024 × 1024 (zobrazené na 512 px, tedy ostré na 2× displejích), centrované na střední šedou 0x80 (spread ≈ 12) a míchané přes `hard-light` nad barevným tokenem — průměrná barva papíru tak zůstává přesně barvou tokenu. Vznikají deterministicky přes `npm run textures`; výstupy se commitují. Formát per dlaždice podle měření: náhodné zrno přežívá lépe ve WebP (q80 ≈ 53 kB, 83 % σ) než v AVIF, fotografický karton je nejmenší jako AVIF q60 (≈ 85 kB). PNG je referenční mezistupeň (leží v `src/assets/textures/`, ne v `public/`, aby se nenasazoval), stránka načítá jen ten lossy soubor.
+Dlaždice jsou (až na reliéf stolu, viz níže) šedé, bezešvé, 1024 × 1024 (zobrazené na 512 px, tedy ostré na 2× displejích), centrované na střední šedou 0x80 (spread ≈ 12) a míchané přes `hard-light` nad barevným tokenem — průměrná barva papíru tak zůstává přesně barvou tokenu. Vznikají deterministicky přes `npm run textures`; výstupy se commitují. Formát per dlaždice podle měření: náhodné zrno přežívá lépe ve WebP než v AVIF, fotografický karton je nejmenší jako AVIF. Kvalita jde dolů jen po laťku zrna z testů (≥ 80 % σ, karton ≥ 95 %): grain, fibre a plastic WebP q40 (72, 73 a 72 kB, 83,0 / 83,5 / 82,2 % σ), karton AVIF q45 (63 kB, 101,5 % σ), speckle q60 a marker q70 beze změny (plán 7B, rozhodnutí 5). PNG je referenční mezistupeň (leží v `src/assets/textures/`, ne v `public/`, aby se nenasazoval), stránka načítá jen ten lossy soubor.
 
 | Dlaždice | Vznik | Zdroj | Licence |
 |---|---|---|---|

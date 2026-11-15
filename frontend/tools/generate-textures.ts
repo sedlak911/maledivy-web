@@ -342,9 +342,9 @@ export interface TextureOutput {
  * The tests check the encoded file the page loads, not the PNG.
  */
 export const TEXTURE_OUTPUT: Record<TextureKind, TextureOutput> = {
-  grain: { format: 'webp', quality: 50 },
-  fibre: { format: 'webp', quality: 50 },
-  plastic: { format: 'webp', quality: 50 },
+  grain: { format: 'webp', quality: 40 },
+  fibre: { format: 'webp', quality: 40 },
+  plastic: { format: 'webp', quality: 40 },
   marker: { format: 'webp', quality: 70, colour: true },
   speckle: { format: 'webp', quality: 60 },
 };
