@@ -4,8 +4,8 @@ import {
   albumPages,
   albumPrints,
   albumSpreads,
-  MAX_TAPE_PER_PAGE,
-  MAX_TAPE_PER_SPREAD,
+  TAPE_PER_PAGE,
+  TAPE_PER_SPREAD,
   orientationOf,
   type AlbumInput,
   type Orientation,
@@ -109,13 +109,14 @@ describe('albumPages', () => {
     }
   });
 
-  it('at most two strips of tape on a page, and some on most pages', () => {
+  it('a page of the album carries exactly one strip of tape', () => {
     const pages = albumPages('tape', many(200));
     for (const page of pages) {
-      expect(page.slots.filter((s) => s.tape).length).toBeLessThanOrEqual(MAX_TAPE_PER_PAGE);
+      expect(page.slots.filter((s) => s.tape)).toHaveLength(TAPE_PER_PAGE);
     }
     expect(pages.some((p) => p.slots.some((s) => s.tape))).toBe(true);
-    expect(pages.some((p) => p.slots.some((s) => !s.tape))).toBe(true);
+    // the tape does not always hold the same place of the page
+    expect(new Set(pages.map((p) => p.slots.findIndex((s) => s.tape))).size).toBeGreaterThan(1);
   });
 
   it('neighbours lean opposite ways, and only the single photo page sits straight', () => {
@@ -248,16 +249,16 @@ describe('albumSpreads', () => {
 describe('tape a screen can hold', () => {
   it('one strip a page, so whoever reads the pages, a spread holds two at most', () => {
     // a screen shows up to three spreads, so six pieces at most (DESIGN.md § Hardware)
-    expect(MAX_TAPE_PER_SPREAD).toBe(2 * MAX_TAPE_PER_PAGE);
-    expect(MAX_TAPE_PER_SPREAD * 3).toBeLessThanOrEqual(6);
+    expect(TAPE_PER_SPREAD).toBe(2 * TAPE_PER_PAGE);
+    expect(TAPE_PER_SPREAD * 3).toBeLessThanOrEqual(6);
     const input = many(200);
     const pages = albumPages('tape', input);
     for (const page of pages) {
-      expect(page.slots.filter((s) => s.tape)).toHaveLength(MAX_TAPE_PER_PAGE);
+      expect(page.slots.filter((s) => s.tape)).toHaveLength(TAPE_PER_PAGE);
     }
     for (const [left, right] of albumSpreads(pages)) {
       const taped = [...left!.slots, ...(right?.slots ?? [])].filter((s) => s.tape);
-      expect(taped.length).toBeLessThanOrEqual(MAX_TAPE_PER_SPREAD);
+      expect(taped.length).toBeLessThanOrEqual(TAPE_PER_SPREAD);
     }
     // the photo page reads the same pages: it never sees another tape
     const prints = albumPrints('tape', input);

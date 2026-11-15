@@ -1,0 +1,30 @@
+---
+/**
+ * lab/o-nas — the page about us as it will be once the owner has chosen the picture from the camp
+ * (P27): the real page, its camp, team and quotes, with a sample photo hung in `landing.obraz`.
+ * The real landing has none yet, so here it is judged where the page puts it (tests/shots/
+ * site.spec.ts). The picture is a sample, not content.
+ */
+import AboutPage from '../components/sections/AboutPage.astro';
+import cs from '../i18n/cs.json';
+import Layout from '../layouts/Layout.astro';
+import { loadLanding, loadReferences, loadTeam } from '../lib/load';
+import './lab.css';
+
+const [landing, team, references] = await Promise.all([
+  loadLanding(),
+  loadTeam(),
+  loadReferences(),
+]);
+const sample = {
+  ...landing,
+  obraz: { soubor: 'sample-instax.jpg', alt: 'Ukázková fotka: západ slunce nad mořem' },
+};
+---
+
+<Layout title="lab / o-nas — Maledivy" description={cs.pages.oNas.popis} lab>
+  <p class="lab body-sm" data-lab-sample>
+    Ukázka: obraz na této stránce je ukázková fotka, ne obsah. Skutečný obraz vybere majitel.
+  </p>
+  <AboutPage landing={sample} team={team} references={references} />
+</Layout>

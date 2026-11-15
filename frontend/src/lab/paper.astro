@@ -3,8 +3,7 @@
  * lab/paper — every material, edge, lift and tilt side by side, plus colours, type and buttons.
  * This page exists to be looked at: screenshots land in lab-shots/ (npm run shots).
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import designMd from '../../../DESIGN.md?raw';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { parseDesignMd, resolveRef } from '../../tools/tokens-from-design';
 import PaperButton from '../components/PaperButton.astro';
@@ -46,8 +45,7 @@ const lifts: Lift[] = [0, 1, 2, 3, 4, 5];
 const tilts: Tilt[] = ['none', 'xs', 'sm', 'md', 'lg'];
 
 /** paper colours straight from DESIGN.md at build time, so the lab never drifts from the spec */
-// astro build runs in frontend/; import.meta.url points at the built chunk, not the source
-const design = parseDesignMd(readFileSync(resolve(process.cwd(), '..', 'DESIGN.md'), 'utf8'));
+const design = parseDesignMd(designMd);
 const hex = (name: string) => resolveRef(design, design.colors[name]);
 const INK = hex('ink');
 const CREAM = hex('paper-cream');

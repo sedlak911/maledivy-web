@@ -1,0 +1,111 @@
+---
+/**
+ * The page about us (PRODUCT.md § Stránky): what the camp is, a day there, the picture from the
+ * camp, the team and the quotes. The page and lab/o-nas both draw it, so the picture, which the real
+ * landing data does not have yet, is judged on the lab's copy of the page.
+ */
+import cs from '../../i18n/cs.json';
+import { splitReferences } from '../../lib/content';
+import type { PublishedLanding } from '../../lib/content';
+import { photoFor } from '../../lib/photos';
+import type { ReferenceData, TeamData } from '../../lib/schemas';
+import Sheet from '../Sheet.astro';
+import AboutCamp from './AboutCamp.astro';
+import DayTimeline from './DayTimeline.astro';
+import FramedPhoto from './FramedPhoto.astro';
+import References from './References.astro';
+import Team from './Team.astro';
+
+interface Props {
+  landing: PublishedLanding;
+  team: TeamData[];
+  references: ReferenceData[];
+}
+
+const { landing, team, references } = Astro.props;
+const hasDay = (landing.den?.polozky.length ?? 0) > 0;
+---
+
+<Sheet>
+  <div class="about-us">
+    <h1 class="display-lg">{cs.nav.oNas}</h1>
+    <div class:list={['about-pair', { 'about-pair--two': hasDay }]}>
+      <AboutCamp oTabore={landing.oTabore} />
+      {hasDay && (
+        <div class="about-pair__day">
+          <DayTimeline den={landing.den} />
+        </div>
+      )}
+    </div>
+    {/* the picture from the camp, framed as on the tents (P27): only once the owner chose it */}
+    {landing.obraz && (
+      <div class="about-us__picture">
+        <FramedPhoto src={photoFor(landing.obraz.soubor)} alt={landing.obraz.alt} />
+      </div>
+    )}
+    <Team team={team} />
+    {/* the first quote is on the landing page, by the card */}
+    <References references={splitReferences(references).others} />
+  </div>
+</Sheet>
+
+<style>
+  @layer components {
+    .about-us {
+      display: grid;
+      gap: var(--space-3xl);
+    }
+
+    /* the way the old site had it: what the camp is, beside what a day there looks like */
+    .about-pair {
+      position: relative;
+      display: grid;
+      gap: var(--space-2xl) var(--space-xl);
+      align-items: start;
+    }
+
+    /* on a phone in the middle, 80 % of the column wide (the picture's own measure) */
+    .about-us__picture {
+      display: grid;
+      justify-items: center;
+    }
+
+    /* on a wide page it hangs in the right third, under the day, as a picture beside a text */
+    @media (min-width: 62rem) {
+      .about-us__picture {
+        justify-items: end;
+      }
+    }
+
+    /* the day lays itself out by the room it gets here */
+    .about-pair__day {
+      container-type: inline-size;
+      min-inline-size: 0;
+    }
+
+    /* an unconfirmed day is not published, and the camp then has the whole width */
+    @media (min-width: 60rem) {
+      .about-pair--two {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      /* the frond reaches over the sheet's edge, which is the far side of the pair now */
+      .about-pair--two :global(.about) {
+        position: static;
+      }
+
+      /* above the heading of the day, smaller, and clear of its words */
+      .about-pair--two :global(.about__leaf) {
+        inset-block-start: calc(-1 * var(--space-xl));
+      }
+
+      .about-pair--two :global(.about__leaf .m) {
+        inline-size: 8rem;
+      }
+
+      .about-pair--two :global(.about__leaf .about__frond--3) {
+        inline-size: 6.5rem;
+      }
+    }
+  }
+</style>

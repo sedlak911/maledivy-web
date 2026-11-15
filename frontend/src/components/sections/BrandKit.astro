@@ -3,16 +3,16 @@
  * The kit for the media under the documents on /ke-stazeni/ (plan 6A, decision 4; DESIGN.md
  * § Components → Pro média): a note on the big sheet for each file, with the link that downloads
  * it under the camp's name, its size in pixels and in bytes; then a swatch of paper for each colour
- * of the core palette with its token's name and hex from DESIGN.md. A swatch shows the colour its
+ * of the core palette with its token's name and hex from DESIGN.md. The sizes in bytes and the hex
+ * come from brand-kit.generated.json, which `make brand` writes: the page reads no file at build
+ * time, so a build started from anywhere finds what it needs. A swatch shows the colour its
  * hex names by night too, where the papers around it turn to their moonlit tones: its item sets
  * the token back to the day's value for itself. The notes are glued down, without tape, so the
  * page needs no hardware.
  */
-import { readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { parseDesignMd } from '../../../tools/tokens-from-design';
 import cs from '../../i18n/cs.json';
 import { BRAND_FILES, BRAND_PALETTE, BRAND_SIZES, type BrandFile } from '../../lib/brand-kit';
+import kit from '../../lib/brand-kit.generated.json';
 import { fill, formatVelikost } from '../../lib/format';
 import { POINT_TONES } from '../../lib/notes';
 import Paper from '../materials/Paper.astro';
@@ -20,7 +20,6 @@ import { pageSeed } from '../materials/types';
 import Note from '../Note.astro';
 
 const t = cs.brandKit;
-const { colors } = parseDesignMd(readFileSync(resolve(process.cwd(), '..', 'DESIGN.md'), 'utf8'));
 /** the pixels of each file, from the sizes the generator draws at; a vector has none */
 const pixels: Record<BrandFile['id'], string | undefined> = {
   logoSvg: undefined,
@@ -33,11 +32,11 @@ const files = BRAND_FILES.map(({ id, file, download }) => ({
   download,
   label: t.soubory[id],
   pixels: pixels[id],
-  size: formatVelikost(statSync(resolve(process.cwd(), 'public/brand', file)).size),
+  size: formatVelikost(kit.bytes[file as keyof typeof kit.bytes]),
 }));
 const swatches = BRAND_PALETTE.map((color) => {
   const token = `paper-${color}`;
-  return { color, token, hex: colors[token]! };
+  return { color, token, hex: kit.colors[token as keyof typeof kit.colors] };
 });
 const seed = pageSeed(Astro);
 const lean = (i: number) => (i % 2 ? 1 : -1);

@@ -3,6 +3,8 @@ import { expect, test, type Page } from './base';
 import { pragueDay } from '../../src/lib/format';
 import { routes } from '../../src/lib/routes';
 
+const cs = JSON.parse(readFileSync('src/i18n/cs.json', 'utf8'));
+
 /**
  * The camp board (P26, plan 3D): a cardboard board, the articles pinned to it as notes, the events
  * as posters, the galleries as piles of prints. First against the lab's own hand-written pieces,
@@ -20,6 +22,16 @@ test('every piece on the board casts the shadow of one lift', async ({ page }) =
     .evaluateAll((els) => els.map((el) => [...el.classList].filter((c) => c.startsWith('cast-'))));
   expect(pieces.length).toBeGreaterThanOrEqual(6);
   for (const cast of pieces) expect(cast).toEqual(['cast-1']);
+});
+
+test('a draft pile says it is a draft', async ({ page }) => {
+  await open(page);
+  const piles = page.locator('#hromadky .board-prints');
+  const drafts = piles.filter({ has: page.locator('[data-draft]') });
+  await expect(drafts).toHaveCount(1);
+  await expect(drafts.locator('[data-draft]')).toHaveText(cs.draft);
+  // the others do not say it
+  await expect(piles.locator('[data-draft]')).toHaveCount(1);
 });
 
 test('no word lies on the cardboard', async ({ page }) => {

@@ -241,7 +241,13 @@ const matStyle = [
       inset-inline-start: 50%;
     }
 
-    /* three pieces, none with words on it: no padding inside */
+    /*
+     * Three pieces, none with words on it: no padding inside. The sheet pads itself with
+     * var(--paper-pad, --space-m) (materials.css), so setting the property to 0 on its root is all
+     * it takes. The roots belong to the Paper and Cardboard components, outside this file's scope,
+     * so a scoped class would never match them; :global reaches them, and the .framed-photo in front
+     * keeps it inside this picture.
+     */
     .framed-photo :global(:is(.framed-photo__backing, .framed-photo__print, .framed-photo__frame)) {
       --paper-pad: 0;
     }

@@ -86,6 +86,16 @@ const piles = [
     ],
   }),
   sample({
+    id: 'ukazka-koncept',
+    titulek: 'Ukázka: hromádka v konceptu',
+    datum: '2026-07-12',
+    stitek: 'fotky',
+    kind: 'prints',
+    fastener: 'tape',
+    draft: true,
+    photos: [{ soubor: 'sample-gopro.jpg', alt: 'Ukázková fotka: akce ve vodě' }],
+  }),
+  sample({
     id: 'ukazka-kresby',
     titulek: 'Ukázka: fotky, které ještě nejsou',
     datum: '2023-08-27',
@@ -177,7 +187,10 @@ const notes = [
 
   <section class="lab__section" id="hromadky">
     <h2 class="display-md">
-      Hromádky <small>tři, jedna a dvě ukázkové fotky, kresby, když fotky roku nejsou</small>
+      Hromádky{' '}
+      <small>
+        tři, jedna a dvě ukázkové fotky, jedna v konceptu, kresby, když fotky roku nejsou
+      </small>
     </h2>
     <Board items={piles} />
   </section>

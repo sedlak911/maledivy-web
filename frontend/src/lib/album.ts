@@ -43,13 +43,13 @@ export interface AlbumPage {
 }
 
 /**
- * One strip of tape a page, the rest glued. An open album shows two pages, and a screen as tall as a
+ * Exactly one strip of tape a page, the rest glued (ADR 0022). An open album shows two pages, and a screen as tall as a
  * tablet's sees up to three spreads, so a screen holds six pieces of hardware at most (DESIGN.md §
  * Hardware). The cap lies here, where every page is laid out, so whoever reads the pages (the
  * album, the photo page) sees the same tape.
  */
-export const MAX_TAPE_PER_PAGE = 1;
-export const MAX_TAPE_PER_SPREAD = 2 * MAX_TAPE_PER_PAGE;
+export const TAPE_PER_PAGE = 1;
+export const TAPE_PER_SPREAD = 2 * TAPE_PER_PAGE;
 
 /** a picture this close to square is square: its print is an instax */
 const SQUARE_WITHIN = 0.1;
@@ -134,14 +134,14 @@ export function albumPages(album: string, photos: AlbumInput[]): AlbumPage[] {
     const taken = rest.slice(0, options.length ? SIZE[template] : 1);
     at += taken.length;
 
-    const tapeCount =
-      1 + Math.floor(rand() * Math.min(MAX_TAPE_PER_PAGE, Math.ceil(taken.length / 2)));
+    // this draw once chose how many strips; it stays so every album keeps the layout it has
+    rand();
     const order = taken.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [order[i], order[j]] = [order[j]!, order[i]!];
     }
-    const taped = new Set(order.slice(0, tapeCount));
+    const taped = new Set(order.slice(0, TAPE_PER_PAGE));
     const firstSign: 1 | -1 = rand() < 0.5 ? 1 : -1;
     const spare = ['a', 'b'];
 

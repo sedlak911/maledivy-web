@@ -10,11 +10,11 @@
  *
  * Usage: tsx tools/generate-brand.ts public/brand
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp, { type Sharp } from 'sharp';
-import { BRAND_SIZES } from '../src/lib/brand-kit';
+import { BRAND_FILES, BRAND_PALETTE, BRAND_SIZES } from '../src/lib/brand-kit';
 import { roughenPath } from './generate-edges';
 import { LIGHT_DAY } from './generate-relief';
 import { TEXTURE_SOURCES_DIR } from './generate-textures';
@@ -44,6 +44,11 @@ export const BRAND_SPEC = {
 const LOGO_SVG = fileURLToPath(new URL('../public/brand/logo-flat.svg', import.meta.url));
 const DESIGN_MD = fileURLToPath(new URL('../../DESIGN.md', import.meta.url));
 const TOKENS_CSS = fileURLToPath(new URL('../src/styles/tokens.css', import.meta.url));
+
+/** what the kit page reads, written beside the code that draws the files (Z50) */
+export const KIT_DATA = fileURLToPath(
+  new URL('../src/lib/brand-kit.generated.json', import.meta.url),
+);
 
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
@@ -90,6 +95,39 @@ function drawLogo(svg: string, inkWidth: number, margin = 0): Sharp {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewBox.join(' ')}">`,
   );
   return sharp(Buffer.from(sized));
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * The logo for download: logo-flat.svg's own path, with the viewBox cut to the ink and the same
+ * share of margin the PNG has, so whoever uses both gets the same edges. logo-flat.svg itself is
+ * the hero's mask (viewBox 4000 × 800) and stays as it is.
+ */
+export function downloadSvg(svg: string): string {
+  const box = inkBox(svg);
+  const { logo } = BRAND_SIZES;
+  const margin = Math.round(logo.width * BRAND_SPEC.logoMargin);
+  const pad = (box.width * margin) / (logo.width - 2 * margin);
+  const viewBox = [box.x - pad, box.y - pad, box.width + 2 * pad, box.height + 2 * pad]
+    .map(round1)
+    .join(' ');
+  if (!/viewBox="[^"]*"/.test(svg)) throw new Error('logo-flat.svg: no viewBox');
+  return svg.replace(/viewBox="[^"]*"/, `viewBox="${viewBox}"`);
+}
+
+/** the sizes of the files in `brandDir` and the hex of the palette: the data of the kit page */
+export function brandKitData(brandDir: string): {
+  bytes: Record<string, number>;
+  colors: Record<string, string>;
+} {
+  const { colors } = parseDesignMd(readFileSync(DESIGN_MD, 'utf8'));
+  return {
+    bytes: Object.fromEntries(
+      BRAND_FILES.map(({ file }) => [file, statSync(join(brandDir, file)).size]),
+    ),
+    colors: Object.fromEntries(BRAND_PALETTE.map((c) => [`paper-${c}`, colors[`paper-${c}`]!])),
+  };
 }
 
 interface Tile {
@@ -208,7 +246,7 @@ async function label(svg: string, inkWidth: number, rim: string, grain: Tile, st
 const encode = (image: Sharp) =>
   image.png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer();
 
-/** Draws the three images into `outDir`. */
+/** Draws the files of the kit into `outDir`. */
 export async function writeBrandKit(outDir: string, logoSvg = LOGO_SVG): Promise<void> {
   mkdirSync(outDir, { recursive: true });
   const S = BRAND_SPEC;
@@ -216,6 +254,9 @@ export async function writeBrandKit(outDir: string, logoSvg = LOGO_SVG): Promise
   const { colors } = parseDesignMd(readFileSync(DESIGN_MD, 'utf8'));
   const [grain, cardboard] = await Promise.all([readTile('grain'), readTile('cardboard')]);
   const [text, deco] = [texStrength('text'), texStrength('deco')];
+
+  // the logo to download as a vector: cropped to the ink like the PNG
+  writeFileSync(join(outDir, 'logo-download.svg'), downloadSvg(svg));
 
   // the logo: transparent around the ink, which keeps the colour of logo-flat.svg
   const { width: logoWidth } = BRAND_SIZES.logo;
@@ -289,8 +330,10 @@ if (isMain) {
     console.error('usage: generate-brand <outDir>');
     process.exit(2);
   }
-  writeBrandKit(outDir).catch((e) => {
-    console.error(e);
-    process.exit(1);
-  });
+  writeBrandKit(outDir)
+    .then(() => writeFileSync(KIT_DATA, `${JSON.stringify(brandKitData(outDir), null, 2)}\n`))
+    .catch((e) => {
+      console.error(e);
+      process.exit(1);
+    });
 }

@@ -1,8 +1,8 @@
 /**
  * The kit for the media under the documents on /ke-stazeni/ (plan 6A, decision 4): the files in
- * public/brand the page offers, which tools/generate-brand.ts draws (all but the SVG, which is the
- * flat logo of tools/generate-logo.ts), and the sizes it draws them at. One list, so the page
- * offers exactly what the generator writes.
+ * public/brand the page offers, which tools/generate-brand.ts draws (the SVG too: the flat logo of
+ * tools/generate-logo.ts cropped to the ink, as the PNG is), and the sizes it draws them at. One
+ * list, so the page offers exactly what the generator writes.
  */
 import type { PaperColor } from '../components/materials/types';
 
@@ -16,7 +16,7 @@ export interface BrandFile {
 }
 
 export const BRAND_FILES: readonly BrandFile[] = [
-  { id: 'logoSvg', file: 'logo-flat.svg', download: 'dt-maledivy-logo.svg' },
+  { id: 'logoSvg', file: 'logo-download.svg', download: 'dt-maledivy-logo.svg' },
   { id: 'logoPng', file: 'logo-1024.png', download: 'dt-maledivy-logo-1024.png' },
   { id: 'profil', file: 'profil-1080.png', download: 'dt-maledivy-profil-1080.png' },
   {

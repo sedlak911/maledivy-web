@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BRAND_FILES, BRAND_SIZES } from '../src/lib/brand-kit';
-import { BRAND_SPEC, inkBox, writeBrandKit } from './generate-brand';
+import { BRAND_SPEC, brandKitData, inkBox, writeBrandKit } from './generate-brand';
 import { metadataKinds } from './site-check';
 import { parseDesignMd } from './tokens-from-design';
 
@@ -14,6 +15,7 @@ const committed = (file: string) => new URL(`../public/brand/${file}`, import.me
 const flatSvg = readFileSync(committed('logo-flat.svg'), 'utf8');
 
 const PNGS = BRAND_FILES.filter(({ file }) => file.endsWith('.png')).map(({ file }) => file);
+const SVGS = BRAND_FILES.filter(({ file }) => file.endsWith('.svg')).map(({ file }) => file);
 
 let dir: string;
 const drawn = (file: string) => join(dir, file);
@@ -42,8 +44,29 @@ beforeAll(async () => {
 afterAll(() => rmSync(dir, { recursive: true }));
 
 describe('the kit for the media (plan 6A, decision 4)', () => {
-  it('writes the three images the page offers, and nothing else', () => {
-    expect(readdirSync(dir).sort()).toEqual([...PNGS].sort());
+  it('writes the files the page offers, and nothing else', () => {
+    expect(readdirSync(dir).sort()).toEqual([...PNGS, ...SVGS].sort());
+  });
+
+  it('the SVG to download is cropped to the ink like the PNG', async () => {
+    const [download] = SVGS;
+    const viewBox = readFileSync(drawn(download!), 'utf8')
+      .match(/viewBox="([^"]+)"/)![1]!
+      .split(' ')
+      .map(Number);
+    const png = await sharp(drawn('logo-1024.png')).metadata();
+    expect(viewBox[2]! / viewBox[3]!).toBeCloseTo(png.width! / png.height!, 1);
+    expect(Math.abs(viewBox[2]! / viewBox[3]! / (png.width! / png.height!) - 1)).toBeLessThan(0.01);
+    // the same ink: the path of the hero's mask, drawn in the same colour
+    const path = (svg: string) => svg.match(/<path[^>]*>/)![0];
+    expect(path(readFileSync(drawn(download!), 'utf8'))).toBe(path(flatSvg));
+    // and not the 4000 × 800 sheet with 18 % of nothing at the sides
+    expect(viewBox[2]! / viewBox[3]!).toBeLessThan(4000 / 800);
+  });
+
+  it("logo-flat.svg, the hero's mask, is unchanged", () => {
+    const hash = createHash('sha256').update(flatSvg).digest('hex');
+    expect(hash).toBe('d725b1549548d85473876e769ce399390ca76fef023004ab3113df874d0f25a8');
   });
 
   it('each image has its exact size', async () => {
@@ -114,9 +137,24 @@ describe('the kit for the media (plan 6A, decision 4)', () => {
     expect(x, 'with kraft around it').toBeGreaterThan(info.width / 8);
   });
 
+  it('the data of the kit page is what the committed files and DESIGN.md give', async () => {
+    const committedData = JSON.parse(
+      readFileSync(new URL('../src/lib/brand-kit.generated.json', import.meta.url), 'utf8'),
+    );
+    expect(committedData, 'make brand').toEqual(
+      brandKitData(new URL('../public/brand', import.meta.url).pathname),
+    );
+  });
+
   it('a second run draws the same pixels, and the committed kit is what it draws now', async () => {
     const again = mkdtempSync(join(tmpdir(), 'brand-'));
     await writeBrandKit(again);
+    for (const file of SVGS) {
+      expect(readFileSync(join(again, file), 'utf8'), file).toBe(readFileSync(drawn(file), 'utf8'));
+      expect(readFileSync(committed(file), 'utf8'), `${file}: make brand`).toBe(
+        readFileSync(drawn(file), 'utf8'),
+      );
+    }
     for (const file of PNGS) {
       const fresh = (await pixels(join(again, file))).data;
       expect(Buffer.compare(fresh, (await pixels(drawn(file))).data), file).toBe(0);

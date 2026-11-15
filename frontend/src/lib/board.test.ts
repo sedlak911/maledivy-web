@@ -55,6 +55,26 @@ describe('boardItems', () => {
     expect(by.b!.excerpt.length).toBeGreaterThan(80);
   });
 
+  it('a pile that shows a photo in draft is in draft itself (Z29)', () => {
+    const albums = [
+      { id: 'tabor-2026', fotky: [photo(1), { ...photo(2), draft: true }] },
+      { id: 'tabor-2025', fotky: [photo(1), photo(2), photo(3), { ...photo(4), draft: true }] },
+    ];
+    const by = Object.fromEntries(
+      boardItems(
+        [
+          article({ id: 'y26', stitek: 'fotky', datum: '2026-08-01' }),
+          article({ id: 'y25', stitek: 'fotky', datum: '2025-08-01' }),
+        ],
+        albums,
+        TODAY,
+      ).map((i) => [i.id, i]),
+    );
+    expect(by.y26!.draft).toBe(true);
+    // the fourth photo is not on the pile
+    expect(by.y25!.draft).toBeUndefined();
+  });
+
   it('a pile without an album takes up to three photos of the camp of its year', () => {
     const albums = [
       {

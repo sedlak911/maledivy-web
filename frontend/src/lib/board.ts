@@ -80,19 +80,23 @@ export function boardItems(
   const items: BoardItem[] = newsOrder(articles, today).map((article) => {
     const kind = KIND[article.stitek];
     const text = kind === 'prints' ? '' : excerpt(article.body, 140);
-    const photos =
+    const shown =
       kind === 'prints'
-        ? (albums.find((album) => album.id === albumOf(article))?.fotky ?? [])
-            .slice(0, PHOTOS_PER_PILE)
-            .map(({ soubor, alt }) => ({ soubor, alt }))
+        ? (albums.find((album) => album.id === albumOf(article))?.fotky ?? []).slice(
+            0,
+            PHOTOS_PER_PILE,
+          )
         : [];
+    const photos = shown.map(({ soubor, alt }) => ({ soubor, alt }));
+    // a pile that lays an unconfirmed photo on the board says so, as the article would
+    const draft = article.draft || shown.some((photo) => photo.draft);
     return {
       id: article.id,
       titulek: article.titulek,
       datum: article.datum,
       stitek: article.stitek,
       ...(article.konani ? { konani: article.konani } : {}),
-      ...(article.draft ? { draft: article.draft } : {}),
+      ...(draft ? { draft: true } : {}),
       kind,
       coming: isComing(article, today),
       size: kind === 'poster' ? 'lg' : kind === 'prints' || text.length > NOTE_SHORT ? 'md' : 'sm',

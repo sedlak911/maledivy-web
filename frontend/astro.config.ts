@@ -40,7 +40,7 @@ export default defineConfig({
   vite: {
     css: { transformer: 'lightningcss' },
     // real photos live outside the frontend; the dev server listens on the LAN, so never just '..'
-    server: { fs: { allow: ['.', '../media'] } },
+    server: { fs: { allow: ['.', '../media', '../DESIGN.md'] } },
   },
   // Self-hosted by Astro at build time; Czech glyph coverage verified in research/typography-color-motifs.md.
   fonts: [

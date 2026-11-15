@@ -2197,9 +2197,14 @@ test.describe('the picture on the page about us (P27)', () => {
     await open(page, '/lab/nastenka/');
     await expect(page.locator('#obraz .framed-photo')).toHaveCount(3);
     await open(page, '/o-nas/');
+    await expect(page.locator('.framed-photo')).toHaveCount(landing.obraz ? 1 : 0);
+  });
+
+  // the real page has no picture yet, so the layout is looked at on the lab's copy of the page
+  test('the picture on O nás lies where the page puts it', async ({ page }) => {
+    await open(page, '/lab/o-nas/');
     const picture = page.locator('.framed-photo');
-    await expect(picture).toHaveCount(landing.obraz ? 1 : 0);
-    if (!landing.obraz) return;
+    await expect(picture).toHaveCount(1);
     // between the camp with its day and the team; from 62 rem in the right third of the column
     const s = await picture.evaluate((el) => {
       const follows = (a: Element, b: Element) =>
@@ -2212,10 +2217,13 @@ test.describe('the picture on the page about us (P27)', () => {
           follows(el, document.querySelector('#tym')!),
         centre: (box.left + box.width / 2 - column.left) / column.width,
         wide: innerWidth >= 62 * 16,
+        sample: Boolean(document.querySelector('[data-lab-sample]')),
       };
     });
     expect(s.order).toBe(true);
+    expect(s.sample, 'the page says the picture is a sample').toBe(true);
     if (s.wide) expect(s.centre).toBeGreaterThan(2 / 3);
+    else expect(Math.abs(s.centre - 0.5)).toBeLessThan(0.05);
   });
 
   test('the picture: its window is a still mask on the face of the frame, whose shadow falls in', async ({

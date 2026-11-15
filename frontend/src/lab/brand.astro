@@ -4,18 +4,16 @@
  * strip, the hero, dark paper; the cleaned master next to the source; the marker headings.
  * Screenshots land in lab-shots/ (npm run shots).
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import flatRaw from '../../public/brand/logo-flat.svg?raw';
+import sourceRaw from '../assets/brand/logo-source.svg?raw';
 import Logo from '../components/brand/Logo.astro';
 import { markerStyle } from '../components/brand/marker';
 import Cardboard from '../components/materials/Cardboard.astro';
 import Paper from '../components/materials/Paper.astro';
 import './lab.css';
 
-// astro build runs in frontend/; import.meta.url points at the built chunk, not the source
-const flat = readFileSync(resolve(process.cwd(), 'public/brand/logo-flat.svg'), 'utf8').trim();
-const source = readFileSync(resolve(process.cwd(), 'src/assets/brand/logo-source.svg'));
-const sourceUri = `data:image/svg+xml;base64,${source.toString('base64')}`;
+const flat = flatRaw.trim();
+const sourceUri = `data:image/svg+xml;base64,${Buffer.from(sourceRaw).toString('base64')}`;
 /** the MALEDIVY row alone: subpaths below the first row, in a viewBox with room for the outline */
 const firstRowBottom = 288;
 const flatRow = flat
