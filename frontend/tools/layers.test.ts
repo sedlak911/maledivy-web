@@ -84,6 +84,37 @@ function unlayered(
   return found;
 }
 
+const ROOT = new Set(['html', ':root', ':global(html)', ':global(:root)']);
+
+/**
+ * A later layer that sets on the root what tokens.css sets for a light, a phase or a season
+ * (`html[…]`): layers beat specificity, so the later one wins and the light never arrives.
+ * One message per later declaration, in their order.
+ */
+export function rootOverrides(declarations: CssDeclaration[], order: string[]): string[] {
+  const layerOf = (d: CssDeclaration) => {
+    const at = d.atRules.find((a) => a.startsWith('@layer '));
+    return at === undefined ? -1 : order.indexOf(at.slice('@layer '.length).split('.')[0]);
+  };
+  const tokens = order.indexOf('tokens');
+  const sources = declarations.filter(
+    (d) =>
+      d.file === 'src/styles/tokens.css' && layerOf(d) === tokens && d.selector.startsWith('html['),
+  );
+  const found: string[] = [];
+  for (const d of declarations) {
+    if (layerOf(d) <= tokens) continue;
+    const parts = d.selector.split(',').map((part) => part.trim());
+    if (!parts.some((part) => ROOT.has(part))) continue;
+    const source = sources.find((s) => s.prop === d.prop);
+    if (!source) continue;
+    found.push(
+      `${d.file}:${d.line} ${d.prop} on ${d.selector} (layer ${d.atRules.find((a) => a.startsWith('@layer '))!.slice(7)}) outranks ${source.file}:${source.line} ${source.selector} (layer tokens)`,
+    );
+  }
+  return found;
+}
+
 /** declarations marked !important, and the word in CSS that lives in strings of the code */
 function important(
   declarations: CssDeclaration[],
@@ -211,6 +242,25 @@ describe('!important', () => {
     const code = codeOutsideCss(['tools/lib/__fixtures__/important-comments.astro']);
     expect(important([], code)).toEqual([
       'tools/lib/__fixtures__/important-comments.astro:4 !important (in a string)',
+    ]);
+  });
+
+  it('nothing in a later layer sets on the root what tokens.css sets for a light, a phase or a season', () => {
+    expect(rootOverrides(cssDeclarations(), layerOrder())).toEqual([]);
+  });
+
+  it('the check sees a later root declaration that wins over the night', () => {
+    const tokens = parseCss(
+      "@layer tokens { html[data-lighting='night'] { color-scheme: dark; --x: 1; } }",
+      'src/styles/tokens.css',
+    ).declarations;
+    const base = parseCss(
+      '@layer base { html { color-scheme: light; } :root { --x: 0; } }',
+      'src/styles/base.css',
+    ).declarations;
+    expect(rootOverrides([...tokens, ...base], ['tokens', 'base'])).toEqual([
+      "src/styles/base.css:1 color-scheme on html (layer base) outranks src/styles/tokens.css:1 html[data-lighting='night'] (layer tokens)",
+      "src/styles/base.css:1 --x on :root (layer base) outranks src/styles/tokens.css:1 html[data-lighting='night'] (layer tokens)",
     ]);
   });
 });

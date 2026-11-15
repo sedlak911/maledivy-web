@@ -667,3 +667,52 @@ test.describe('the night', () => {
     expect(sum(paper!) === 0 || sum(paper!) > 400).toBe(true);
   });
 });
+
+test.describe('the night layers', () => {
+  test('by night a link answers with the wave drawn for dark paper, and the page asks for dark controls', async ({
+    page,
+  }, testInfo) => {
+    await openAt(page, LATE, '/kontakty/');
+    if (testInfo.project.name === 'desktop-1440') {
+      const link = page.locator('main a[href^="tel:"]').first();
+      await link.hover();
+      const box = (await link.boundingBox())!;
+      await page.screenshot({
+        path: 'lab-shots/night/link-hover-desktop-1440.png',
+        clip: {
+          x: Math.max(0, box.x - 24),
+          y: Math.max(0, box.y - 24),
+          width: box.width + 48,
+          height: box.height + 48,
+        },
+      });
+    }
+    const root = (name: string) =>
+      page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n), name);
+    expect(await root('--wave-1')).toContain('underline-on-dark-1');
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(
+      'dark',
+    );
+    await openAt(page, LATE, '/pro-rodice/');
+    expect(
+      await page
+        .locator('.faq')
+        .first()
+        .evaluate((el) => getComputedStyle(el).getPropertyValue('--wave-1')),
+    ).toContain('underline-on-dark-1');
+  });
+
+  test('at night the caption under a classic print is written in the ink of the night', async ({
+    page,
+  }, testInfo) => {
+    await openAt(page, LATE, '/lab/album/');
+    const caption = page.locator('main .m-instax--classic > .m__caption').first();
+    if (testInfo.project.name === 'mobile-390') {
+      await caption.scrollIntoViewIfNeeded();
+      await caption.locator('xpath=ancestor::figure[1]').screenshot({
+        path: 'lab-shots/night/album-classic-caption-mobile-390.png',
+      });
+    }
+    expect(await caption.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(238, 231, 216)');
+  });
+});

@@ -835,6 +835,11 @@
     padding-inline: calc(var(--print-border) * 1%);
   }
 
+  /* the sand of an album page is the night's sand: the muted ink reads only 4.3 : 1 on it */
+  html[data-lighting='night'] .m-instax--classic > .m__caption {
+    color: var(--color-text);
+  }
+
   /* the fasteners sit as on an instax of the same width, whatever the caption adds to the height */
   .m-instax--classic > .m__fastener--tape {
     height: 8cqi;

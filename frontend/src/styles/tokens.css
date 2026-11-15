@@ -123,6 +123,14 @@
     --focus-width: 3px;
     --focus-offset: 4px;
     --focus-lift: -2px;
+
+    /* these two sit in `tokens`, not in `base`: the night block below sets them on html in this layer,
+       and a later layer would win over it whatever the selector (tools/layers.test.ts). The day
+       value is the default; the night's wave is drawn for dark paper */
+    color-scheme: light;
+    --wave-1: var(--edge-underline-1);
+    --wave-2: var(--edge-underline-2);
+    --wave-3: var(--edge-underline-3);
   }
 
   /* everything about light lives here so a `night` lighting can be added without touching components */

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parseCss } from './lib/css-walk';
 import { contrastRatio, relativeLuminance } from './lib/contrast';
 
 const yaml = readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8');
@@ -102,5 +103,27 @@ describe('the notes (ADR 0017)', () => {
     const gap =
       relativeLuminance(color('paper-note-yellow')) - relativeLuminance(color('paper-sun'));
     expect(Math.abs(gap)).toBeGreaterThanOrEqual(0.15);
+  });
+});
+
+describe('the album at night', () => {
+  const materialsCss = readFileSync(
+    new URL('../src/components/materials/materials.css', import.meta.url),
+    'utf8',
+  );
+
+  for (const word of ['night-ink', 'night-ink-navy']) {
+    it(`${word} on night-paper-sand reads at 4.5 : 1 and more`, () => {
+      expect(contrastRatio(color(word), color('night-paper-sand'))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  it('the caption under a classic print reads on the sand of the album at night', () => {
+    const caption = parseCss(materialsCss, 'materials.css').declarations.find(
+      (d) =>
+        d.prop === 'color' &&
+        /html\[data-lighting='night'\].*\.m-instax--classic > \.m__caption/.test(d.selector),
+    );
+    expect(caption?.value).toBe('var(--color-text)');
   });
 });

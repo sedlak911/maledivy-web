@@ -8,7 +8,7 @@
   }
 
   html {
-    color-scheme: light;
+    /* color-scheme and --wave-1..3 live in tokens.css: the night overrides them in that layer */
     -webkit-text-size-adjust: 100%;
     /* an anchor lands under the sticky navigation, not behind it; an open notice moves the stop
        under itself (NoticeBar.astro), and what is fitted to the window below it reads it too
@@ -90,13 +90,8 @@
   }
 
   /* a link in text: a straight line at rest, a hand-drawn wave when it answers. The wave comes in
-     three variants taking turns, so links from Markdown get them too, without a component */
-  :root {
-    --wave-1: var(--edge-underline-1);
-    --wave-2: var(--edge-underline-2);
-    --wave-3: var(--edge-underline-3);
-  }
-
+     three variants taking turns, so links from Markdown get them too, without a component. The
+     variants (--wave-1..3) are declared in tokens.css, where the night swaps them */
   a {
     --wave: var(--wave-1);
 
