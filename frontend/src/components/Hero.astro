@@ -563,6 +563,21 @@ const scene = heroScene(seed);
       display: none;
     }
 
+    /* Below 30 rem of height the corner is in the grid's flow: a label that comes with the data adds
+       a row, and the big sheet under the first screen jumps by 28.8 px (measured at 844 x 390,
+       plan 8C decision 6). It keeps its place while hidden */
+    @media (height < 30rem) {
+      .hero__weather[hidden] {
+        display: block;
+        visibility: hidden;
+      }
+
+      /* an empty line still takes its height: the text comes with the data */
+      .hero__weather[hidden] p {
+        min-block-size: 1lh;
+      }
+    }
+
     .hero__weather :global(.m-paper--sheet) {
       --paper-pad: var(--space-3xs) var(--space-xs);
     }

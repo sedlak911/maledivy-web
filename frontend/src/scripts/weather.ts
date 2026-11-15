@@ -16,7 +16,7 @@ import {
 import { weather } from '../i18n/cs.json';
 import { fill } from '../lib/format';
 import { note } from './diag';
-import { everyWhileVisible, onShownAgain, showSettingsAgain } from './shown-again';
+import { onShownAgain, showSettingsAgain } from './shown-again';
 
 export interface Weather {
   /** when it was measured, unix seconds */
@@ -272,8 +272,12 @@ export function applyWeather(hero: HTMLElement, w: Weather, now = new Date()): v
 interface Asked {
   at: number;
   weather?: Weather;
+  /** the one timer that looks at the page half an hour after `at` */
+  tick?: ReturnType<typeof setTimeout>;
 }
 const asked = new WeakMap<HTMLElement, Asked>();
+/** what followTime does when the page is shown again, or when the tick comes */
+const looks = new WeakMap<HTMLElement, (fromCache: boolean) => void>();
 
 /** the visitor's storage, or null where it cannot be read: then the page keeps what it holds */
 function storage(): Storage | null {
@@ -372,18 +376,30 @@ function rebaseSunClick(event: Event): void {
   }
 }
 
+/**
+ * What the page does when it is shown again (a tab in front again, Back out of the cache) and when
+ * the tick comes. The rules (plan 8C, decisions 2 to 4):
+ * - The server writes the file every half hour, so a question comes at the earliest half an hour
+ *   after the last one. fetchWeather starts the one timer, the tick, at every question; a hidden
+ *   tab's tick does nothing, and coming back to the tab asks by itself.
+ * - A reading too old (ADR 0007) is asked for anew before the page lets it go; it goes when the new
+ *   one fails to come (fetchWeather), not before.
+ * - Out of the cache the page is painted before this runs: a reading too old goes at once, so the
+ *   first frame is the look of the head's table, and the question follows.
+ */
 function followTime(hero: HTMLElement): void {
   const look = (fromCache: boolean) => {
     const now = new Date();
+    const weather = asked.get(hero)?.weather;
+    const tooOld = weather !== undefined && now.getTime() / 1000 - weather.cas > MAX_AGE_S;
     // a tick comes exactly one interval after the last question: it asks too
-    const ask = Date.now() - (asked.get(hero)?.at ?? 0) >= ASK_AGAIN_MS - TICK_SLACK_MS;
-    // a reading too old goes now, unless a new one is asked for: then it goes if that one fails
-    if (!ask) forgetOldWeather(hero, now);
+    const ask = tooOld || Date.now() - (asked.get(hero)?.at ?? 0) >= ASK_AGAIN_MS - TICK_SLACK_MS;
+    if (fromCache || !ask) forgetOldWeather(hero, now);
     catchUp(hero, now, fromCache);
     if (ask) void fetchWeather(hero);
   };
+  looks.set(hero, look);
   onShownAgain(look);
-  everyWhileVisible(() => look(false), ASK_AGAIN_MS);
   addEventListener('click', rebaseSunClick);
 }
 
@@ -399,7 +415,12 @@ export async function loadWeather(hero: HTMLElement): Promise<void> {
 
 async function fetchWeather(hero: HTMLElement): Promise<void> {
   const source = hero.dataset.weatherSource!;
-  const last: Asked = { ...asked.get(hero), at: Date.now() };
+  const before = asked.get(hero);
+  clearTimeout(before?.tick);
+  const last: Asked = { ...before, at: Date.now() };
+  last.tick = setTimeout(() => {
+    if (document.visibilityState === 'visible') looks.get(hero)?.(false);
+  }, ASK_AGAIN_MS);
   asked.set(hero, last);
   const settle = (state: WeatherState, detail: unknown = '') => {
     hero.dataset.weatherState = state;

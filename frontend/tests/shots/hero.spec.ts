@@ -2178,6 +2178,152 @@ test.describe('the landing catches up with what happened meanwhile', () => {
     zapad: Date.parse('2026-07-15T21:00:00+02:00') / 1000,
   };
 
+  // Z20: the reading that is about to grow too old is asked for anew before it goes
+  test('a reading about to grow too old is asked for anew before it goes', async ({ page }) => {
+    let asked = 0;
+    await page.route('**/weather.json', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...READING,
+          cas:
+            Date.parse(++asked === 1 ? '2026-07-15T09:10:00+02:00' : '2026-07-15T12:10:00+02:00') /
+            1000,
+        }),
+      }),
+    );
+    await open(page);
+    await expect(page.locator('.hero__weather')).toBeVisible();
+    await page.clock.setFixedTime(new Date('2026-07-15T12:15:00+02:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect.poll(() => asked).toBe(2);
+    await expect(page.locator('.hero')).toHaveAttribute('data-weather-state', 'ok');
+    await expect(page.locator('.hero__weather')).toBeVisible();
+  });
+
+  // Z14: the stale reading goes before the first frame of Back, not in a cross-fade after it
+  cached(
+    'back after three hours with the weather gone shows the look of the table from the first frame',
+    async ({ cacheChromium, baseURL }, testInfo) => {
+      const { page, close } = await cachedPage(
+        cacheChromium,
+        testInfo,
+        baseURL,
+        '2026-07-15T18:10:00+02:00',
+      );
+      let asked = 0;
+      await page.route('**/weather.json', (route) =>
+        ++asked === 1
+          ? route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                ...READING,
+                cas: Date.parse('2026-07-15T18:05:00+02:00') / 1000,
+                zapad: Date.parse('2026-07-15T20:00:00+02:00') / 1000,
+              }),
+            })
+          : route.fulfill({ status: 404 }),
+      );
+      // A page out of the cache keeps the clock it was left with: the time that passes while it
+      // waits is told to it by `time-shift` in the storage, taken up before any listener of the page
+      await page.addInitScript(() => {
+        const shift = () => Number(localStorage.getItem('time-shift') ?? 0);
+        const wake = () => {
+          const ms = shift();
+          if (!ms) return;
+          localStorage.removeItem('time-shift');
+          window.Date = new Proxy(Date, {
+            construct: (target, args, newTarget) =>
+              args.length
+                ? Reflect.construct(target, args, newTarget)
+                : new target(target.now() + ms),
+            get: (target, key) =>
+              key === 'now' ? () => target.now() + ms : Reflect.get(target, key, target),
+          });
+        };
+        addEventListener('pageshow', (event) => event.persisted && wake());
+        document.addEventListener('visibilitychange', wake);
+        addEventListener('DOMContentLoaded', () =>
+          addEventListener('pageshow', (event) => {
+            if (!event.persisted) return;
+            const { lighting, phase } = document.documentElement.dataset;
+            (window as unknown as { shown: object }).shown = { lighting, phase };
+          }),
+        );
+      });
+      try {
+        await open(page);
+        await expect(page.locator('.hero__weather')).toBeVisible();
+        await awayAndBack(page, (there) =>
+          there.evaluate(
+            (ms) => localStorage.setItem('time-shift', String(ms)),
+            3 * 3600_000 + 5 * 60_000,
+          ),
+        );
+        const shown = await page.evaluate(() => (window as unknown as { shown: object }).shown);
+        expect(shown).toEqual({ lighting: 'day', phase: 'evening' }); // the head's table, not the old sun's night
+        await expect.poll(() => asked).toBe(2);
+        expect(await html(page)).toMatchObject({ lighting: 'day', phase: 'evening' });
+        expect(await page.evaluate(() => (window as unknown as { fades: number }).fades)).toBe(0);
+        await expect(page.locator('.hero__weather')).toBeHidden();
+      } finally {
+        await close();
+      }
+    },
+  );
+
+  // Z139: the branch that takes up what another tab stored
+  test('a tab shown again takes up the look and the notices stored in another tab', async ({
+    page,
+  }) => {
+    await open(page);
+    const before = ((await page.locator('html').getAttribute('data-notice-closed')) ?? '')
+      .split(' ')
+      .filter(Boolean);
+    await page.evaluate(() => {
+      localStorage.setItem('lighting-mode', 'noc');
+      localStorage.setItem('notice-closed', 'jina-karta');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(() => html(page)).toMatchObject({ lightingMode: 'noc', lighting: 'night' });
+    expect((await page.locator('html').getAttribute('data-notice-closed'))!.split(' ')).toEqual(
+      expect.arrayContaining(['jina-karta', ...before]),
+    );
+  });
+
+  // Z138: on a phone on its side the label brings no new row below the first screen
+  test('on a phone on its side the weather label takes no room the page did not keep for it', async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/weather.json', async (route) => {
+      await held;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(READING),
+      });
+    });
+    await page.goto('/', { waitUntil: 'load' });
+    const sheetTop = () =>
+      page.evaluate(() => {
+        const box = document.querySelector('.page-sheet')!.getBoundingClientRect();
+        return box.y + scrollY;
+      });
+    const before = await sheetTop();
+    await page.screenshot({
+      path: `lab-shots/weather/landscape-844x390-${testInfo.project.name}.png`,
+    });
+    release();
+    await expect(page.locator('.hero__weather')).toBeVisible();
+    const after = await sheetTop();
+    expect(after).toBeCloseTo(before, 0);
+  });
+
   test('an open tab follows the sunset', async ({ page }) => {
     let asked = 0;
     await page.route('**/weather.json', (route) => {
@@ -2225,6 +2371,50 @@ test.describe('the landing catches up with what happened meanwhile', () => {
       await page.clock.runFor(11 * 60_000); // no visibilitychange
       await expect.poll(() => html(page)).toMatchObject({ lighting: 'night', phase: 'night' });
       await expect.poll(() => asked).toBe(2);
+    });
+
+    // the page's visibility is under the test's hand: hide(page) and show(page) tell it
+    const hide = (page: Page) => setVisibility(page, 'hidden');
+    const show = (page: Page) => setVisibility(page, 'visible');
+    async function setVisibility(page: Page, state: 'hidden' | 'visible') {
+      await page.evaluate((value) => {
+        (window as unknown as { visibility: string }).visibility = value;
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, state);
+    }
+
+    test('a tab asks again half an hour after its last question, not after its load', async ({
+      page,
+    }) => {
+      let asked = 0;
+      await page.addInitScript(() => {
+        (window as unknown as { visibility: string }).visibility = 'visible';
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          get: () => (window as unknown as { visibility: string }).visibility,
+        });
+      });
+      await stopClock(page, new Date('2026-07-15T12:00:00+02:00'));
+      await page.route('**/weather.json', (route) => {
+        asked++;
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(READING),
+        });
+      });
+      await open(page);
+      expect(asked).toBe(1);
+      await page.clock.runFor(10 * 60_000);
+      await hide(page); // 12:10
+      await page.clock.runFor(30 * 60_000);
+      expect(asked, '12:40: a hidden tab asks nothing').toBe(1);
+      await show(page);
+      await expect.poll(() => asked).toBe(2); // one question, not two
+      await page.clock.runFor(29 * 60_000);
+      expect(asked, '13:09').toBe(2);
+      await page.clock.runFor(2 * 60_000);
+      await expect.poll(() => asked, '13:11, half an hour after 12:40').toBe(3);
     });
   });
 
