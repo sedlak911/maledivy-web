@@ -1,0 +1,117 @@
+import { expect, type Page, test } from './base';
+
+/**
+ * ?debug shows the state of the page and copies it (code review K1). The panel lives on the
+ * landing page and in the cinema only; a visit without ?debug fetches none of it, and it works
+ * under the production CSP, which the test server sends.
+ */
+const PANEL = { name: 'Ladění stránky' };
+const panel = (page: Page) => page.getByRole('complementary', PANEL);
+
+/** the console errors of a page that are the CSP's */
+function cspErrors(page: Page): string[] {
+  const seen: string[] = [];
+  page.on('console', (message) => {
+    if (/content security policy/i.test(message.text())) seen.push(message.text());
+  });
+  return seen;
+}
+
+test('a visit without ?debug fetches no debug script', async ({ page }) => {
+  for (const path of ['/', '/lab/kino/']) {
+    const scripts: string[] = [];
+    page.on('response', (response) => {
+      if (response.request().resourceType() === 'script') scripts.push(response.url());
+    });
+    await page.goto(path, { waitUntil: 'networkidle' });
+    expect(scripts.length, path).toBeGreaterThan(0);
+    expect(
+      scripts.filter((url) => /debug/.test(url)),
+      path,
+    ).toEqual([]);
+    await expect(panel(page)).toHaveCount(0);
+    page.removeAllListeners('response');
+  }
+});
+
+test('?debug shows the state of the page', async ({ page }) => {
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page)).toContainText('data-weather-state');
+  await expect(panel(page)).toContainText('data-frame-ms');
+  await expect(panel(page)).toContainText('data-lighting');
+});
+
+test('?debug shows the state in the cinema too', async ({ page }) => {
+  await page.goto('/lab/kino/?debug', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page)).toContainText('data-lighting');
+});
+
+test('Kopírovat puts the state as JSON on the clipboard', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await panel(page).getByRole('button', { name: 'Kopírovat' }).click();
+  const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+  expect(copied.html['data-lighting']).toBe('day');
+  expect(copied.hero['data-weather-state']).toBeTruthy();
+  expect(copied.viewport.width).toBeGreaterThan(0);
+  expect(copied.errors).toEqual([]);
+  expect(copied.browser).toHaveProperty('hardwareConcurrency');
+});
+
+test('Zavřít removes the panel', async ({ page }) => {
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await panel(page).getByRole('button', { name: 'Zavřít' }).click();
+  await expect(panel(page)).toHaveCount(0);
+});
+
+test('the last five errors are listed', async ({ page }) => {
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    for (let i = 1; i <= 7; i++)
+      setTimeout(() => dispatchEvent(new ErrorEvent('error', { message: `boom ${i}` })));
+  });
+  await expect(panel(page)).toContainText('boom 7');
+  await expect(panel(page)).not.toContainText('boom 2');
+});
+
+test('?debug&faze=night&pocasi=snih&slaby=1 plays that scene', async ({ page }) => {
+  await page.goto('/?debug&faze=night&pocasi=snih&slaby=1', { waitUntil: 'networkidle' });
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-phase', 'night');
+  await expect(html).toHaveAttribute('data-lighting', 'night');
+  await expect(html).toHaveAttribute('data-motion', 'paused');
+  await expect(html).toHaveAttribute('data-motion-auto', /.*/);
+  await expect(page.locator('.hero')).toHaveAttribute('data-weather', 'snih');
+  await expect(panel(page)).toContainText('night');
+});
+
+test('?debug=0 ends the debugging for the tab', async ({ page }) => {
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toBeVisible();
+  await page.goto('/');
+  await expect(panel(page)).toBeVisible();
+  await page.goto('/?debug=0', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toHaveCount(0);
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toHaveCount(0);
+});
+
+test('the panel works under the production CSP', async ({ page }) => {
+  const csp = cspErrors(page);
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toBeVisible();
+  // styled by a linked stylesheet: positioned over the page, and no style tag nor attribute of its own
+  expect(await panel(page).evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+  expect(await panel(page).evaluate((el) => el.querySelectorAll('[style]').length)).toBe(0);
+  const inlined = await page.evaluate(() =>
+    [...document.querySelectorAll('style')].some((el) => el.textContent?.includes('debug-panel')),
+  );
+  expect(inlined, 'the panel style is no <style>').toBe(false);
+  expect(await page.locator('link[rel="stylesheet"][href*="debug"]').count()).toBe(1);
+  // and the landing page itself carries none of it: not in its HTML, and no panel style in a <style>
+  const html = await (await page.request.get('/')).text();
+  expect(html).not.toContain('debug-panel');
+  expect(csp).toEqual([]);
+});

@@ -28,6 +28,7 @@
  *   for a screen reader too.
  */
 import { SPEED, SPEEDS, step, type Interval, type Show, type ShowEvent } from '../lib/kino';
+import { debugging } from './diag';
 import { SETTINGS_MOTION_EVENT } from './motion-toggle';
 
 const CALM_MS = 3000;
@@ -49,6 +50,8 @@ export function initCinema(doc: Document): void {
   const box = hall?.querySelector<HTMLElement>('.cinema__controls');
   const template = hall?.querySelector<HTMLTemplateElement>('.cinema__controls-template');
   if (!win || !hall || !reel || !play || !box || !template) return;
+  // ?debug only: the panel is a chunk of its own (code review K1)
+  if (debugging()) void import('./debug').then((m) => m.initDebug(doc));
   const root = doc.documentElement;
   const photos = [...reel.children] as HTMLElement[];
   box.append(template.content.cloneNode(true));

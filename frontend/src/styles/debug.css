@@ -1,0 +1,75 @@
+/* The panel of ?debug (scripts/debug.ts): a plain tool over the page, no motion. A linked file,
+   since the production CSP allows no inline style. Paper and ink come from the tokens, so it
+   reads at night too. */
+@layer components {
+  .debug-panel {
+    position: fixed;
+    inset-block-end: var(--space-xs);
+    inset-inline-start: var(--space-xs);
+    z-index: var(--z-dialog);
+    box-sizing: border-box;
+    inline-size: min(32rem, calc(100% - 2 * var(--space-xs)));
+    max-block-size: 50vh;
+    overflow: auto;
+    padding: var(--space-xs);
+    background: var(--paper-cream);
+    color: var(--color-text);
+    border: 2px solid var(--color-text);
+    font-family: var(--font-ui);
+    font-size: var(--text-body-sm);
+    line-height: 1.4;
+  }
+
+  .debug-panel h2,
+  .debug-panel h3 {
+    margin: var(--space-xs) 0 var(--space-3xs);
+    font-family: var(--font-ui);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-ui);
+  }
+
+  .debug-panel h2 {
+    margin-block-start: 0;
+  }
+
+  .debug-panel dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-3xs) var(--space-xs);
+    margin: 0;
+  }
+
+  .debug-panel dt,
+  .debug-panel dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .debug-panel ul {
+    margin: 0;
+    padding-inline-start: var(--space-s);
+  }
+
+  .debug-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    align-items: center;
+    margin-block-start: var(--space-xs);
+  }
+
+  .debug-panel button {
+    padding: var(--space-3xs) var(--space-xs);
+    background: transparent;
+    color: inherit;
+    border: 2px solid var(--color-text);
+    font: inherit;
+    font-weight: var(--font-weight-ui);
+    cursor: pointer;
+  }
+
+  .debug-panel :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}

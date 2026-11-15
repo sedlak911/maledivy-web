@@ -128,6 +128,7 @@ const scene = heroScene(seed);
   // anything when imported; run starts them one by one, so one that fails stops none of the others
   // (code review K3). The hero goes first and listens before the motion can find a weak browser
   // and tell it (the visitor's own pause is on from the head script, before the first paint)
+  import { debugging } from '../scripts/diag';
   import { initBar } from '../scripts/bar-arrived';
   import { revealDuringCamp } from '../scripts/camp-days';
   import { initHero } from '../scripts/hero';
@@ -145,6 +146,11 @@ const scene = heroScene(seed);
     // the envelope in it, whose seal opens it without a mouse (ADR 0018)
     ['revealDuringCamp', () => revealDuringCamp(document)],
     ['initLetters', () => initLetters(document)],
+    // ?debug only: the panel is a chunk of its own, fetched by nobody else (code review K1)
+    [
+      'initDebug',
+      () => (debugging() ? import('../scripts/debug').then((m) => m.initDebug()) : undefined),
+    ],
     [
       'loadWeather',
       () => {

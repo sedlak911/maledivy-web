@@ -61,7 +61,7 @@
     "proRodice": "Informace pro rodiče"
   },
   "weather": {
-    "stitek": "V Borači teď: {teplota}\u00a0°C, {popis}",
+    "stitek": "V Borači teď: {teplota} °C, {popis}",
     "mlha": "mlha",
     "dest": "déšť",
     "snih": "sníh",
@@ -295,5 +295,18 @@
       "naUvod": "Zpět na úvod",
       "naFotky": "Podívat se na fotky"
     }
+  },
+  "ladeni": {
+    "nazev": "Ladění stránky",
+    "stranka": "Stránka",
+    "pocasi": "Počasí",
+    "stariPocasi": "stáří počasí (min)",
+    "prohlizec": "Prohlížeč",
+    "chyby": "Poslední chyby",
+    "zadneChyby": "Žádné",
+    "kopirovat": "Kopírovat",
+    "zavrit": "Zavřít",
+    "zkopirovano": "Zkopírováno do schránky.",
+    "nezkopirovano": "Kopírování se nepodařilo."
   }
 }
