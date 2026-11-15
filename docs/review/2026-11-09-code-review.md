@@ -40,7 +40,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
 | Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85, Z87–Z94 (krok 7, část 7D) |
 | Odloženo z plánu 7D ([oddíl 17](#17-odloženo-z-plánu-7d)) | Z95, Z96 (před 1.0, VPS); Z97 (krok 8); Z98–Z102 (drobnosti) |
-| Revize kroku 8 ([oddíl 18](#18-revize-kroku-8-kód-z-commitů-s-opusem)) | Z103–Z131 (plán 8B); Z132–Z135 (před 1.0, VPS); Z136–Z144 (plán 8C) |
+| Revize kroku 8 ([oddíl 18](#18-revize-kroku-8-kód-z-commitů-s-opusem)) | Z103–Z131 (plán 8B); Z132–Z135 (před 1.0, VPS); Z136–Z145 (plán 8C) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -607,3 +607,13 @@ Fable 5.1 prošel dne 2026-11-15 současný stav 389 souborů, kterých se dotkl
 - [ ] **Z142 · drobnost · krok 8 · revize: ADR 0028 tvrdí, že se déšť a sníh neměří.** § Co se neměří (`docs/adr/0028-measuring-performance.md:67`) říká, že scény s `weather.json` se nikdy neměří, ale od `d5aea24` je měří `budget.spec.ts:156-167`. Oprava: datovaný řádek „Doplněno“ pod stavem ADR, nebo krátký ADR 0029, který bod nahradí.
 - [ ] **Z143 · drobnost · krok 8 · úkol 6 plánu 8B: hlídače inline skriptů a obrázků v sestavení čtou jen část cest.** `tools/site-check.ts` nečte `javascript:` mimo `href`, ani `imagesrcset`, `url()` v inline stylech a `src` v jednoduchých uvozovkách. Dnešní sestavení nic z toho nemá. Oprava: čtení doplnit a ke každému případu rozbitou ukázku.
 - [ ] **Z144 · drobnost · krok 8 · úkol 1 plánu 8B: `tools/docker-context.test.ts` nečte CSS `@import` ani cesty s `..`.** Hlavička testu to říká: nečte `@import` v CSS a cesty `readFileSync`/`fs` s `..`, jen specifikátory modulů. Oprava: doplnit obojí, nebo zapsat, proč to nejde.
+- [ ] **Z145 · drobnost · krok 8 · závěrečná revize 8B: drobnosti po plánu 8B.**
+  - `frontend/tools/site-check.ts:92` cituje u hlavového skriptu ADR 0016; patří tam ADR 0005, 0008 a 0020.
+  - `CLAUDE.md` § Co hlídá nástroj, řádek `tools/i18n.test.ts`: test od plánu 8B měří i `frontend/src/pages/*.ts`, řádek to neříká.
+  - `frontend/src/scripts/kino.ts`: čekání na další fotku nemá strop. Na zaseklém spojení drží promítání starou fotku, dokud prohlížeč nevzdá síť (i minuty).
+  - `frontend/src/scripts/weather.ts`: půlhodinový tik běží od načtení stránky, ne od posledního dotazu, takže se karta může zeptat až po 59 minutách.
+  - `frontend/tools/nginx-conf.test.ts`: test „every folder of public/ with fixed names“ žádá týdenní mezipaměť pro každou složku `public/`; nová složka s měnícím se obsahem by test shodila nebo dostala špatnou mezipaměť.
+  - `frontend/src/scripts/camp-days.ts:22`: `import` uprostřed souboru.
+  - `frontend/tools/layers.test.ts`: testy `rootOverrides` leží v `describe('!important')`.
+  - `frontend/tools/fetch-weather.test.ts`: dočasnou složku `weather-cli-*` nikdo nesmaže.
+  - `frontend/playwright.fast.config.ts` je vyloučený jen v `.git/info/exclude`; v čerstvém klonu ho `make merge` odmítne jako nepřidaný soubor.
