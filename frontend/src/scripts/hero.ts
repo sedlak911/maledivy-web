@@ -6,7 +6,8 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SETTINGS_MOTION_EVENT } from './motion-toggle';
+import { note } from './diag';
+import { SETTINGS_MOTION_EVENT, weakAtStart } from './motion-toggle';
 import { WEAK_EVENT } from './perf';
 
 /** where each layer ends, from the table in DESIGN.md */
@@ -34,8 +35,11 @@ export function initHero(): void {
   // a hiding address bar is not a new layout: no refresh, no jump
   ScrollTrigger.config({ ignoreMobileResize: true });
 
-  /** a browser that paused by itself is spared the parallax, until the visitor starts the loops */
-  let lean = root.hasAttribute('data-motion-auto');
+  /** a browser that paused by itself is spared the parallax, until the visitor starts the loops.
+    This runs before initMotion on purpose (Hero.astro), so a browser that is weak by nature is
+    told by weakAtStart, not by the attribute that initMotion sets only afterwards: the timeline is
+    built once, and WEAK_EVENT then finds it built already */
+  let lean = root.hasAttribute('data-motion-auto') || weakAtStart();
   const media = gsap.matchMedia();
   const choreograph = () =>
     media.add('(prefers-reduced-motion: no-preference)', () => {
@@ -71,6 +75,7 @@ export function initHero(): void {
         },
       });
       // a browser that paused by itself keeps the fade over the same track
+      note('hero', `timeline built ${lean ? 'without' : 'with'} the parallax`);
       if (lean) timeline.set({}, {}, 1);
       else for (const [selector, end] of LAYERS) timeline.to(selector, end, 0);
       // sky, sea and sun stay behind the big sheet, which rises from behind the beach (ADR 0016); the

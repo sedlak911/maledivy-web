@@ -14,7 +14,9 @@
  *   (an iPhone) or refuses it, the styles lay the hall over the window as it is and the page under
  *   it stops scrolling. Leaving puts the page back where it was and the focus on Přehrát; the
  *   browser's own way out of the full screen (Esc) ends the show at once.
- * - The next photo is fetched before its turn, by its `loading`, and no other (decision 6).
+ * - The next photo is fetched before its turn, by its `loading`, and no other (decision 6). A step
+ *   back (←) fetches the one before the new place instead, so stepping back again does not meet a
+ *   dark canvas; the forward fetch of the show itself stays one photo (at most two after Přehrát).
  * - Reduced motion (the system's, or Animace off in the settings, `html[data-motion="paused"]`)
  *   is `still`: everything is at once where it goes and the show waits for the visitor.
  * - The controls come and go as the bar of the landing page (bar-arrived.ts): a move of the mouse,
@@ -140,8 +142,14 @@ export function initCinema(doc: Document): void {
         else delete li.dataset.shown;
       }
       // the next photo comes before its turn, and only it
-      const next = photos[(show.at + 1) % photos.length]?.querySelector('img');
-      if (next && photos.length > 1) next.loading = 'eager';
+      const count = photos.length;
+      const next = photos[(show.at + 1) % count]?.querySelector('img');
+      if (next && count > 1) next.loading = 'eager';
+      // after a step back the one before the new place, wrapping round
+      if (before.phase !== 'idle' && count > 2 && show.at === (before.at + count - 1) % count) {
+        const prev = photos[(show.at + count - 1) % count]?.querySelector('img');
+        if (prev) prev.loading = 'eager';
+      }
     }
     for (const words of box.querySelectorAll<HTMLElement>('[data-when]')) {
       words.hidden = (words.dataset.when === 'paused') !== (show.phase === 'paused');

@@ -2012,6 +2012,22 @@ test.describe('the projection', () => {
     }
   });
 
+  test('stepping back fetches the photo before the one on the screen', async ({ page }) => {
+    const play = await openHall(page);
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    await page.keyboard.press('ArrowLeft');
+    const last = IDS.length - 1;
+    expect(await onScreen(page)).toBe(IDS[last]);
+    // the one before the last, wrapped round, is the next step back
+    const before = page.locator('main .cinema__reel img').nth(last - 1);
+    await expect(before).toHaveAttribute('loading', 'eager');
+    await expect
+      .poll(() => before.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+  });
+
   test('after a click on a control, space still pauses the show', async ({ page }) => {
     const play = await openHall(page);
     await play.click();

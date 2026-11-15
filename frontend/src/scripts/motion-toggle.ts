@@ -29,6 +29,19 @@ function show(paused: boolean): void {
   else delete document.documentElement.dataset.motion;
 }
 
+/**
+ * Whether the page starts as a weak browser's: the visitor has said nothing, the system does not
+ * forbid motion and the browser says it is weak. initMotion pauses on it and initHero builds its
+ * timeline without the parallax on it, so the two cannot part ways.
+ */
+export function weakAtStart(): boolean {
+  return (
+    remembered() === null &&
+    window.matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+    weakByNature(browserSigns())
+  );
+}
+
 /** a weak browser pauses by itself; the dev panel calls it to play one (src/dev/) */
 export function pauseAsWeak(): void {
   show(true);
@@ -49,9 +62,8 @@ export function initMotion(): void {
     note('motion', choice ? 'paused: the visitor chose it' : 'runs: the visitor chose it');
   else if (!motionAllowed.matches) note('motion', 'still: the system asks for reduced motion');
   if (!decided && motionAllowed.matches) {
-    const signs = browserSigns();
-    if (weakByNature(signs)) {
-      note('motion', 'paused: the browser says it is weak', signs);
+    if (weakAtStart()) {
+      note('motion', 'paused: the browser says it is weak', browserSigns());
       pauseAsWeak();
     } else {
       watchFrames(() => {

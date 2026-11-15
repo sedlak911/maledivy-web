@@ -41,6 +41,18 @@ test.describe('a weak browser', () => {
       .toBe(true);
   });
 
+  test('a weak browser builds the hero timeline once, without the parallax', async ({ page }) => {
+    const seen: string[] = [];
+    page.on('console', (message) => seen.push(message.text()));
+    await weakBrowser(page);
+    await page.goto('/?debug');
+    await expect(html(page)).toHaveAttribute('data-motion-auto', /.*/);
+    await page.waitForLoadState('networkidle');
+    const built = seen.filter((text) => text.startsWith('[maledivy:hero] timeline built'));
+    expect(built).toHaveLength(1);
+    expect(built[0]).toMatch(/without the parallax$/);
+  });
+
   test("the visitor's choice wins", async ({ page }) => {
     await weakBrowser(page, '0');
     await page.goto('/');
