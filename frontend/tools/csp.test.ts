@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BUDGET } from './lib/budget';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 const script = read('../src/scripts/head.inline.js');
@@ -15,8 +16,8 @@ describe('the head script and the CSP', () => {
     expect(scriptSrc).toContain(`'sha256-${hash}'`);
   });
 
-  it('stays within 2304 bytes (ADR 0025)', () => {
-    expect(script.byteLength).toBeLessThanOrEqual(2304);
+  it('stays within its budget (2 304 B, ADR 0025)', () => {
+    expect(script.byteLength).toBeLessThanOrEqual(BUDGET.headScriptBytes);
   });
 
   it('inline scripts stay forbidden otherwise', () => {

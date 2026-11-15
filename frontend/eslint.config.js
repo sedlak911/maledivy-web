@@ -11,6 +11,7 @@ export default tseslint.config(
       'node_modules/',
       'lab-shots/',
       'test-results/',
+      'test-results-perf/',
       'playwright-report/',
       'src/scripts/head.inline.js',
     ],

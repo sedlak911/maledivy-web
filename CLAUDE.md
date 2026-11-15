@@ -61,7 +61,8 @@ make lint      # eslint + stylelint + prettier --check + astro check
 make test      # vitest
 make shots     # Playwright snapshoty lab a skutečných stránek do frontend/lab-shots/ (390 / 1024 / 1440), pak panel Scéna proti astro dev
 make check     # lint + lint DESIGN.md + vitest + produkční sestavení s kontrolou webu; to musí projít main
-make merge     # make check, pak fast-forward main na aktuální větev (nikdy nepushuje; fast-forward nespustí žádný git hook)
+make perf      # rozpočet výkonu na produkčním sestavení v Playwrightu (port 4396, asi 3 min, ADR 0028); zpráva v test-results-perf/report.md
+make merge     # make check a make perf, pak fast-forward main na aktuální větev (nikdy nepushuje; fast-forward nespustí žádný git hook)
 make hooks     # .githooks/: make check před pushem a merge commitem
 make brand     # logo: nav, hero, logo-flat.svg, metadata (tools/generate-logo.ts), pak z něj kit pro média na /ke-stazeni/ (tools/generate-brand.ts)
 make motion    # křivka zhoupnutí --ease-swing (tools/generate-motion.ts)
@@ -103,6 +104,7 @@ Co se rozjede se zdrojem, shodí `make check`. Nový hlídač píše `soubor:ř�
 - `tools/layers.test.ts`: každé pravidlo leží ve vrstvě `@layer` a `!important` se nepíše. `tools/dead-tokens.test.ts`: každý token někdo čte; výjimky jen pro formát `design.md`.
 - `tools/site-check.ts` (`checkPageHeads`) běží při každém produkčním sestavení, tedy i v `make check` a `make merge`: titulky, popisy, `canonical`, datové bloky. `tools/integrations-order.test.ts` hlídá pořadí integrací v `astro.config.ts` (jedna čte, co udělala předchozí).
 - `tools/i18n.test.ts`: čeština jen v `cs.json`, i ve `frontend/src/lib/` a `frontend/src/scripts/`; `tools/client-json.test.ts`: klientské skripty berou z `cs.json` klíče jménem (`import { weather } from …`), ne celý soubor. Tábor s termínem musí mít `adresa` (schéma).
+- `tools/lib/budget.ts` je jediné místo s čísly rozpočtu výkonu a se seznamem výjimek (`OVER_BUDGET`); `tools/budget.test.ts` je drží u tabulky v `DESIGN.md`. `make perf` (`frontend/playwright.perf.config.ts`, testy v `frontend/tests/perf/`) je měří na produkčním sestavení, které servíruje `tools/serve-dist.mjs` s gzipem jako nginx, na portu 4396 (nic jiného tam nesmí běžet). Zpráva o běhu je `test-results-perf/report.md` ve `frontend/` (mimo `test-results`, které jiné běhy Playwrightu mažou). Rozpočet HTML hlídá `checkPageWeight` v `tools/site-check.ts` při sestavení.
 - `tools/docs-paths.test.ts`: každá cesta v backtickách v `CLAUDE.md` a `AGENTS.md` (začíná `frontend/`, `docs/`, `research/`, `ops/`, `backend/`, `media/`) existuje; vzor s `<…>` nebo `*` musí najít aspoň jeden soubor. Každý plán v `docs/superpowers/plans/` má pod nadpisem `**Stav:** hotovo (main <hash>)`, `**Stav:** nahrazeno: <čím>` nebo `**Stav:** rozpracováno`. `media/` je mimo git, v čerstvém klonu chybí, proto je výjimkou.
 
 ## Jak pracovat

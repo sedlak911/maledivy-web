@@ -7,11 +7,12 @@ const DIST = 'node_modules/.cache/dist-perf';
 
 /**
  * The performance budget (DESIGN.md § Accessibility & Performance) measured on the production
- * build, served gzipped as nginx sends it. One worker, so that runs do not take each other's CPU.
+ * build, served gzipped as nginx sends it. The report goes to test-results-perf/report.md, beside
+ * test-results/ and not in it, because other Playwright runs wipe that. One worker, so that runs do not take each other's CPU.
  */
 export default defineConfig({
   testDir: './tests/perf',
-  outputDir: './test-results/perf',
+  outputDir: './test-results-perf',
   fullyParallel: false,
   workers: 1,
   retries: 0,

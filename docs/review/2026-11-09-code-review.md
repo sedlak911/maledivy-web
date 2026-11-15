@@ -38,6 +38,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 6A ([oddíl 13](#13-odloženo-z-plánu-6a)) | Z49–Z53 (krok 7); Z54 (krok 8) |
 | Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58, Z63–Z65 (krok 7); Z59–Z62, Z66, Z67 (krok 8) |
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
+| Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85 (krok 7, část 7D) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -251,7 +252,7 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 - [x] **Z21 · krok 6 · revize: `showSettings` nemá pojistku pro formulář bez skupiny** (`head.source.ts:108-111`). Dnes bezpečné; hlídat při cookie liště (krok 6) a poznamenat u `GROUPS` v `SiteSettings.astro`.
   Hotovo v plánu 6A (úkol 1 `7e2babc`, úkol 2 `0ce87fa`): `showSettings` zapíše skupinu jen do kopie, která ji má; poznámka u `GROUPS` v `SiteSettings.astro`.
 - [x] **Z22 · krok 7 · revize: čtyři vteřiny úvodu se počítají od spuštění modulu hera, ne od prvního vykreslení.** Na pomalé lince panel čeká déle; zvážit čistě CSS záložní animaci po 4 s, nebo mez zapsat do `DESIGN.md` § Pohyb. Odpadá (2026-11-12): úvod po 4 s nahradila lišta jako ovládání přehrávače (uživatelské review P30) a sama od sebe se už neukazuje.
-- [ ] **Z23 · krok 7 · revize: časová osa hera se na slabém prohlížeči staví dvakrát** (s parallaxem, pak bez po `WEAK_EVENT`). Spustit `initMotion` před `initHero`, nebo číst `weakByNature` přímo v `initHero`.
+- [x] **Z23 · krok 7 · revize: časová osa hera se na slabém prohlížeči staví dvakrát** (s parallaxem, pak bez po `WEAK_EVENT`). Spustit `initMotion` před `initHero`, nebo číst `weakByNature` přímo v `initHero`. Hotovo v `dcfe337`.
 - [ ] **Z24 · krok 7 · revize: ADR 0020 nezapisuje, jak se pozná „přišel zevnitř“** (`head.source.ts:62`: Zpět vždy uvnitř, odkaz jen se stejným původem, reload nikdy). Doplnit větu do § Rozhodnutí.
 - [x] **Z25 · krok 7 · revize: `DESIGN.md` § Den a noc říká, že hlavní stránka dohání, ale ne že ostatní ne** (Z2). Doplnit jednu větu.
   Hotovo v plánu 6A (úkol 2, `0ce87fa`): `DESIGN.md` § Den a noc říká, že po Zpět to platí na každé stránce, a že kartu přes západ slunce a skutečné slunce dohání jen hlavní stránka.
@@ -272,7 +273,7 @@ Drobnosti z revizí plánu 3D (nástěnka, obraz v O nás, lišta jako přehráv
   - Filtr čistě v CSS náklon ve výpisu jednoho druhu střídat neumí.
   - Řešení: zapsat to do nového ADR jako cenu rozhodnutí 3 z ADR 0021, nebo střídat náklon uvnitř druhu.
 - [ ] **Z29 · krok 7 · revize: hromádka s fotkami v konceptu nemá poznámku „Návrh, čeká na potvrzení“.** Týká se jen labu, produkce koncepty fotek nedostane. Doplnit `DraftNote`, jako ho má článek v konceptu.
-- [ ] **Z30 · krok 7 · revize: `/o-nas/` nese asi 2 KB CSS obrazu, i když obraz ještě nevisí.** Až majitel vybere fotku, přestane to být zbytečné. Do té doby jde o drobnou cenu.
+- [ ] ~~**Z30 · krok 7 · revize: `/o-nas/` nese asi 2 KB CSS obrazu, i když obraz ještě nevisí.** Až majitel vybere fotku, přestane to být zbytečné. Do té doby jde o drobnou cenu.~~ **Neplatí (plán 7B):** Asi 2 kB CSS obrazu zmizí samo, až majitel vybere fotku. Dynamický import kvůli tomu nestojí za složitost (rozhodnutí 6, ADR 0028).
 - [ ] **Z31 · krok 7 · revize: umístění obrazu na O nás se testuje, až když existuje `landing.obraz`.**
   - Do té doby rozložení nic nehlídá.
   - Řešení: přidat lab fixture se stránkou O nás a obrazem.
@@ -327,7 +328,7 @@ Drobnosti z revizí plánu 5B (fotka na obálce, rychlý prohlížeč). Žádná
 
 **Krok 7 (přístupnost, výkon, dokumentace)**
 
-- [ ] **Z40 · krok 7 · revize: `sizes` se hlídá jen na 390 a 1440.**
+- [x] **Z40 · krok 7 · revize: `sizes` se hlídá jen na 390 a 1440.** Hotovo v `238ca09`.
   - Obálka na polici má jedno `7.5rem` pro tři rozložení. Kolem 640 px se třemi alby na polici přeceňuje asi 1,4×.
   - Prohlížeč má 48 rem a zastávku pod lištou (`STOP_REM`) zapsané v CSS i v TS. Test s tolerancí 1,25 rozjetí obou míst nezachytí.
   - Řešení: sonda `sizes` na ~640 px pro obálku i prohlížeč, nebo test, který obě kopie porovná.
@@ -356,7 +357,7 @@ Drobnosti z revizí plánu 5C (kino). Odškrtni je s hashem commitu.
   - Klávesy dál fungují.
   - Čistší je dát fokus na sál.
   - Navíc samotný Shift nebo Ctrl ukáže ovládání (`scripts/kino.ts:246`).
-- [ ] **Z46 · krok 7 · revize: při ← se předchozí fotka nepřednačte.**
+- [x] **Z46 · krok 7 · revize: při ← se předchozí fotka nepřednačte.** Hotovo v `dcfe337`.
   - Při rychlém listování zpět je chvíli tmavé plátno.
   - Pak prolínání přes třetí krok krátce ztmaví plátno.
   - Přednačtení `at − 1` by znamenalo třetí požadavek po Přehrát. Je potřeba rozhodnout vědomě a upravit test „nejvýš dvě“.
@@ -387,7 +388,7 @@ Drobnosti z revizí plánu 6A (lišta o cookies, Zpět na každé stránce, ochr
   - `logo-flat.svg` (viewBox 4000 × 800) je zároveň maska loga v hero, takže se měnit nesmí.
   - Novinář, který použije obě verze, dostane jiné okraje.
   - Řešení: generátor zapíše oříznutou kopii (`inkBox` už okraj počítá), nebo lísteček okraj zmíní.
-- [ ] **Z52 · krok 7 · revize: profilový a úvodní obrázek jsou PNG po zhruba 1 MB.** Ke stažení to stačí; JPG vedle by víc sedělo k doporučení Facebooku.
+- [ ] ~~**Z52 · krok 7 · revize: profilový a úvodní obrázek jsou PNG po zhruba 1 MB.** Ke stažení to stačí; JPG vedle by víc sedělo k doporučení Facebooku.~~ **Neplatí (plán 7B):** Nápověda Facebooku radí PNG pro profil a úvodní fotku s logem nebo textem (rozhodnutí 7, ADR 0028).
 - [ ] **Z53 · krok 7 · revize: po Rozumím z klávesnice jde fokus na `main`.** Lišta je v DOM poslední, takže kdo k ní došel tabulátorem, začne další Tab zase nahoře. Zvážit první odkaz patičky a zapsat to k ADR 0025.
 
 **Krok 8 (review commitů)**
@@ -446,6 +447,25 @@ Drobnosti z revizí plánu 7A (hlídače, které chytí, co se rozjede). Odškrt
 **Krok 8 (review commitů)**
 
 - [ ] **Z75 · krok 8 · revize: `tools/docs-paths.test.ts` ověřuje jen cesty s pěti předponami z plánu a existenci, ne obsah.** Odkaz na soubor bez `frontend/` (například `tools/…`, `src/…`) a čísla řádků v dokumentaci nehlídá.
+
+## 16. Odloženo z plánu 7B
+
+Co plán 7B (výkon, ADR 0028) nechal otevřené. Odškrtni položky s hashem commitu.
+
+**Čeká na majitele**
+
+- [ ] **Z80 · krok 7 · výjimka: fonty mají 219 kB místo 120 kB** (`OVER_BUDGET.fontBytes` v `frontend/tools/lib/budget.ts`, strop 219 000 B). Zruší ji souhlas majitele se stažením české sady písmen z Google Fonts (`experimental.glyphs` Google provideru). Po něm se výjimka smaže; `make perf` na to sám upozorní, jakmile se fonty vejdou.
+- [ ] **Z81 · krok 7 · výjimka: obrázky na první pohled mají 308 kB místo 250 kB** (`OVER_BUDGET.imageFirstViewBytes`, strop 308 000 B). Zbývají texturové dlaždice papíru. Zruší ji rozhodnutí majitele: jemnější zrno (laťka 80 % směrodatné odchylky se sníží), nebo nový rozpočet.
+
+**Čeká na jiný krok**
+
+- [ ] **Z82 · krok 7 · Z3 čeká na P41.** Vrstvy hera v noci se dál nehlídají; plán 7B to jen potvrdil.
+- [ ] **Z83 · krok 7, část 7C · INP (≤ 150 ms) se neměří.** Potřebuje scénáře kliknutí a patří k přístupnosti ovládacích kusů.
+
+**Krok 7, část 7D (opravy a dokumentace)**
+
+- [ ] **Z84 · krok 7 · revize: hvězdná dlaždice hera má cestu `d` v jednoduchých uvozovkách a nesbalí se** (asi 1 kB, `compactSvg` ji nepřepíše).
+- [ ] **Z85 · krok 7 · známá mezera: scény se `weather.json` (déšť, sníh) se nikdy neměří.** Pevný čas dělá soubor zastaralý, takže stránka scénu zahodí. Rozpočet pro ně neplatí, dokud se neměří.
 
 ## Co zachovat
 

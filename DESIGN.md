@@ -723,15 +723,16 @@ Od verze 0.2 platí pro všechno za přihlášením: účet rodiče, stránky ve
 **Rozpočet (mobil, p75)**
 | Položka | Cíl |
 |---|---|
-| LCP | ≤ 2,0 s na středním Androidu přes 4G; LCP element = H1 (text) nebo jeden `priority` obrázek, nikdy z opacity 0 |
+| LCP | ≤ 2,0 s v profilu Fast 4G (střední Android přes 4G: latence 165 ms, stahování 1 012 500 B/s, CPU 4×; ADR 0028); LCP element = H1 (text) nebo jeden `priority` obrázek, nikdy z opacity 0 |
 | INP | ≤ 150 ms |
-| CLS | ≤ 0,05 (rozměry obrázků, seedované mraky, size-adjusted fallback fontů) |
+| CLS | ≤ 0,05 ve Fast 4G i Slow 4G (rozměry obrázků, seedované mraky, size-adjusted fallback fontů) |
 | JS (gzip) | ≤ 60 kB na stránce s pohybem (GSAP core + ScrollTrigger + vlastní kód, ADR 0009); 0 kB na ostatních stránkách |
 | CSS (gzip) | ≤ 28 kB na hlavní stránce (ADR 0019) |
-| Fonty | ≤ 3 rodiny, ≤ 120 kB, 1 preload |
-| Obrázky nad ohybem | ≤ 250 kB (grain + masky + nejvýš 1 rastrová vrstva) |
+| HTML (gzip) | ≤ 56 kB na hlavní stránce, ≤ 40 kB na ostatních stránkách (gzip úrovně 6 jako nginx; hlídá sestavení, ADR 0028) |
+| Fonty | ≤ 3 rodiny, ≤ 120 kB, 1 preload (dnes výjimka do 219 kB, ADR 0028) |
+| Obrázky nad ohybem | ≤ 250 kB (grain + masky + nejvýš 1 rastrová vrstva); dnes výjimka do 308 kB, ADR 0028 |
 | Hero vrstvy | ≤ ~25 kompozitovaných vrstev na mobilu; žádný animovaný filter, mask, shadow; blur ≤ 10 px na pohyblivém |
-| Testování | skutečný iPhone (iOS 26 i starší iOS 18), střední Android; Lighthouse CI na `dist/` |
+| Testování | skutečný iPhone (iOS 26 i starší iOS 18), střední Android; `make perf` měří produkční sestavení přes Playwright (ADR 0028) |
 
 ## Build Rules
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUDGET, type BudgetKey, checkExceptions, OVER_BUDGET } from './lib/budget';
+import { BUDGET, type BudgetKey, checkExceptions, HTML_BUDGET, OVER_BUDGET } from './lib/budget';
 
 /** the rows of the table Rozpočet (mobil, p75) in DESIGN.md § Accessibility & Performance */
 const design = readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8');
@@ -42,6 +42,13 @@ describe('the performance budget', () => {
     expect(read(row('Fonty'), /≤ (\d+) kB/) * KB).toBe(BUDGET.fontBytes);
     expect(read(row('Fonty'), /(\d+) preload/)).toBe(BUDGET.fontPreloads);
     expect(read(row('Obrázky nad ohybem'), /≤ (\d+) kB/) * KB).toBe(BUDGET.imageFirstViewBytes);
+  });
+
+  it('the HTML budget is the table in DESIGN.md', () => {
+    expect(read(row('HTML (gzip)'), /≤ (\d+) kB na hlavní stránce/) * KB).toBe(HTML_BUDGET.landing);
+    expect(read(row('HTML (gzip)'), /≤ (\d+) kB na ostatních stránkách/) * KB).toBe(
+      HTML_BUDGET.page,
+    );
   });
 
   it('an exception says why and what lifts it', () => {

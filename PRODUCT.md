@@ -38,7 +38,7 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
    Krok 6 je tím hotový.
 7. Zbytek plánu 2C: přístupnost, výkon, dokumentace, ve čtyřech částech (plány 7A–7D):
    - 7A Hlídače, které chytí, co se rozjede. Hotovo: vygenerované soubory se musí shodovat se zdrojem, `public/` má rozpočet 6 000 000 B (texturové meziprodukty jsou v `frontend/src/assets/textures/`), audity CSS čtou deklarace přes `tools/lib/css-walk.ts`, vrstvy `@layer` a mrtvé tokeny jsou pod dohledem, kontroly hlaviček stránek běží při každém sestavení (tedy v `make check`), čeština jen v `cs.json`, každá cesta v `CLAUDE.md` a `AGENTS.md` existuje a každý plán říká svůj stav. Co plán odložil, je v code review § Odloženo z plánu 7A.
-   - 7B Výkon: měření přes Playwright, velikosti stránek.
+   - 7B Výkon. Hotovo: `make perf` měří rozpočet na produkčním sestavení v Playwrightu (a `make merge` ho spouští), HTML má rozpočet v sestavení, tvary a textury jsou menší a slabý prohlížeč staví hero jednou. Fonty a obrázky nad ohybem zůstávají za rozpočtem jako zapsané výjimky (ADR 0028); co plán odložil, je v code review § Odloženo z plánu 7B.
    - 7C Přístupnost: axe; čeká na souhlas majitele se stažením.
    - 7D Opravy a dokumentace: zbylé položky kroku 7 z code review.
 8. Review všech commitů od Opusu silnějším modelem.
