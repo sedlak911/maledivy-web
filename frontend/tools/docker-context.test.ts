@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
  * The Docker build stage copies frontend/ and nothing else (Dockerfile: COPY frontend/ .), so a
  * file the build imports from outside it is missing there and Rollup stops (Z103). `make check`
  * builds inside the repo, where the file exists, and cannot see it.
+ * Not read: CSS `@import`, and `readFileSync`/`fs` paths with `..` (only module specifiers are).
  */
 export const OUTSIDE: Record<string, string> = {
   'media/':
@@ -36,6 +37,7 @@ export function leavingFrontend(file: string, source: string): string[] {
     for (const m of source.matchAll(re)) found.push({ index: m.index, spec: m[1], glob });
   };
   add(/\bimport\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g);
+  add(/\bexport\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g);
   add(/\bimport\s*['"]([^'"]+)['"]/g);
   add(/\bimport\(\s*['"]([^'"]+)['"]/g);
   add(/\bnew URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g);
@@ -82,7 +84,7 @@ describe('the build stays inside frontend/', () => {
     expect(buildSources().flatMap(({ file, source }) => leavingFrontend(file, source))).toEqual([]);
   });
 
-  it('sees an import, a dynamic import and a URL that leave', () => {
+  it('sees an import, a re-export, a dynamic import and a URL that leave', () => {
     expect(leavingFrontend('src/lab/x.astro', "import d from '../../../DESIGN.md?raw';")).toEqual([
       'src/lab/x.astro:1 ../../../DESIGN.md?raw',
     ]);
@@ -101,6 +103,12 @@ describe('the build stays inside frontend/', () => {
     expect(leavingFrontend('src/lib/x.ts', "import.meta.glob('../../../ops/*')")).toEqual([
       'src/lib/x.ts:1 ../../../ops/*',
     ]);
+    expect(
+      leavingFrontend(
+        'src/lib/x.ts',
+        "export { a } from '../../../a';\nexport * from '../../../b';\nexport * as c from '../d';",
+      ),
+    ).toEqual(['src/lib/x.ts:1 ../../../a', 'src/lib/x.ts:2 ../../../b']);
     expect(leavingFrontend('src/lib/x.ts', "import '../../x.css'; import a from '../b';")).toEqual(
       [],
     );
