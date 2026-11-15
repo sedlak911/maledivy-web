@@ -1,6 +1,6 @@
 # Krok 7, část D: opravy a dokumentace (7D)
 
-**Stav:** rozpracováno
+**Stav:** hotovo (main e8eb955)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
