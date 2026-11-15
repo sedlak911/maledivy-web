@@ -178,6 +178,46 @@ function outOfLine(css: string) {
   );
 }
 
+const ZERO_TIME = /^(0+(\.0+)?(m?s)?)$/;
+/** the classes of a compound selector, pseudo-classes and a BEM modifier (`--x`) left out */
+const classesOf = (compound: string): string[] =>
+  [
+    ...compound
+      .replace(/:[a-z-]+(\([^)]*\))?/g, '')
+      .matchAll(/\.([a-zA-Z0-9_]+(?:-[a-zA-Z0-9_]+)*?)(?=--|\.|$|[^a-zA-Z0-9_-])/g),
+  ].map((m) => m[1]!);
+const reach = (selector: string) =>
+  postcss.list.comma(selector).flatMap((one) => classesOf(lastCompound(one)));
+
+/**
+ * A duration or delay that is not zero in a rule with no transition-property of its own moves all,
+ * unless another rule of the same file binds the property to a class they share.
+ */
+function unboundTimings(declarations: CssDeclaration[]): string[] {
+  const bound = declarations.filter(
+    (d) => d.prop === 'transition' || d.prop === 'transition-property',
+  );
+  return declarations
+    .filter(
+      (d) =>
+        (d.prop === 'transition-duration' || d.prop === 'transition-delay') &&
+        !d.value.split(',').every((part) => ZERO_TIME.test(part.trim())),
+    )
+    .filter((d) => {
+      const own = reach(d.selector);
+      return (
+        !bound.some(
+          (b) =>
+            b.file === d.file && b.selector === d.selector && b.atRules.join() === d.atRules.join(),
+        ) && !bound.some((b) => b.file === d.file && reach(b.selector).some((c) => own.includes(c)))
+      );
+    })
+    .map(
+      (d) =>
+        `${d.file}:${d.line} ${d.prop}: ${d.value} — transitions all: no transition-property in reach`,
+    );
+}
+
 const FIXTURE = 'tools/lib/__fixtures__/motion.css';
 
 describe('what may animate (spec § 4.8)', () => {
@@ -235,6 +275,34 @@ describe('what may animate (spec § 4.8)', () => {
    * curtains of the cinema (plan 5C, decision 7), which ride off the screen by translate. Nothing
    * else of the hall moves: the lights, the photos and the controls only fade.
    */
+
+  describe('a duration or a delay needs a property in reach', () => {
+    const timings = (css: string) => unboundTimings(parseCss(css, 'x.css').declarations);
+
+    it('is found when no rule of the file binds a property', () => {
+      expect(timings('.a:active { transition-duration: 1s; }')).toEqual([
+        'x.css:1 transition-duration: 1s — transitions all: no transition-property in reach',
+      ]);
+    });
+
+    it('is fine when a rule on the same class binds one', () => {
+      expect(
+        timings('.a { transition: translate 1s; } .a:active { transition-duration: 1s; }'),
+      ).toEqual([]);
+      expect(timings('.a { transition: scale 1s; } .a--open { transition-delay: 1s; }')).toEqual(
+        [],
+      );
+      expect(
+        timings('.a, .c { transition: opacity 1s; } .x .c:hover { transition-delay: 1s; }'),
+      ).toEqual([]);
+      expect(timings('.b { transition-duration: 0s; transition-delay: 0ms; }')).toEqual([]);
+    });
+
+    it('no duration or delay of the site moves all', () => {
+      expect(unboundTimings(cssDeclarations())).toEqual([]);
+    });
+  });
+
   describe('the cinema', () => {
     const cinema = () => readFileSync(resolve(src, 'components/album/cinema.css'), 'utf8');
 

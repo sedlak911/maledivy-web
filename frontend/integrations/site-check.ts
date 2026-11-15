@@ -27,6 +27,7 @@ import {
   checkBuiltImages,
   checkBuiltSite,
   checkEvents,
+  checkInlineScripts,
   checkPageHeads,
   checkPageWeight,
   devTraces,
@@ -89,6 +90,7 @@ export default function siteCheck(): AstroIntegration {
   let redirects = '';
   let content = '';
   let site = '';
+  let headScript = '';
   return {
     name: 'site-check',
     hooks: {
@@ -97,6 +99,7 @@ export default function siteCheck(): AstroIntegration {
         redirects = fileURLToPath(new URL('../ops/redirects.map', config.root));
         content = fileURLToPath(new URL('src/content/', config.root));
         site = config.site ?? '';
+        headScript = readFileSync(new URL('src/scripts/head.inline.js', config.root), 'utf8');
       },
       'astro:build:done': async ({ dir, pages, logger }) => {
         const root = fileURLToPath(dir);
@@ -128,6 +131,7 @@ export default function siteCheck(): AstroIntegration {
         const sitemap = sitemapPaths(readFileSync(join(root, 'sitemap.xml'), 'utf8'));
         fail([
           ...checkBuiltSite([...built, ...moved], (path) => isFile(join(root, path))),
+          ...checkInlineScripts(built, headScript),
           ...checkPageHeads(built, site, sitemap),
           ...built.flatMap(({ path, html }) => checkPageWeight(html, path)),
           ...headSecrets(built, secretsIn(content)),

@@ -9,6 +9,7 @@ import {
   checkBuiltImages,
   checkBuiltSite,
   checkEvents,
+  checkInlineScripts,
   checkPageHeads,
   checkPageWeight,
   devTraces,
@@ -719,5 +720,69 @@ describe('checkPageWeight: the HTML of a page within its budget (plan 7B, decisi
     const html = `<p>${noise(HTML_BUDGET.page * 2)}</p>`;
     expect(checkPageWeight(html, '/')).toEqual([]);
     expect(checkPageWeight(`<p>${noise(HTML_BUDGET.landing * 2)}</p>`, '/')).toHaveLength(1);
+  });
+});
+
+describe('checkInlineScripts: what the CSP would block', () => {
+  const head = 'document.documentElement.dataset.x=1';
+  it('the head script, a data block and a module with src are all a page may carry', () => {
+    expect(
+      checkInlineScripts(
+        [
+          page(
+            '/',
+            `<script>${head}</script><script type="application/ld+json">{"a":1}</script><script type="module" src="/_astro/a.js"></script>`,
+          ),
+        ],
+        head,
+      ),
+    ).toEqual([]);
+    expect(
+      checkInlineScripts(
+        [page('/tabor/', '<meta http-equiv="refresh" content="0;url=/tabor/2027/">')],
+        head,
+      ),
+    ).toEqual([]);
+    expect(checkInlineScripts([page('/', '<p>onclick="x" is only words here</p>')], head)).toEqual(
+      [],
+    );
+  });
+
+  it('a second inline script, a handler and a javascript: link are refused', () => {
+    expect(
+      checkInlineScripts([page('/', `<script>${head}</script><script>a()</script>`)], head),
+    ).toEqual(['/: an inline script the CSP will block']);
+    expect(checkInlineScripts([page('/', '<button type="button" onclick="x()">')], head)).toEqual([
+      '/: an inline handler the CSP will block (onclick)',
+    ]);
+    expect(checkInlineScripts([page('/', '<a href="javascript:x()">')], head)).toEqual([
+      '/: a javascript: link the CSP will block',
+    ]);
+  });
+});
+
+describe('checkBuiltSite: pictures', () => {
+  it('a picture the page names must be in the build', () => {
+    expect(
+      checkBuiltSite(
+        [
+          page(
+            '/',
+            '<img src="/_astro/a.webp" srcset="/_astro/a_Z1.webp 320w, /_astro/a_Z2.webp 640w">',
+          ),
+        ],
+        nothingElse,
+      ),
+    ).toEqual([
+      '/: missing file /_astro/a.webp',
+      '/: missing file /_astro/a_Z1.webp',
+      '/: missing file /_astro/a_Z2.webp',
+    ]);
+    expect(
+      checkBuiltSite(
+        [page('/', '<img src="data:image/png;base64,AA" srcset="https://x.cz/a.jpg 1x">')],
+        nothingElse,
+      ),
+    ).toEqual([]);
   });
 });

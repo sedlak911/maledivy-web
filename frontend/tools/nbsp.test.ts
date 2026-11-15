@@ -27,6 +27,10 @@ describe('nbspText (Czech typography)', () => {
     expect(nbspText('Konec věty 3. Další věta')).toBe('Konec věty 3. Další věta');
   });
 
+  it('does not take the end of a year or a number for a day', () => {
+    expect(nbspText('Konec 2026. 150 dětí')).toBe('Konec 2026. 150 dětí');
+  });
+
   it('leaves everything else alone', () => {
     expect(nbspText('')).toBe('');
     expect(nbspText('Tady ostrov není')).toBe('Tady ostrov není');
@@ -41,6 +45,15 @@ describe('nbspHtml', () => {
     expect(nbspHtml(html)).toBe(
       `<p class="a b" title="v lese">v${NB}lese</p><script>var a = 1; v = 2;</script>` +
         '<style>.x { a: v b; }</style><code>a v b</code><pre>k a</pre>',
+    );
+  });
+
+  it('a > inside a quoted attribute does not end the tag', () => {
+    expect(nbspHtml('<div title="a > v lese">v lese</div>')).toBe(
+      `<div title="a > v lese">v${NB}lese</div>`,
+    );
+    expect(nbspHtml("<div data-x='a > k nám'>k nám</div>")).toBe(
+      `<div data-x='a > k nám'>k${NB}nám</div>`,
     );
   });
 

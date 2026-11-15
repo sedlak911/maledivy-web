@@ -85,6 +85,35 @@ export function checkBuiltImages(images: BuiltImage[], originals: Set<string>): 
 const attribute = (html: string, name: string) =>
   [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((m) => m[1]!);
 
+/** a tag as it opens, a `>` inside a quoted value does not end it */
+const START_TAG = /<[a-z][a-z0-9-]*(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+
+/**
+ * The CSP lets one inline script through, the hashed one of the head (ADR 0016): any other
+ * `<script>` without `src` (a data block apart), any `on…=` handler and any `javascript:` link
+ * would be blocked without a word in the browser.
+ */
+export function checkInlineScripts(pages: BuiltPage[], headScript: string): string[] {
+  return pages.flatMap(({ path, html }) => [
+    ...[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+      .filter(
+        ([, attrs, body]) =>
+          !/\ssrc\s*=/i.test(attrs!) &&
+          !/type="application\/ld\+json"/i.test(attrs!) &&
+          body!.trim() !== headScript.trim(),
+      )
+      .map(() => `${path}: an inline script the CSP will block`),
+    ...[...html.matchAll(START_TAG)].flatMap(([tag]) =>
+      [...tag.matchAll(/\s(on[a-z]+)\s*=/gi)].map(
+        (m) => `${path}: an inline handler the CSP will block (${m[1]!.toLowerCase()})`,
+      ),
+    ),
+    ...(/\shref\s*=\s*["']?\s*javascript:/i.test(html)
+      ? [`${path}: a javascript: link the CSP will block`]
+      : []),
+  ]);
+}
+
 export function checkBuiltSite(
   pages: BuiltPage[],
   fileExists: (path: string) => boolean,
@@ -113,6 +142,19 @@ export function checkBuiltSite(
       } else if (hash && !idsOf.get(clean)?.has(hash)) {
         problems.push(`${path}: dead anchor ${clean}#${hash}`);
       }
+    }
+
+    // a picture the page names is in the build (the pruning of unused photos must not take it)
+    const pictures = [
+      ...attribute(html, 'src'),
+      ...attribute(html, 'srcset').flatMap((set) =>
+        set.split(',').map((candidate) => candidate.trim().split(/\s+/)[0]!),
+      ),
+    ];
+    for (const url of new Set(pictures)) {
+      if (!url.startsWith('/') || url.startsWith('//')) continue;
+      const clean = url.split(/[?#]/)[0]!;
+      if (!fileExists(clean)) problems.push(`${path}: missing file ${url}`);
     }
   }
   return problems;

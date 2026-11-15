@@ -10,7 +10,7 @@ const UNIT =
 const THOUSANDS = /(\d) +(?=\d{3}(?!\d))/g;
 /** a word that announces a number keeps it: "z roku 2026", "str. 12", "č. 4", "tel. 777" */
 /** a date in Czech has spaces in it, and half of it on the next line is no date: "8. 11. 2026" */
-const DATE = /(?<=\d\.) +(?=\d)/g;
+const DATE = /(?<=(?<!\d)\d{1,2}\.) +(?=\d)/g;
 const ANNOUNCER = /(?<=^|\s)((?:roku|rok|let|léta|str\.|č\.|tel\.|kap\.|s\.)) +(?=\d)/g;
 
 export function nbspText(text: string): string {
@@ -23,7 +23,7 @@ export function nbspText(text: string): string {
 }
 
 const PROTECTED =
-  /(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<pre\b[\s\S]*?<\/pre>|<code\b[\s\S]*?<\/code>|<textarea\b[\s\S]*?<\/textarea>|<!--[\s\S]*?-->|<[^>]*>)/i;
+  /(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<pre\b[\s\S]*?<\/pre>|<code\b[\s\S]*?<\/code>|<textarea\b[\s\S]*?<\/textarea>|<!--[\s\S]*?-->|<(?:[^>"']|"[^"]*"|'[^']*')*>)/i;
 
 export function nbspHtml(html: string): string {
   return html
