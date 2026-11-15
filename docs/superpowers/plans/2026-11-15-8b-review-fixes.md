@@ -1,6 +1,6 @@
 # Krok 8, část B: opravy z revize kroku 8 (8B)
 
-**Stav:** rozpracováno
+**Stav:** hotovo (main 7eec577)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
