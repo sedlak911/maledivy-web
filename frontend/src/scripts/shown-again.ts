@@ -17,15 +17,15 @@ export function onShownAgain(
   doc: EventTarget & { readonly visibilityState: string } = document,
 ): void {
   let cached = false;
-  /** it has run in this turn of the event loop already */
+  /** it has run since the page was last hidden: Chrome's two events of one Back may come in two tasks */
   let ran = false;
   const once = (fromCache: boolean) => {
     if (ran) return;
     ran = true;
-    setTimeout(() => (ran = false));
     run(fromCache);
   };
   win.addEventListener('pagehide', (event) => {
+    ran = false;
     if ((event as PageTransitionEvent).persisted) cached = true;
   });
   win.addEventListener('pageshow', (event) => {
@@ -34,7 +34,8 @@ export function onShownAgain(
     once(true);
   });
   doc.addEventListener('visibilitychange', () => {
-    if (doc.visibilityState === 'visible' && !cached) once(false);
+    if (doc.visibilityState === 'hidden') ran = false;
+    else if (doc.visibilityState === 'visible' && !cached) once(false);
   });
 }
 

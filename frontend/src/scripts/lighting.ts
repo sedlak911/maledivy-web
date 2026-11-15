@@ -41,16 +41,18 @@ export function baseOf(mode: LightingMode, clockNight: boolean): 'd' | 'n' {
   return clockNight ? 'n' : 'd';
 }
 
-/** the sun's choice while it still counts: made over this very base, and not older than 16.7 h */
+/**
+ * the sun's choice while it still counts: made over this very base, and not older than 16.7 h.
+ * The head script shows night for the letter `n` and day for any other (ADR 0030), so a broken
+ * letter over this very base is day here too, and counts as a choice as it does there
+ */
 export function chosenOver(
   override: string | null,
   base: 'd' | 'n',
   now: number,
 ): 'd' | 'n' | null {
   if (!override || override.length < 3 || override[1] !== base) return null;
-  const letter = override[0];
-  if (letter !== 'd' && letter !== 'n') return null;
-  return now - +override.slice(2) < LIGHTING_LIFETIME ? letter : null;
+  return now - +override.slice(2) < LIGHTING_LIFETIME ? (override[0] === 'n' ? 'n' : 'd') : null;
 }
 
 export function resolveLighting(input: {

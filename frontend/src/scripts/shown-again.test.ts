@@ -39,6 +39,19 @@ describe('onShownAgain', () => {
     expect(runs).toEqual([true, true]);
   });
 
+  it('pageshow and visibilitychange in two tasks still run it once', () => {
+    vi.useFakeTimers();
+    const { win, doc, transition, visible } = page();
+    const runs: boolean[] = [];
+    onShownAgain((fromCache) => runs.push(fromCache), win, doc);
+    transition('pagehide', true);
+    visible('hidden');
+    transition('pageshow', true);
+    vi.runAllTimers();
+    visible('visible');
+    expect(runs).toEqual([true]);
+  });
+
   it('a tab shown again runs it, not out of the cache', () => {
     vi.useFakeTimers();
     const { win, doc, visible } = page();

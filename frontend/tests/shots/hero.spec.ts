@@ -2287,3 +2287,34 @@ test.describe('the landing catches up with what happened meanwhile', () => {
     expect(await html(page)).toMatchObject({ lighting: 'day', phase: 'night', chosen: true });
   });
 });
+
+test.describe('Animace and a return to the tab', () => {
+  test('Animace chosen on the page holds a return to the tab when the storage refuses to write it', async ({
+    page,
+  }) => {
+    await open(page);
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key === 'motion-paused') throw new DOMException('full', 'QuotaExceededError');
+        return set.call(this, key, value);
+      };
+    });
+    await choose(await openSettings(page), 'Vypnuté');
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+  });
+
+  test('Animace chosen in another tab after the page chose still comes through', async ({
+    page,
+  }) => {
+    await open(page);
+    await choose(await openSettings(page), 'Vypnuté');
+    await page.evaluate(() => {
+      localStorage.setItem('motion-paused', '0');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
+  });
+});

@@ -108,6 +108,8 @@ const apply = () => {
 
   data.phase =
     clock === 'n' ? NIGHT : hour < sunrise + 2 ? 'morning' : hour > sunset - 2 ? 'evening' : 'day';
+  // data-season is also the sign that this script ran: SiteSettings.astro, NoticeBar.astro and
+  // hero/HeroSun.astro read it under `html:not([data-season])`. Keep it set on every path
   data.season =
     month > 10 || month < 2 ? 'winter' : month > 7 ? 'autumn' : month < 5 ? 'spring' : 'summer';
 };

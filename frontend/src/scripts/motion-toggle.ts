@@ -10,14 +10,14 @@ import { note } from './diag';
 import { browserSigns, WEAK_EVENT, watchFrames, weakByNature } from './perf';
 import { onShownAgain, showSettingsAgain } from './shown-again';
 
-const KEY = 'motion-paused';
+export const MOTION_KEY = 'motion-paused';
 /** what the head script sends on a change of Animace in the settings */
 export const SETTINGS_MOTION_EVENT = 'settings:motion';
 
 /** what the visitor said, if anything */
 function remembered(): boolean | null {
   try {
-    const stored = localStorage.getItem(KEY);
+    const stored = localStorage.getItem(MOTION_KEY);
     return stored === null ? null : stored === '1';
   } catch {
     return null;
@@ -59,6 +59,8 @@ export function initMotion(): void {
   const root = document.documentElement;
   const motionAllowed = window.matchMedia('(prefers-reduced-motion: no-preference)');
   const choice = remembered();
+  /** what the storage held when this page last looked, to tell a change from a refused write */
+  let seen = choice;
   let decided = choice !== null;
   show(choice ?? false);
   if (choice !== null)
@@ -81,6 +83,7 @@ export function initMotion(): void {
   document.addEventListener(SETTINGS_MOTION_EVENT, () => {
     const paused = root.dataset.motion === 'paused';
     decided = true;
+    seen = remembered();
     root.removeAttribute('data-motion-auto');
     note('motion', paused ? 'paused: the visitor chose it' : 'runs: the visitor chose it');
   });
@@ -92,6 +95,10 @@ export function initMotion(): void {
   // data-motion. A tab that has waited gets it here, and the settings show it
   onShownAgain((fromCache) => {
     const stored = remembered();
+    // nothing stored, or nothing new since the page looked: a choice the storage refused to
+    // write stays (code review Z13), and one made in another tab since comes through
+    if (!fromCache && (stored === null || stored === seen)) return;
+    seen = stored;
     if (stored === null) return;
     if (!fromCache) {
       const held = root.dataset.motion === 'paused';

@@ -68,7 +68,7 @@ const TICK_SLACK_MS = 1000;
 export const SUNRISE = [7.8, 7.1, 6.2, 6.1, 5.3, 4.9, 5.2, 5.9, 6.6, 7.4, 7.2, 7.8];
 export const SUNSET = [16.5, 17.3, 18.1, 19.9, 20.6, 21.1, 21, 20.4, 19.3, 18.1, 16.4, 16.1];
 /** the notices the visitor has closed, ids separated by a space (head.source.ts) */
-const NOTICE_KEY = 'notice-closed';
+export const NOTICE_KEY = 'notice-closed';
 
 const between = (code: number, low: number, high: number) => code >= low && code <= high;
 

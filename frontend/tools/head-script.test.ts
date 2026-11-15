@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { type LightingMode, resolveLighting } from '../src/scripts/lighting';
-import { clockPhaseOf, seasonOf, SUNRISE, SUNSET } from '../src/scripts/weather';
+import {
+  chosenOver,
+  type LightingMode,
+  MODE_KEY,
+  OVERRIDE_KEY,
+  resolveLighting,
+} from '../src/scripts/lighting';
+import { MOTION_KEY } from '../src/scripts/motion-toggle';
+import { clockPhaseOf, NOTICE_KEY, seasonOf, SUNRISE, SUNSET } from '../src/scripts/weather';
 
 const source = readFileSync(new URL('../src/scripts/head.inline.js', import.meta.url), 'utf8');
 
@@ -108,6 +115,10 @@ describe('the head script', () => {
           'n' + base + (now - 3.6e6),
           'd' + (base === 'd' ? 'n' : 'd') + (now - 3.6e6),
           'n' + base + (now - 6e7 - 1),
+          'n' + base + (now - 6e7),
+          'n' + base + (now - 6e7 + 1),
+          'x' + base + (now - 3.6e6),
+          'n' + base + 'abc',
           'zz',
         ];
         for (const override of overrides) {
@@ -119,9 +130,17 @@ describe('the head script', () => {
             resolveLighting({ mode, clockNight, override, now }),
           );
           expect(dataset.lightingMode).toBe(mode);
+          expect('lightingChosen' in dataset, `${mode} ${clockNight} ${override}`).toBe(
+            chosenOver(override, base, now) !== null,
+          );
         }
       }
     }
+  });
+
+  it('the head and the page keep the same storage keys', () => {
+    for (const key of [MODE_KEY, OVERRIDE_KEY, MOTION_KEY, NOTICE_KEY])
+      expect(source, key).toMatch(new RegExp(`["']${key}["']`));
   });
 
   it('old and broken stored values fall back safely', () => {

@@ -3,6 +3,7 @@
  * ships hidden and this module shows it between the camp's first and last day (inclusive).
  * Calendar dates are read in Prague, whatever the visitor's own zone is.
  */
+import { everyWhileVisible, onShownAgain } from './shown-again';
 
 const PRAGUE_DAY = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Prague',
@@ -18,8 +19,6 @@ export function campIsOn(od: string | undefined, konec: string | undefined, now:
   const today = PRAGUE_DAY.format(now);
   return od <= today && today <= konec;
 }
-
-import { everyWhileVisible, onShownAgain } from './shown-again';
 
 /** how often a page left in front looks at the day again */
 export const CAMP_DAYS_LOOK_MS = 30 * 60 * 1000;

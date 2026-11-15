@@ -57,6 +57,9 @@ describe('chosenOver', () => {
     expect(chosenOver(`nd${NOW - 6e7}`, 'd', NOW)).toBeNull();
     expect(chosenOver(`nd${NOW - HOUR}`, 'n', NOW)).toBeNull();
     expect(chosenOver(null, 'd', NOW)).toBeNull();
+    // the head shows day for any letter but n (code review Z9, Z18)
+    expect(chosenOver(`xd${NOW - HOUR}`, 'd', NOW)).toBe('d');
+    expect(chosenOver(`xn${NOW - HOUR}`, 'n', NOW)).toBe('d');
     for (const broken of ['n', 'nd', 'xd1', 'ndx']) {
       expect(chosenOver(broken, 'd', NOW), broken).toBeNull();
     }
