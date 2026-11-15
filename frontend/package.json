@@ -20,7 +20,8 @@
     "head": "tsx tools/generate-head.ts",
     "brand": "tsx tools/generate-logo.ts public/brand && tsx tools/generate-brand.ts public/brand",
     "shots": "playwright test tests/shots",
-    "shots:dev": "playwright test -c playwright.dev.config.ts"
+    "shots:dev": "playwright test -c playwright.dev.config.ts",
+    "perf": "playwright test -c playwright.perf.config.ts"
   },
   "dependencies": {
     "astro": "^7.4.7",

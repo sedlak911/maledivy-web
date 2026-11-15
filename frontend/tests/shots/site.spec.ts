@@ -6,6 +6,7 @@ import { BRAND_FILES } from '../../src/lib/brand-kit';
 import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/lib/format';
 import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
+import { BUDGET } from '../../tools/lib/budget';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { parseDesignMd } from '../../tools/tokens-from-design';
 import { animatedProps, clickInBar, cookieNoteClosed, openSettings, settled } from './helpers';
@@ -3266,7 +3267,7 @@ test.describe('the whole site', () => {
     expect(linked.length, 'the production page links its CSS').toBeGreaterThan(0);
     const gzipped = [...linked, ...inlined].reduce((sum, css) => sum + gzipSync(css).length, 0);
     // ADR 0019: the settings in the bar of every page and the letter on the landing page
-    expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(28_000);
+    expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(BUDGET.cssLandingBytes);
     // ADR 0002: GSAP for the hero and nothing else, 60 kB on the landing page
     for (const src of found.external) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
     for (const src of loaded.keys()) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
@@ -3275,9 +3276,9 @@ test.describe('the whole site', () => {
     );
     const scripts = await Promise.all(loaded.values());
     const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
-    expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(60_000);
+    expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(BUDGET.jsMotionBytes);
     const inlineBytes = Buffer.byteLength(found.inline.join(''));
-    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(2304);
+    expect(inlineBytes, 'the one inline script').toBeLessThanOrEqual(BUDGET.headScriptBytes);
   });
 
   // ADR 0009: the cinema has a module of its own, within 60 kB, and no library; the rest of the
@@ -3303,7 +3304,7 @@ test.describe('the whole site', () => {
     for (const src of loaded.keys()) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
     const scripts = await Promise.all(loaded.values());
     const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
-    expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(60_000);
+    expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(BUDGET.jsMotionBytes);
     // no library: GSAP is the hero's alone
     for (const body of scripts) expect(body.toString('utf8')).not.toMatch(/gsap|ScrollTrigger/i);
     // the shelf, an album and its quick viewer run nothing but the head script
