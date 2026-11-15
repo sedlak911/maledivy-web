@@ -47,11 +47,18 @@ const DRAWINGS: Record<CoverDrawing, typeof Beach> = {
 /**
  * The print is three fifths of its cover (shelf.css) and its picture 86 % of the print: about a
  * quarter of a phone's width with two covers on a shelf (77 px at 390), and 6.5 to 8.5 rem wherever
- * three or four stand on one (39 rem is where the third comes, past the sheet's margins). The
- * widths cover that at 2× and 3×.
+ * three or four stand on one. The widths cover that at 2× and 3×.
  */
 const PRINT_WIDTHS = [160, 320, 480];
-const PRINT_SIZES = '(max-width: 39rem) calc(26vw - 1.5rem), 7.5rem';
+const PRINT_SIZES = [
+  // two on a shelf, up to where the shelf is 36 rem (39.13 rem of window, past the sheet's margins)
+  '(max-width: 39.13rem) calc(26vw - 1.5rem)',
+  // three, until the shelf is 56 rem; measured at 640 and 900 px (85 and 126 px) and drawn between
+  '(max-width: 60.9rem) calc(15.8vw - 16px)',
+  // four, while the sheet still grows (98 px at 1000, 116 at 1200), then it stops and the print with it
+  '(max-width: 75rem) calc(9vw + 8px)',
+  '7.25rem',
+].join(', ');
 const drafted = albums.some(({ cover }) => cover.kind === 'photo' && cover.foto.draft);
 
 /** the grid lines an album stands between at each count on a shelf; the first column is a margin */

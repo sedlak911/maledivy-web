@@ -641,7 +641,18 @@ const printsOf = (page: Page) =>
       /** the width `sizes` tells the browser the picture shows at, at this viewport */
       const sizesPx = (sizes: string | null) => {
         if (!sizes) return null;
-        for (const entry of sizes.split(/,(?![^(]*\))/).map((e) => e.trim())) {
+        for (const entry of ((depth = 0) =>
+          [...sizes]
+            .reduce<string[]>(
+              (parts, ch) => {
+                depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+                if (ch === ',' && depth === 0) parts.push('');
+                else parts[parts.length - 1] += ch;
+                return parts;
+              },
+              [''],
+            )
+            .map((e) => e.trim()))()) {
           const media = entry.match(/^\(.*?\)(?=\s)/)?.[0];
           if (media && !matchMedia(media).matches) continue;
           const probe = document.createElement('div');
@@ -744,6 +755,26 @@ for (const [path, albumsOf] of [
     await expect(page.locator('.shelf .m__fastener')).toHaveCount(0);
   });
 }
+
+test('a cover asks for the width it shows at with three albums on a shelf (640 and 900 px)', async ({
+  page,
+}, testInfo) => {
+  // one project is enough: `sizes` reads the viewport, not the engine
+  test.skip(testInfo.project.name !== testInfo.config.projects[0]!.name);
+  for (const width of [640, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of [routes.gallery, '/lab/police/']) {
+      await open(page, path);
+      const prints = (await printsOf(page)).filter((p) => p.sizes !== null);
+      expect(prints.length, path).toBeGreaterThan(0);
+      for (const p of prints) {
+        const off = p.sizes! / p.shown;
+        expect(off, `${width} ${path}: sizes ${p.sizes} for ${p.shown} px`).toBeGreaterThan(0.8);
+        expect(off, `${width} ${path}: sizes ${p.sizes} for ${p.shown} px`).toBeLessThan(1.25);
+      }
+    }
+  }
+});
 
 test('on a phone a title fits its cover beside the print, which covers none of it', async ({
   page,
@@ -865,7 +896,18 @@ const columnWidth = (page: Page) =>
 /** the width `sizes` tells the browser a picture shows at, at this viewport */
 const sizesInPx = (page: Page, sizes: string) =>
   page.evaluate((sizes) => {
-    for (const entry of sizes.split(/,(?![^(]*\))/).map((e) => e.trim())) {
+    for (const entry of ((depth = 0) =>
+      [...sizes]
+        .reduce<string[]>(
+          (parts, ch) => {
+            depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+            if (ch === ',' && depth === 0) parts.push('');
+            else parts[parts.length - 1] += ch;
+            return parts;
+          },
+          [''],
+        )
+        .map((e) => e.trim()))()) {
       const media = entry.match(/^\(.*?\)(?=\s)/)?.[0];
       if (media && !matchMedia(media).matches) continue;
       const probe = document.createElement('div');
@@ -920,6 +962,26 @@ test('the quick viewer shows every photo of the album, in its order, once', asyn
       const strip = (await page.locator('.quick-viewer ol').boundingBox())!;
       expect(note.y + note.height, path).toBeLessThanOrEqual(strip.y);
     }
+  }
+});
+
+test('the quick viewer asks for the width its photos show at on a small tablet (640 px)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== testInfo.config.projects[0]!.name);
+  await page.setViewportSize({ width: 640, height: 900 });
+  await open(page, VIEWER_LAB);
+  const pictures = await page.locator('main .quick-viewer img').evaluateAll((imgs) =>
+    imgs.map((img) => ({
+      sizes: img.getAttribute('sizes'),
+      shown: (img as HTMLImageElement).offsetWidth,
+    })),
+  );
+  expect(pictures).toHaveLength(LONG.photos.length);
+  for (const [i, p] of pictures.entries()) {
+    const said = (await sizesInPx(page, p.sizes!))!;
+    expect(said / p.shown, `photo ${i + 1}: sizes ${said} for ${p.shown} px`).toBeGreaterThan(0.95);
+    expect(said / p.shown, `photo ${i + 1}: sizes ${said} for ${p.shown} px`).toBeLessThan(1.25);
   }
 });
 

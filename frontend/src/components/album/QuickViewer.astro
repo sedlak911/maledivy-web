@@ -12,6 +12,7 @@
  * the photos is said once, over the strip, as over the pages of the album.
  */
 import type { ImageMetadata } from 'astro';
+import { MAX_REM, STOP_REM } from '../../lib/quick-viewer';
 import type { PhotoData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
@@ -28,30 +29,30 @@ const { album, photos } = Astro.props;
 
 /** the pictures a print may fetch: a phone at 3× and a desktop print of 48 rem at 2× */
 const WIDTHS = [480, 800, 1200, 1600];
-/** the print's widest, the column's on a phone, 48 rem from about a tablet */
-const MAX_REM = 48;
 /**
  * What the window keeps from a print, in rem, as quick-viewer.css does: a jump to it stops under
- * the sticky bar, 72 px and --space-m under it (--sheet-stop in base.css), --space-m stays free
+ * the sticky bar (STOP_REM, lib/quick-viewer.ts), --space-m stays free
  * under it, and a caption takes its line. A print is as wide as its shape lets it be in the rest,
  * so a standing photo is seen whole. An open notice stops a jump 3.5 rem lower and the print
  * shrinks by that, which `sizes` leaves out: a picture a few per cent too big, never too small.
  */
-const STOP_REM = 72 / 16 + 1.5;
 const GAP_REM = 1.5;
 
 /**
  * The width a print shows at, for the browser to pick a picture by: the column of the sheet
  * (100vw less its padding of max(24px, 4vw)) up to 48 rem, which it reaches at 52.1875 rem, and
- * on a wider screen the height of the window, when that is what holds a print back.
+ * on a wider screen the height of the window, when that is what holds a print back. A standing
+ * photo is held back by the height on a tablet too, so the column's width and the height's are
+ * the lesser of the two there (and on a phone, which a tall window leaves to the column).
  */
 function sizesOf(ratio: number, roomRem: number): string {
   const tall = (MAX_REM / ratio + roomRem).toFixed(2);
+  const high = `calc((100vh - ${roomRem.toFixed(2)}rem) * ${ratio.toFixed(4)})`;
   return [
-    '(max-width: 37.5rem) calc(100vw - 48px)',
-    '(max-width: 52.1875rem) 92vw',
+    `(max-width: 37.5rem) min(calc(100vw - 48px), ${high})`,
+    `(max-width: 52.1875rem) min(92vw, ${high})`,
     `(min-height: ${tall}rem) ${MAX_REM}rem`,
-    `calc((100vh - ${roomRem.toFixed(2)}rem) * ${ratio.toFixed(4)})`,
+    high,
   ].join(', ');
 }
 
