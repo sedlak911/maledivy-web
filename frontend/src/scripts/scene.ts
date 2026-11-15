@@ -2,7 +2,7 @@
  * A scene: the light, phase of the day, season, weather and a weak browser a page is shown in,
  * chosen by hand instead of by the clock and the sky. The scene panel of the dev toolbar (src/dev/)
  * keeps one per tab and the lab hero reads one from its address (lab/hero?pocasi=…): one switch
- * for both, and for a ?debug later (code review K10). Pure; what it does to a page is scene-dom.ts.
+ * for both, and for ?debug (src/scripts/debug.ts; code review K10). Pure; what it does to a page is scene-dom.ts.
  */
 import type { Phase, Season } from './weather';
 import { isWeatherSample, type WeatherSample } from './weather-samples';
