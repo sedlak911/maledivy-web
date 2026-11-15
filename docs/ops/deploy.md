@@ -15,7 +15,7 @@ Cíl: VPS ON od Wedosu, Docker. Nastavení serveru samotného (uživatelé, fire
 ## Postup
 
 1. `cp docker-compose.yaml.dist docker-compose.yaml && cp .env.dist .env`, vyplnit `.env`.
-2. `mkdir weather` (sem píše časovač počasí), pak `make up` (odmítne `.env`, kde zůstalo `change-me`; sestaví image `web` z `frontend/Dockerfile`, multi-stage: node:24-alpine build → nginx:1.27-alpine).
+2. `make up` (založí adresář `weather`, kam píše časovač počasí; odmítne `.env`, kde zůstalo `change-me`; sestaví image `web` z `frontend/Dockerfile`, multi-stage: node:24-alpine build → nginx:1.27-alpine).
 3. Ověření (ověřeno 2026-11-08 s `WEB_PORT=8090`, redirecty, `/media/` a `/lab/` znovu 2026-11-09 na `nginx:1.27-alpine`):
    - `curl -sI http://localhost:8090/` → `200`, `Strict-Transport-Security`, `Content-Security-Policy`, `Cache-Control: no-cache`
    - `curl -sI http://localhost:8090/lab/paper/` → `404` (laboratoř není v produkčním buildu a nginx ji nepustí, ani kdyby byla)
@@ -36,7 +36,7 @@ TLS a doména: před `web` stojí reverzní proxy VPS (TODO: Caddy nebo Traefik 
 
 Časovač na hostiteli každých 30 minut spustí `node frontend/tools/fetch-weather.mjs ./weather/weather.json` v adresáři projektu (ADR 0007). Nainstaluje se v plánu 2C. Selhání nechá starý soubor být, stránka data starší než 3 hodiny ignoruje. Žádost bez odpovědi se vzdá po 15 sekundách.
 
-- **Kam se píše:** do adresáře `weather/` vedle `docker-compose.yaml`. Compose ho připojí do kontejneru `web` jen pro čtení jako `/srv/weather` a nginx z něj servíruje `/weather.json`. Adresář je mimo image, takže zápis nepotřebuje nové sestavení. Založ ho před prvním `make up`: `mkdir weather`.
+- **Kam se píše:** do adresáře `weather/` vedle `docker-compose.yaml`. Compose ho připojí do kontejneru `web` jen pro čtení jako `/srv/weather` a nginx z něj servíruje `/weather.json`. Adresář je mimo image, takže zápis nepotřebuje nové sestavení. Zakládá ho `make up`. Kdyby ho založil až compose, patřil by rootovi a časovač by do něj nezapsal.
 - **Do image se soubor nedostane:** `.dockerignore` vylučuje `**/weather.json`, takže lokální kopie z `make weather` v image nezůstane.
 - Dokud soubor není, nginx vrací 204.
 

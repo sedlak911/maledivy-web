@@ -84,4 +84,15 @@ describe('make up', () => {
     expect(recipe).toMatch(/change-me/);
     expect(recipe).toMatch(/exit 1/);
   });
+
+  it('creates the weather directory before compose does', () => {
+    // compose would create a missing bind-mount source as root, and the host timer could not
+    // write into it: the hero would lose its weather without a word (final review of plan 7D)
+    const recipe = /^up:.*\n((?:\t.*\n)+)/m.exec(read('Makefile'))?.[1] ?? '';
+    const source = /^\s+- \.\/([^:\n]+):\/srv\/weather/m.exec(service('web'))?.[1];
+    expect(source, 'the weather volume of the web service').toBeTruthy();
+    const mkdir = recipe.indexOf(`mkdir -p ${source}`);
+    expect(mkdir, `make up runs mkdir -p ${source}`).toBeGreaterThan(-1);
+    expect(mkdir).toBeLessThan(recipe.indexOf('up -d'));
+  });
 });

@@ -97,7 +97,7 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 ## Ladění na telefonu (`?debug`)
 
 - Funguje na hlavní stránce a v kině (`/galerie/<album>/kino/`), tedy tam, kde už běží skriptový modul. Ostatní stránky skript nemají (ADR 0009). Na produkci i na vývojovém serveru.
-- `?debug` načte modul dynamickým `import()`, takže návštěva bez něj nestáhne nic navíc. Ukáže panel se stavem stránky (atributy `<html>` a hera, stav a stáří počasí, signály prohlížeče, poslední chyby) a tlačítko Kopírovat, které dá JSON do schránky, nebo do pole k ruční kopii.
+- `?debug` načte panel dynamickým `import()`, takže návštěva bez něj panel nestáhne. Zaplatí jen sběr chyb a pomocníka, kterým Vite každý `import()` obalí: hlavní stránka asi 1,4 kB gzip navíc, kino asi 1,1 kB (Z102). Ukáže panel se stavem stránky (atributy `<html>` a hera, stav a stáří počasí, signály prohlížeče, poslední chyby) a tlačítko Kopírovat, které dá JSON do schránky, nebo do pole k ruční kopii.
 - Přepínače se kombinují: `faze` (`morning`, `day`, `evening`, `night`), `svetlo` (`day`, `night`), `sezona` (`spring`, `summer`, `autumn`, `winter`), `pocasi` (`jasno`, `polojasno`, `zatazeno`, `dest`, `snih`, `bourka`) a `slaby=1` (slabý prohlížeč). Příklad: `/?debug&faze=night&pocasi=snih&slaby=1`.
 - `?debug=0` ladění vypne.
 - Nejsou tu `pohyb=0|1` a `cas=HH:MM` (potřebují sdílené hodiny z K4, krok 8) a hlášení chyb na server (před 1.0). Chyby hlavového skriptu panel nevidí. Víc v `docs/review/2026-11-09-code-review.md` § 17.

@@ -79,6 +79,8 @@ assets: tokens textures edges motion brand head ## regenerate every build-time a
 up: ## start the web container (and any COMPOSE_PROFILES set in .env); refuses placeholder secrets
 	@if [ -f .env ] && grep -q '^[^#]*change-me' .env; then \
 		echo "make up: .env still holds change-me, set real values first"; exit 1; fi
+	@# the host timer writes here; compose would create it as root (docs/ops/deploy.md)
+	mkdir -p weather
 	$(COMPOSE) up -d --build
 
 down: ## stop containers

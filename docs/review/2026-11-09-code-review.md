@@ -39,7 +39,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58, Z63–Z65 (krok 7); Z59–Z62, Z66, Z67 (krok 8) |
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
 | Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85, Z87–Z94 (krok 7, část 7D) |
-| Odloženo z plánu 7D ([oddíl 17](#17-odloženo-z-plánu-7d)) | Z95, Z96 (před 1.0, VPS); Z97 (krok 8); Z98–Z101 (drobnosti) |
+| Odloženo z plánu 7D ([oddíl 17](#17-odloženo-z-plánu-7d)) | Z95, Z96 (před 1.0, VPS); Z97 (krok 8); Z98–Z102 (drobnosti) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -504,6 +504,7 @@ Co plán 7D (opravy a dokumentace) nechal otevřené. Odškrtni položky s hashe
 - [ ] **Z99 · drobnost · Z68: seznam slov v `tools/i18n.test.ts` má i slova, která jsou anglická** (`take`, `ale`, `mate`, `nas`, `vas`; tvary s diakritikou stačí). Do vzorků přidat odkaz nebo řetězec tříd a do komentáře napsat, že česká věta bez diakritiky a s nejvýš jedním slovem ze seznamu projde.
 - [ ] **Z100 · drobnost · Z70: audit pohybu nerozbaluje vnořené `var()` uvnitř definice z více částí.** Dnes takové definice nejsou.
 - [ ] **Z101 · drobnost · Z73: odstíny washi a hardwaru se nekontrolují proti `PaperColor`.**
+- [ ] **Z102 · drobnost · K1: `?debug` stojí každou návštěvu asi 1,4 kB gzip na hlavní stránce a 1,1 kB v kině** (závěrečná revize 7D, produkční sestavení: JS hlavní stránky 50 546 → 51 978 B, kina 3 972 → 5 116 B). Asi 0,9 kB je pomocník, kterým Vite 8 obalí každý klientský `import()`; vypnout ho nejde, `build.modulePreload: false` ani `/* @vite-ignore */` nepomohly. Zbytek je sběr chyb v `diag.ts`. Bez pomocníka by panel musel být samostatný soubor a sdílet buffer chyb přes `window`. Do rozpočtu 60 000 B se to vejde.
 
 ## Co zachovat
 
