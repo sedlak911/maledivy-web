@@ -307,6 +307,9 @@
     "kopirovat": "Kopírovat",
     "zavrit": "Zavřít",
     "zkopirovano": "Zkopírováno do schránky.",
-    "nezkopirovano": "Kopírování se nepodařilo."
+    "nezkopirovano": "Kopírování se nepodařilo.",
+    "neznamo": "neznámé",
+    "vBudoucnu": "v budoucnu",
+    "rucne": "Zkopírujte ručně:"
   }
 }

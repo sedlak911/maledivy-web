@@ -21,6 +21,26 @@ export function debugging(): boolean {
 
 const on = typeof location !== 'undefined' && debugging();
 
+const KEPT = 5;
+const errors: string[] = [];
+
+/**
+ * the last five errors since this module was evaluated, which is as early as a module of the page
+ * can listen: the panel (debug.ts) reads them. Silent, and empty, without ?debug
+ */
+export const recentErrors = (): readonly string[] => errors;
+
+export function caught(message: string): void {
+  if (!on) return;
+  errors.push(message);
+  if (errors.length > KEPT) errors.shift();
+}
+
+if (on) {
+  addEventListener('error', (event) => caught(event.message || String(event.error)));
+  addEventListener('unhandledrejection', (event) => caught(`unhandledrejection: ${event.reason}`));
+}
+
 /** `note('weather', 'stale', reading)` → `[maledivy:weather] stale {…}` while debugging */
 export function note(space: string, ...details: unknown[]): void {
   if (on) console.info(`[maledivy:${space}]`, ...details);

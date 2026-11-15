@@ -10,7 +10,7 @@
  */
 import { ladeni } from '../i18n/cs.json';
 import stylesheet from '../styles/debug.css?url';
-import { debugging } from './diag';
+import { debugging, recentErrors } from './diag';
 import { browserSigns } from './perf';
 import { sceneFromQuery } from './scene';
 import { applyScene } from './scene-dom';
@@ -24,7 +24,6 @@ const ATTRIBUTES = [
   'data-frame-ms',
 ] as const;
 const HERO_ATTRIBUTES = ['data-weather-state', 'data-weather'] as const;
-const KEPT_ERRORS = 5;
 const REFRESH_MS = 2000;
 
 type Pairs = Record<string, string>;
@@ -41,10 +40,18 @@ async function weatherAge(hero: HTMLElement | null): Promise<number | null> {
   try {
     const json: unknown = await (await fetch(source)).json();
     const at = (json as { cas?: unknown }).cas;
-    return typeof at === 'number' ? Math.round((Date.now() / 1000 - at) / 60) : null;
+    return typeof at === 'number' && Number.isFinite(at)
+      ? Math.round((Date.now() / 1000 - at) / 60)
+      : null;
   } catch {
     return null;
   }
+}
+
+/** minutes, or a word for what has no honest number: a file from the future (a clock apart) */
+function ageShown(minutes: number | null): string {
+  if (minutes === null) return ladeni.neznamo;
+  return minutes < 0 ? ladeni.vBudoucnu : String(minutes);
 }
 
 function text(tag: string, content: string, doc: Document): HTMLElement {
@@ -70,7 +77,6 @@ export function initDebug(doc: Document = document): void {
   link.href = stylesheet;
   doc.head.append(link);
   const hero = doc.querySelector<HTMLElement>('.hero');
-  const errors: string[] = [];
   let restored = false;
   let age: number | null = null;
 
@@ -78,15 +84,6 @@ export function initDebug(doc: Document = document): void {
   const playScene = () => applyScene(scene, doc);
   playScene();
 
-  const record = (message: string) => {
-    errors.push(message);
-    if (errors.length > KEPT_ERRORS) errors.shift();
-    refresh();
-  };
-  win.addEventListener('error', (event) => record(event.message || String(event.error)));
-  win.addEventListener('unhandledrejection', (event) => {
-    record(`unhandledrejection: ${String(event.reason)}`);
-  });
   win.addEventListener('pageshow', (event) => {
     if (event.persisted) restored = true;
   });
@@ -97,6 +94,7 @@ export function initDebug(doc: Document = document): void {
       html: attributes(doc.documentElement, ATTRIBUTES),
       hero: attributes(hero, HERO_ATTRIBUTES),
       weatherAgeMinutes: age,
+      weatherAge: ageShown(age),
       browser: {
         ...signs,
         reducedMotion: win.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -104,7 +102,7 @@ export function initDebug(doc: Document = document): void {
       viewport: { width: win.innerWidth, height: win.innerHeight },
       devicePixelRatio: win.devicePixelRatio,
       restoredFromBfcache: restored,
-      errors: [...errors],
+      errors: [...recentErrors()],
     };
   };
 
@@ -114,6 +112,12 @@ export function initDebug(doc: Document = document): void {
   const body = doc.createElement('div');
   const status = text('p', '', doc);
   status.setAttribute('role', 'status');
+
+  const hand = doc.createElement('textarea');
+  hand.readOnly = true;
+  hand.rows = 8;
+  hand.hidden = true;
+  hand.setAttribute('aria-label', ladeni.rucne);
 
   const button = (label: string, onClick: () => void) => {
     const el = text('button', label, doc) as HTMLButtonElement;
@@ -128,10 +132,21 @@ export function initDebug(doc: Document = document): void {
       actions.className = 'debug-panel__actions';
       actions.append(
         button(ladeni.kopirovat, () => {
-          win.navigator.clipboard.writeText(JSON.stringify(snapshot(), null, 2)).then(
-            () => (status.textContent = ladeni.zkopirovano),
-            () => (status.textContent = ladeni.nezkopirovano),
-          );
+          const json = JSON.stringify(snapshot(), null, 2);
+          // no clipboard (a page over http is no secure context) or one that refuses: by hand
+          const byHand = () => {
+            status.textContent = `${ladeni.nezkopirovano} ${ladeni.rucne}`;
+            hand.value = json;
+            hand.hidden = false;
+            hand.select();
+          };
+          try {
+            win.navigator.clipboard
+              .writeText(json)
+              .then(() => (status.textContent = ladeni.zkopirovano), byHand);
+          } catch {
+            byHand();
+          }
         }),
         button(ladeni.zavrit, () => {
           clearInterval(timer);
@@ -141,6 +156,7 @@ export function initDebug(doc: Document = document): void {
       );
       return actions;
     })(),
+    hand,
   );
 
   function refresh() {
@@ -159,7 +175,7 @@ export function initDebug(doc: Document = document): void {
       }),
       ...section(ladeni.pocasi, {
         ...state.hero,
-        [ladeni.stariPocasi]: age === null ? '–' : String(age),
+        [ladeni.stariPocasi]: ageShown(age),
       }),
       ...section(ladeni.prohlizec, {
         deviceMemory: String(state.browser.deviceMemory ?? '–'),

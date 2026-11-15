@@ -115,3 +115,84 @@ test('the panel works under the production CSP', async ({ page }) => {
   expect(html).not.toContain('debug-panel');
   expect(csp).toEqual([]);
 });
+
+test('the panel uses the font of the page', async ({ page }) => {
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toBeVisible();
+  const [body, shown, heading] = await Promise.all([
+    page.evaluate(() => getComputedStyle(document.body).fontFamily),
+    panel(page).evaluate((el) => getComputedStyle(el).fontFamily),
+    panel(page)
+      .locator('h3')
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontFamily),
+  ]);
+  expect(shown).toBe(body);
+  expect(heading).toBe(body);
+});
+
+test('Kopírovat without a clipboard shows the JSON to copy by hand', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+  });
+  const thrown: string[] = [];
+  page.on('pageerror', (error) => thrown.push(error.message));
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await panel(page).getByRole('button', { name: 'Kopírovat' }).click();
+  const box = panel(page).getByRole('textbox');
+  await expect(box).toBeVisible();
+  expect(JSON.parse(await box.inputValue()).html['data-lighting']).toBe('day');
+  await expect(panel(page)).toContainText('Zkopírujte ručně');
+  expect(thrown).toEqual([]);
+});
+
+test('a rejected clipboard shows the JSON to copy by hand too', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('denied')) },
+      configurable: true,
+    });
+  });
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await panel(page).getByRole('button', { name: 'Kopírovat' }).click();
+  await expect(panel(page).getByRole('textbox')).toBeVisible();
+});
+
+test('an error before the panel is there is listed', async ({ page }) => {
+  // modules run before DOMContentLoaded, the panel comes with a chunk fetched after them
+  await page.addInitScript(() => {
+    addEventListener('DOMContentLoaded', () => {
+      dispatchEvent(new ErrorEvent('error', { message: 'early boom' }));
+    });
+  });
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toContainText('early boom');
+});
+
+test('an error a step of run caught is listed', async ({ page }) => {
+  // the modules start before DOMContentLoaded; run catches what a step throws and tells it by name
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = () => {
+      throw new Error('no media');
+    };
+    addEventListener('DOMContentLoaded', () => {
+      window.matchMedia = real;
+    });
+  });
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toContainText('failed: Error: no media');
+});
+
+test('a weather from the future is labelled, not a bare negative number', async ({ page }) => {
+  await page.route('**/weather.json', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ cas: Date.now() / 1000 + 7200 }),
+    }),
+  );
+  await page.goto('/?debug', { waitUntil: 'networkidle' });
+  await expect(panel(page)).toContainText('v budoucnu');
+  await expect(panel(page)).not.toContainText(/-\d{2,}/);
+});
