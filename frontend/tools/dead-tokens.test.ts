@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   codeOutsideCss,
@@ -26,8 +28,23 @@ const SHEETS = [
   'src/styles/motion.generated.css',
 ];
 
+/** the colours of `PaperColor` in materials/types.ts as tokens, `--paper-cream` and so on */
+function paperColors(
+  types = readFileSync(
+    resolve(import.meta.dirname, '../src/components/materials/types.ts'),
+    'utf8',
+  ),
+): string[] {
+  const union = /export type PaperColor =([^;]*);/.exec(types)?.[1] ?? '';
+  const colours = [...union.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/'([\w-]+)'/g)].map(
+    (m) => `--paper-${m[1]}`,
+  );
+  if (!colours.length) throw new Error('materials/types.ts holds no PaperColor union');
+  return colours;
+}
+
 /** how names composed in code begin: the sheet whose tokens they reach, and why they are composed */
-const COMPOSED: Record<string, { sheet: string; why: string }> = {
+const COMPOSED: Record<string, { sheet: string; why: string; allowed?: string[] }> = {
   '--edge-': {
     sheet: 'src/styles/edges.generated.css',
     why: 'Paper, Cardboard, the rip and the tape pick one of three strip profiles by seed (materials/types.ts); CSS cannot index a token by number',
@@ -35,6 +52,8 @@ const COMPOSED: Record<string, { sheet: string; why: string }> = {
   '--paper-': {
     sheet: 'src/styles/tokens.generated.css',
     why: 'a piece takes its paper colour from a prop (materials/types.ts, PaperTape, hardware.ts, FramedPhoto): the colour is data of the page',
+    // only a colour the type of a paper allows is reachable by such a name; the rest need a read of their own
+    allowed: paperColors(),
   },
 };
 
@@ -136,8 +155,10 @@ function deadTokens(
   const read = (text: string) => [
     ...readsIn(text).filter((name) => names.has(name)),
     ...composed(text).flatMap(({ head, pattern }) => {
-      const sheet = composedHeads[listedHead(head, composedHeads) ?? '']?.sheet ?? '';
-      return [...(family.get(sheet) ?? [])].filter((name) => pattern.test(name));
+      const listed = composedHeads[listedHead(head, composedHeads) ?? ''];
+      return [...(family.get(listed?.sheet ?? '') ?? [])].filter(
+        (name) => pattern.test(name) && (!listed.allowed || listed.allowed.includes(name)),
+      );
     }),
   ];
   const alive = new Set<string>();
@@ -251,5 +272,25 @@ describe('tokens', () => {
     expect(
       deadTokens(sheet, [...sheet, ...component], asked, own).map((t) => t.name),
     ).not.toContain('--d');
+  });
+
+  it('a token only a comment of the frontmatter or a script names is not read', () => {
+    const [{ text }] = codeOutsideCss(['tools/lib/__fixtures__/frontmatter-comments.astro']);
+    expect(readsIn(text).sort()).toEqual(['--read-by-a-script', '--read-in-a-string']);
+    expect(text).toContain('https://example.org/a//b');
+    expect(text).not.toContain('!important');
+  });
+
+  it('a composed paper name keeps alive only the colours PaperColor allows', () => {
+    const colours = paperColors("export type PaperColor = /** a note */ | 'sun' | 'palm-dark';");
+    expect(colours).toEqual(['--paper-sun', '--paper-palm-dark']);
+    expect(paperColors()).toContain('--paper-cream');
+    const sheet = parseCss(
+      ':root { --paper-sun: #f6c445; --paper-dusk: #f0a67a; --paper-palm-dark: #2f6b35; }',
+      'src/styles/tokens.generated.css',
+    ).declarations;
+    const code = [{ file: 'x.ts', text: 'const s = `--c: var(--paper-${color})`;' }];
+    const own = { '--paper-': { ...COMPOSED['--paper-'], allowed: colours } };
+    expect(deadTokens(sheet, sheet, code, own).map((t) => t.name)).toEqual(['--paper-dusk']);
   });
 });

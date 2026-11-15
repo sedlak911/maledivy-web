@@ -206,4 +206,11 @@ describe('!important', () => {
     expect(important(declarations, [], allow('.a { display }'))).toEqual([]);
     expect(important(declarations, [], allow('.a { color }'))).toHaveLength(1);
   });
+
+  it('a comment of the frontmatter saying !important is no !important, a string is', () => {
+    const code = codeOutsideCss(['tools/lib/__fixtures__/important-comments.astro']);
+    expect(important([], code)).toEqual([
+      'tools/lib/__fixtures__/important-comments.astro:4 !important (in a string)',
+    ]);
+  });
 });

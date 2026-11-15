@@ -107,6 +107,12 @@ export function codeOutsideCss(roots: string[] = [SRC]): { file: string; text: s
       for (const comment of text.matchAll(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g)) {
         text = blank(text, comment.index, comment.index + comment[0].length);
       }
+      // the `//` comments of the frontmatter and the scripts: TypeScript tells them from a string
+      for (const code of scriptSpans(text)) {
+        for (const [from, to] of comments(text.slice(code.start, code.end))) {
+          text = blank(text, code.start + from, code.start + to);
+        }
+      }
       return { file: name(path), text };
     });
 }
@@ -124,6 +130,22 @@ export function scriptCode(roots: string[] = [SRC]): { file: string; text: strin
     for (const [from, to] of comments(code)) text = blank(text, from, to);
     return { file: name(path), text };
   });
+}
+
+/** where the TypeScript of an .astro file sits: its frontmatter and the body of each <script> */
+function scriptSpans(text: string): { start: number; end: number }[] {
+  const spans: { start: number; end: number }[] = [];
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (front)
+    spans.push({
+      start: front[0].indexOf(front[1]),
+      end: front[0].indexOf(front[1]) + front[1].length,
+    });
+  for (const m of text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+    const start = m.index + m[0].indexOf('>') + 1;
+    spans.push({ start, end: start + m[1].length });
+  }
+  return spans;
 }
 
 /** every comment of a TypeScript source as [start, end): the trivia round each of its tokens */

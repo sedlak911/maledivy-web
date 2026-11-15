@@ -1,0 +1,13 @@
+---
+// a note naming var(--only-in-a-line-comment) with no !important here
+/* and var(--only-in-a-block-comment) */
+const real = 'var(--read-in-a-string)'; // trailing var(--only-in-a-trailing-comment)
+const url = 'https://example.org/a//b';
+---
+
+<div style={`color: ${real}`}>{url}</div>
+
+<script>
+  // a script note: var(--only-in-a-script-comment)
+  document.title = 'var(--read-by-a-script)';
+</script>

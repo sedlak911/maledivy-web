@@ -31,13 +31,6 @@ const TRANSITIONS = new Set([
 const KEYFRAMES = new Set(['translate', 'rotate', 'scale', 'opacity']);
 const GENERATED = /\.generated\.css$/;
 
-/**
- * Custom properties a transition may take the properties it moves from, each with why: a
- * `transition: var(--x)` cannot be checked where it is written. A listed one is still read, and
- * every definition of it must move only what may move. None so far.
- */
-const PROPERTY_VARS: Record<string, string> = {};
-
 const src = resolve(__dirname, '../src');
 
 const EASING =
@@ -49,63 +42,82 @@ const isTransition = (prop: string) => /^(-[a-z]+-)?transition(-property)?$/.tes
 const inKeyframes = (d: CssDeclaration) =>
   d.atRules.some((at) => /^@(-[a-z]+-)?keyframes /.test(at));
 
+/** the values a custom property holds, one for each definition anywhere in the walk */
+type Definitions = Map<string, CssDeclaration[]>;
+const definitionsOf = (declarations: CssDeclaration[]): Definitions => {
+  const map: Definitions = new Map();
+  for (const d of declarations) {
+    if (d.prop.startsWith('--')) map.set(d.prop, [...(map.get(d.prop) ?? []), d]);
+  }
+  return map;
+};
+const NO_DEFINITIONS: Definitions = new Map();
+/** every custom property the site defines, generated tokens included */
+const SITE = definitionsOf(cssDeclarations());
+
 /**
  * What one transition declaration moves, a property for each comma part: the property it names,
- * `all` when it names none, or the var() tokens of the part when a custom property may hold it.
+ * `all` when it names none. A part that is a var() is read through every definition of the custom
+ * property (its tokens in tokens*.css, a rule of a component), so what hides in it is found. A var()
+ * defined nowhere and without a fallback cannot be read: it is a finding of its own, `var(--x)`.
  */
-function moved(prop: string, value: string): string[] {
-  return postcss.list.comma(value).map((part) => {
-    if (prop.endsWith('-property')) return part;
-    const tokens = postcss.list.space(part);
-    const named = tokens.find(
-      (t) => !TIME.test(t) && !EASING.test(t) && !BEHAVIOUR.test(t) && !/^(var|env)\(/.test(t),
-    );
-    if (named) return named;
-    const hidden = tokens.filter((t) => t.startsWith('var('));
-    return hidden.length ? hidden.join(' ') : 'all';
-  });
+function moved(prop: string, value: string, defined: Definitions = NO_DEFINITIONS): string[] {
+  return postcss.list.comma(value).flatMap((part) =>
+    reads(part, defined, []).flatMap((text) =>
+      postcss.list.comma(text).map((one) => {
+        if (prop.endsWith('-property') && !one.includes(' ')) return one;
+        const tokens = postcss.list.space(one);
+        const unread = tokens.find((t) => t.startsWith('var(--'));
+        if (unread) return unread;
+        const named = tokens.find(
+          (t) => !TIME.test(t) && !EASING.test(t) && !BEHAVIOUR.test(t) && !/^env\(/.test(t),
+        );
+        return named ?? 'all';
+      }),
+    ),
+  );
+}
+
+/**
+ * The texts a part reads as: each top-level var() token replaced by every definition of its custom
+ * property, else by its fallback, else left as it is (unread). A cycle is left unread too.
+ */
+function reads(part: string, defined: Definitions, seen: string[]): string[] {
+  const tokens = postcss.list.space(part);
+  let texts = [''];
+  for (const token of tokens) {
+    const m = /^var\((--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(token);
+    let options = [token];
+    if (m && !seen.includes(m[1])) {
+      const values = defined.get(m[1])?.map((d) => d.value) ?? (m[2] ? [m[2]] : []);
+      if (values.length) {
+        options = values.flatMap((v) =>
+          postcss.list.comma(v).length > 1 ? [v] : reads(v, defined, [...seen, m[1]]),
+        );
+      }
+    }
+    texts = texts.flatMap((text) => options.map((o) => (text ? `${text} ${o}` : o)));
+  }
+  return texts;
 }
 
 /** why a moved property may not move, or undefined when it may */
-function refused(
-  property: string,
-  declarations: CssDeclaration[],
-  listed: Record<string, string>,
-  seen = new Set<string>(),
-): string | undefined {
+function refused(property: string): string | undefined {
   if (property === 'none' || TRANSITIONS.has(property)) return undefined;
-  if (!property.startsWith('var(')) return `transitions ${property}`;
-  const names = [...property.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]);
-  const name = names.find((n) => n in listed);
-  if (!name) {
-    return `what ${property} moves cannot be checked: name the property, or list the variable`;
-  }
-  if (seen.has(name)) return undefined;
-  const definitions = declarations.filter((d) => d.prop === name);
-  if (!definitions.length) return `${name} is listed but never defined`;
-  for (const d of definitions) {
-    for (const inner of moved('transition', d.value)) {
-      const why = refused(inner, declarations, listed, new Set([...seen, name]));
-      if (why) return `${name} (${d.file}:${d.line}) ${why}`;
-    }
-  }
-  return undefined;
+  if (property.startsWith('var('))
+    return `${property} is defined nowhere, so what it moves cannot be checked`;
+  return `transitions ${property}`;
 }
 
 /** each transition and keyframe that moves what may not move, as `file:line prop: value — why` */
-function motionFindings(
-  declarations: CssDeclaration[],
-  listed: Record<string, string> = PROPERTY_VARS,
-): string[] {
+function motionFindings(declarations: CssDeclaration[], defined: Definitions = SITE): string[] {
   const at = (d: CssDeclaration, why: string) =>
     `${d.file}:${d.line} ${d.prop}: ${d.value} — ${why}`;
   return declarations.flatMap((d) => {
     if (inKeyframes(d)) return KEYFRAMES.has(d.prop) ? [] : [at(d, `keyframes ${d.prop}`)];
     if (!isTransition(d.prop)) return [];
-    return moved(d.prop, d.value).flatMap((property) => {
-      const why = refused(property, declarations, listed);
-      return why ? [at(d, why)] : [];
-    });
+    const whys = moved(d.prop, d.value, defined).map(refused);
+    return [...new Set(whys.filter((why) => why !== undefined))].map((why) => at(d, why));
   });
 }
 
@@ -143,11 +155,14 @@ function lastCompound(selector: string): string {
 }
 
 /** each transition of a stylesheet with the selector of the rule that declares it */
-function hallMoves(css: string): { selector: string; property: string }[] {
+function hallMoves(
+  css: string,
+  defined: Definitions = SITE,
+): { selector: string; property: string }[] {
   return parseCss(css, 'cinema.css')
     .declarations.filter((d) => isTransition(d.prop))
     .flatMap(({ selector, prop, value }) =>
-      moved(prop, value).map((property) => ({ selector, property })),
+      moved(prop, value, defined).map((property) => ({ selector, property })),
     );
 }
 
@@ -172,7 +187,7 @@ describe('what may animate (spec § 4.8)', () => {
     const button = declarations.filter(
       (d) => d.file === 'src/components/PaperButton.astro' && isTransition(d.prop),
     );
-    expect(button.flatMap((d) => moved(d.prop, d.value))).toContain('translate');
+    expect(button.flatMap((d) => moved(d.prop, d.value, SITE))).toContain('translate');
   });
 
   it('transitions and keyframes only what is allowed', () => {
@@ -183,39 +198,35 @@ describe('what may animate (spec § 4.8)', () => {
     expect(textFindings(codeOutsideCss())).toEqual([]);
   });
 
-  it('a transition whose properties hide in a custom property is refused, unless listed', () => {
+  it('a transition whose properties hide in a custom property is read through its definitions', () => {
     const fixture = cssDeclarations([FIXTURE]);
+    const defined = definitionsOf([...fixture, ...cssDeclarations(['src/styles'])]);
     const lines = (found: string[]) => found.map((f) => f.replace(/^[^:]+:(\d+) .* — /, '$1 '));
     // the first rule of the fixture is all findings, the second none
-    expect(lines(motionFindings(fixture))).toEqual([
-      '3 what var(--hall-move) moves cannot be checked: name the property, or list the variable',
-      '4 what var(--hall-more) moves cannot be checked: name the property, or list the variable',
-      '7 what var(--hall-fade) moves cannot be checked: name the property, or list the variable',
-      '8 what var(--dur-fast) var(--ease-out) moves cannot be checked: name the property, or list the variable',
+    expect(lines(motionFindings(fixture, defined))).toEqual([
+      // --hall-move holds a filter, read where it is defined
+      '3 transitions filter',
+      '4 var(--hall-more) is defined nowhere, so what it moves cannot be checked',
+      // the tokens give a duration and an easing and no property: all
+      '8 transitions all',
       '9 transitions all',
       '10 transitions filter',
       '11 transitions box-shadow',
       '16 keyframes box-shadow',
     ]);
-    // a listed variable is read where it is defined: --hall-fade fades, --hall-move also blurs
-    const listed = { '--hall-fade': 'test', '--hall-move': 'test' };
-    expect(lines(motionFindings(fixture, listed))).toEqual([
-      `3 --hall-move (${FIXTURE}:32) transitions filter`,
-      '4 what var(--hall-more) moves cannot be checked: name the property, or list the variable',
-      '8 what var(--dur-fast) var(--ease-out) moves cannot be checked: name the property, or list the variable',
-      '9 transitions all',
-      '10 transitions filter',
-      '11 transitions box-shadow',
-      '16 keyframes box-shadow',
+    // nothing is defined: every var() is unread
+    expect(lines(motionFindings(fixture, NO_DEFINITIONS)).slice(0, 3)).toEqual([
+      '3 var(--hall-move) is defined nowhere, so what it moves cannot be checked',
+      '4 var(--hall-more) is defined nowhere, so what it moves cannot be checked',
+      '7 var(--hall-fade) is defined nowhere, so what it moves cannot be checked',
     ]);
-    expect(motionFindings(fixture)[0]).toBe(
-      `${FIXTURE}:3 transition: var(--hall-move) — what var(--hall-move) moves cannot be checked: name the property, or list the variable`,
-    );
   });
 
-  it('every listed variable has a reason', () => {
-    for (const [name, why] of Object.entries(PROPERTY_VARS))
-      expect(why.length, name).toBeGreaterThan(10);
+  it('every definition of a custom property is read, not the first only', () => {
+    const css = `.a { transition: var(--m); } .b { --m: opacity 1s; } .c { --m: filter 1s; }`;
+    const { declarations } = parseCss(css, 'x.css');
+    const found = motionFindings(declarations, definitionsOf(declarations));
+    expect(found).toEqual(['x.css:1 transition: var(--m) — transitions filter']);
   });
 
   /*

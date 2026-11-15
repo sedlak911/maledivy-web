@@ -37,6 +37,10 @@ const isScreen = (at: string) =>
   !/\b(or|not)\b|,/.test(at);
 
 const TEXT_FILL = /^(color|-webkit-text-fill-color)$/;
+/** every property that carries a colour of the heading's text: fill, edge, decoration, emphasis */
+const TEXT_COLOUR =
+  /^(color|-webkit-text-fill-color|(-webkit-)?text-stroke(-color)?|text-decoration(-color)?|(-webkit-)?text-emphasis(-color)?|caret-color)$/;
+const hasTransparent = (value: string) => /(^|[\s,(])transparent(?=$|[\s,)])/i.test(value);
 const MOTION_OR_BLUR =
   /^(text-shadow|(-webkit-)?filter|backdrop-filter|(-webkit-)?animation(-[a-z-]+)?|(-webkit-)?transition(-[a-z-]+)?)$/;
 /** a solid fill of the heading colour as a background layer */
@@ -96,12 +100,19 @@ function markerFindings(base: Sheet, tokens: CssDeclaration[]): string[] {
 
   // the fill goes transparent only behind the gate, on screen, without forced colours
   const clear = base.declarations.filter(
-    (d) => TEXT_FILL.test(d.prop) && d.value === 'transparent',
+    (d) => TEXT_FILL.test(d.prop) && d.value.toLowerCase() === 'transparent',
   );
   if (!clear.some((d) => d.atRules.some(isGate))) found.push('no heading gets its marker tile');
   for (const d of clear) {
     if (!(d.atRules.some(isGate) && d.atRules.some(isScreen))) {
       at(d, 'a transparent fill outside the gate, the screen or forced-colors: none');
+    }
+  }
+
+  // nothing else that carries the text colour is transparent: not the edge, the decoration, the caret
+  for (const d of base.declarations) {
+    if (TEXT_COLOUR.test(d.prop) && hasTransparent(d.value) && !clear.includes(d)) {
+      at(d, 'a transparent colour of the text beyond the one fill the gate allows');
     }
   }
 
@@ -198,12 +209,11 @@ function markerFindings(base: Sheet, tokens: CssDeclaration[]): string[] {
     }
   }
 
-  // the tokens of the gate
-  const token = (name: string) => tokens.find((d) => d.prop === name);
+  // the tokens of the gate, every definition of each (a second one would win the cascade)
   const check = (name: string, ok: (value: string) => boolean, rule: string) => {
-    const d = token(name);
-    if (!d) found.push(`${name} is not declared`);
-    else if (!ok(d.value)) at(d, rule);
+    const definitions = tokens.filter((d) => d.prop === name);
+    if (!definitions.length) found.push(`${name} is not declared`);
+    for (const d of definitions) if (!ok(d.value)) at(d, rule);
   };
   check(
     '--tex-marker',
@@ -287,6 +297,38 @@ describe('marker headings CSS (spec § 4.7)', () => {
       `${BROKEN}:6 --marker-size: 120px — a size in em`,
       `${BROKEN}:7 --marker-veil-md: 1.2 — an alpha between 0 and 1`,
       `${BROKEN}:9 --heading-rgb: 18 48 74 — --color-heading by day as a triplet (18 52 86)`,
+    ]);
+  });
+
+  it('every definition of a token of the gate is checked, not the first', () => {
+    const tokens = cssDeclarations(TOKENS);
+    const later = parseCss(
+      ':root { --marker-size: 120px; --tex-marker: url(/x.png); }',
+      'later.css',
+    );
+    expect(markerFindings(sheet([BASE]), [...tokens, ...later.declarations])).toEqual([
+      'later.css:1 --tex-marker: url(/x.png) — the opaque tile /textures/marker-1024.webp',
+      'later.css:1 --marker-size: 120px — a size in em',
+    ]);
+  });
+
+  it('transparent is caught in every property that carries the text colour', () => {
+    const css = `@layer base {
+      .display-md { -webkit-text-stroke: 0.01em transparent; }
+      .display-lg { text-decoration-color: Transparent; }
+      .display-sm { -webkit-text-stroke-color: transparent; caret-color: transparent; }
+      .display-xs { background: transparent; text-decoration: underline transparent; }
+    }`;
+    const base = parseCss(css, 'c.css');
+    const found = markerFindings({ ...base, rules: [] }, cssDeclarations(TOKENS)).filter((f) =>
+      f.startsWith('c.css'),
+    );
+    expect(found.map((f) => f.split(' — ')[0])).toEqual([
+      'c.css:2 -webkit-text-stroke: 0.01em transparent',
+      'c.css:3 text-decoration-color: Transparent',
+      'c.css:4 -webkit-text-stroke-color: transparent',
+      'c.css:4 caret-color: transparent',
+      'c.css:5 text-decoration: underline transparent',
     ]);
   });
 });
