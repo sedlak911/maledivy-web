@@ -42,7 +42,10 @@ export function weakAtStart(): boolean {
   );
 }
 
-/** a weak browser pauses by itself; the dev panel calls it to play one (src/dev/) */
+/**
+ * a weak browser pauses by itself; scene-dom.ts calls it to play one for the lab hero, the dev
+ * panel and ?debug (slaby=1)
+ */
 export function pauseAsWeak(): void {
   show(true);
   document.documentElement.toggleAttribute('data-motion-auto', true);

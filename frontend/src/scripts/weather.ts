@@ -59,7 +59,10 @@ const TWO_HOURS_S = 7200;
 /** the server writes the file every half hour; a page shown again after longer asks anew */
 const ASK_AGAIN_MS = HALF_HOUR_S * 1000;
 
-/** Sunrise and sunset at Borač by the month (decimal hours), the table of the head script. */
+/**
+ * Sunrise and sunset at Borač by the month (decimal hours). This file keeps the table; the head
+ * script (head.source.ts) holds a copy of it, and head-script.test.ts fails when the two differ.
+ */
 export const SUNRISE = [7.8, 7.1, 6.2, 6.1, 5.3, 4.9, 5.2, 5.9, 6.6, 7.4, 7.2, 7.8];
 export const SUNSET = [16.5, 17.3, 18.1, 19.9, 20.6, 21.1, 21, 20.4, 19.3, 18.1, 16.4, 16.1];
 /** the notices the visitor has closed, ids separated by a space (head.source.ts) */

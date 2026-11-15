@@ -94,6 +94,18 @@ Před prvním `make shots`: `cd frontend && npx playwright install chromium`.
 - `docker-compose.yaml` a `.env` jsou živé a v `.gitignore`; verzují se jen `*.dist`.
 - Commit messages konvenční (`feat:`, `fix:`, `docs:`, `chore:`, `test:`), s řádkem `Co-Authored-By` se **skutečným modelem, který commit udělal** (třeba `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`). Podle tohoto řádku se vybírá, co projde review silnějším modelem.
 
+## Ladění na telefonu (`?debug`)
+
+- Funguje na hlavní stránce a v kině (`/galerie/<album>/kino/`), tedy tam, kde už běží skriptový modul. Ostatní stránky skript nemají (ADR 0009). Na produkci i na vývojovém serveru.
+- `?debug` načte modul dynamickým `import()`, takže návštěva bez něj nestáhne nic navíc. Ukáže panel se stavem stránky (atributy `<html>` a hera, stav a stáří počasí, signály prohlížeče, poslední chyby) a tlačítko Kopírovat, které dá JSON do schránky, nebo do pole k ruční kopii.
+- Přepínače se kombinují: `faze` (`morning`, `day`, `evening`, `night`), `svetlo` (`day`, `night`), `sezona` (`spring`, `summer`, `autumn`, `winter`), `pocasi` (`jasno`, `polojasno`, `zatazeno`, `dest`, `snih`, `bourka`) a `slaby=1` (slabý prohlížeč). Příklad: `/?debug&faze=night&pocasi=snih&slaby=1`.
+- `?debug=0` ladění vypne.
+- Nejsou tu `pohyb=0|1` a `cas=HH:MM` (potřebují sdílené hodiny z K4, krok 8) a hlášení chyb na server (před 1.0). Chyby hlavového skriptu panel nevidí. Víc v `docs/review/2026-11-09-code-review.md` § 17.
+
+## Když `make merge` spadne na LCP
+
+`make perf` měří LCP s rezervou jen 1,6 až 1,8×. Spadne-li `make merge` jen na LCP, pusť `make perf` jednou znovu. Spadne-li i podruhé, je za tím příčina: hledej ji (nová textura nebo obrázek nad ohybem, větší HTML, pomalejší skript), nepouštěj to potřetí. Ostatní pády (CLS, bajty) znovu nepouštěj vůbec.
+
 ## Co hlídá nástroj
 
 Co se rozjede se zdrojem, shodí `make check`. Nový hlídač píše `soubor:řádek` a hodnotu, kterou odmítl; výjimky jsou jen v seznamu v testu, každá s důvodem, nikdy se nepřeskakuje celý soubor.

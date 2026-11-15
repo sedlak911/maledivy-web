@@ -39,6 +39,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58, Z63–Z65 (krok 7); Z59–Z62, Z66, Z67 (krok 8) |
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
 | Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85, Z87–Z94 (krok 7, část 7D) |
+| Odloženo z plánu 7D ([oddíl 17](#17-odloženo-z-plánu-7d)) | Z95, Z96 (před 1.0, VPS); Z97 (krok 8); Z98–Z101 (drobnosti) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -60,7 +61,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 - [x] **S8 · nízká · krok 5 · reviewer: kontrola metadat hlídá jen EXIF.** `frontend/integrations/site-check.ts:60` kontroluje jen `.exif`. GPS nebo jména v XMP/IPTC u originálu, který se dostal do buildu přes glob import, projdou. Hotovo v `6ffe7f1` (kontrola odmítne i XMP a IPTC).
   Oprava: `!!(m.exif || m.xmp || m.iptc)`.
 - [ ] **S9 · nízká · před 1.0 · reviewer: hash CSP se synchronizuje ručně.** Hash se ručně vkládá do `ops/nginx/security-headers.conf`, hlídá ho `tools/csp.test.ts`, ale Dockerfile ani noční build testy nepouští. Změněný head skript s neplatným hashem prohlížeč zablokuje (noc, pamatování lišty). Selže bezpečně, ale potichu. Řeší G1 a G5.
-- [ ] **S10 · nízká · krok 7 · reviewer (dvojitá sekce ověřena): dokumentace provozu nesedí s konfigurací.**
+- [x] **S10 · nízká · krok 7 · reviewer (dvojitá sekce ověřena): dokumentace provozu nesedí s konfigurací.**
   - `docs/ops/deploy.md`: sekce „Počasí z Borače“ je tam dvakrát; chybí volume pro `weather.json` (časovač na hostiteli nemá kam zapsat, webroot je v image).
   - `.dockerignore` nevylučuje `frontend/public/weather.json`, takže lokální kopie se zapeče do image.
   - Umami je pořád v compose, `.env.dist` a `docs/ops/security.md:31`, přestože ho ADR 0011 opustil.
@@ -68,6 +69,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
   - `ops/rclone/rclone.conf.dist` neexistuje, obnova nebyla nikdy vyzkoušena.
   - Ochrany `:?` v compose přijmou zástupné `change-me`; json-file logy Dockeru rostou bez limitu a obsahují IP.
   - `tools/fetch-weather.mjs` nemá timeout.
+  Hotovo v plánu 7D, `3ed7009`. Zbytek, vyzkoušet obnovu ze zálohy, je Z95 v oddílu 17.
 
 XSS: nic zneužitelného. JSON-LD escapuje `<` (`src/lib/structured-data.ts:35`), ve skriptech není `innerHTML`, `insertAdjacentHTML`, `outerHTML` ani `document.write`, štítek počasí jde přes `textContent`.
 
@@ -133,8 +135,9 @@ Která pravidla z `CLAUDE.md` hlídá nástroj (podle reviewera):
 
 Bez úniků: web nemá ClientRouter, každá navigace je plné načtení a úklid GSAP `matchMedia` v `hero.ts:114-120` je úplný.
 
-- [ ] **K1 · střední · krok 1 a 7 · ověřeno: chyby v provozu nenechají stopu.** V `src/` není jediné `console.*`. `loadWeather` (`src/scripts/weather.ts:144-155`) spolkne každou chybu a fetch nemá timeout; `parseWeather` vrátí `undefined` bez důvodu; `perf.ts:63` zahodí změřený medián snímků. Když na VPS umře časovač počasí, hero po 3 h potichu přijde o počasí a nikdo to nepozná; „nic se nehýbe“ od rodiče nejde rozlišit mezi slabým prohlížečem, zapamatovanou pauzou a omezeným pohybem. Krok 1 hotový v `3c6b932` (stopy `data-weather-state`, `data-frame-ms`, poznámky v konzoli za `?debug`, timeout 3 s); překryv `?debug` a hlášení chyb zbývají na krok 7.
+- [x] **K1 · střední · krok 1 a 7 · ověřeno: chyby v provozu nenechají stopu.** V `src/` není jediné `console.*`. `loadWeather` (`src/scripts/weather.ts:144-155`) spolkne každou chybu a fetch nemá timeout; `parseWeather` vrátí `undefined` bez důvodu; `perf.ts:63` zahodí změřený medián snímků. Když na VPS umře časovač počasí, hero po 3 h potichu přijde o počasí a nikdo to nepozná; „nic se nehýbe“ od rodiče nejde rozlišit mezi slabým prohlížečem, zapamatovanou pauzou a omezeným pohybem. Krok 1 hotový v `3c6b932` (stopy `data-weather-state`, `data-frame-ms`, poznámky v konzoli za `?debug`, timeout 3 s); překryv `?debug` a hlášení chyb zbývají na krok 7.
   Oprava: `hero.dataset.weatherState = ok|none|stale|bad|error`, uložit medián snímků, malý modul diagnostiky se jmennými prostory (`[maledivy:weather]`), který mlčí, dokud není zapnuté ladění. Viz [Návrh ladicího režimu](#návrh-ladicího-režimu).
+  Hotovo v plánu 7D, `336f0a8` a `dc13e22`. Zbytek, hlášení chyb na server přes `/_chyba`, je Z96; vynechané přepínače a chyby hlavového skriptu jsou Z97 a Z98 (oddíl 17).
 - [x] **K2 · střední · krok 3 · reviewer: hlavní stránka po načtení přeskočí mezi dnem a nocí.** `weather.ts:132-135, 148-152` `applyWeather` přepíše `data-phase` a `data-lighting` bez view transition. Koncem října v 17:30 skutečný západ (16:35) znamená noc od 17:05, tabulka head skriptu až od 18:36: stránka se vykreslí světlá a za stovky ms (na pomalé síti sekundy) ztmavne. `data-lighting` zapisují tři moduly (`head.inline.js`, `weather.ts`, `lab/hero-preview.ts`) a žádný ho nevlastní. Hotovo v `ab4abe5` a `91e62c5`.
   Oprava: změnu zabalit do `document.startViewTransition?.()` (ne při omezeném pohybu), fetch s `AbortSignal.timeout(3000)`.
 - [x] **K3 · nízká–střední · krok 3 · reviewer: moduly hera běží při importu.** `Hero.astro:123-132`, `hero.ts:23-132`, `motion-toggle.ts:50-73`. Výjimka v `motion-toggle` nebo `hero` zastaví i `loadWeather`. Detekce slabého prohlížeče vyšle `WEAK_EVENT` dřív, než `hero.ts` poslouchá; funguje jen proto, že `hero.ts:63` znovu čte `data-motion-auto` a importy jsou v tomhle pořadí. Rozhodnutí o pohybu jde testovat jen Playwrightem. Hotovo v `0cf3bfe` a `9fa05d9`.
@@ -228,7 +231,7 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 - [ ] **Z3 · krok 7 · ověřeno: rozpočet vrstev na telefonu se měří jen v poledne.** Počet je závislý na časování (25 platí jen při 0,9 s zatahování, potom 22) a test nepokrývá noc ani prosté zataženo. V noci při zatahování oblohy je 26 vrstev po 0,9 s; viz P41.
 - [ ] **Z4 · krok 7 · reviewer: mezerník na už zaškrtnutém přepínači nepošle událost.** Chromium i WebKit; opětovná volba z klávesnice jde šipkami. Zvážit při revizi přístupnosti.
 - [x] **Z5 · krok 7 · reviewer: regex v `tools/paper-reach.test.ts` chytí jen `.m__lift > .m__paper`.** Holé `:global(.m__paper)` jinde zůstává nepoznané. Souvisí s G4. Hotovo v plánu 7A, `fd6d250` a `2c072f9`.
-- [ ] **Z6 · krok 7 · ověřeno: komentář v `ops/nginx/security-headers.conf` jmenuje jen `csp.test.ts`.** Chybí zmínka, že hash se po změně hlavového skriptu generuje přes `make head`.
+- [x] **Z6 · krok 7 · ověřeno: komentář v `ops/nginx/security-headers.conf` jmenuje jen `csp.test.ts`.** Chybí zmínka, že hash se po změně hlavového skriptu generuje přes `make head`. Hotovo v plánu 7D, `3ed7009`.
 - [x] **Z7 · krok 7 · ověřeno: `head.source.ts` je globální skript (bez `export {}`).** Jména nejvyšší úrovně se můžou srazit s jiným souborem `.ts` bez exportu. Hotovo v plánu 7A, `e72dcb2` (`export {}`).
 
 **Krok 8 (review commitů)**
@@ -253,10 +256,10 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
   Hotovo v plánu 6A (úkol 1 `7e2babc`, úkol 2 `0ce87fa`): `showSettings` zapíše skupinu jen do kopie, která ji má; poznámka u `GROUPS` v `SiteSettings.astro`.
 - [x] **Z22 · krok 7 · revize: čtyři vteřiny úvodu se počítají od spuštění modulu hera, ne od prvního vykreslení.** Na pomalé lince panel čeká déle; zvážit čistě CSS záložní animaci po 4 s, nebo mez zapsat do `DESIGN.md` § Pohyb. Odpadá (2026-11-12): úvod po 4 s nahradila lišta jako ovládání přehrávače (uživatelské review P30) a sama od sebe se už neukazuje.
 - [x] **Z23 · krok 7 · revize: časová osa hera se na slabém prohlížeči staví dvakrát** (s parallaxem, pak bez po `WEAK_EVENT`). Spustit `initMotion` před `initHero`, nebo číst `weakByNature` přímo v `initHero`. Hotovo v `dcfe337`.
-- [ ] **Z24 · krok 7 · revize: ADR 0020 nezapisuje, jak se pozná „přišel zevnitř“** (`head.source.ts:62`: Zpět vždy uvnitř, odkaz jen se stejným původem, reload nikdy). Doplnit větu do § Rozhodnutí.
+- [x] **Z24 · krok 7 · revize: ADR 0020 nezapisuje, jak se pozná „přišel zevnitř“** (`head.source.ts:62`: Zpět vždy uvnitř, odkaz jen se stejným původem, reload nikdy). Doplnit větu do § Rozhodnutí. Hotovo v plánu 7D, `MYHASH`.
 - [x] **Z25 · krok 7 · revize: `DESIGN.md` § Den a noc říká, že hlavní stránka dohání, ale ne že ostatní ne** (Z2). Doplnit jednu větu.
   Hotovo v plánu 6A (úkol 2, `0ce87fa`): `DESIGN.md` § Den a noc říká, že po Zpět to platí na každé stránce, a že kartu přes západ slunce a skutečné slunce dohání jen hlavní stránka.
-- [ ] **Z26 · krok 7 · revize: komentáře se rozešly s kódem.** `motion-toggle.ts:33` (`pauseAsWeak` volá i `scene-dom.ts` pro lab) a `weather.ts:60` vs `head.source.ts:22` (tabulku drží `weather.ts`, ne `lighting.ts`); odkázat na `head-script.test.ts`.
+- [x] **Z26 · krok 7 · revize: komentáře se rozešly s kódem.** `motion-toggle.ts:33` (`pauseAsWeak` volá i `scene-dom.ts` pro lab) a `weather.ts:60` vs `head.source.ts:22` (tabulku drží `weather.ts`, ne `lighting.ts`); odkázat na `head-script.test.ts`. Hotovo v plánu 7D, `MYHASH`.
 
 ## 9. Odloženo z plánu 3D
 
@@ -264,20 +267,22 @@ Drobnosti z revizí plánu 3D (nástěnka, obraz v O nás, lišta jako přehráv
 
 **Krok 7 (přístupnost, výkon, dokumentace)**
 
-- [ ] **Z27 · krok 7 · revize: dokumentace o úvodu se rozešla s lištou jako přehrávačem.**
+- [x] **Z27 · krok 7 · revize: dokumentace o úvodu se rozešla s lištou jako přehrávačem.**
   - `PRODUCT.md` v odrážce 3C ještě píše, že se úvod po 4 s sám prolne.
   - Komentáře v `head.source.ts:54-57` popisují úvod, který hlavní stránka „hraje“. Úprava komentáře `head.inline.js` nezmění.
   - `DESIGN.md` § Navigace tvrdí, že `data-bar-shown` má hodnotu `fade`, „když se prolíná“. Ve skutečnosti ji drží po celou dobu, kdy byla lišta ukázaná myší nebo scrollem.
-- [ ] **Z28 · krok 7 · revize: ve filtru se sousední kusy nástěnky můžou naklánět stejně.**
+  Hotovo v plánu 7D, `MYHASH`.
+- [ ] ~~**Z28 · krok 7 · revize: ve filtru se sousední kusy nástěnky můžou naklánět stejně.**
   - `Board.astro` střídá náklon podle pořadí v plném výpisu. Ve filtru Akce proto tři plakátky po sobě míří na stejnou stranu.
   - Filtr čistě v CSS náklon ve výpisu jednoho druhu střídat neumí.
-  - Řešení: zapsat to do nového ADR jako cenu rozhodnutí 3 z ADR 0021, nebo střídat náklon uvnitř druhu.
-- [ ] **Z29 · krok 7 · revize: hromádka s fotkami v konceptu nemá poznámku „Návrh, čeká na potvrzení“.** Týká se jen labu, produkce koncepty fotek nedostane. Doplnit `DraftNote`, jako ho má článek v konceptu.
+  - Řešení: zapsat to do nového ADR jako cenu rozhodnutí 3 z ADR 0021, nebo střídat náklon uvnitř druhu.~~ **Zůstává (plán 7D, rozhodnutí 6):** Náklon se střídá podle plného výpisu, protože ten lidé vidí nejčastěji. Cenu zapisuje ADR 0029.
+- [x] **Z29 · krok 7 · revize: hromádka s fotkami v konceptu nemá poznámku „Návrh, čeká na potvrzení“.** Týká se jen labu, produkce koncepty fotek nedostane. Doplnit `DraftNote`, jako ho má článek v konceptu. Hotovo v plánu 7D, `5ac1200`.
 - [ ] ~~**Z30 · krok 7 · revize: `/o-nas/` nese asi 2 KB CSS obrazu, i když obraz ještě nevisí.** Až majitel vybere fotku, přestane to být zbytečné. Do té doby jde o drobnou cenu.~~ **Neplatí (plán 7B):** Asi 2 kB CSS obrazu zmizí samo, až majitel vybere fotku. Dynamický import kvůli tomu nestojí za složitost (rozhodnutí 6, ADR 0028).
-- [ ] **Z31 · krok 7 · revize: umístění obrazu na O nás se testuje, až když existuje `landing.obraz`.**
+- [x] **Z31 · krok 7 · revize: umístění obrazu na O nás se testuje, až když existuje `landing.obraz`.**
   - Do té doby rozložení nic nehlídá.
   - Řešení: přidat lab fixture se stránkou O nás a obrazem.
   - V téže komponentě vysvětlit komentářem, proč vyhrává `--paper-pad: 0` přes `:global`.
+  Hotovo v plánu 7D, `5ac1200`.
 
 **Krok 8 (review commitů)**
 
@@ -307,14 +312,16 @@ Drobnosti ze závěrečné revize plánu 5A (police a album). Žádná z nich n�
 
 **Krok 7 (přístupnost, výkon, dokumentace)**
 
-- [ ] **Z35 · krok 7 · revize: páska v albu je vždy právě jedna, kód i test to říkají jinak.**
+- [x] **Z35 · krok 7 · revize: páska v albu je vždy právě jedna, kód i test to říkají jinak.**
   - Výpočet v `lib/album.ts:131-132` dá vždy 1.
   - Test v `album.test.ts` se jmenuje „at most two strips of tape on a page“ a ADR 0022 píše „nejvýš jeden“.
   - Sjednotit na „právě jeden“, nebo dovolit 0–1.
-- [ ] **Z38 · krok 7 · revize: rozložení `ctyri` udělá z fotky na výšku čtverec a třetinu z ní ořízne.**
+  Hotovo v plánu 7D, `5ac1200`.
+- [x] **Z38 · krok 7 · revize: rozložení `ctyri` udělá z fotky na výšku čtverec a třetinu z ní ořízne.**
   - Ruční `ramecek: 'classic'` tomu zabrání.
   - `docs/obsah-chybi.md` to majiteli neříká. Doplnit jednu větu.
-- [ ] **Z39 · krok 7 · revize: zastaralý komentář v `album.spec.ts:11`** („pages of cream paper“; stránky jsou od 609baac pískové).
+  Hotovo v plánu 7D, `5ac1200`.
+- [x] **Z39 · krok 7 · revize: zastaralý komentář v `album.spec.ts:11`** („pages of cream paper“; stránky jsou od 609baac pískové). Hotovo v plánu 7D, `MYHASH`.
 
 **Krok 8 (review commitů)**
 
@@ -332,9 +339,10 @@ Drobnosti z revizí plánu 5B (fotka na obálce, rychlý prohlížeč). Žádná
   - Obálka na polici má jedno `7.5rem` pro tři rozložení. Kolem 640 px se třemi alby na polici přeceňuje asi 1,4×.
   - Prohlížeč má 48 rem a zastávku pod lištou (`STOP_REM`) zapsané v CSS i v TS. Test s tolerancí 1,25 rozjetí obou míst nezachytí.
   - Řešení: sonda `sizes` na ~640 px pro obálku i prohlížeč, nebo test, který obě kopie porovná.
-- [ ] **Z41 · krok 7 · revize: test kotvy v prohlížeči neměří trhlou hranu lišty a stav se zavřeným oznámením.**
+- [x] **Z41 · krok 7 · revize: test kotvy v prohlížeči neměří trhlou hranu lišty a stav se zavřeným oznámením.**
   - Rezerva je dnes 8 px.
   - `sizes` počítá s `vh`, CSS s `svh`. Jen přeceňuje.
+  Hotovo v plánu 7D, `d5aea24`.
 
 **Krok 8 (review commitů)**
 
@@ -383,11 +391,12 @@ Drobnosti z revizí plánu 6A (lišta o cookies, Zpět na každé stránce, ochr
   - Česká věta bez diakritiky projde.
   - `lib/content.ts`, odkud plán 6A přestěhoval čtyři texty, `weather.ts` ani `panel.ts` se neměří.
   - Regulární výraz pro řádkový komentář by spolkl `//` uvnitř textu šablony (jen falešně negativní).
-- [ ] **Z50 · krok 7 · revize: `BrandKit.astro` čte `DESIGN.md` a `public/brand` přes `process.cwd()`.** Funguje jen sestavení spuštěné z `frontend/`; generátor cestu bere z `import.meta.url`, stránka by měla taky.
-- [ ] **Z51 · krok 7 · revize: SVG ke stažení má po stranách asi 18 % prázdna, PNG je oříznuté k inkoustu.**
+- [x] **Z50 · krok 7 · revize: `BrandKit.astro` čte `DESIGN.md` a `public/brand` přes `process.cwd()`.** Funguje jen sestavení spuštěné z `frontend/`; generátor cestu bere z `import.meta.url`, stránka by měla taky. Hotovo v plánu 7D, `5ac1200`.
+- [x] **Z51 · krok 7 · revize: SVG ke stažení má po stranách asi 18 % prázdna, PNG je oříznuté k inkoustu.**
   - `logo-flat.svg` (viewBox 4000 × 800) je zároveň maska loga v hero, takže se měnit nesmí.
   - Novinář, který použije obě verze, dostane jiné okraje.
   - Řešení: generátor zapíše oříznutou kopii (`inkBox` už okraj počítá), nebo lísteček okraj zmíní.
+  Hotovo v plánu 7D, `5ac1200`.
 - [ ] ~~**Z52 · krok 7 · revize: profilový a úvodní obrázek jsou PNG po zhruba 1 MB.** Ke stažení to stačí; JPG vedle by víc sedělo k doporučení Facebooku.~~ **Neplatí (plán 7B):** Nápověda Facebooku radí PNG pro profil a úvodní fotku s logem nebo textem (rozhodnutí 7, ADR 0028).
 - [ ] **Z53 · krok 7 · revize: po Rozumím z klávesnice jde fokus na `main`.** Lišta je v DOM poslední, takže kdo k ní došel tabulátorem, začne další Tab zase nahoře. Zvážit první odkaz patičky a zapsat to k ADR 0025.
 
@@ -406,13 +415,13 @@ Drobnosti z revizí plánu 6B (titulky, popisy, strukturovaná data). Odškrtni 
 
 **Krok 7 (přístupnost, výkon, dokumentace)**
 
-- [ ] **Z55 · krok 7 · revize: popis hlavní stránky má natvrdo 14 dní, 6–16 a „neziskový“.** Při změně akce se rozejde s obsahem (`cs.json` → `pages.landing.popis`). `Organization.description` ho přebírá.
-- [ ] **Z56 · krok 7 · revize: „nedaleko Tišnova“ je jen na `/pro-rodice/`, ne na hlavní stránce.** Popis hlavní stránky ho slibuje; tvrzení pochází z `faq.json` (`kde`).
-- [ ] **Z57 · krok 7 · revize: `Organization.address` je prostý řetězec.** Google uvítá `PostalAddress` jako u `Event`; `poradatel.adresa` je dnes jedno pole.
-- [ ] **Z58 · krok 7 · revize: `eventStatus` je vždy `EventScheduled`.**
+- [x] **Z55 · krok 7 · revize: popis hlavní stránky má natvrdo 14 dní, 6–16 a „neziskový“.** Při změně akce se rozejde s obsahem (`cs.json` → `pages.landing.popis`). `Organization.description` ho přebírá. Hotovo v plánu 7D, `b1caac7` a `c33a028`.
+- [x] **Z56 · krok 7 · revize: „nedaleko Tišnova“ je jen na `/pro-rodice/`, ne na hlavní stránce.** Popis hlavní stránky ho slibuje; tvrzení pochází z `faq.json` (`kde`). Hotovo v plánu 7D, `b1caac7` a `c33a028`.
+- [x] **Z57 · krok 7 · revize: `Organization.address` je prostý řetězec.** Google uvítá `PostalAddress` jako u `Event`; `poradatel.adresa` je dnes jedno pole. Hotovo v plánu 7D, `b1caac7` a `c33a028`.
+- [ ] ~~**Z58 · krok 7 · revize: `eventStatus` je vždy `EventScheduled`.**
   - Pro minulý tábor to sedí (byl naplánovaný).
   - Zrušený nebo přeložený tábor by stav musel umět.
-  - Dostupnost nabídky podle stavu (`PreOrder`, `InStock`, `SoldOut`, po táboře bez nabídky) je hotová už v plánu 6B (závěrečná revize).
+  - Dostupnost nabídky podle stavu (`PreOrder`, `InStock`, `SoldOut`, po táboře bez nabídky) je hotová už v plánu 6B (závěrečná revize).~~ **Odloženo (plán 7D, rozhodnutí 5):** Zrušený nebo přeložený tábor dnes obsah neumí ukázat ani na stránce. Stav jen v datovém bloku by popíral pravidlo 6B. Vrátí se, až to obsah bude potřebovat.
 
 **Krok 8 (review commitů)**
 
@@ -421,7 +430,7 @@ Drobnosti z revizí plánu 6B (titulky, popisy, strukturovaná data). Odškrtni 
 - [ ] **Z61 · krok 8 · revize: titulek Ke stažení nemá test slibů** (jen popis) a testy titulků věří čerstvému `dist-prod`.
 - [ ] **Z62 · krok 8 · revize: název kroku v drobečkové navigaci u ročníku a H1 mají stejnou formulaci, ale ne společnou proměnnou.** Rozchod chytí test.
 - [x] **Z63 · krok 7 · závěrečná revize: tábor s termínem bez `adresa` vypíše `Event` bez adresy místa.** Google adresu u akce vyžaduje; ročník 2028 zkopírovaný bez `adresa` by o ni tiše přišel. Řešení: schéma vyžaduje `adresa` u tábora s termínem. Hotovo v plánu 7A, `8a6c9a5` (schéma vyžaduje `adresa` u tábora s termínem).
-- [ ] **Z64 · krok 7 · závěrečná revize: `telephone` v datech spolku je v národním tvaru** (`736 210 687`). Google chce předvolbu; jen v datovém bloku `+420 736 210 687`, na stránce beze změny.
+- [x] **Z64 · krok 7 · závěrečná revize: `telephone` v datech spolku je v národním tvaru** (`736 210 687`). Google chce předvolbu; jen v datovém bloku `+420 736 210 687`, na stránce beze změny. Hotovo v plánu 7D, `b1caac7` a `c33a028`.
 - [x] **Z65 · krok 7 · závěrečná revize: hlídače titulků, popisů a datových bloků čtou soubory `dist-prod`, ale jsou v Playwrightu**, který `make check` ani `make merge` nespouští. Titulek o 61 znacích projde do main. Přesunout je do `tools/site-check` nebo do Vitestu nad `dist-prod`. Hotovo v plánu 7A, `515c6dd` a `c911026` (`checkPageHeads` v `tools/site-check.ts` běží při každém sestavení).
 - [x] **Z66 · krok 8 · závěrečná revize: titulek ročníku `{nazev} pro děti {od}–{do} let` nemá test délky.** Delší název ročníku by přešel 60 znaků. Hotovo v plánu 7A, `515c6dd`: `checkPageHeads` měří titulek každé stránky k indexaci, i ročníku.
 - [ ] **Z67 · krok 8 · závěrečná revize: `<slot name="head" />` v `Layout.astro` už nic nepoužívá.** Druhý datový blok přes něj by chytil jen Playwright; slot odstranit, nebo napsat, proč zůstává.
@@ -432,17 +441,17 @@ Drobnosti z revizí plánu 7A (hlídače, které chytí, co se rozjede). Odškrt
 
 **Krok 7, část 7D (opravy a dokumentace)**
 
-- [ ] **Z68 · krok 7 · revize: `tools/i18n.test.ts` pořád nezachytí českou větu bez diakritiky.** Zbytek Z49.
-- [ ] **Z69 · krok 7 · revize: komentář v `tools/public-budget.test.ts` říká „these three“, ale jmen je čtyři** (`cardboard`, `fibre`, `grain`, `plastic`).
-- [ ] **Z70 · krok 7 · revize: audit pohybu s `var()` může schovat další část `transition`.** Hodnota `var(--x)` se nerozbaluje (`tools/motion-audit.test.ts`).
-- [ ] **Z71 · krok 7 · revize: tokeny značky (`marker`) se kontrolují jen v první definici.** Druhá definice téhož tokenu by prošla.
-- [ ] **Z72 · krok 7 · revize: `transparent` se zakazuje jen jako barva výplně textu** (`tools/marker-css.test.ts`).
-- [ ] **Z73 · krok 7 · revize: složený název `var(--paper-${…})` drží při životě všechny barvy papíru, a komentář `//` ve frontmatter `.astro` se počítá jako čtení.** Mrtvý token papíru, nebo token jmenovaný jen v komentáři, tak `tools/dead-tokens.test.ts` nechytí.
-- [ ] **Z74 · krok 7 · revize: `checkEvents` v `tools/site-check.ts`: se dvěma tábory s termínem hlavní stránka přijme jakýkoli `Event`** (zobrazuje jen `mainEvent`). Shoda `Event` s táborem podle řetězců dat není vyzkoušená na skutečných datech a kontroly počtů z dřívějších Playwrightových testů se nepřevzaly.
-- [ ] **Z76 · krok 7 · závěrečná revize: kontrola zbytků (`undefined`, `NaN`, `{`, dvojitá mezera) běží jen na indexovaných stránkách** (`tools/site-check.ts`). Titulek 404 a stránek s `noindex` by mohl ukázat `undefined — DT Maledivy`; kontrolu titulku pustit před `continue` u 404.
-- [ ] **Z77 · krok 7 · závěrečná revize: `tools/client-json.test.ts` chytí jen výchozí import `cs.json`.** `import * as cs` by přibalil celý soubor a prošel; vložené `<script>` v `.astro` se neprohledávají a test nemá rozbitou ukázku.
-- [ ] **Z78 · krok 7 · závěrečná revize: hledání `!important` v `tools/layers.test.ts` nevynechá komentáře `//` ve frontmatter `.astro`.** Neškodná poznámka typu „no !important here“ shodí sestavení.
-- [ ] **Z79 · krok 7 · závěrečná revize: `tools/integrations-order.test.ts` čte `integrations/<jméno>.ts` relativně k pracovní složce.** Z kořene repa by spadl; cestu brát z `import.meta.dirname`.
+- [x] **Z68 · krok 7 · revize: `tools/i18n.test.ts` pořád nezachytí českou větu bez diakritiky.** Zbytek Z49. Hotovo v plánu 7D, `95261ae`. Seznam slov, která jsou i anglická, je Z99 v oddílu 17.
+- [x] **Z69 · krok 7 · revize: komentář v `tools/public-budget.test.ts` říká „these three“, ale jmen je čtyři** (`cardboard`, `fibre`, `grain`, `plastic`). Hotovo v plánu 7D, `MYHASH`.
+- [x] **Z70 · krok 7 · revize: audit pohybu s `var()` může schovat další část `transition`.** Hodnota `var(--x)` se nerozbaluje (`tools/motion-audit.test.ts`). Hotovo v plánu 7D, `e342329`. Vnořené `var()` v definici z více částí je Z100 v oddílu 17.
+- [x] **Z71 · krok 7 · revize: tokeny značky (`marker`) se kontrolují jen v první definici.** Druhá definice téhož tokenu by prošla. Hotovo v plánu 7D, `e342329`.
+- [x] **Z72 · krok 7 · revize: `transparent` se zakazuje jen jako barva výplně textu** (`tools/marker-css.test.ts`). Hotovo v plánu 7D, `e342329`.
+- [x] **Z73 · krok 7 · revize: složený název `var(--paper-${…})` drží při životě všechny barvy papíru, a komentář `//` ve frontmatter `.astro` se počítá jako čtení.** Mrtvý token papíru, nebo token jmenovaný jen v komentáři, tak `tools/dead-tokens.test.ts` nechytí. Hotovo v plánu 7D, `e342329`. Odstíny washi a hardwaru proti `PaperColor` jsou Z101 v oddílu 17.
+- [x] **Z74 · krok 7 · revize: `checkEvents` v `tools/site-check.ts`: se dvěma tábory s termínem hlavní stránka přijme jakýkoli `Event`** (zobrazuje jen `mainEvent`). Shoda `Event` s táborem podle řetězců dat není vyzkoušená na skutečných datech a kontroly počtů z dřívějších Playwrightových testů se nepřevzaly. Hotovo v plánu 7D, `b1caac7` a `c33a028`.
+- [x] **Z76 · krok 7 · závěrečná revize: kontrola zbytků (`undefined`, `NaN`, `{`, dvojitá mezera) běží jen na indexovaných stránkách** (`tools/site-check.ts`). Titulek 404 a stránek s `noindex` by mohl ukázat `undefined — DT Maledivy`; kontrolu titulku pustit před `continue` u 404. Hotovo v plánu 7D, `95261ae`.
+- [x] **Z77 · krok 7 · závěrečná revize: `tools/client-json.test.ts` chytí jen výchozí import `cs.json`.** `import * as cs` by přibalil celý soubor a prošel; vložené `<script>` v `.astro` se neprohledávají a test nemá rozbitou ukázku. Hotovo v plánu 7D, `95261ae`.
+- [x] **Z78 · krok 7 · závěrečná revize: hledání `!important` v `tools/layers.test.ts` nevynechá komentáře `//` ve frontmatter `.astro`.** Neškodná poznámka typu „no !important here“ shodí sestavení. Hotovo v plánu 7D, `e342329`.
+- [x] **Z79 · krok 7 · závěrečná revize: `tools/integrations-order.test.ts` čte `integrations/<jméno>.ts` relativně k pracovní složce.** Z kořene repa by spadl; cestu brát z `import.meta.dirname`. Hotovo v plánu 7D, `95261ae`.
 
 **Krok 8 (review commitů)**
 
@@ -465,16 +474,36 @@ Co plán 7B (výkon, ADR 0028) nechal otevřené. Odškrtni položky s hashem co
 
 **Krok 7, část 7D (opravy a dokumentace)**
 
-- [ ] **Z84 · krok 7 · revize: hvězdná dlaždice hera má cestu `d` v jednoduchých uvozovkách a nesbalí se** (asi 1 kB, `compactSvg` ji nepřepíše).
-- [ ] **Z85 · krok 7 · známá mezera: scény se `weather.json` (déšť, sníh) se nikdy neměří.** Pevný čas dělá soubor zastaralý, takže stránka scénu zahodí. Rozpočet pro ně neplatí, dokud se neměří.
-- [ ] **Z87 · krok 7 · závěrečná revize: čísla výjimek v `DESIGN.md` (219 a 308 kB) nehlídá žádný test proti `OVER_BUDGET`.** Po zpřísnění stropu se tabulka rozejde.
-- [ ] **Z88 · krok 7 · závěrečná revize: 105 vygenerovaných SVG okrajů a tvarů nehlídá `generated-files.test.ts`.** Ruční úprava souboru by prošla.
-- [ ] **Z89 · krok 7 · závěrečná revize: `compactPathData` má mrtvý parametr `decimals` a lichý počet souřadnic tiše dá `NaN`.** Vstup je z generátoru, dnes se to nestane.
-- [ ] **Z90 · krok 7 · závěrečná revize: `svgDataUri` mění každé `"` na `'` a nekontroluje, že vstup žádné `'` nemá.**
-- [ ] **Z91 · krok 7 · závěrečná revize: ADR 0028 neříká, co dělat, když `make merge` spadne jen na LCP** (pustit znovu, nebo hledat příčinu). Rezerva je 1,6–1,8×.
-- [ ] **Z92 · krok 7 · závěrečná revize: pruhy okrajů v `public/edges/` nejsou v rasterovém testu.** Odchylka je spočtená na nejvýš 0,07 px.
-- [ ] **Z93 · krok 7 · závěrečná revize: generátor okrajů má v jedné funkci dva způsoby, jak zapsat úsporné SVG.**
-- [ ] **Z94 · krok 7 · závěrečná revize: `image/x-icon` není v `gzip_types`.**
+- [x] **Z84 · krok 7 · revize: hvězdná dlaždice hera má cestu `d` v jednoduchých uvozovkách a nesbalí se** (asi 1 kB, `compactSvg` ji nepřepíše). Hotovo v plánu 7D, `95261ae`.
+- [x] **Z85 · krok 7 · známá mezera: scény se `weather.json` (déšť, sníh) se nikdy neměří.** Pevný čas dělá soubor zastaralý, takže stránka scénu zahodí. Rozpočet pro ně neplatí, dokud se neměří. Hotovo v plánu 7D, `d5aea24`.
+- [x] **Z87 · krok 7 · závěrečná revize: čísla výjimek v `DESIGN.md` (219 a 308 kB) nehlídá žádný test proti `OVER_BUDGET`.** Po zpřísnění stropu se tabulka rozejde. Hotovo v plánu 7D, `95261ae`.
+- [x] **Z88 · krok 7 · závěrečná revize: 105 vygenerovaných SVG okrajů a tvarů nehlídá `generated-files.test.ts`.** Ruční úprava souboru by prošla. Hotovo v plánu 7D, `95261ae`.
+- [x] **Z89 · krok 7 · závěrečná revize: `compactPathData` má mrtvý parametr `decimals` a lichý počet souřadnic tiše dá `NaN`.** Vstup je z generátoru, dnes se to nestane. Hotovo v plánu 7D, `95261ae`.
+- [x] **Z90 · krok 7 · závěrečná revize: `svgDataUri` mění každé `"` na `'` a nekontroluje, že vstup žádné `'` nemá.** Hotovo v plánu 7D, `95261ae`.
+- [x] **Z91 · krok 7 · závěrečná revize: ADR 0028 neříká, co dělat, když `make merge` spadne jen na LCP** (pustit znovu, nebo hledat příčinu). Rezerva je 1,6–1,8×. Hotovo v plánu 7D, `MYHASH`.
+- [x] **Z92 · krok 7 · závěrečná revize: pruhy okrajů v `public/edges/` nejsou v rasterovém testu.** Odchylka je spočtená na nejvýš 0,07 px. Hotovo v plánu 7D, `95261ae`.
+- [x] **Z93 · krok 7 · závěrečná revize: generátor okrajů má v jedné funkci dva způsoby, jak zapsat úsporné SVG.** Hotovo v plánu 7D, `95261ae`.
+- [x] **Z94 · krok 7 · závěrečná revize: `image/x-icon` není v `gzip_types`.** Hotovo v plánu 7D, `3ed7009`.
+
+## 17. Odloženo z plánu 7D
+
+Co plán 7D (opravy a dokumentace) nechal otevřené. Odškrtni položky s hashem commitu.
+
+**Před 1.0 (VPS)**
+
+- [ ] **Z95 · před 1.0 · zbytek S10: obnova ze zálohy nebyla vyzkoušena.** Runbook a `ops/rclone/rclone.conf.dist` jsou, ale obnovu ještě nikdo nespustil. Vyzkoušet až na VPS.
+- [ ] **Z96 · před 1.0 · zbytek K1: hlášení chyb na server.** `window.onerror` a `unhandledrejection` pošlou jednu chybu na stránku na `/_chyba` (`fetch` s `keepalive`) a nginx ji zapíše do `js-errors.log` a vrátí 204. Potřebuje nginx na VPS. Panel `?debug` mezitím chyby ukazuje na místě.
+
+**Krok 8**
+
+- [ ] **Z97 · krok 8 · K1: `?debug` nemá přepínače `pohyb=0|1` a `cas=HH:MM`.** Pro `cas` chybí sdílené hodiny z K4. `pohyb` nemá čistý exportovaný nastavovač. `slaby=1` zatím pokrývá cestu slabého prohlížeče.
+
+**Drobnosti**
+
+- [ ] **Z98 · krok 7 · K1: chyby hlavového skriptu panel `?debug` nevidí.** Nic dřív než `diag.ts` nemůže poslouchat bez bajtů z rozpočtu hlavy.
+- [ ] **Z99 · krok 7 · Z68: seznam slov v `tools/i18n.test.ts` má i slova, která jsou anglická** (`take`, `ale`, `mate`, `nas`, `vas`; tvary s diakritikou stačí). Do vzorků přidat odkaz nebo řetězec tříd a do komentáře napsat, že česká věta bez diakritiky a s nejvýš jedním slovem ze seznamu projde.
+- [ ] **Z100 · krok 7 · Z70: audit pohybu nerozbaluje vnořené `var()` uvnitř definice z více částí.** Dnes takové definice nejsou.
+- [ ] **Z101 · krok 7 · Z73: odstíny washi a hardwaru se nekontrolují proti `PaperColor`.**
 
 ## Co zachovat
 

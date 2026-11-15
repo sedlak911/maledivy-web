@@ -23,7 +23,7 @@ describe('public/ is what the site ships', () => {
   });
 
   it('the texture intermediates the generators read exist', () => {
-    // generate-brand.ts reads these three; generate-textures.ts writes them
+    // generate-brand.ts reads these four; generate-textures.ts writes them
     for (const name of ['cardboard', 'fibre', 'grain', 'plastic']) {
       expect(existsSync(join(TEXTURE_SOURCES_DIR, `${name}-1024.png`)), name).toBe(true);
     }

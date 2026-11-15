@@ -9,7 +9,7 @@ import { routes } from '../../src/lib/routes';
 import type { GalleryData } from '../../src/lib/schemas';
 
 /**
- * The album (plan 5A, Task 5): pages of cream paper on the big sheet, two side by side as an open
+ * The album (plan 5A, Task 5): pages of sand paper on the big sheet, two side by side as an open
  * album from 62 rem and one across the screen below it, prints glued on them and a few taped, each
  * print leading to its own page. First on the lab's albums (48 photos, 3 and 1), then on the real
  * album as the lab build shows it, its drafts included.

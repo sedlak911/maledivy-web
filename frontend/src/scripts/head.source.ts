@@ -20,7 +20,10 @@ const SETTINGS = 'form[data-settings]';
 const LIGHTING_LIFETIME = 6e7;
 const NIGHT = 'night';
 
-/** Sunrise and sunset at Borač (decimal hours, local time), one value per month, January first. */
+/**
+ * Sunrise and sunset at Borač (decimal hours, local time), one value per month, January first. A
+ * copy of the tables in weather.ts, which head-script.test.ts compares with these.
+ */
 const SUNRISE = [7.8, 7.1, 6.2, 6.1, 5.3, 4.9, 5.2, 5.9, 6.6, 7.4, 7.2, 7.8];
 const SUNSET = [16.5, 17.3, 18.1, 19.9, 20.6, 21.1, 21, 20.4, 19.3, 18.1, 16.4, 16.1];
 
@@ -110,11 +113,12 @@ const apply = () => {
 };
 apply();
 
-// Coming from another page of the site, the landing page has no intro: the styles leave the bar
-// alone. Back ('back_forward') always counts: the visitor has been on this page in this history
-// entry, whatever its referrer. A link ('navigate') needs a referrer of this site; a reload keeps
-// its referrer but plays the intro, and 'prerender' too. Where the type is unknown the intro stays
-// on (`undefined` matches nothing).
+// Coming from another page of the site, the landing page keeps its bar and notice in view: the
+// styles do not hide them (the bar is a video player's controls there, bar-arrived.ts). Back
+// ('back_forward') always counts: the visitor has been on this page in this history entry, whatever
+// its referrer. A link ('navigate') needs a referrer of this site; a reload keeps its referrer but
+// starts with the bar away, and 'prerender' too. Where the type is unknown the bar starts away
+// (`undefined` matches nothing).
 const type = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type;
 // ('back_forward' sorts before 'c', 'navigate' after it; getEntriesByType is in every browser that
 // runs this script at all)
