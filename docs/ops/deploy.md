@@ -46,7 +46,7 @@ Web je statický, takže o datu se dozví jen při sestavení: zpráva v pruhu p
 
 ## Build bez Dockeru
 
-`make install && make build` → `frontend/dist/` je čistá statika, jde nahrát kamkoliv. `make build` vynuluje `LAB_ENABLED`, takže laboratoř a koncepty se do ní nedostanou ani z shellu, který příznak exportuje.
+`make install && make build` → `frontend/dist/` je čistá statika, jde nahrát kamkoliv. Build stage Dockeru pracuje jen s `frontend/`; sestavení samotné kopie `frontend/` bylo ověřeno 2026-11-15, obraz Dockeru ne. Hlídá to `frontend/tools/docker-context.test.ts`. `make build` vynuluje `LAB_ENABLED`, takže laboratoř a koncepty se do ní nedostanou ani z shellu, který příznak exportuje.
 
 ## Přechod z WordPressu
 

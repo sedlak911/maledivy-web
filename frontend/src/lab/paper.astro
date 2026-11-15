@@ -3,9 +3,8 @@
  * lab/paper — every material, edge, lift and tilt side by side, plus colours, type and buttons.
  * This page exists to be looked at: screenshots land in lab-shots/ (npm run shots).
  */
-import designMd from '../../../DESIGN.md?raw';
+import tokensCss from '../styles/tokens.generated.css?raw';
 import { contrastRatio } from '../../tools/lib/contrast';
-import { parseDesignMd, resolveRef } from '../../tools/tokens-from-design';
 import PaperButton from '../components/PaperButton.astro';
 import Cardboard from '../components/materials/Cardboard.astro';
 import DroneShot from '../components/materials/DroneShot.astro';
@@ -21,6 +20,7 @@ import droneSample from '../assets/lab/sample-drone.jpg';
 import goproSample from '../assets/lab/sample-gopro.jpg';
 import instaxSample from '../assets/lab/sample-instax.jpg';
 import portraitSample from '../assets/lab/sample-portrait.jpg';
+import { tokenColors } from './token-colors';
 import './lab.css';
 
 const TEST_SENTENCE = 'Příliš žluťoučký kůň úpěl ďábelské ódy.';
@@ -44,9 +44,16 @@ const ownShapes = [
 const lifts: Lift[] = [0, 1, 2, 3, 4, 5];
 const tilts: Tilt[] = ['none', 'xs', 'sm', 'md', 'lg'];
 
-/** paper colours straight from DESIGN.md at build time, so the lab never drifts from the spec */
-const design = parseDesignMd(designMd);
-const hex = (name: string) => resolveRef(design, design.colors[name]);
+/**
+ * paper colours from tokens.generated.css, which generated-files.test.ts keeps byte for byte at
+ * DESIGN.md, so the lab never drifts from the spec and the build reads nothing outside frontend/
+ */
+const colors = tokenColors(tokensCss);
+const hex = (name: string) => {
+  const value = colors[name];
+  if (!value) throw new Error(`lab/paper: tokens.generated.css has no colour ${name}`);
+  return value;
+};
 const INK = hex('ink');
 const CREAM = hex('paper-cream');
 const paperColors: PaperColor[] = [
