@@ -62,7 +62,7 @@ make test      # vitest
 make shots     # Playwright snapshoty lab a skutečných stránek do frontend/lab-shots/ (390 / 1024 / 1440), pak panel Scéna proti astro dev
 make check     # lint + lint DESIGN.md + vitest + produkční sestavení s kontrolou webu; to musí projít main
 make perf      # rozpočet výkonu na produkčním sestavení v Playwrightu (port 4396, asi 3 min, ADR 0028); zpráva v test-results-perf/report.md
-make merge     # make check a make perf, pak fast-forward main na aktuální větev (nikdy nepushuje; fast-forward nespustí žádný git hook)
+make merge     # odmítne neuložené změny a větev, které main utekl, dřív než pustí kontroly; pak make check a make perf, pak fast-forward main na aktuální větev (nikdy nepushuje; fast-forward nespustí žádný git hook)
 make hooks     # .githooks/: make check před pushem a merge commitem
 make brand     # logo: nav, hero, logo-flat.svg, metadata (tools/generate-logo.ts), pak z něj kit pro média na /ke-stazeni/ (tools/generate-brand.ts)
 make motion    # křivka zhoupnutí --ease-swing (tools/generate-motion.ts)

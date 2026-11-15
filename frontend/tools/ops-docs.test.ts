@@ -18,6 +18,15 @@ describe('docs/ops/deploy.md', () => {
     const twice = headings.filter((h, i) => headings.indexOf(h) !== i);
     expect(twice).toEqual([]);
   });
+
+  it('the weather section says which Node the host needs', () => {
+    const pkg = JSON.parse(read('frontend/package.json')) as { engines: { node: string } };
+    const major = /\d+/.exec(pkg.engines.node)![0];
+    const section =
+      /## Počasí z Borače\n([\s\S]*?)(?=\n## |$)/.exec(read('docs/ops/deploy.md'))?.[1] ?? '';
+    expect(section).toContain(`Node ${major}`);
+    expect(section).toContain('node --version');
+  });
 });
 
 describe('Umami', () => {

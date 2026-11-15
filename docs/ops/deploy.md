@@ -24,7 +24,7 @@ Cíl: VPS ON od Wedosu, Docker. Nastavení serveru samotného (uživatelé, fire
    - `curl -sI --path-as-is 'http://localhost:8090/%5Cevil%E3%80%82com'` → `404`, bez `Location` (prohlížeč by `/\` četl jako `//` a poslal rodiče jinam)
    - `curl -sI http://localhost:8090/media/x.jpg` → `404` (fotky z volume se ve 0.1 neservírují)
    - `curl -s http://localhost:8090/nonexistent/` → papírová 404 „Tady ostrov není“
-   - `/_astro/*` → `Cache-Control: public, max-age=31536000, immutable`; `/textures/*` → 7 dní
+   - `/_astro/*` → `Cache-Control: public, max-age=31536000, immutable`; `/textures/*`, `/edges/*` a `/brand/*` → 7 dní
 
 Porty: výchozí `WEB_PORT=8090`, Mailpit `8026/1026` (8080, 8025 a 1025 bývají obsazené jinými lokálními projekty).
 
@@ -35,6 +35,8 @@ TLS a doména: před `web` stojí reverzní proxy VPS (TODO: Caddy nebo Traefik 
 ## Počasí z Borače
 
 Časovač na hostiteli každých 30 minut spustí `node frontend/tools/fetch-weather.mjs ./weather/weather.json` v adresáři projektu (ADR 0007). Nainstaluje se v plánu 2C. Selhání nechá starý soubor být, stránka data starší než 3 hodiny ignoruje. Žádost bez odpovědi se vzdá po 15 sekundách.
+
+Hostitel potřebuje Node 22 nebo novější, stejně jako `engines` ve `frontend/package.json` (skript používá `fetch` a `AbortSignal.timeout`). Před instalací časovače ověř `node --version`.
 
 - **Kam se píše:** do adresáře `weather/` vedle `docker-compose.yaml`. Compose ho připojí do kontejneru `web` jen pro čtení jako `/srv/weather` a nginx z něj servíruje `/weather.json`. Adresář je mimo image, takže zápis nepotřebuje nové sestavení. Zakládá ho `make up`. Kdyby ho založil až compose, patřil by rootovi a časovač by do něj nezapsal.
 - **Do image se soubor nedostane:** `.dockerignore` vylučuje `**/weather.json`, takže lokální kopie z `make weather` v image nezůstane.

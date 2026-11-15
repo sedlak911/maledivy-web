@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -77,6 +77,24 @@ describe('ops/nginx/nginx.conf', () => {
 
   it('the lab is never served, even from a build that carries it', () => {
     expect(prefixLocation('/lab/')).toMatch(/^\s*return 404;\s*$/);
+  });
+
+  it('every folder of public/ with fixed names is cached for a week', () => {
+    const week =
+      /location ~ \^\/\(([a-z|]+)\)\/ \{\s*add_header Cache-Control "public, max-age=604800"/.exec(
+        conf,
+      );
+    expect(week, 'the week-cache location').not.toBeNull();
+    const dirs = readdirSync(new URL('../public/', import.meta.url), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+    expect(dirs.length).toBeGreaterThan(0);
+    for (const dir of dirs)
+      expect(new RegExp(`^/(${week![1]})/`).test(`/${dir}/logo-nav-240.webp`), dir).toBe(true);
+  });
+
+  it('compression survives a proxy in front', () => {
+    expect(conf).toMatch(/^\s*gzip_proxied any;$/m);
   });
 });
 

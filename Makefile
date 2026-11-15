@@ -48,6 +48,8 @@ perf: ## performance budget on the production build (ADR 0028)
 merge: ## make check and make perf, then fast-forward main to the current branch (never pushes)
 	@branch=$$(git symbolic-ref --short HEAD); \
 	if [ "$$branch" = main ]; then echo "make merge: run it from the branch that goes into main"; exit 1; fi; \
+	if [ -n "$$(git status --porcelain)" ]; then echo "make merge: commit or remove these first"; git status --short; exit 1; fi; \
+	if ! git merge-base --is-ancestor main HEAD; then echo "make merge: main has commits this branch lacks, rebase on main first"; exit 1; fi; \
 	$(MAKE) check && $(MAKE) perf && git fetch -q . "$$branch:main" && echo "main is now $$(git rev-parse --short main) ($$branch)"
 
 hooks: ## run make check before every push and merge commit (.githooks/)
