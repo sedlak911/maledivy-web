@@ -1,5 +1,6 @@
 import type { Browser } from '@playwright/test';
 import type { Profile } from '../../tools/lib/budget';
+import { sampleWeather, type WeatherSample } from '../../src/scripts/weather-samples';
 
 export type ByteKind = 'document' | 'stylesheet' | 'script' | 'font' | 'image' | 'other';
 
@@ -15,6 +16,8 @@ export type PageMeasure = {
   fontFamilies: string[];
   /** the families `link[rel=preload][as=font]` load: Astro preloads one file per subset */
   fontPreloads: string[];
+  /** what the hero says of its weather: `data-weather-state`, and `data-weather` once a scene plays */
+  hero: { state: string; weather: string | null } | null;
 };
 
 export type Shift = { startTime: number; value: number; hadRecentInput: boolean };
@@ -60,17 +63,29 @@ const LONGEST_MS = 8000;
 
 /**
  * One cold visit of `url` on the phone of the project (Playwright hands `use` to every new context)
- * with the network and CPU of `profile`, the clock fixed at `at` while timers keep running.
+ * with the network and CPU of `profile`, the clock fixed at `at` while timers keep running. The
+ * served weather.json is always stale against that clock, so the hero drops the weather; with
+ * `weather` the test serves a reading of that sample made at `at`, and the scene plays.
  */
 export async function measurePage(
   browser: Browser,
   url: string,
   profile: Profile,
   at: Date,
+  weather?: WeatherSample,
 ): Promise<PageMeasure> {
   const context = await browser.newContext();
   try {
     await context.clock.setFixedTime(at);
+    if (weather) {
+      await context.route('**/weather.json', (route) =>
+        route.fulfill({
+          contentType: 'application/json',
+          headers: { 'cache-control': 'no-store' },
+          body: JSON.stringify(sampleWeather(weather, at)),
+        }),
+      );
+    }
     await context.addInitScript(() => {
       const seen = { lcp: [] as unknown[], shifts: [] as unknown[] };
       Object.assign(window, { __perf: seen });
@@ -191,7 +206,14 @@ export async function measurePage(
       const preloaded = [
         ...document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="font"]'),
       ].map((link) => fileFamily.get(link.href) ?? link.href);
+      const hero = document.querySelector<HTMLElement>('.hero');
       return {
+        hero: hero
+          ? {
+              state: hero.dataset.weatherState ?? '',
+              weather: hero.dataset.weather ?? null,
+            }
+          : null,
         lcp: lcp as { startTime: number; element: string; url: string }[],
         shifts: shifts as Shift[],
         fontFamilies: [...new Set(loadedFamilies)].sort(),
@@ -207,6 +229,7 @@ export async function measurePage(
       bytes,
       fontFamilies: seen.fontFamilies,
       fontPreloads: seen.fontPreloads,
+      hero: seen.hero,
     };
   } finally {
     await context.close();

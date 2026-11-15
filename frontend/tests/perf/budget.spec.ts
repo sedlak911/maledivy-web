@@ -8,13 +8,14 @@ import {
   OVER_BUDGET,
   PROFILES,
 } from '../../tools/lib/budget';
+import type { WeatherSample } from '../../src/scripts/weather-samples';
 import { sitemapPaths } from '../../tools/sitemap';
 import { type ByteKind, measurePage, type PageMeasure } from './measure';
 
 /**
  * DESIGN.md § Accessibility & Performance, table Rozpočet, on the production build the webServer of
  * playwright.perf.config.ts has just made: every page of its sitemap on a phone over Fast 4G and
- * Slow 4G (plan 7B, decisions 1, 2 and 4). A value over its budget is held to the ceiling of its
+ * Slow 4G (plan 7B, decisions 1, 2 and 4), the landing also at night, in rain and in snow. A value over its budget is held to the ceiling of its
  * exception in tools/lib/budget.ts.
  */
 const DIST = 'node_modules/.cache/dist-perf';
@@ -45,11 +46,17 @@ type Row = {
 const rows: Row[] = [];
 
 /** LCP is the median of three runs at most, another one only while the median so far overflows */
-async function measure(browser: Browser, path: string, at: Date, name = path): Promise<Row> {
+async function measure(
+  browser: Browser,
+  path: string,
+  at: Date,
+  name = path,
+  weather?: WeatherSample,
+): Promise<Row> {
   const runs: PageMeasure[] = [];
-  do runs.push(await measurePage(browser, path, PROFILES.fast4g, at));
+  do runs.push(await measurePage(browser, path, PROFILES.fast4g, at, weather));
   while (runs.length < 3 && median(runs.map((run) => run.lcpMs)) > limit('lcpMs'));
-  const slow = await measurePage(browser, path, PROFILES.slow4g, at);
+  const slow = await measurePage(browser, path, PROFILES.slow4g, at, weather);
   const largest = (pick: (run: PageMeasure) => number) => Math.max(...runs.map(pick));
   const row: Row = {
     name,
@@ -146,9 +153,22 @@ test.describe('the performance budget', () => {
     holdToBudget(await measure(browser, '/', NIGHT, '/ ve 22:00'));
   });
 
+  // rain and snow bring pieces of their own to the hero (ADR 0028 § Co se neměří): the reading is
+  // served by the test, as fresh as the fixed clock, so that the hero keeps the scene
+  test('the landing in rain and in snow keeps the same budgets', async ({ browser }) => {
+    for (const [sample, name, scene] of [
+      ['dest', '/ v dešti', 'dest'],
+      ['snih', '/ ve sněhu', 'snih'],
+    ] as const) {
+      const row = await measure(browser, '/', NOON, name, sample);
+      expect(row.fast.hero, `${name}: the hero state`).toEqual({ state: 'ok', weather: scene });
+      holdToBudget(row);
+    }
+  });
+
   test('every exception to the budget is still needed and tight', () => {
     expect(paths.length, 'the sitemap of the build lists its pages').toBeGreaterThan(0);
-    expect(rows.length, 'every page measured').toBe(paths.length + 1);
+    expect(rows.length, 'every page measured').toBe(paths.length + 3);
     expect(checkExceptions(maxima())).toEqual([]);
   });
 

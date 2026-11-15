@@ -1108,6 +1108,61 @@ test('a link to a photo in the quick viewer opens on it', async ({ page }) => {
   }
 });
 
+/**
+ * The bar's bottom edge is torn: its strip is 16 px taller than the plate and, once the page has
+ * scrolled, hangs below it. The stop of a jump (--sheet-stop) is 72 px plus --space-m, 3.5 rem more
+ * while the notice is open, so the print has to stop under the teeth too, with the notice open and
+ * after it was closed (the stored list of closed notices, as the head script reads it).
+ * Note: `sizes` of the viewer counts with vh and the CSS with svh; that only overestimates the
+ * width a print shows at (the address bar of a phone shrinks svh below vh), so it stays.
+ */
+for (const notice of ['open', 'closed'] as const) {
+  test(`a jump to a photo stops under the torn edge of the bar, with the notice ${notice}`, async ({
+    page,
+  }) => {
+    if (notice === 'closed') {
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem('notice-closed', 'prihlasky-2027');
+        } catch {
+          // a page without storage keeps the notice open
+        }
+      });
+    }
+    const standing = LONG.photos.filter((p) => p.id.startsWith('stan-')).at(-1)!;
+    await page.goto(`${VIEWER_LAB}#${standing.id}`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+    );
+    const s = await page.evaluate((id) => {
+      const bottom = (selector: string) => {
+        const el = document.querySelector(selector);
+        const box =
+          el && getComputedStyle(el).display !== 'none' ? el.getBoundingClientRect() : null;
+        return box && box.height > 0 ? box.bottom : null;
+      };
+      const li = document.getElementById(id)!;
+      return {
+        // the torn strip with its teeth, as the scroll-driven animation has left it
+        tear: bottom('.site-nav__tear'),
+        notice: bottom('.notice-bar'),
+        top: li.querySelector('.m__frame')!.getBoundingClientRect().top,
+        scrolled: scrollY,
+      };
+    }, standing.id);
+    expect(s.scrolled, 'far down').toBeGreaterThan(5000);
+    expect(s.tear, 'the torn strip is measured').not.toBeNull();
+    if (notice === 'open') expect(s.notice, 'the notice is open').not.toBeNull();
+    else expect(s.notice, 'the notice is closed').toBeNull();
+    const edge = Math.max(s.tear!, s.notice ?? 0);
+    expect(s.top, `the print under the torn edge (${edge} px)`).toBeGreaterThanOrEqual(edge);
+  });
+}
+
 test('the tabs over the quick viewer: Rychlý prohlížeč is current', async ({ page }) => {
   const album = realAlbums().find((a) => a.id === REAL)!;
   await open(page, realViewer());
