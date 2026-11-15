@@ -69,6 +69,7 @@ describe('ops/nginx/nginx.conf', () => {
       'application/xml',
       'text/xml',
       'text/plain',
+      'image/x-icon',
     ]) {
       expect(types, type).toContain(type);
     }

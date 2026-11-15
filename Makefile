@@ -76,7 +76,9 @@ og: ## the picture of a shared link, a photo of the production page: not in asse
 
 assets: tokens textures edges motion brand head ## regenerate every build-time asset
 
-up: ## start the web container (and any COMPOSE_PROFILES set in .env)
+up: ## start the web container (and any COMPOSE_PROFILES set in .env); refuses placeholder secrets
+	@if [ -f .env ] && grep -q '^[^#]*change-me' .env; then \
+		echo "make up: .env still holds change-me, set real values first"; exit 1; fi
 	$(COMPOSE) up -d --build
 
 down: ## stop containers

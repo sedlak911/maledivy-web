@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+const compose = read('docker-compose.yaml.dist');
+
+/** the body of a top-level compose service */
+function service(name: string): string {
+  return new RegExp(`^ {2}${name}:\\n((?: {4}.*\\n|\\n)+)`, 'm').exec(compose)?.[1] ?? '';
+}
+
+describe('docs/ops/deploy.md', () => {
+  it('deploy.md has each section once', () => {
+    const headings = read('docs/ops/deploy.md')
+      .split('\n')
+      .filter((line) => /^#{1,3} /.test(line));
+    const twice = headings.filter((h, i) => headings.indexOf(h) !== i);
+    expect(twice).toEqual([]);
+  });
+});
+
+describe('Umami', () => {
+  it('Umami is gone from compose, .env.dist and docs/ops', () => {
+    // ADR 0011 left it; the docs may say so only in the ADR
+    for (const path of [
+      'docker-compose.yaml.dist',
+      '.env.dist',
+      'docs/ops/deploy.md',
+      'docs/ops/security.md',
+      'docs/ops/backup.md',
+      'docs/ops/observability.md',
+    ]) {
+      expect(read(path), path).not.toMatch(/umami/i);
+    }
+  });
+});
+
+describe('the weather file', () => {
+  it('the weather file has a volume the host timer writes to', () => {
+    const nginx = read('ops/nginx/nginx.conf');
+    const location = /location = \/weather\.json \{([^}]*)\}/.exec(nginx)?.[1] ?? '';
+    const root = /^\s*root\s+(\S+);/m.exec(location)?.[1];
+    expect(root, 'the weather location sets its own root').toBeTruthy();
+    const mounts = [
+      ...service('web').matchAll(/^\s+- ("?)([^:\n"]+):([^:\n"]+)(?::(\w+))?\1\s*(?:#.*)?$/gm),
+    ];
+    const mount = mounts.find((m) => m[3] === root);
+    expect(mount, `a volume mounted at ${root}`).toBeTruthy();
+    // the timer writes there, so the web container may only read it
+    expect(mount?.[4]).toBe('ro');
+    expect(read('docs/ops/deploy.md')).toContain(mount?.[2].replace(/^\.\//, ''));
+  });
+
+  it('the image never carries a local weather.json', () => {
+    expect(read('.dockerignore')).toMatch(/^\*\*\/weather\.json$/m);
+  });
+});
+
+describe('Docker logs', () => {
+  it('compose limits the size of Docker logs', () => {
+    expect(compose).toMatch(/x-logging:\s*&logging[\s\S]*?max-size:/);
+    for (const name of ['web', 'otel-collector']) {
+      expect(service(name), name).toMatch(/logging: \*logging/);
+    }
+  });
+});
+
+describe('rclone', () => {
+  it('every rclone setting the backup runbook names has a line in rclone.conf.dist', () => {
+    const runbook = read('docs/ops/backup.md');
+    const section = /## Nastavení rclone\n([\s\S]*?)(?=\n## |$)/.exec(runbook)?.[1] ?? '';
+    const names = [...section.matchAll(/^- `(\w+)`/gm)].map((m) => m[1]);
+    expect(names.length, 'the runbook lists the settings').toBeGreaterThan(3);
+    const dist = read('ops/rclone/rclone.conf.dist');
+    for (const name of names) expect(dist, name).toMatch(new RegExp(`^${name} = `, 'm'));
+    expect(dist).not.toMatch(/[A-Za-z0-9/+]{30,}/); // a template carries no secret
+  });
+});
+
+describe('make up', () => {
+  it('refuses a .env that still holds change-me', () => {
+    const recipe = /^up:.*\n((?:\t.*\n)+)/m.exec(read('Makefile'))?.[1] ?? '';
+    expect(recipe).toMatch(/change-me/);
+    expect(recipe).toMatch(/exit 1/);
+  });
+});

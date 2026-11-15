@@ -4,7 +4,6 @@
 
 | Data | Kde žijí | Jak často |
 |---|---|---|
-| Umami Postgres dump | kontejner `umami-db` | denně |
 | Backend Postgres dump (verze 0.2) | kontejner `backend-db` | denně |
 | Kód, obsah, generované assety | git | commit |
 
@@ -12,13 +11,26 @@ Originály fotek na server nejdou (ADR 0010): jsou v `media/` u majitele a zálo
 
 ## Jak
 
-- `rclone` v kontejneru (profil `observability` nebo samostatný `backup`), cron denně ve 3:00, cíl S3‑kompatibilní úložiště (Cloudflare R2; alternativa Backblaze B2), šifrovaný remote (`rclone crypt`), verzování na straně bucketu.
-- Konfigurace: `ops/rclone/rclone.conf.dist` + proměnné `R2_*` v `.env`. TODO (fáze 2).
+- `rclone` v kontejneru (samostatný profil `backup`), cron denně ve 3:00, cíl S3‑kompatibilní úložiště (Cloudflare R2; alternativa Backblaze B2), šifrovaný remote (`rclone crypt`), verzování na straně bucketu.
+- Konfigurace: šablona `ops/rclone/rclone.conf.dist` (bez tajemství); tajné hodnoty jsou jen v `.env`. Kontejner ještě není, TODO (fáze 2).
 - Dumpy: `pg_dump -Fc` do `/backup/<služba>/<datum>.dump`, retence 30 dní lokálně, 1 rok v bucketu.
+
+## Nastavení rclone
+
+Šablona `ops/rclone/rclone.conf.dist` má řádek pro každé nastavení, které tu je jmenované. Hodnoty `<…>` se doplní na serveru, nikdy do gitu.
+
+- `type`: `s3` pro bucket, `crypt` pro šifrovaný remote nad ním.
+- `provider`: `Cloudflare`.
+- `endpoint`: adresa S3 API bucketu z R2.
+- `access_key_id`: z `R2_ACCESS_KEY_ID` v `.env`.
+- `secret_access_key`: z `R2_SECRET_ACCESS_KEY` v `.env`.
+- `remote`: bucket a složka, nad kterou leží šifrovaný remote.
+- `password`: heslo šifrování, z `.env`; bez něj se záloha nedá přečíst, uschovat i mimo server.
+- `filename_encryption`: `standard`.
 
 ## Obnova
 
-1. `pg_restore -d umami /backup/umami/<datum>.dump`.
+1. `pg_restore -d <databáze> /backup/<služba>/<datum>.dump` (od verze 0.2, dokud není backend, není co obnovovat).
 2. Ověřit `make up` a náhodný vzorek fotek v galerii (jsou v image, obnovují se novým sestavením).
 
-Test obnovy: jednou za čtvrt roku, zapsat datum sem. Poslední test: —.
+Test obnovy: jednou za čtvrt roku, zapsat datum sem. Poslední test: — (obnova se zatím nikdy nezkoušela, čeká na VPS před 1.0).

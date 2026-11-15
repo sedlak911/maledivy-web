@@ -34,3 +34,7 @@ research/refs/
 
 # rewritten by a timer on the VPS, or by make weather
 frontend/public/weather.json
+
+# backup remote with real keys, and the weather the host timer writes
+ops/rclone/rclone.conf
+weather/

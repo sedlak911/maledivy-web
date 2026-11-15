@@ -1,0 +1,15 @@
+# Template for the backup (docs/ops/backup.md). Copy to rclone.conf on the server (git-ignored);
+# fill the <...> values from .env there. No secret belongs in this file.
+
+[r2]
+type = s3
+provider = Cloudflare
+endpoint = <R2 S3 API endpoint>
+access_key_id = <R2_ACCESS_KEY_ID>
+secret_access_key = <R2_SECRET_ACCESS_KEY>
+
+[backup]
+type = crypt
+remote = r2:<bucket>/maledivy
+password = <obscured crypt password>
+filename_encryption = standard

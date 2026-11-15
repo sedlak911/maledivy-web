@@ -20,8 +20,11 @@ function number(value, name) {
   return value;
 }
 
-export async function fetchWeather(fetchFn = fetch) {
-  const response = await fetchFn(URL_BORAC);
+/** a request that hangs would hold the timer's run open, so it is given up after this long */
+const TIMEOUT_MS = 15_000;
+
+export async function fetchWeather(fetchFn = fetch, timeoutMs = TIMEOUT_MS) {
+  const response = await fetchFn(URL_BORAC, { signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new Error(`open-meteo: HTTP ${response.status}`);
   const { current, daily } = await response.json();
   return {

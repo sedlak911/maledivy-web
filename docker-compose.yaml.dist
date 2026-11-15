@@ -1,5 +1,12 @@
 # Template. Copy to docker-compose.yaml (git-ignored) and fill .env from .env.dist.
-# Profiles: (none) = web only · dev = Astro dev + Mailpit · observability = otel + Umami · backend (phase 3)
+# Profiles: (none) = web only · dev = Astro dev + Mailpit · observability = otel · backend (phase 3)
+
+# Docker's json-file logs grow without a limit and carry visitors' IPs: keep a few small files
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
   web:
@@ -11,6 +18,10 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${WEB_PORT:-8090}:80" # behind the VPS reverse proxy; never public
+    volumes:
+      # the host timer writes weather.json here (docs/ops/deploy.md); the image has no such file
+      - ./weather:/srv/weather:ro
+    logging: *logging
 
   dev:
     profiles: [dev]
@@ -25,6 +36,7 @@ services:
     volumes:
       - ./frontend:/app
       - dev_node_modules:/app/node_modules
+    logging: *logging
 
   mailpit:
     profiles: [dev]
@@ -33,6 +45,7 @@ services:
     ports:
       - "${MAILPIT_UI_PORT:-8026}:8025"
       - "${MAILPIT_SMTP_PORT:-1026}:1025"
+    logging: *logging
 
   otel-collector:
     profiles: [observability]
@@ -47,37 +60,7 @@ services:
       - ./ops/otel/collector.yaml:/etc/otelcol/collector.yaml:ro
     ports:
       - "127.0.0.1:${OTEL_HTTP_PORT:-4318}:4318"
-
-  umami:
-    profiles: [observability]
-    image: ghcr.io/umami-software/umami:postgresql-latest
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:?set in .env}@umami-db:5432/umami
-      APP_SECRET: ${UMAMI_APP_SECRET:?set in .env}
-      DISABLE_TELEMETRY: "1"
-    ports:
-      - "127.0.0.1:${UMAMI_PORT:-3000}:3000"
-    depends_on:
-      umami-db:
-        condition: service_healthy
-
-  umami-db:
-    profiles: [observability]
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: umami
-      POSTGRES_USER: umami
-      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?set in .env}
-    volumes:
-      - umami_db:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U umami"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    logging: *logging
 
 volumes:
   dev_node_modules:
-  umami_db:

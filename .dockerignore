@@ -14,3 +14,5 @@ backend
 **/.env
 **/.env.*
 !**/.env.dist
+# the weather is written by a timer on the host and mounted, never baked in
+**/weather.json

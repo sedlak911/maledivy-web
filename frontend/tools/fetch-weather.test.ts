@@ -40,6 +40,14 @@ describe('the weather from Borač', () => {
     expect(asked).toContain('timezone=Europe%2FPrague');
   });
 
+  it('a request that hangs is given up after its timeout', async () => {
+    const hanging = ((_url: string, init?: { signal?: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      })) as unknown as typeof fetch;
+    await expect(fetchWeather(hanging, 30)).rejects.toThrow();
+  });
+
   it('keeps only what the page needs', async () => {
     expect(await fetchWeather(answering(ANSWER))).toEqual({
       cas: 1784109600,
