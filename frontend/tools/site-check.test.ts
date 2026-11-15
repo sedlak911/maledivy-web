@@ -574,6 +574,51 @@ describe('checkEvents: an Event only for a camp with confirmed dates', () => {
   });
 });
 
+describe('checkEvents: the landing carries the Event of the camp it shows (Z74)', () => {
+  const eventOf = (od: string, do_: string) => ({
+    '@type': 'Event',
+    startDate: od,
+    endDate: do_,
+  });
+  const withEvents = (path: string, ...events: object[]) =>
+    page(path, `<script type="application/ld+json">${JSON.stringify(events)}</script>`);
+  const sooner = { rok: 2027, od: '2027-07-04', do: '2027-07-17' };
+  const later = { rok: 2028, od: '2028-07-02', do: '2028-07-15' };
+
+  it('with two dated camps the landing carries the Event of the camp it shows, and only it', () => {
+    const pages = (landing: object) => [
+      withEvents('/', landing),
+      withEvents('/tabor/2027/', eventOf(sooner.od, sooner.do)),
+      withEvents('/tabor/2028/', eventOf(later.od, later.do)),
+    ];
+    expect(
+      checkEvents(pages(eventOf(sooner.od, sooner.do)), [later, sooner], '2027-01-01'),
+    ).toEqual([]);
+    expect(checkEvents(pages(eventOf(later.od, later.do)), [later, sooner], '2027-01-01')).toEqual([
+      '/: an Event of a camp the landing does not show',
+    ]);
+  });
+
+  it('the camp the landing shows moves on when the nearer one is over', () => {
+    const pages = [
+      withEvents('/', eventOf(later.od, later.do)),
+      withEvents('/tabor/2028/', eventOf(later.od, later.do)),
+    ];
+    expect(checkEvents(pages, [sooner, later], '2027-08-01')).toEqual([]);
+  });
+
+  it('a landing with two Events is refused', () => {
+    const both = withEvents('/', eventOf(sooner.od, sooner.do), eventOf(sooner.od, sooner.do));
+    expect(
+      checkEvents(
+        [both, withEvents('/tabor/2027/', eventOf(sooner.od, sooner.do))],
+        [sooner],
+        '2027-01-01',
+      ),
+    ).toEqual(['/: more than one Event']);
+  });
+});
+
 describe('redirectsPage', () => {
   const map = '# comment\n"/o-nas/"   "/#o-tabore";\n"/old/"   "/nikde/";\n';
 

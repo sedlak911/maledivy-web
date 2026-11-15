@@ -1,8 +1,8 @@
 import cs from '../i18n/cs.json';
 import { BRAND_FILES } from './brand-kit';
-import { campDescription } from './descriptions';
+import { campDescription, landingDescription } from './descriptions';
 import { routes } from './routes';
-import type { EventData, SiteData } from './schemas';
+import type { EventData, SiteAddress, SiteData } from './schemas';
 
 /**
  * What a search engine reads about the camp, only from what the content files confirm (plan 6B).
@@ -18,11 +18,24 @@ const absolute = (path: string, origin: string) => new URL(path, origin).href;
 /** the flat logo drawn for the media, as a picture a search engine can show */
 const LOGO = BRAND_FILES.find(({ id }) => id === 'logoPng')!.file;
 
+/** the society's address as schema.org has it; the line the footer prints comes from the same fields */
+const postalAddress = (adresa: SiteAddress) => ({
+  '@type': 'PostalAddress',
+  streetAddress: adresa.ulice,
+  addressLocality: adresa.obec,
+  postalCode: adresa.psc,
+  addressCountry: 'CZ',
+});
+
+/** the number as a search engine wants it, with the Czech dialling code unless it brings its own */
+const internationalPhone = (telefon: string) =>
+  telefon.startsWith('+') ? telefon : `+420 ${telefon}`;
+
 export function structuredData(site: SiteData, origin: string, event?: EventData): object[] {
   const { nazev, ico, adresa, odRoku } = site.poradatel;
   const details = {
-    ...(adresa && { address: adresa }),
-    ...(site.kontakt?.telefon && { telephone: site.kontakt.telefon }),
+    ...(adresa && { address: postalAddress(adresa) }),
+    ...(site.kontakt?.telefon && { telephone: internationalPhone(site.kontakt.telefon) }),
     ...(site.kontakt?.email && { email: site.kontakt.email }),
     ...(site.socialni?.length && { sameAs: site.socialni.map(({ url }) => url) }),
   };
@@ -37,7 +50,7 @@ export function structuredData(site: SiteData, origin: string, event?: EventData
       identifier: ico,
       url: origin,
       logo: absolute(`/brand/${LOGO}`, origin),
-      description: cs.pages.landing.popis,
+      description: landingDescription(event),
       foundingDate: String(odRoku),
       ...details,
     },

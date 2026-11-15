@@ -216,7 +216,16 @@ export const siteSchema = z
       .object({
         nazev: z.string().min(1),
         ico: z.string().min(1),
-        adresa: z.string().optional(),
+        adresa: z
+          .object({
+            ulice: z.string().min(1),
+            /** the city district, when the address names one */
+            cast: z.string().min(1).optional(),
+            psc: z.string().regex(/^\d{3} \d{2}$/),
+            obec: z.string().min(1),
+          })
+          .strict()
+          .optional(),
         odRoku: z.number().int().optional(),
       })
       .strict(),
@@ -308,5 +317,7 @@ export type DocumentData = z.infer<typeof documentSchema>;
 export type PhotoData = z.infer<typeof photoSchema>;
 export type GalleryData = z.infer<typeof gallerySchema>;
 export type SiteData = z.infer<typeof siteSchema>;
+/** the postal address of the society (site.json → poradatel.adresa) */
+export type SiteAddress = NonNullable<SiteData['poradatel']['adresa']>;
 export type LandingData = z.infer<typeof landingSchema>;
 export type PrivacyData = z.infer<typeof privacySchema>;

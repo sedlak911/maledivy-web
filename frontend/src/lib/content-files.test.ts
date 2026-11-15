@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { formatAddress } from './format';
 import {
   articleSchema,
   documentSchema,
@@ -57,9 +58,9 @@ describe('the real content', () => {
 
   it("the camp's post address is not passed off as the organiser's", () => {
     const site = siteSchema.parse(json('site').main);
-    expect(site.poradatel.adresa ?? '').not.toContain('Borač');
+    expect(JSON.stringify(site.poradatel.adresa)).not.toContain('Borač');
     // confirmed by the owner from the ARES register on 2026-11-09
-    expect(site.poradatel.adresa).toBe('Nové sady 988/2, Staré Brno, 602 00 Brno');
+    expect(formatAddress(site.poradatel.adresa!)).toBe('Nové sady 988/2, Staré Brno, 602 00 Brno');
     expect(site.poradatel.odRoku).toBe(2022);
     const landing = landingSchema.parse(json('landing').main);
     const posta = landing.proRodice.find((block) => block.id === 'posta')!;

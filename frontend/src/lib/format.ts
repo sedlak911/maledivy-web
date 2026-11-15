@@ -1,5 +1,6 @@
 // the Playwright tests load this file as plain ESM too, where JSON needs its import attribute
 import cs from '../i18n/cs.json' with { type: 'json' };
+import type { SiteAddress } from './schemas';
 
 /**
  * Today where the camp is, as YYYY-MM-DD. The one place that asks the clock: a build server's time
@@ -46,6 +47,11 @@ export function formatMista(n: number): string {
 
 export function formatDny(n: number): string {
   return plural(n, cs.format.dny);
+}
+
+/** The society's address as one line, the same text in the footer and on /kontakty/. */
+export function formatAddress({ ulice, cast, psc, obec }: SiteAddress): string {
+  return [ulice, cast, `${psc} ${obec}`].filter(Boolean).join(', ');
 }
 
 /** A sentence of cs.json with its places filled: `{rok}` takes `values.rok`. */

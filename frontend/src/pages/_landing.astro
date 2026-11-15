@@ -17,6 +17,7 @@ import type { SiteData } from '../lib/schemas';
 import cs from '../i18n/cs.json';
 import Layout from '../layouts/Layout.astro';
 import { ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
+import { landingDescription } from '../lib/descriptions';
 import { formatTermin } from '../lib/format';
 import { structuredData } from '../lib/structured-data';
 import { pageTitle } from '../lib/title';
@@ -69,7 +70,7 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
   lab={Boolean(sample)}
   chrome
   title={pageTitle(cs.pages.landing.nazev)}
-  description={cs.pages.landing.popis}
+  description={landingDescription(event)}
   {structured}
 >
   <Hero

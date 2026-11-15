@@ -1,5 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import cs from '../src/i18n/cs.json';
+import { mainEvent } from '../src/lib/content';
 import { routes } from '../src/lib/routes';
 import type { YearTheme } from '../src/theme/types';
 import { HTML_BUDGET } from './lib/budget';
@@ -419,6 +420,8 @@ export interface Camp {
   od?: string | undefined;
   do?: string | undefined;
   draft?: boolean | undefined;
+  typ?: 'tabor' | 'vikendovka' | undefined;
+  stav?: 'pripravujeme' | 'prihlasky-otevreny' | 'plno' | 'probehlo' | undefined;
 }
 
 /**
@@ -426,7 +429,14 @@ export interface Camp {
  * for a camp whose dates are confirmed and that is no draft, on the landing and on its year's page;
  * such a camp's landing and year page both give it.
  */
-export function checkEvents(pages: BuiltPage[], camps: Camp[]): string[] {
+export function checkEvents(pages: BuiltPage[], camps: Camp[], today?: string): string[] {
+  // the camp the landing shows (mainEvent); a content file without kind or state counts as a plan
+  const main = mainEvent(
+    camps
+      .filter((camp) => !camp.draft)
+      .map((camp) => ({ typ: 'tabor' as const, stav: 'pripravujeme' as const, ...camp })),
+    today,
+  );
   const confirmed = camps.filter((camp) => camp.od && camp.do && !camp.draft);
   const events = (html: string) => itemsOf(html).filter((item) => item['@type'] === 'Event');
   const problems = pages.flatMap(({ path, html }) =>
@@ -435,14 +445,23 @@ export function checkEvents(pages: BuiltPage[], camps: Camp[]): string[] {
         (camp) => camp.od === event.startDate && camp.do === event.endDate,
       );
       if (!camp) return [`${path}: an Event of a camp without confirmed dates`];
+      if (path === routes.home && camp.rok !== main?.rok) {
+        return [`${path}: an Event of a camp the landing does not show`];
+      }
       return path === routes.home || path === routes.year(camp.rok)
         ? []
         : [`${path}: an Event away from the landing and its year's page`];
     }),
   );
-  // a confirmed camp is on the landing and on its year's page, both
+  // the landing carries one Event, the one of its camp
+  const landing = pages.find(({ path }) => path === routes.home);
+  if (landing && events(landing.html).length > 1)
+    problems.push(`${routes.home}: more than one Event`);
+  // a confirmed camp is on its year's page, the one the landing shows on the landing too
   for (const camp of confirmed) {
-    for (const shown of [routes.home, routes.year(camp.rok)]) {
+    for (const shown of camp.rok === main?.rok
+      ? [routes.home, routes.year(camp.rok)]
+      : [routes.year(camp.rok)]) {
       const page = pages.find(({ path }) => path === shown);
       if (page && events(page.html).length === 0) {
         problems.push(`${page.path}: its camp has confirmed dates, but the page gives no Event`);

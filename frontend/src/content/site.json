@@ -14,7 +14,12 @@
     "poradatel": {
       "nazev": "Dětský tábor MaléDivy z. s.",
       "ico": "14185946",
-      "adresa": "Nové sady 988/2, Staré Brno, 602 00 Brno",
+      "adresa": {
+        "ulice": "Nové sady 988/2",
+        "cast": "Staré Brno",
+        "psc": "602 00",
+        "obec": "Brno"
+      },
       "odRoku": 2022
     },
     "kontakt": {

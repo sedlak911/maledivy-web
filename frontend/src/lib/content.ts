@@ -82,16 +82,17 @@ export function publishedGallery(
   return { ...gallery, fotky: published(gallery.fotky, showDrafts) };
 }
 
+/** what the choice of the main camp needs of an event (site-check hands it the raw content too) */
+export type Dated = Pick<EventData, 'typ' | 'rok' | 'stav' | 'od' | 'do'>;
+
 /** soonest first: a plan without a date sorts by its year */
-const byTime = (a: EventData, b: EventData) =>
-  (a.od ?? `${a.rok}`).localeCompare(b.od ?? `${b.rok}`);
+const byTime = (a: Dated, b: Dated) => (a.od ?? `${a.rok}`).localeCompare(b.od ?? `${b.rok}`);
 
 /** Over by its state or, if nobody got round to changing that, by its last day. */
-const isOver = (e: EventData, today: string) =>
-  e.stav === 'probehlo' || Boolean(e.do && e.do < today);
+const isOver = (e: Dated, today: string) => e.stav === 'probehlo' || Boolean(e.do && e.do < today);
 
 /** The camp the whole page is about: the nearest one that has not happened yet. */
-export function mainEvent<T extends EventData>(events: T[], today = pragueDay()): T | undefined {
+export function mainEvent<T extends Dated>(events: T[], today = pragueDay()): T | undefined {
   return events.filter((e) => e.typ === 'tabor' && !isOver(e, today)).sort(byTime)[0];
 }
 

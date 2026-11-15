@@ -23,6 +23,20 @@ export function campDescription(event: EventData): string {
 }
 
 /**
+ * The landing's: what its camp card shows, the length, the ages and the place, from the camp it
+ * shows (plan 7D). Without a camp, only that the date is not known yet.
+ */
+export function landingDescription(event: EventData | undefined): string {
+  const t = cs.pages.landing;
+  if (!event) return t.popisBezTaboru;
+  const { misto, vek, delkaDni } = event;
+  const about = { misto, od: vek.od, do: vek.do };
+  return delkaDni
+    ? fill(t.popis, { ...about, delka: formatDny(delkaDni) })
+    : fill(t.popisBezDelky, about);
+}
+
+/**
  * A year whose camp is not entered yet: only that it is being prepared, no place, ages or date. The
  * state is a sentence of its own, so its full stop gives way to the template's.
  */

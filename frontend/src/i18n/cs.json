@@ -236,7 +236,9 @@
   "pages": {
     "landing": {
       "nazev": "Dětský tábor v Borači u Doubravníku",
-      "popis": "Neziskový dětský tábor ve stanech pro děti 6–16 let v Borači u Doubravníku, nedaleko Tišnova. Čtrnáct dní, celotáborová hra, malý kolektiv a bez mobilů."
+      "popis": "Dětský tábor Maledivy ve stanech pro děti {od}–{do} let: {delka}, {misto}.",
+      "popisBezDelky": "Dětský tábor Maledivy ve stanech pro děti {od}–{do} let. Kde: {misto}.",
+      "popisBezTaboru": "Dětský tábor Maledivy ve stanech v Borači u Doubravníku. Termín upřesníme."
     },
     "tabor": {
       "nazev": "{nazev} pro děti {od}–{do} let",

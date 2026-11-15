@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import campJson from '../content/events/tabor-2027.json';
 import cs from '../i18n/cs.json';
 import { BRAND_FILES } from './brand-kit';
-import { campDescription } from './descriptions';
+import { campDescription, landingDescription } from './descriptions';
 import { routes } from './routes';
 import { eventSchema, type EventData, type SiteData } from './schemas';
 import { breadcrumbs, eventData, jsonLd, structuredData } from './structured-data';
@@ -14,7 +14,7 @@ const site = {
   poradatel: {
     nazev: 'Spolek z. s.',
     ico: '14185946',
-    adresa: 'Nové sady 988/2, 602 00 Brno',
+    adresa: { ulice: 'Nové sady 988/2', cast: 'Staré Brno', psc: '602 00', obec: 'Brno' },
     odRoku: 2022,
   },
   kontakt: { jmeno: 'J', telefon: '736 210 687', email: 'a@b.cz' },
@@ -27,6 +27,29 @@ const typeOf = (found: object[]) => found.map((item) => (item as { '@type': stri
 const node = (item: unknown) => item as Record<string, unknown>;
 
 describe('structuredData', () => {
+  it('Organization.address is a PostalAddress', () => {
+    const [organiser] = structuredData(site, ORIGIN);
+    expect(node(organiser).address).toEqual({
+      '@type': 'PostalAddress',
+      streetAddress: 'Nové sady 988/2',
+      addressLocality: 'Brno',
+      postalCode: '602 00',
+      addressCountry: 'CZ',
+    });
+  });
+
+  it('telephone in the data block is +420 736 210 687', () => {
+    const [organiser] = structuredData(site, ORIGIN);
+    expect(node(organiser).telephone).toBe('+420 736 210 687');
+    const abroad = { ...site, kontakt: { ...site.kontakt!, telefon: '+421 900 111 222' } };
+    expect(node(structuredData(abroad, ORIGIN)[0]).telephone).toBe('+421 900 111 222');
+  });
+
+  it("the organiser's description is the landing's, from the camp it shows", () => {
+    const [organiser] = structuredData(site, ORIGIN, camp);
+    expect(node(organiser).description).toBe(landingDescription(camp));
+  });
+
   it('describes the organiser from site.json', () => {
     const [organiser] = structuredData(site, ORIGIN);
     expect(organiser).toMatchObject({
@@ -35,8 +58,7 @@ describe('structuredData', () => {
       name: 'Spolek z. s.',
       identifier: '14185946',
       url: ORIGIN,
-      address: 'Nové sady 988/2, 602 00 Brno',
-      telephone: '736 210 687',
+      telephone: '+420 736 210 687',
       email: 'a@b.cz',
       sameAs: ['https://www.instagram.com/x/'],
     });
@@ -49,7 +71,7 @@ describe('structuredData', () => {
       '@id': 'https://dt-maledivy.cz/#spolek',
       alternateName: cs.nazevWebu,
       logo: `https://dt-maledivy.cz/brand/${png.file}`,
-      description: cs.pages.landing.popis,
+      description: landingDescription(undefined),
       foundingDate: '2022',
     });
     expect(node(organiser).logo).toMatch(/\.png$/);

@@ -1,10 +1,17 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { albumInput, albumPrints } from '../../lib/album';
 import { albumOrder } from '../../lib/content';
 import { photoFor, photoId, photoTransitionName } from '../../lib/photos';
 import { routes } from '../../lib/routes';
-import { documentSchema, gallerySchema, teamSchema, type GalleryData } from '../../lib/schemas';
+import {
+  documentSchema,
+  gallerySchema,
+  siteSchema,
+  teamSchema,
+  type GalleryData,
+} from '../../lib/schemas';
 import { shelfLayout } from '../../lib/shelf';
 import cs from '../../i18n/cs.json';
 import CookieNote from '../CookieNote.astro';
@@ -137,11 +144,24 @@ describe('who runs the camp, written the same in the footer and on the contacts 
 
   it('name, IČO and the address when there is one', async () => {
     const html = await container.renderToString(Organizer, {
-      props: { poradatel: { ...poradatel, adresa: 'Na Balkáně 2866/17a' } },
+      props: {
+        poradatel: {
+          ...poradatel,
+          adresa: { ulice: 'Na Balkáně 2866/17a', psc: '130 00', obec: 'Praha' },
+        },
+      },
     });
     expect(html).toContain('DDM Praha 3');
     expect(html).toContain('IČO 14185946');
-    expect(html).toContain('Na Balkáně 2866/17a');
+    expect(html).toContain('Na Balkáně 2866/17a, 130 00 Praha');
+  });
+
+  it('the footer prints the address as before', async () => {
+    const { poradatel: real } = siteSchema.parse(
+      JSON.parse(readFileSync(new URL('../../content/site.json', import.meta.url), 'utf8')).main,
+    );
+    const html = await container.renderToString(Organizer, { props: { poradatel: real } });
+    expect(html).toContain('Nové sady 988/2, Staré Brno, 602 00 Brno');
   });
 
   it('no empty line where the address would be', async () => {

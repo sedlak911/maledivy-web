@@ -1,7 +1,7 @@
 ---
 /** Who runs the camp, in the same lines in the footer and on /kontakty/ (code review A2). */
 import cs from '../i18n/cs.json';
-import { fill } from '../lib/format';
+import { fill, formatAddress } from '../lib/format';
 import type { SiteData } from '../lib/schemas';
 
 interface Props {
@@ -19,7 +19,7 @@ const { poradatel, class: className } = Astro.props;
   {poradatel.adresa && (
     <>
       <br />
-      {poradatel.adresa}
+      {formatAddress(poradatel.adresa)}
     </>
   )}
 </p>
