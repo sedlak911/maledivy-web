@@ -196,3 +196,27 @@ test('a weather from the future is labelled, not a bare negative number', async 
   await expect(panel(page)).toContainText('v budoucnu');
   await expect(panel(page)).not.toContainText(/-\d{2,}/);
 });
+
+test('?debug&cas=23:30 plays the night by the clock of the head', async ({ page }) => {
+  await page.goto('/?debug&cas=23:30');
+  await expect
+    .poll(() =>
+      page.evaluate(() => [
+        document.documentElement.dataset.phase,
+        document.documentElement.dataset.lighting,
+      ]),
+    )
+    .toEqual(['night', 'night']);
+});
+
+test('?debug&pohyb=0 stops the loops and pohyb=1 starts them, and nothing is stored', async ({
+  page,
+}) => {
+  await page.goto('/?debug&pohyb=0');
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+  expect(await page.evaluate(() => localStorage.getItem('motion-paused'))).toBe('0');
+  await page.evaluate(() => localStorage.setItem('motion-paused', '1'));
+  await page.goto('/?debug&pohyb=1');
+  await expect(page.locator('html')).not.toHaveAttribute('data-motion', /.*/);
+  expect(await page.evaluate(() => localStorage.getItem('motion-paused'))).toBe('1');
+});

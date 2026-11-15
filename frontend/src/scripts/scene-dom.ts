@@ -1,5 +1,5 @@
 /** What a scene (scene.ts) does to a page. Importing it does nothing by itself. */
-import { pauseAsWeak } from './motion-toggle';
+import { chooseMotion, pauseAsWeak } from './motion-toggle';
 import { setLighting } from './lighting';
 import { type Scene, sceneAttributes } from './scene';
 import { applyWeather, weatherScene } from './weather';
@@ -37,5 +37,6 @@ export function applyScene(scene: Scene, doc: Document = document): void {
       setLighting(root, value, false);
     } else if (root.dataset[name] !== value) root.dataset[name] = value;
   }
+  if (scene.motion !== undefined) chooseMotion(!scene.motion);
   if (scene.weak && !root.hasAttribute('data-motion-auto')) pauseAsWeak();
 }

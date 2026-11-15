@@ -6,7 +6,7 @@
  * The panel is built with DOM calls and styled by a linked file (styles/debug.css, put in the head
  * as a <link> from its ?url). Imported as a stylesheet it would be Astro's to inline into the HTML
  * of every page that can load this module, which is what a visit without ?debug must not pay. The switches of the address (faze, svetlo, sezona, pocasi,
- * slaby=1) are the scene of scripts/scene.ts, the one the dev toolbar and the lab hero use.
+ * cas=HH:MM, pohyb=0|1, slaby=1) are the scene of scripts/scene.ts, the one the dev toolbar and the lab hero use.
  */
 import { ladeni } from '../i18n/cs.json';
 import stylesheet from '../styles/debug.css?url';

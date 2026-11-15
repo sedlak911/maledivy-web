@@ -52,6 +52,16 @@ export function pauseAsWeak(): void {
   document.dispatchEvent(new Event(WEAK_EVENT));
 }
 
+/**
+ * Animace as the settings make it, but nothing is stored: ?debug plays a choice of the visitor
+ * (pohyb=0|1) and the page follows it as it follows the settings
+ */
+export function chooseMotion(paused: boolean): void {
+  show(paused);
+  document.documentElement.removeAttribute('data-motion-auto');
+  document.dispatchEvent(new Event(SETTINGS_MOTION_EVENT));
+}
+
 /** Watches for a weak browser on a page with the hero; importing this module does nothing by itself. */
 export function initMotion(): void {
   // only a page with the hero has loops to pause
