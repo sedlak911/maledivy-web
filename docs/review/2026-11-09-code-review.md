@@ -38,7 +38,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 6A ([oddíl 13](#13-odloženo-z-plánu-6a)) | Z49–Z53 (krok 7); Z54 (krok 8) |
 | Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58, Z63–Z65 (krok 7); Z59–Z62, Z66, Z67 (krok 8) |
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
-| Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85 (krok 7, část 7D) |
+| Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85, Z87–Z94 (krok 7, část 7D) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -467,6 +467,14 @@ Co plán 7B (výkon, ADR 0028) nechal otevřené. Odškrtni položky s hashem co
 
 - [ ] **Z84 · krok 7 · revize: hvězdná dlaždice hera má cestu `d` v jednoduchých uvozovkách a nesbalí se** (asi 1 kB, `compactSvg` ji nepřepíše).
 - [ ] **Z85 · krok 7 · známá mezera: scény se `weather.json` (déšť, sníh) se nikdy neměří.** Pevný čas dělá soubor zastaralý, takže stránka scénu zahodí. Rozpočet pro ně neplatí, dokud se neměří.
+- [ ] **Z87 · krok 7 · závěrečná revize: čísla výjimek v `DESIGN.md` (219 a 308 kB) nehlídá žádný test proti `OVER_BUDGET`.** Po zpřísnění stropu se tabulka rozejde.
+- [ ] **Z88 · krok 7 · závěrečná revize: 105 vygenerovaných SVG okrajů a tvarů nehlídá `generated-files.test.ts`.** Ruční úprava souboru by prošla.
+- [ ] **Z89 · krok 7 · závěrečná revize: `compactPathData` má mrtvý parametr `decimals` a lichý počet souřadnic tiše dá `NaN`.** Vstup je z generátoru, dnes se to nestane.
+- [ ] **Z90 · krok 7 · závěrečná revize: `svgDataUri` mění každé `"` na `'` a nekontroluje, že vstup žádné `'` nemá.**
+- [ ] **Z91 · krok 7 · závěrečná revize: ADR 0028 neříká, co dělat, když `make merge` spadne jen na LCP** (pustit znovu, nebo hledat příčinu). Rezerva je 1,6–1,8×.
+- [ ] **Z92 · krok 7 · závěrečná revize: pruhy okrajů v `public/edges/` nejsou v rasterovém testu.** Odchylka je spočtená na nejvýš 0,07 px.
+- [ ] **Z93 · krok 7 · závěrečná revize: generátor okrajů má v jedné funkci dva způsoby, jak zapsat úsporné SVG.**
+- [ ] **Z94 · krok 7 · závěrečná revize: `image/x-icon` není v `gzip_types`.**
 
 ## Co zachovat
 
