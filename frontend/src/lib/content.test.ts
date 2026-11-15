@@ -5,7 +5,6 @@ import {
   campYear,
   ctaFor,
   currentDocuments,
-  eventsWithPage,
   mainEvent,
   NAV_CTA,
   navEntries,
@@ -29,7 +28,9 @@ import {
   nurseOf,
   splitReferences,
 } from './content';
+import cs from '../i18n/cs.json';
 import { ALBUM_MODES } from './photo-id';
+import { routes } from './routes';
 import {
   eventSchema,
   type EventData,
@@ -60,6 +61,11 @@ const site = (notice?: SiteData['notice']): SiteData => ({
 });
 
 describe('ctaFor: the button says what will happen', () => {
+  it('a camp in preparation with its dates asks about registration, not about the date', () => {
+    expect(ctaFor(event(dates))).toEqual({ text: cs.cta.zeptatPrihlasky, href: routes.contacts });
+    expect(ctaFor(event())).toEqual({ text: cs.cta.zeptat, href: routes.contacts });
+    expect(ctaFor(event({ ...dates, stav: 'probehlo' })).text).toBe(cs.cta.zeptat);
+  });
   const url = 'https://example.cz/prihlaska';
   it('open registration leads to the application page, not straight to a form', () => {
     const e = event({ stav: 'prihlasky-otevreny', ...dates, prihlaskaUrl: url });
@@ -172,7 +178,6 @@ describe('which events show', () => {
     expect(mainEvent([open()], '2026-08-15')).toBeUndefined();
     const gone = open({ typ: 'vikendovka' });
     expect(otherEvents([gone], '2026-08-15')).toEqual([]);
-    expect(eventsWithPage([gone], '2026-08-15')).toEqual([]);
   });
   it('otherEvents are coming weekends, in order of date', () => {
     const a = event({ typ: 'vikendovka', stav: 'plno', od: '2027-05-01', do: '2027-05-02' });
@@ -180,8 +185,23 @@ describe('which events show', () => {
     const gone = event({ typ: 'vikendovka', stav: 'probehlo', od: '2026-03-01', do: '2026-03-02' });
     expect(otherEvents([a, gone, b, event()], today)).toEqual([b, a]);
   });
-  it('eventsWithPage leaves out what has passed', () => {
-    expect(eventsWithPage([past, weekend], today)).toEqual([weekend]);
+});
+
+describe('a year page after its camp', () => {
+  const open = event({
+    ...dates,
+    adresa: { obec: 'Borač', psc: '592 61' },
+    stav: 'prihlasky-otevreny',
+    prihlaskaUrl: 'https://x.cz/',
+    cena: { castka: 5000, rok: 2027 },
+  });
+  it('the day after the camp its year page shows it as over, whatever its state says', () => {
+    const shown = yearPages([open], '2027-08-15')[0]!.event!;
+    expect(shown.stav).toBe('probehlo');
+    expect(ctaFor(shown)).toEqual({ text: cs.cta.zeptat, href: routes.contacts });
+  });
+  it('on the last day the camp is still on', () => {
+    expect(yearPages([open], '2027-08-14')[0]!.event!.stav).toBe('prihlasky-otevreny');
   });
 });
 

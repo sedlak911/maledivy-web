@@ -100,8 +100,9 @@ export function otherEvents<T extends EventData>(events: T[], today = pragueDay(
   return events.filter((e) => e.typ === 'vikendovka' && !isOver(e, today)).sort(byTime);
 }
 
-export function eventsWithPage<T extends EventData>(events: T[], today = pragueDay()): T[] {
-  return events.filter((e) => !isOver(e, today));
+/** The event as a page shows it: past its last day it is over, whatever its state still says. */
+export function shownEvent<T extends Dated>(event: T, today: string): T {
+  return isOver(event, today) && event.stav !== 'probehlo' ? { ...event, stav: 'probehlo' } : event;
 }
 
 /**
@@ -115,6 +116,9 @@ export function ctaFor(event: EventData | undefined): { text: string; href: stri
   }
   if (event?.stav === 'plno') {
     return { text: cs.cta.poradnik, href: event.prihlaskaUrl ?? routes.contacts };
+  }
+  if (event?.stav === 'pripravujeme' && event.od) {
+    return { text: cs.cta.zeptatPrihlasky, href: routes.contacts };
   }
   return { text: cs.cta.zeptat, href: routes.contacts };
 }
@@ -334,7 +338,10 @@ export function campYear<T extends EventData>(events: T[], today = pragueDay()):
   return Math.max(season, FIRST_YEAR_PAGE);
 }
 
-/** A page for every camp since FIRST_YEAR_PAGE, and for the coming year even before it is entered. */
+/**
+ * A page for every camp since FIRST_YEAR_PAGE, and for the coming year even before it is entered.
+ * The page shows the state as of the day of the build, like mainEvent: past its last day a camp is over.
+ */
 export function yearPages<T extends EventData>(
   events: T[],
   today = pragueDay(),
@@ -346,7 +353,7 @@ export function yearPages<T extends EventData>(
     .sort((a, b) => a - b)
     .map((rok) => {
       const event = byYear.get(rok);
-      return event ? { rok, event } : { rok };
+      return event ? { rok, event: shownEvent(event, today) } : { rok };
     });
 }
 

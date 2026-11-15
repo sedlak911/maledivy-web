@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import campJson from '../content/events/tabor-2027.json';
 import cs from '../i18n/cs.json';
 import { BRAND_FILES } from './brand-kit';
+import { yearPages } from './content';
 import { campDescription, landingDescription } from './descriptions';
 import { routes } from './routes';
 import { eventSchema, type EventData, type SiteData } from './schemas';
@@ -196,5 +197,20 @@ describe('jsonLd', () => {
     expect(event!.name).toBe(name);
     expect(node(event!.location).name).toBe(name);
     expect((trail!.itemListElement as { name: string }[])[1]!.name).toBe(name);
+  });
+});
+
+describe('a year page after its camp', () => {
+  it('a camp over by its date offers nothing on its year page', () => {
+    const open: EventData = {
+      ...dated,
+      od: '2027-08-01',
+      do: '2027-08-14',
+      stav: 'prihlasky-otevreny',
+      prihlaskaUrl: 'https://x.cz/',
+      cena: { castka: 5000, rok: 2027 },
+    };
+    const shown = yearPages([open], '2027-08-15')[0]!.event!;
+    expect(eventData(shown, ORIGIN)).not.toHaveProperty('offers');
   });
 });
