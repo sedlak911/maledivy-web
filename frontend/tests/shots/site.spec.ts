@@ -3,7 +3,13 @@ import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { expect, type Page, test } from './base';
 import { BRAND_FILES } from '../../src/lib/brand-kit';
-import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/lib/format';
+import {
+  formatAddress,
+  formatDate,
+  formatKc,
+  formatTermin,
+  formatVelikost,
+} from '../../src/lib/format';
 import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
 import { BUDGET } from '../../tools/lib/budget';
@@ -1850,7 +1856,12 @@ test.describe('the privacy page', () => {
     await open(page, routes.privacy);
     const text = plain(await page.locator('main').textContent());
     const { poradatel, kontakt } = site;
-    for (const part of [poradatel.nazev, poradatel.ico, poradatel.adresa, kontakt.jmeno]) {
+    for (const part of [
+      poradatel.nazev,
+      poradatel.ico,
+      formatAddress(poradatel.adresa),
+      kontakt.jmeno,
+    ]) {
       expect(text).toContain(part);
     }
     await expect(page.locator(`main a[href="mailto:${kontakt.email}"]`)).toHaveCount(1);
