@@ -256,10 +256,10 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
   Hotovo v plánu 6A (úkol 1 `7e2babc`, úkol 2 `0ce87fa`): `showSettings` zapíše skupinu jen do kopie, která ji má; poznámka u `GROUPS` v `SiteSettings.astro`.
 - [x] **Z22 · krok 7 · revize: čtyři vteřiny úvodu se počítají od spuštění modulu hera, ne od prvního vykreslení.** Na pomalé lince panel čeká déle; zvážit čistě CSS záložní animaci po 4 s, nebo mez zapsat do `DESIGN.md` § Pohyb. Odpadá (2026-11-12): úvod po 4 s nahradila lišta jako ovládání přehrávače (uživatelské review P30) a sama od sebe se už neukazuje.
 - [x] **Z23 · krok 7 · revize: časová osa hera se na slabém prohlížeči staví dvakrát** (s parallaxem, pak bez po `WEAK_EVENT`). Spustit `initMotion` před `initHero`, nebo číst `weakByNature` přímo v `initHero`. Hotovo v `dcfe337`.
-- [x] **Z24 · krok 7 · revize: ADR 0020 nezapisuje, jak se pozná „přišel zevnitř“** (`head.source.ts:62`: Zpět vždy uvnitř, odkaz jen se stejným původem, reload nikdy). Doplnit větu do § Rozhodnutí. Hotovo v plánu 7D, `MYHASH`.
+- [x] **Z24 · krok 7 · revize: ADR 0020 nezapisuje, jak se pozná „přišel zevnitř“** (`head.source.ts:62`: Zpět vždy uvnitř, odkaz jen se stejným původem, reload nikdy). Doplnit větu do § Rozhodnutí. Hotovo v plánu 7D, `075c732`.
 - [x] **Z25 · krok 7 · revize: `DESIGN.md` § Den a noc říká, že hlavní stránka dohání, ale ne že ostatní ne** (Z2). Doplnit jednu větu.
   Hotovo v plánu 6A (úkol 2, `0ce87fa`): `DESIGN.md` § Den a noc říká, že po Zpět to platí na každé stránce, a že kartu přes západ slunce a skutečné slunce dohání jen hlavní stránka.
-- [x] **Z26 · krok 7 · revize: komentáře se rozešly s kódem.** `motion-toggle.ts:33` (`pauseAsWeak` volá i `scene-dom.ts` pro lab) a `weather.ts:60` vs `head.source.ts:22` (tabulku drží `weather.ts`, ne `lighting.ts`); odkázat na `head-script.test.ts`. Hotovo v plánu 7D, `MYHASH`.
+- [x] **Z26 · krok 7 · revize: komentáře se rozešly s kódem.** `motion-toggle.ts:33` (`pauseAsWeak` volá i `scene-dom.ts` pro lab) a `weather.ts:60` vs `head.source.ts:22` (tabulku drží `weather.ts`, ne `lighting.ts`); odkázat na `head-script.test.ts`. Hotovo v plánu 7D, `075c732`.
 
 ## 9. Odloženo z plánu 3D
 
@@ -271,7 +271,7 @@ Drobnosti z revizí plánu 3D (nástěnka, obraz v O nás, lišta jako přehráv
   - `PRODUCT.md` v odrážce 3C ještě píše, že se úvod po 4 s sám prolne.
   - Komentáře v `head.source.ts:54-57` popisují úvod, který hlavní stránka „hraje“. Úprava komentáře `head.inline.js` nezmění.
   - `DESIGN.md` § Navigace tvrdí, že `data-bar-shown` má hodnotu `fade`, „když se prolíná“. Ve skutečnosti ji drží po celou dobu, kdy byla lišta ukázaná myší nebo scrollem.
-  Hotovo v plánu 7D, `MYHASH`.
+  Hotovo v plánu 7D, `075c732`.
 - [ ] ~~**Z28 · krok 7 · revize: ve filtru se sousední kusy nástěnky můžou naklánět stejně.**
   - `Board.astro` střídá náklon podle pořadí v plném výpisu. Ve filtru Akce proto tři plakátky po sobě míří na stejnou stranu.
   - Filtr čistě v CSS náklon ve výpisu jednoho druhu střídat neumí.
@@ -321,7 +321,7 @@ Drobnosti ze závěrečné revize plánu 5A (police a album). Žádná z nich n�
   - Ruční `ramecek: 'classic'` tomu zabrání.
   - `docs/obsah-chybi.md` to majiteli neříká. Doplnit jednu větu.
   Hotovo v plánu 7D, `5ac1200`.
-- [x] **Z39 · krok 7 · revize: zastaralý komentář v `album.spec.ts:11`** („pages of cream paper“; stránky jsou od 609baac pískové). Hotovo v plánu 7D, `MYHASH`.
+- [x] **Z39 · krok 7 · revize: zastaralý komentář v `album.spec.ts:11`** („pages of cream paper“; stránky jsou od 609baac pískové). Hotovo v plánu 7D, `075c732`.
 
 **Krok 8 (review commitů)**
 
@@ -442,7 +442,7 @@ Drobnosti z revizí plánu 7A (hlídače, které chytí, co se rozjede). Odškrt
 **Krok 7, část 7D (opravy a dokumentace)**
 
 - [x] **Z68 · krok 7 · revize: `tools/i18n.test.ts` pořád nezachytí českou větu bez diakritiky.** Zbytek Z49. Hotovo v plánu 7D, `95261ae`. Seznam slov, která jsou i anglická, je Z99 v oddílu 17.
-- [x] **Z69 · krok 7 · revize: komentář v `tools/public-budget.test.ts` říká „these three“, ale jmen je čtyři** (`cardboard`, `fibre`, `grain`, `plastic`). Hotovo v plánu 7D, `MYHASH`.
+- [x] **Z69 · krok 7 · revize: komentář v `tools/public-budget.test.ts` říká „these three“, ale jmen je čtyři** (`cardboard`, `fibre`, `grain`, `plastic`). Hotovo v plánu 7D, `075c732`.
 - [x] **Z70 · krok 7 · revize: audit pohybu s `var()` může schovat další část `transition`.** Hodnota `var(--x)` se nerozbaluje (`tools/motion-audit.test.ts`). Hotovo v plánu 7D, `e342329`. Vnořené `var()` v definici z více částí je Z100 v oddílu 17.
 - [x] **Z71 · krok 7 · revize: tokeny značky (`marker`) se kontrolují jen v první definici.** Druhá definice téhož tokenu by prošla. Hotovo v plánu 7D, `e342329`.
 - [x] **Z72 · krok 7 · revize: `transparent` se zakazuje jen jako barva výplně textu** (`tools/marker-css.test.ts`). Hotovo v plánu 7D, `e342329`.
@@ -480,7 +480,7 @@ Co plán 7B (výkon, ADR 0028) nechal otevřené. Odškrtni položky s hashem co
 - [x] **Z88 · krok 7 · závěrečná revize: 105 vygenerovaných SVG okrajů a tvarů nehlídá `generated-files.test.ts`.** Ruční úprava souboru by prošla. Hotovo v plánu 7D, `95261ae`.
 - [x] **Z89 · krok 7 · závěrečná revize: `compactPathData` má mrtvý parametr `decimals` a lichý počet souřadnic tiše dá `NaN`.** Vstup je z generátoru, dnes se to nestane. Hotovo v plánu 7D, `95261ae`.
 - [x] **Z90 · krok 7 · závěrečná revize: `svgDataUri` mění každé `"` na `'` a nekontroluje, že vstup žádné `'` nemá.** Hotovo v plánu 7D, `95261ae`.
-- [x] **Z91 · krok 7 · závěrečná revize: ADR 0028 neříká, co dělat, když `make merge` spadne jen na LCP** (pustit znovu, nebo hledat příčinu). Rezerva je 1,6–1,8×. Hotovo v plánu 7D, `MYHASH`.
+- [x] **Z91 · krok 7 · závěrečná revize: ADR 0028 neříká, co dělat, když `make merge` spadne jen na LCP** (pustit znovu, nebo hledat příčinu). Rezerva je 1,6–1,8×. Hotovo v plánu 7D, `075c732`.
 - [x] **Z92 · krok 7 · závěrečná revize: pruhy okrajů v `public/edges/` nejsou v rasterovém testu.** Odchylka je spočtená na nejvýš 0,07 px. Hotovo v plánu 7D, `95261ae`.
 - [x] **Z93 · krok 7 · závěrečná revize: generátor okrajů má v jedné funkci dva způsoby, jak zapsat úsporné SVG.** Hotovo v plánu 7D, `95261ae`.
 - [x] **Z94 · krok 7 · závěrečná revize: `image/x-icon` není v `gzip_types`.** Hotovo v plánu 7D, `3ed7009`.
