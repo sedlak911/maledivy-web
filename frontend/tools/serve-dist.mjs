@@ -5,8 +5,9 @@
  *
  * Usage: node tools/serve-dist.mjs [port] [dir]
  */
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const port = Number(process.argv[2] ?? 4321);
@@ -16,6 +17,41 @@ const root = resolve(process.argv[3] ?? 'dist');
 const csp = readFileSync(new URL('../../ops/nginx/security-headers.conf', import.meta.url))
   .toString()
   .match(/add_header Content-Security-Policy "([^"]+)"/)[1];
+
+// compress as production does: the directives come from the same nginx.conf
+const nginx = readFileSync(new URL('../../ops/nginx/nginx.conf', import.meta.url)).toString();
+const directive = (name) => nginx.match(new RegExp(`^\\s*${name} ([^;]+);`, 'm'))?.[1].trim();
+const gzipTypes = new Set(['text/html', ...directive('gzip_types').split(/\s+/)]);
+const gzipMinLength = Number(directive('gzip_min_length'));
+const gzipLevel = Number(directive('gzip_comp_level'));
+
+/** `gzip` listed and not refused with q=0 */
+function acceptsGzip(header) {
+  return String(header ?? '')
+    .split(',')
+    .some((part) => {
+      const [coding, ...params] = part.trim().toLowerCase().split(';');
+      const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
+      return coding === 'gzip' && (!q || Number(q.slice(2)) > 0);
+    });
+}
+
+/** the one place a body leaves: gzip when nginx would, plain otherwise, no body for HEAD */
+function send(req, res, status, type, body) {
+  const headers = { 'content-type': type, vary: 'Accept-Encoding' };
+  let out = body;
+  if (
+    gzipTypes.has(type.split(';')[0]) &&
+    body.length >= gzipMinLength &&
+    acceptsGzip(req.headers['accept-encoding'])
+  ) {
+    out = gzipSync(body, { level: gzipLevel });
+    headers['content-encoding'] = 'gzip';
+  }
+  headers['content-length'] = out.length;
+  res.writeHead(status, headers);
+  res.end(req.method === 'HEAD' ? undefined : out);
+}
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -64,26 +100,29 @@ createServer((req, res) => {
     (req.url ?? '').split('?')[0] === '/weather.json' &&
     !existsSync(join(root, 'weather.json'))
   ) {
-    res.writeHead(204);
+    res.writeHead(204, { vary: 'Accept-Encoding' });
     res.end();
     return;
   }
   const location = withSlash(req.url ?? '/');
   if (location) {
-    res.writeHead(301, { location });
+    res.writeHead(301, { location, vary: 'Accept-Encoding' });
     res.end();
     return;
   }
   const file = resolveFile(req.url ?? '/');
   if (!file) {
     const notFound = join(root, '404.html');
-    res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
-    if (existsSync(notFound)) createReadStream(notFound).pipe(res);
-    else res.end('404');
+    send(
+      req,
+      res,
+      404,
+      'text/html; charset=utf-8',
+      existsSync(notFound) ? readFileSync(notFound) : Buffer.from('404'),
+    );
     return;
   }
-  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
-  createReadStream(file).pipe(res);
+  send(req, res, 200, types[extname(file)] ?? 'application/octet-stream', readFileSync(file));
 }).listen(port, () => {
   console.log(`serving ${root} at http://localhost:${port}`);
 });

@@ -53,6 +53,27 @@ describe('ops/nginx/nginx.conf', () => {
     expect(conf).not.toMatch(/alias \/var\/www\/media/);
   });
 
+  it('gzip at level 6', () => {
+    expect(conf).toMatch(/^\s*gzip on;/m);
+    expect(conf).toMatch(/^\s*gzip_comp_level 6;/m);
+  });
+
+  it('gzip_types cover every text type the site is served with', () => {
+    const types = /^\s*gzip_types ([^;]+);/m.exec(conf)?.[1].split(/\s+/) ?? [];
+    for (const type of [
+      'text/css',
+      'text/javascript',
+      'application/javascript',
+      'application/json',
+      'image/svg+xml',
+      'application/xml',
+      'text/xml',
+      'text/plain',
+    ]) {
+      expect(types, type).toContain(type);
+    }
+  });
+
   it('the lab is never served, even from a build that carries it', () => {
     expect(prefixLocation('/lab/')).toMatch(/^\s*return 404;\s*$/);
   });
