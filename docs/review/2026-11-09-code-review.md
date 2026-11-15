@@ -500,10 +500,10 @@ Co plán 7D (opravy a dokumentace) nechal otevřené. Odškrtni položky s hashe
 
 **Drobnosti**
 
-- [ ] **Z98 · krok 7 · K1: chyby hlavového skriptu panel `?debug` nevidí.** Nic dřív než `diag.ts` nemůže poslouchat bez bajtů z rozpočtu hlavy.
-- [ ] **Z99 · krok 7 · Z68: seznam slov v `tools/i18n.test.ts` má i slova, která jsou anglická** (`take`, `ale`, `mate`, `nas`, `vas`; tvary s diakritikou stačí). Do vzorků přidat odkaz nebo řetězec tříd a do komentáře napsat, že česká věta bez diakritiky a s nejvýš jedním slovem ze seznamu projde.
-- [ ] **Z100 · krok 7 · Z70: audit pohybu nerozbaluje vnořené `var()` uvnitř definice z více částí.** Dnes takové definice nejsou.
-- [ ] **Z101 · krok 7 · Z73: odstíny washi a hardwaru se nekontrolují proti `PaperColor`.**
+- [ ] **Z98 · drobnost · K1: chyby hlavového skriptu panel `?debug` nevidí.** Nic dřív než `diag.ts` nemůže poslouchat bez bajtů z rozpočtu hlavy.
+- [ ] **Z99 · drobnost · Z68: seznam slov v `tools/i18n.test.ts` má i slova, která jsou anglická** (`take`, `ale`, `mate`, `nas`, `vas`; tvary s diakritikou stačí). Do vzorků přidat odkaz nebo řetězec tříd a do komentáře napsat, že česká věta bez diakritiky a s nejvýš jedním slovem ze seznamu projde.
+- [ ] **Z100 · drobnost · Z70: audit pohybu nerozbaluje vnořené `var()` uvnitř definice z více částí.** Dnes takové definice nejsou.
+- [ ] **Z101 · drobnost · Z73: odstíny washi a hardwaru se nekontrolují proti `PaperColor`.**
 
 ## Co zachovat
 
