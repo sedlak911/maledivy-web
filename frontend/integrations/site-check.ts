@@ -28,6 +28,7 @@ import {
   checkBuiltSite,
   checkEvents,
   checkPageHeads,
+  checkPageWeight,
   devTraces,
   headSecrets,
   metadataKinds,
@@ -128,6 +129,7 @@ export default function siteCheck(): AstroIntegration {
         fail([
           ...checkBuiltSite([...built, ...moved], (path) => isFile(join(root, path))),
           ...checkPageHeads(built, site, sitemap),
+          ...built.flatMap(({ path, html }) => checkPageWeight(html, path)),
           ...headSecrets(built, secretsIn(content)),
           ...checkEvents(built, campsIn(join(content, 'events'))),
           ...themeTraces(texts, theme),

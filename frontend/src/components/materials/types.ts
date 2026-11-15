@@ -1,5 +1,6 @@
 import { mulberry32 } from '../../../tools/lib/noise';
 import type { ShapeName } from './shapes';
+import { svgUri } from './svg-uri';
 
 export type { ShapeName };
 
@@ -105,8 +106,8 @@ export interface DeviceProps extends Omit<PhotoProps, 'caption' | 'fastener' | '
   objectPosition?: string;
 }
 
-const svgUrl = (width: number, height: number, body: string): string =>
-  `url("data:image/svg+xml,${encodeURIComponent(
+export const svgUrl = (width: number, height: number, body: string): string =>
+  `url("${svgUri(
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}' preserveAspectRatio='none'>${body}</svg>`,
   )}")`;
 

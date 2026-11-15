@@ -1,6 +1,8 @@
+import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import cs from '../src/i18n/cs.json';
+import { HTML_BUDGET } from './lib/budget';
 import { fill } from '../src/lib/format';
 import { pageTitle } from '../src/lib/title';
 import {
@@ -8,6 +10,7 @@ import {
   checkBuiltSite,
   checkEvents,
   checkPageHeads,
+  checkPageWeight,
   devTraces,
   headSecrets,
   metadataKinds,
@@ -619,5 +622,38 @@ describe('themeTraces: a theme in draft stays hidden', () => {
   it('a confirmed theme or one without a font has nothing to hide', () => {
     expect(themeTraces(files, { rok: 2027, draft: false, font: 'Pirata One' })).toEqual([]);
     expect(themeTraces(files, { rok: 2027, draft: true })).toEqual([]);
+  });
+});
+
+describe('checkPageWeight: the HTML of a page within its budget (plan 7B, decision 3)', () => {
+  // noise gzip cannot squeeze: the size over the wire is about the size of the text
+  const noise = (bytes: number) => {
+    let x = 12345;
+    let out = '';
+    while (out.length < bytes) {
+      x = (x * 1103515245 + 12345) & 0x7fffffff;
+      out += (x >>> 8).toString(36);
+    }
+    return out.slice(0, bytes);
+  };
+
+  it('a page over its HTML budget is named with its gzip size', () => {
+    const html = `<p>${noise(HTML_BUDGET.page * 2)}</p>`;
+    const size = gzipSync(html, { level: 6 }).length;
+    expect(size).toBeGreaterThan(HTML_BUDGET.page);
+    expect(checkPageWeight(html, '/o-nas/')).toEqual([
+      `/o-nas/: ${size} B of HTML gzipped, over its budget of ${HTML_BUDGET.page} B`,
+    ]);
+  });
+
+  it('a page within its budget is left alone', () => {
+    expect(checkPageWeight('<p>Ahoj</p>', '/o-nas/')).toEqual([]);
+  });
+
+  it('the landing has a budget of its own', () => {
+    expect(HTML_BUDGET).toEqual({ landing: 56_000, page: 40_000 });
+    const html = `<p>${noise(HTML_BUDGET.page * 2)}</p>`;
+    expect(checkPageWeight(html, '/')).toEqual([]);
+    expect(checkPageWeight(`<p>${noise(HTML_BUDGET.landing * 2)}</p>`, '/')).toHaveLength(1);
   });
 });

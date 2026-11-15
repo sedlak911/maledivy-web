@@ -17,6 +17,12 @@ export const BUDGET = {
   imageFirstViewBytes: 250_000,
 } as const;
 
+/**
+ * The HTML of a page, gzipped at level 6 as nginx sends it (plan 7B, decision 3). Deterministic, so
+ * the build holds it (checkPageWeight in tools/site-check.ts), not the browser.
+ */
+export const HTML_BUDGET = { landing: 56_000, page: 40_000 } as const;
+
 export type BudgetKey = keyof typeof BUDGET;
 
 /** what is over its budget today and cannot be mended without the owner (plan 7B, decision 4) */
@@ -35,8 +41,8 @@ export const OVER_BUDGET: Partial<Record<BudgetKey, BudgetException>> = {
       "the owner's consent to download a Czech subset (experimental.glyphs of the Google provider)",
   },
   imageFirstViewBytes: {
-    // 411 394 B on / at noon (2026-11-15)
-    ceiling: 412_000,
+    // 377 426 B on / at noon (2026-11-15), after the edges became compact paths (plan 7B, task 3)
+    ceiling: 378_000,
     why: 'the paper textures of the first view (grain, fibre, cardboard, speckle, marker)',
     lifts: "the owner's decision: a finer grain, or a new budget",
   },

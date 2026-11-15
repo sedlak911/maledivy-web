@@ -1,6 +1,8 @@
+import { gzipSync } from 'node:zlib';
 import cs from '../src/i18n/cs.json';
 import { routes } from '../src/lib/routes';
 import type { YearTheme } from '../src/theme/types';
+import { HTML_BUDGET } from './lib/budget';
 
 /**
  * What a production build must never hand to a visitor, read from the finished HTML: every test
@@ -257,6 +259,18 @@ function trailProblems(
       : [`the trail ends at ${last.item}, not at its canonical address ${canonical}`]),
     ...(last.name === named ? [] : [`the trail names the page ${last.name}, its H1 ${named}`]),
   ];
+}
+
+/**
+ * The HTML of one page gzipped at level 6, as nginx sends it, against HTML_BUDGET: the landing
+ * page has a budget of its own. Names the page and the size it came to.
+ */
+export function checkPageWeight(html: string, path: string): string[] {
+  const budget = path === '/' ? HTML_BUDGET.landing : HTML_BUDGET.page;
+  const size = gzipSync(html, { level: 6 }).length;
+  return size > budget
+    ? [`${path}: ${size} B of HTML gzipped, over its budget of ${budget} B`]
+    : [];
 }
 
 /**

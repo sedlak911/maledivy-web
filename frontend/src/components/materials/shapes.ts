@@ -3,6 +3,8 @@
  * <name>.torn-rim.svg), inlined as data URIs so a mask never arrives late or 404s — a missing
  * mask renders an invisible element.
  */
+import { svgUri } from './svg-uri';
+
 const files = import.meta.glob('../../assets/shapes/generated/*.svg', {
   query: '?raw',
   import: 'default',
@@ -53,8 +55,7 @@ export function shapeRimSvg(name: ShapeName): string {
   return file(name, 'torn-rim');
 }
 
-export const svgDataUri = (svg: string) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}`;
+export const svgDataUri = svgUri;
 
 export function shapeDataUri(
   name: ShapeName,

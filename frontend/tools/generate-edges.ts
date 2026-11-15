@@ -14,6 +14,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svgPathProperties } from 'svg-path-properties';
+import { compactSvg } from './lib/svg-path';
 import { cutOutline, cutPolygon } from './lib/cut';
 import { fbm1d, gaussian, mulberry32, smoothstep01 } from './lib/noise';
 import { parseDesignMd, resolveRef } from './tokens-from-design';
@@ -660,6 +661,47 @@ export function generateSeaTile(seed: number, crest: number, gain = 1): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none"><path d="${run} L${width} ${height} L0 ${height} Z"/></svg>\n`;
 }
 
+/**
+ * Every outline of src/assets/shapes/*.svg (five per shape) and the two sea tiles, as the generator
+ * draws them, before compactSvg: [file name, svg]. The raster test holds the compact files to these.
+ */
+export function generateShapeFiles(shapesDir: string): [string, string][] {
+  const out: [string, string][] = [];
+  const shapes = readdirSync(shapesDir).filter((f) => f.endsWith('.svg'));
+  for (const file of shapes) {
+    const name = basename(file, '.svg');
+    const designWidth = DESIGN_WIDTH_PX[name];
+    if (!designWidth) throw new Error(`add ${name} to DESIGN_WIDTH_PX in tools/generate-edges.ts`);
+    const shape = parseShape(readFileSync(join(shapesDir, file), 'utf8'));
+    const seed = [...name].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
+    const scale = shape.w / designWidth;
+    const padCut = Math.ceil(1.5 * scale) + 1;
+    const padTorn = Math.ceil((AMPLITUDE.torn / 2 + 3) * scale) + 1;
+    // three scissor runs per shape: six identical coconuts in a row read as a stamp (review 5)
+    for (const variant of [1, 2, 3]) {
+      out.push([
+        `${name}.cut-${variant}.svg`,
+        shapeSvg(
+          shape,
+          padCut,
+          roughenPath(shape.d, 'cut', seed + 10 * variant, designWidth, shape.w),
+        ),
+      ]);
+    }
+    const torn = tornShape(shape.d, seed + 1, designWidth, shape.w);
+    out.push([`${name}.torn.svg`, shapeSvg(shape, padTorn, polyline(torn.paper))]);
+    out.push([`${name}.torn-rim.svg`, shapeSvg(shape, padTorn, polyline(torn.rim))]);
+  }
+  out.push([
+    'sea-tile-front.svg',
+    generateSeaTile(SEA_FRONT.seed, SEA_FRONT.crest, SEA_FRONT.gain),
+  ]);
+  out.push(['sea-tile-back.svg', generateSeaTile(SEA_BACK.seed, SEA_BACK.crest, SEA_BACK.gain)]);
+  return out;
+}
+
+const writeSvg = (path: string, svg: string) => writeFileSync(path, compactSvg(svg));
+
 function writeAll(root: string): void {
   writeFileSync(join(root, 'src/styles/edges.generated.css'), edgeTokensCss());
   const edgesDir = join(root, 'public/edges');
@@ -673,45 +715,39 @@ function writeAll(root: string): void {
     for (const variant of [1, 2, 3]) {
       const seed = 2027 + variant * 17 + (side === 'top' ? 0 : 500);
       for (const style of ['torn', 'deckle', 'pinking'] as StripStyle[]) {
-        writeFileSync(
+        writeSvg(
           join(edgesDir, `${style}-${side}-${variant}.svg`),
           generateStrip(style, side, seed),
         );
         strips++;
       }
-      writeFileSync(
-        join(edgesDir, `torn-rim-${side}-${variant}.svg`),
-        generateRimStrip(side, seed),
-      );
-      writeFileSync(
+      writeSvg(join(edgesDir, `torn-rim-${side}-${variant}.svg`), generateRimStrip(side, seed));
+      writeSvg(
         join(edgesDir, `deckle-rim-${side}-${variant}.svg`),
         generateDeckleRimStrip(side, seed),
       );
       strips += 2;
       // rip bands follow the same tear as torn-<side>-<variant>: same seed, same phase
       for (const kind of (side === 'top' ? ['shade-near', 'shade-far'] : ['rim']) as RipBand[]) {
-        writeFileSync(
-          join(edgesDir, `rip-${kind}-${side}-${variant}.svg`),
-          generateRipBand(kind, seed),
-        );
+        writeSvg(join(edgesDir, `rip-${kind}-${side}-${variant}.svg`), generateRipBand(kind, seed));
         strips++;
       }
     }
   }
   for (const variant of [1, 2, 3]) {
-    writeFileSync(join(edgesDir, `tape-${variant}.svg`), generateTape(2027 + variant * 17));
+    writeSvg(join(edgesDir, `tape-${variant}.svg`), generateTape(2027 + variant * 17));
     strips++;
   }
-  writeFileSync(join(edgesDir, 'flute.svg'), generateFlute(2027));
+  writeSvg(join(edgesDir, 'flute.svg'), generateFlute(2027));
   strips++;
   const design = parseDesignMd(readFileSync(resolve(root, '../DESIGN.md'), 'utf8'));
   for (const variant of [1, 2, 3]) {
     const seed = 2027 + variant * 31;
-    writeFileSync(
+    writeSvg(
       join(edgesDir, `underline-${variant}.svg`),
       generateUnderline(seed, resolveRef(design, design.colors.link)),
     );
-    writeFileSync(
+    writeSvg(
       join(edgesDir, `underline-on-dark-${variant}.svg`),
       generateUnderline(seed, resolveRef(design, design.colors['on-dark'])),
     );
@@ -719,46 +755,9 @@ function writeAll(root: string): void {
   }
   console.log(`wrote ${strips} strips to ${edgesDir}`);
 
-  const shapes = readdirSync(shapesDir).filter((f) => f.endsWith('.svg'));
-  for (const file of shapes) {
-    const name = basename(file, '.svg');
-    const designWidth = DESIGN_WIDTH_PX[name];
-    if (!designWidth) throw new Error(`add ${name} to DESIGN_WIDTH_PX in tools/generate-edges.ts`);
-    const shape = parseShape(readFileSync(join(shapesDir, file), 'utf8'));
-    const seed = [...name].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) >>> 0;
-    const scale = shape.w / designWidth;
-    const padCut = Math.ceil(1.5 * scale) + 1;
-    const padTorn = Math.ceil((AMPLITUDE.torn / 2 + 3) * scale) + 1;
-    // three scissor runs per shape: six identical coconuts in a row read as a stamp (review 5)
-    for (const variant of [1, 2, 3]) {
-      writeFileSync(
-        join(outShapes, `${name}.cut-${variant}.svg`),
-        shapeSvg(
-          shape,
-          padCut,
-          roughenPath(shape.d, 'cut', seed + 10 * variant, designWidth, shape.w),
-        ),
-      );
-    }
-    const torn = tornShape(shape.d, seed + 1, designWidth, shape.w);
-    writeFileSync(
-      join(outShapes, `${name}.torn.svg`),
-      shapeSvg(shape, padTorn, polyline(torn.paper)),
-    );
-    writeFileSync(
-      join(outShapes, `${name}.torn-rim.svg`),
-      shapeSvg(shape, padTorn, polyline(torn.rim)),
-    );
-  }
-  writeFileSync(
-    join(outShapes, 'sea-tile-front.svg'),
-    generateSeaTile(SEA_FRONT.seed, SEA_FRONT.crest, SEA_FRONT.gain),
-  );
-  writeFileSync(
-    join(outShapes, 'sea-tile-back.svg'),
-    generateSeaTile(SEA_BACK.seed, SEA_BACK.crest, SEA_BACK.gain),
-  );
-  console.log(`wrote ${shapes.length * 5} shape outlines to ${outShapes}`);
+  const shapes = generateShapeFiles(shapesDir);
+  for (const [file, svg] of shapes) writeFileSync(join(outShapes, file), compactSvg(svg));
+  console.log(`wrote ${shapes.length} shape outlines to ${outShapes}`);
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
