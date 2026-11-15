@@ -12,7 +12,7 @@
  * the photos is said once, over the strip, as over the pages of the album.
  */
 import type { ImageMetadata } from 'astro';
-import { MAX_REM, STOP_REM } from '../../lib/quick-viewer';
+import { STOP_REM, viewerSizes } from '../../lib/quick-viewer';
 import type { PhotoData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
@@ -38,30 +38,12 @@ const WIDTHS = [480, 800, 1200, 1600];
  */
 const GAP_REM = 1.5;
 
-/**
- * The width a print shows at, for the browser to pick a picture by: the column of the sheet
- * (100vw less its padding of max(24px, 4vw)) up to 48 rem, which it reaches at 52.1875 rem, and
- * on a wider screen the height of the window, when that is what holds a print back. A standing
- * photo is held back by the height on a tablet too, so the column's width and the height's are
- * the lesser of the two there (and on a phone, which a tall window leaves to the column).
- */
-function sizesOf(ratio: number, roomRem: number): string {
-  const tall = (MAX_REM / ratio + roomRem).toFixed(2);
-  const high = `calc((100vh - ${roomRem.toFixed(2)}rem) * ${ratio.toFixed(4)})`;
-  return [
-    `(max-width: 37.5rem) min(calc(100vw - 48px), ${high})`,
-    `(max-width: 52.1875rem) min(92vw, ${high})`,
-    `(min-height: ${tall}rem) ${MAX_REM}rem`,
-    high,
-  ].join(', ');
-}
-
 const prints = photos.map(({ foto, image }) => {
   const ratio = printFrameRatio('classic', image.width, image.height);
   // the caption of a classic print is written under it, on the sheet
   const foot = foto.popisek ? CLASSIC_CAPTION_LINE : '0rem';
   const roomRem = STOP_REM + GAP_REM + parseFloat(foot);
-  return { foto, image, ratio, foot, sizes: sizesOf(ratio, roomRem) };
+  return { foto, image, ratio, foot, sizes: viewerSizes(ratio, roomRem) };
 });
 ---
 

@@ -63,6 +63,7 @@ Rozpočet říká „1 preload“ a `DESIGN.md` „jen font H1“. Astro píše 
 
 ## Co se neměří
 
+- **Prvek LCP se nehlídá.** Tabulka chce H1 nebo jeden `priority` obrázek. Chrome ale na každé stránce hlásí kus papíru s texturou na pozadí: na `/` karton, jinde velký list. Zpráva prvek zapisuje, test hlídá jen čas, který se do rozpočtu vejde. Jestli textura jako LCP vadí, rozhodne majitel. (Z86)
 - **Scény se `weather.json`** (déšť, sníh) se nikdy neměří. Pevný čas dělá soubor zastaralý, takže stránka scénu zahodí. Rozpočet pro ně neplatí, dokud se neměří. (Z85)
 - **INP** (≤ 150 ms) se neměří. Potřebuje scénáře kliknutí a patří k přístupnosti ovládacích kusů v plánu 7C. (Z83)
 - **Z3** (vrstvy hera v noci) čeká na P41. (Z82)

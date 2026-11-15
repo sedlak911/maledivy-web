@@ -38,7 +38,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 6A ([oddíl 13](#13-odloženo-z-plánu-6a)) | Z49–Z53 (krok 7); Z54 (krok 8) |
 | Odloženo z plánu 6B ([oddíl 14](#14-odloženo-z-plánu-6b)) | Z55–Z58, Z63–Z65 (krok 7); Z59–Z62, Z66, Z67 (krok 8) |
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
-| Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85 (krok 7, část 7D) |
+| Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85 (krok 7, část 7D) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -456,6 +456,7 @@ Co plán 7B (výkon, ADR 0028) nechal otevřené. Odškrtni položky s hashem co
 
 - [ ] **Z80 · krok 7 · výjimka: fonty mají 219 kB místo 120 kB** (`OVER_BUDGET.fontBytes` v `frontend/tools/lib/budget.ts`, strop 219 000 B). Zruší ji souhlas majitele se stažením české sady písmen z Google Fonts (`experimental.glyphs` Google provideru). Po něm se výjimka smaže; `make perf` na to sám upozorní, jakmile se fonty vejdou.
 - [ ] **Z81 · krok 7 · výjimka: obrázky na první pohled mají 308 kB místo 250 kB** (`OVER_BUDGET.imageFirstViewBytes`, strop 308 000 B). Zbývají texturové dlaždice papíru. Zruší ji rozhodnutí majitele: jemnější zrno (laťka 80 % směrodatné odchylky se sníží), nebo nový rozpočet.
+- [ ] **Z86 · krok 7 · závěrečná revize: prvek LCP je na každé stránce textura papíru, ne H1.** Tabulka rozpočtu říká „LCP element = H1 (text) nebo jeden `priority` obrázek“. Chrome ale jako největší vykreslený obsah hlásí kus papíru s texturou na pozadí: na `/` karton (`cardboard-1024.avif`), jinde velký list (`speckle-1024.webp`). `make perf` prvek zapisuje do zprávy, ale nehlídá ho. Čas LCP se do rozpočtu vejde (nejvýš 1,25 s proti 2,0 s). Majitel rozhodne, jestli textura jako LCP vadí (pak menší dlaždice nebo jiné načítání), nebo se pravidlo v tabulce přepíše.
 
 **Čeká na jiný krok**
 
