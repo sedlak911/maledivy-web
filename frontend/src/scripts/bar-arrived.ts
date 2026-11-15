@@ -65,6 +65,9 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
     const nav = doc.querySelector('.site-nav')!;
     return +win.getComputedStyle(nav).opacity === 1 && nav.getBoundingClientRect().bottom > 0;
   };
+  // Every kind of holding needs its own release that calls calm(), or the bar never leaves: the
+  // mouse leaves by the next pointermove (it shows the bar and starts the calm), focus by
+  // focusout, a popover by toggle. A new kind (a dialog) must bring its own.
   const held = () =>
     (pointer !== 'touch' && any(`:is(${BAR}):hover`)) ||
     any(`:is(${BAR}) :focus-visible`) ||
