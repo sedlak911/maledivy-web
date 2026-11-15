@@ -6,7 +6,7 @@
  * Usage: node tools/fetch-weather.mjs <out.json>
  */
 import { renameSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 const URL_BORAC =
   'https://api.open-meteo.com/v1/forecast?latitude=49.40082&longitude=16.36111' +
@@ -48,7 +48,7 @@ export async function writeWeather(out, fetchFn = fetch) {
   return weather;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const out = process.argv[2];
   if (!out) throw new Error('usage: node tools/fetch-weather.mjs <out.json>');
   await writeWeather(out);

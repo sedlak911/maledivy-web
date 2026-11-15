@@ -18,6 +18,7 @@ import { compactSvg } from './lib/svg-path';
 import { cutOutline, cutPolygon } from './lib/cut';
 import { fbm1d, gaussian, mulberry32, smoothstep01 } from './lib/noise';
 import { parseDesignMd, resolveRef } from './tokens-from-design';
+import { isMain } from './lib/is-main.mjs';
 
 export { cutOutline, cutPolygon };
 
@@ -760,5 +761,4 @@ function writeAll(root: string): void {
   console.log(`wrote ${files.size} files (CSS tokens, strips, shape outlines)`);
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) writeAll(resolve(fileURLToPath(import.meta.url), '../..'));
+if (isMain(import.meta.url)) writeAll(resolve(fileURLToPath(import.meta.url), '../..'));

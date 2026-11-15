@@ -34,6 +34,7 @@ import {
 import { roughenPath } from './generate-edges';
 import { generateTexture } from './generate-textures';
 import { parseDesignMd } from './tokens-from-design';
+import { isMain } from './lib/is-main.mjs';
 
 export const LOGO_SEED = 2027;
 export const RASTER_WIDTH = 3600;
@@ -635,8 +636,7 @@ export async function writeAll(outDir: string, metaPath: string): Promise<void> 
   writeFileSync(join(outDir, 'logo-flat.svg'), flatSvg(clean, tokens.colors.ink));
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   const outDir = process.argv[2];
   if (!outDir) {
     console.error('usage: generate-logo <outDir>');

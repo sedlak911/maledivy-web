@@ -1,16 +1,20 @@
 /**
- * Minimal static server for dist/ used by Playwright (tests/shots). Astro's own dev/preview
+ * Minimal static server for dist/. It serves Playwright (tests/shots), `make perf` (ADR 0028,
+ * port 4396) and tools/generate-og.mjs. Astro's own dev/preview
  * servers auto-background themselves when they detect an AI agent, which Playwright's webServer
  * reports as "exited early"; this one just serves files in the foreground.
  *
- * Usage: node tools/serve-dist.mjs [port] [dir]
+ * Usage: node tools/serve-dist.mjs [port] [dir]; the port defaults to the perf one, never to 4321,
+ * which is the owner's dev server.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
+import { isMain } from './lib/is-main.mjs';
 
-const port = Number(process.argv[2] ?? 4321);
+export const DEFAULT_PORT = 4396;
+const port = Number(process.argv[2] ?? DEFAULT_PORT);
 const root = resolve(process.argv[3] ?? 'dist');
 
 // the policy production sends: a script or style it would block must fail the tests too
@@ -72,8 +76,19 @@ const types = {
   '.xml': 'application/xml',
 };
 
+/** a malformed escape (`/%`) is a missing page, as for nginx, not an exception that ends the server */
+export function safeDecode(path) {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+}
+
 function resolveFile(urlPath) {
-  const clean = normalize(decodeURIComponent(urlPath.split('?')[0])).replace(/^(\.\.[/\\])+/, '');
+  const decoded = safeDecode(urlPath.split('?')[0]);
+  if (decoded === null) return null;
+  const clean = normalize(decoded).replace(/^(\.\.[/\\])+/, '');
   const candidates = [
     join(root, clean),
     join(root, clean, 'index.html'),
@@ -89,40 +104,44 @@ function resolveFile(urlPath) {
 function withSlash(url) {
   const [path, query] = url.split('?');
   if (path.endsWith('/') || extname(path)) return null;
-  if (!existsSync(join(root, normalize(decodeURIComponent(path)), 'index.html'))) return null;
+  const decoded = safeDecode(path);
+  if (decoded === null) return null;
+  if (!existsSync(join(root, normalize(decoded), 'index.html'))) return null;
   return `${path}/${query ? `?${query}` : ''}`;
 }
 
-createServer((req, res) => {
-  res.setHeader('content-security-policy', csp);
-  // as nginx: no weather yet is no error, the page goes on without it (ADR 0007)
-  if (
-    (req.url ?? '').split('?')[0] === '/weather.json' &&
-    !existsSync(join(root, 'weather.json'))
-  ) {
-    res.writeHead(204, { vary: 'Accept-Encoding' });
-    res.end();
-    return;
-  }
-  const location = withSlash(req.url ?? '/');
-  if (location) {
-    res.writeHead(301, { location, vary: 'Accept-Encoding' });
-    res.end();
-    return;
-  }
-  const file = resolveFile(req.url ?? '/');
-  if (!file) {
-    const notFound = join(root, '404.html');
-    send(
-      req,
-      res,
-      404,
-      'text/html; charset=utf-8',
-      existsSync(notFound) ? readFileSync(notFound) : Buffer.from('404'),
-    );
-    return;
-  }
-  send(req, res, 200, types[extname(file)] ?? 'application/octet-stream', readFileSync(file));
-}).listen(port, () => {
-  console.log(`serving ${root} at http://localhost:${port}`);
-});
+if (isMain(import.meta.url)) {
+  createServer((req, res) => {
+    res.setHeader('content-security-policy', csp);
+    // as nginx: no weather yet is no error, the page goes on without it (ADR 0007)
+    if (
+      (req.url ?? '').split('?')[0] === '/weather.json' &&
+      !existsSync(join(root, 'weather.json'))
+    ) {
+      res.writeHead(204, { vary: 'Accept-Encoding' });
+      res.end();
+      return;
+    }
+    const location = withSlash(req.url ?? '/');
+    if (location) {
+      res.writeHead(301, { location, vary: 'Accept-Encoding' });
+      res.end();
+      return;
+    }
+    const file = resolveFile(req.url ?? '/');
+    if (!file) {
+      const notFound = join(root, '404.html');
+      send(
+        req,
+        res,
+        404,
+        'text/html; charset=utf-8',
+        existsSync(notFound) ? readFileSync(notFound) : Buffer.from('404'),
+      );
+      return;
+    }
+    send(req, res, 200, types[extname(file)] ?? 'application/octet-stream', readFileSync(file));
+  }).listen(port, () => {
+    console.log(`serving ${root} at http://localhost:${port}`);
+  });
+}

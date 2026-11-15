@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { gaussian, mulberry32, smoothstep01, valueNoise2d } from './lib/noise';
 import { parseDesignMd, resolveRef } from './tokens-from-design';
+import { isMain } from './lib/is-main.mjs';
 
 export type TextureKind = 'grain' | 'fibre' | 'plastic' | 'marker' | 'speckle';
 export const TEXTURE_KINDS: readonly TextureKind[] = [
@@ -372,8 +373,7 @@ async function writeAll(outDir: string): Promise<void> {
   }
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   const outDir = process.argv[2];
   if (!outDir) {
     console.error('usage: generate-textures <outDir>');

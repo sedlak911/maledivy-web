@@ -20,9 +20,9 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { boxBlurWrap } from './lib/noise';
+import { isMain } from './lib/is-main.mjs';
 
 /** the day light of tokens.css: shadow thrown along (dx, dy); the light itself sits at (-dx, -dy, z) */
 export const LIGHT_DAY = { dx: 0.55, dy: 0.85, z: 0.7 } as const;
@@ -232,8 +232,7 @@ async function writeAll(outDir: string): Promise<void> {
   }
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   const outDir = process.argv[2];
   if (!outDir) {
     console.error('usage: generate-relief <outDir>');

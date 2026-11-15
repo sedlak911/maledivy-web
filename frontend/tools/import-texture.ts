@@ -1,6 +1,6 @@
 /**
  * Turns a CC0 photographic texture into the same kind of tile generate-textures.ts produces:
- * single-channel PNG centred on mid grey for `soft-light`, high-passed so lighting and large
+ * single-channel PNG centred on mid grey for `hard-light`, high-passed so lighting and large
  * stains from the photo do not repeat every tile, contrast stretched to a chosen standard
  * deviation so it reads as material and not as a tint. Sources live in tools/sources/ with their
  * provenance in public/textures/SOURCES.md.
@@ -9,7 +9,6 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { boxBlurWrap } from './lib/noise';
 import {
@@ -18,11 +17,12 @@ import {
   TEXTURE_SOURCES_DIR,
   type TextureOutput,
 } from './generate-textures';
+import { isMain } from './lib/is-main.mjs';
 
 export interface TextureSource {
   /** path relative to tools/ */
   file: string;
-  /** target standard deviation: how visible the material is under soft-light */
+  /** target standard deviation: how visible the material is under hard-light */
   sd: number;
   /** high-pass radius in px: anything slower than this is lighting or a stain, not texture */
   highPass: number;
@@ -87,8 +87,7 @@ async function writeAll(outDir: string): Promise<void> {
   }
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   const outDir = process.argv[2];
   if (!outDir) {
     console.error('usage: import-texture <outDir>');

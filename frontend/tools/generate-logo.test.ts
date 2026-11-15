@@ -20,6 +20,7 @@ type Master = Awaited<ReturnType<typeof loadMaster>>;
 type Render = Awaited<ReturnType<typeof renderLogo>>;
 
 const source = readFileSync(new URL('../src/assets/brand/logo-source.svg', import.meta.url));
+const COMMITTED_META = new URL('../src/assets/brand/logo.generated.json', import.meta.url);
 const tokens = parseDesignMd(readFileSync(new URL('../../DESIGN.md', import.meta.url), 'utf8'));
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const RIM = hex(tokens.colors['paper-rim']);
@@ -434,6 +435,10 @@ describe('logo outputs', () => {
         budget.webp,
       );
     }
+  });
+
+  it('the committed metadata is what the generator writes now', () => {
+    expect(JSON.parse(readFileSync(COMMITTED_META, 'utf8')), 'make brand').toEqual(meta);
   });
 
   it('describes each variant: sizes, aspect, polygon in % of the label', () => {

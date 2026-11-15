@@ -19,6 +19,7 @@ import { roughenPath } from './generate-edges';
 import { LIGHT_DAY } from './generate-relief';
 import { TEXTURE_SOURCES_DIR } from './generate-textures';
 import { parseDesignMd } from './tokens-from-design';
+import { isMain } from './lib/is-main.mjs';
 
 export const BRAND_SPEC = {
   /** around the ink of the logo's PNG, a share of its width on every side */
@@ -323,8 +324,7 @@ export async function writeBrandKit(outDir: string, logoSvg = LOGO_SVG): Promise
   );
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   const outDir = process.argv[2];
   if (!outDir) {
     console.error('usage: generate-brand <outDir>');

@@ -140,4 +140,14 @@ describe('tools/serve-dist.mjs', () => {
       expect(r.headers.vary, `${path} ${ae}`).toMatch(/Accept-Encoding/i);
     }
   });
+
+  it('a malformed escape is a 404 and the server keeps serving', async () => {
+    expect((await raw('/%')).status).toBe(404);
+    expect((await raw('/%E0%A4%A')).status).toBe(404);
+    expect((await raw('/a.css')).status).toBe(200);
+  });
+
+  it('without a port it would serve on 4396, never on the dev server', async () => {
+    expect((await import('./serve-dist.mjs')).DEFAULT_PORT).toBe(4396);
+  });
 });

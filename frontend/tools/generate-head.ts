@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { transform } from 'esbuild';
+import { isMain } from './lib/is-main.mjs';
 
 export const SOURCE = fileURLToPath(new URL('../src/scripts/head.source.ts', import.meta.url));
 export const OUTPUT = fileURLToPath(new URL('../src/scripts/head.inline.js', import.meta.url));
@@ -32,7 +33,7 @@ export function withHash(policy: string, hash: string): string {
   return policy.replace(/'sha256-[^']*'/, `'sha256-${hash}'`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const { code, hash } = await generateHead(readFileSync(SOURCE, 'utf8'));
   writeFileSync(OUTPUT, code);
   writeFileSync(POLICY, withHash(readFileSync(POLICY, 'utf8'), hash));

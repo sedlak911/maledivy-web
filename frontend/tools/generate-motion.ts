@@ -6,6 +6,7 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 const POINTS = 24;
 /** over --swing-delta .6° this reaches 2°, the spec's limit for a passing movement */
@@ -69,8 +70,7 @@ export function motionTokensCss(): string {
 `;
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   writeFileSync(
     resolve(fileURLToPath(import.meta.url), '../../src/styles/motion.generated.css'),
     motionTokensCss(),

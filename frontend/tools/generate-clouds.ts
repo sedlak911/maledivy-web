@@ -9,7 +9,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 /** a bump: the centre and the radius of its circle, in the shape's own units */
 export interface Bump {
@@ -183,8 +183,7 @@ export function cloudSvg(design: CloudDesign): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="xMidYMid meet">\n  <path d="${cloudPath(design)}" />\n</svg>\n`;
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   const dir = process.argv[2] ?? 'src/assets/shapes';
   for (const name of CLOUD_NAMES)
     writeFileSync(join(dir, `${name}.svg`), cloudSvg(CLOUD_DESIGNS[name]));

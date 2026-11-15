@@ -1,6 +1,8 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { fetchWeather, writeWeather } from './fetch-weather.mjs';
 
@@ -77,6 +79,27 @@ describe('the weather from Borač', () => {
     const dir = mkdtempSync(join(tmpdir(), 'weather-'));
     const out = join(dir, 'weather.json');
     await writeWeather(out, answering(ANSWER));
+    expect(JSON.parse(readFileSync(out, 'utf8')).teplota).toBe(18.4);
+  });
+});
+
+describe('the weather script as a command', () => {
+  it('run through a symlinked path, it still writes the file', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'weather-cli-'));
+    symlinkSync(fileURLToPath(new URL('.', import.meta.url)), join(tmp, 'tools'));
+    const stub = join(tmp, 'stub.mjs');
+    writeFileSync(
+      stub,
+      `globalThis.fetch = async () => new Response(${JSON.stringify(JSON.stringify(ANSWER))});\n`,
+    );
+    const out = join(tmp, 'out.json');
+    const run = spawnSync(process.execPath, [
+      '--import',
+      pathToFileURL(stub).href,
+      join(tmp, 'tools', 'fetch-weather.mjs'),
+      out,
+    ]);
+    expect(run.status, String(run.stderr)).toBe(0);
     expect(JSON.parse(readFileSync(out, 'utf8')).teplota).toBe(18.4);
   });
 });

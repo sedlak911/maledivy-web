@@ -7,9 +7,9 @@
  * Usage: tsx tools/tokens-from-design.ts ../DESIGN.md src/styles/tokens.generated.css
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import { contrastRatio } from './lib/contrast';
+import { isMain } from './lib/is-main.mjs';
 
 export interface Typography {
   fontFamily: string;
@@ -185,8 +185,7 @@ export function renderCss(tokens: DesignTokens): string {
   ].join('\n');
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (isMain) {
+if (isMain(import.meta.url)) {
   const [, , input, output] = process.argv;
   if (!input || !output) {
     console.error('usage: tokens-from-design <DESIGN.md> <out.css>');
