@@ -118,10 +118,21 @@ export function initCinema(doc: Document): void {
     return Number.isFinite(ms) ? ms : 0;
   };
 
+  /** what the show waits for after a tick: the next picture's end, dropped by the next arm() */
+  let unwait = () => {};
+
+  /** the picture of the photo after this one, if it has not arrived (or failed) yet */
+  const pending = () => {
+    const img = photos[(show.at + 1) % photos.length]?.querySelector('img');
+    return img && !img.complete ? img : undefined;
+  };
+
   /** the one timer, set again for what comes next */
   const arm = () => {
     win.clearTimeout(timer);
     timer = 0;
+    unwait();
+    unwait = () => {};
     const next: ShowEvent['type'] | undefined =
       show.phase === 'opening'
         ? 'opened'
@@ -132,7 +143,24 @@ export function initCinema(doc: Document): void {
             : undefined;
     if (!next) return;
     const ms = next === 'tick' ? show.interval * 1000 : curtainsMs();
-    timer = win.setTimeout(() => dispatch({ type: next } as ShowEvent), ms);
+    timer = win.setTimeout(() => {
+      timer = 0;
+      const img = next === 'tick' ? pending() : undefined;
+      if (!img) return dispatch({ type: next } as ShowEvent);
+      // the next photo is on its way: the tick comes when it has arrived, or failed (once; a late
+      // end after any other arm() does nothing, the listeners are gone)
+      const go = () => {
+        unwait();
+        unwait = () => {};
+        dispatch({ type: 'tick' });
+      };
+      unwait = () => {
+        img.removeEventListener('load', go);
+        img.removeEventListener('error', go);
+      };
+      img.addEventListener('load', go);
+      img.addEventListener('error', go);
+    }, ms);
   };
 
   /** the hall as the show is now; `before` is how it was */

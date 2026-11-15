@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from './base';
+import { sizesInPx } from './helpers';
 import { pragueDay } from '../../src/lib/format';
 import { routes } from '../../src/lib/routes';
 
@@ -435,4 +436,36 @@ test.describe('/aktuality/', () => {
       expect(pile.drawings, `${article.id}: drawings without them`).toBe(photos ? 0 : 3);
     }
   });
+});
+
+// sizes reads the viewport, not the engine: one project is enough
+test('a photo in a pile asks for the width it shows at (390, 640 and 1440 px)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-390', 'one project is enough');
+  await open(page);
+  for (const width of [390, 640, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const prints = await page.locator('.board-prints img[srcset]').evaluateAll((imgs) =>
+      imgs.map((img) => ({
+        srcset: img.getAttribute('srcset')!,
+        sizes: img.getAttribute('sizes')!,
+        shown: img.getBoundingClientRect().width,
+      })),
+    );
+    expect(prints.length, `${width}: a pile with a photo`).toBeGreaterThan(0);
+    for (const print of prints) {
+      const widths = print.srcset.split(',').map((c) => c.trim().split(/\s+/)[1]);
+      expect(widths).toEqual(['320w', '480w', '640w']);
+      const said = (await sizesInPx(page, print.sizes))!;
+      expect(
+        said / print.shown,
+        `${width}: sizes ${print.sizes} for ${print.shown} px`,
+      ).toBeGreaterThan(0.8);
+      expect(
+        said / print.shown,
+        `${width}: sizes ${print.sizes} for ${print.shown} px`,
+      ).toBeLessThan(1.25);
+    }
+  }
 });

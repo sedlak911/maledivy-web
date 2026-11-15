@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { expect, test, type Page } from './base';
-import { animatedProps, settled, stopClock } from './helpers';
+import { animatedProps, settled, sizesInPx, stopClock } from './helpers';
 import { labAlbums } from '../../src/lab/album-samples';
 import { LAB_EMPTY, labShelf } from '../../src/lab/shelf-samples';
 import { photoId } from '../../src/lib/photo-id';
@@ -893,33 +893,6 @@ const columnWidth = (page: Page) =>
     return sheet.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   });
 
-/** the width `sizes` tells the browser a picture shows at, at this viewport */
-const sizesInPx = (page: Page, sizes: string) =>
-  page.evaluate((sizes) => {
-    for (const entry of ((depth = 0) =>
-      [...sizes]
-        .reduce<string[]>(
-          (parts, ch) => {
-            depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
-            if (ch === ',' && depth === 0) parts.push('');
-            else parts[parts.length - 1] += ch;
-            return parts;
-          },
-          [''],
-        )
-        .map((e) => e.trim()))()) {
-      const media = entry.match(/^\(.*?\)(?=\s)/)?.[0];
-      if (media && !matchMedia(media).matches) continue;
-      const probe = document.createElement('div');
-      probe.style.cssText = `position: absolute; inline-size: ${entry.slice(media?.length ?? 0)}`;
-      document.body.append(probe);
-      const width = probe.getBoundingClientRect().width;
-      probe.remove();
-      return width;
-    }
-    return null;
-  }, sizes);
-
 test('the quick viewer shows every photo of the album, in its order, once', async ({ page }) => {
   for (const [path, photos] of [
     [VIEWER_LAB, LONG.photos],
@@ -1661,6 +1634,63 @@ test.describe('the projection', () => {
   const control = (page: Page, name: string) =>
     page.locator('main .cinema__controls').getByRole('button', { name, exact: true });
 
+  /** the picture of the photo after the one on the screen has arrived (or failed): the tick waits for it */
+  const nextPhotoLoaded = (page: Page) =>
+    page.waitForFunction(() => {
+      const items = [...document.querySelectorAll<HTMLElement>('main .cinema__reel li')];
+      const at = items.findIndex((li) => li.dataset.shown === 'now');
+      const img = items[(at + 1) % items.length]?.querySelector('img');
+      return !!img && img.complete;
+    });
+
+  /** the files of one photo of the row asked for again under a new address, so a route can answer them */
+  const askAgain = (page: Page, id: string) =>
+    page.evaluate((photo) => {
+      const li = document.querySelector(`main .cinema__reel li[data-photo-id="${photo}"]`)!;
+      const again = (list: string) =>
+        list
+          .split(',')
+          .map((c) => c.trim().replace(/^(\S+)/, '$1?held'))
+          .join(', ');
+      for (const source of li.querySelectorAll('source'))
+        source.setAttribute('srcset', again(source.getAttribute('srcset') ?? ''));
+      const img = li.querySelector('img')!;
+      img.setAttribute('srcset', again(img.getAttribute('srcset') ?? ''));
+      img.setAttribute('src', `${img.getAttribute('src')}?held`);
+    }, id);
+
+  test('the show waits for the next photo to arrive', async ({ page }) => {
+    const play = await openHall(page);
+    const held: (() => void)[] = [];
+    await page.route(/[?]held/, (route) => {
+      held.push(() => void route.continue());
+    });
+    await askAgain(page, IDS[1]!);
+    await play.click();
+    await page.clock.runFor(CURTAINS + 5100);
+    expect(await onScreen(page), 'the next photo is not here: the show stays').toBe(IDS[0]);
+    for (const release of held.splice(0)) release();
+    await expect.poll(() => onScreen(page)).toBe(IDS[1]);
+  });
+
+  test('a photo that fails to load does not stop the show', async ({ page }) => {
+    const play = await openHall(page);
+    // the answer comes after the tick, so the show is waiting for it when it is a failure
+    const failed: (() => void)[] = [];
+    await page.route(/[?]held/, (route) => {
+      failed.push(() => void route.fulfill({ status: 404, body: '' }));
+    });
+    await askAgain(page, IDS[1]!);
+    await play.click();
+    await page.clock.runFor(CURTAINS + 5100);
+    expect(await onScreen(page)).toBe(IDS[0]);
+    for (const fail of failed.splice(0)) fail();
+    await expect.poll(() => onScreen(page)).toBe(IDS[1]);
+    await nextPhotoLoaded(page);
+    await page.clock.runFor(5000);
+    expect(await onScreen(page)).toBe(IDS[2]);
+  });
+
   test('play fills the screen, dims the lights and opens the curtains', async ({ page }) => {
     const play = await openHall(page);
     await expect(hall(page)).toHaveAttribute('data-show', 'idle');
@@ -1709,6 +1739,7 @@ test.describe('the projection', () => {
     await page.evaluate(() => document.exitFullscreen());
     await expect(hall(page)).toHaveAttribute('data-show', 'idle');
     await expect(play).toBeFocused();
+    await nextPhotoLoaded(page);
     await page.clock.runFor(10_000);
     await expect(hall(page)).toHaveAttribute('data-show', 'idle');
   });
@@ -1786,10 +1817,12 @@ test.describe('the projection', () => {
     await page.clock.runFor(CURTAINS);
     await expect(hall(page)).toHaveAttribute('data-show', 'playing');
     expect(await onScreen(page)).toBe(IDS[0]);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(4900);
     expect(await onScreen(page)).toBe(IDS[0]);
     await page.clock.runFor(200);
     expect(await onScreen(page)).toBe(IDS[1]);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(5000);
     expect(await onScreen(page)).toBe(IDS[2]);
     // the desk: three seconds a photo, counted from the choice
@@ -1801,19 +1834,23 @@ test.describe('the projection', () => {
     await desk.getByText(/^3\s+s$/).click();
     await expect(desk.getByRole('radio', { name: /^3\s+s$/ })).toBeChecked();
     expect(await onScreen(page), 'a choice of speed never changes the photo').toBe(IDS[2]);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(2900);
     expect(await onScreen(page)).toBe(IDS[2]);
     await page.clock.runFor(200);
     expect(await onScreen(page)).toBe(IDS[3]);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(3000);
     expect(await onScreen(page)).toBe(IDS[4]);
     // and twelve
     await desk.getByText(/^12\s+s$/).click();
+    await nextPhotoLoaded(page);
     await page.clock.runFor(11_900);
     expect(await onScreen(page)).toBe(IDS[4]);
     await page.clock.runFor(200);
     expect(await onScreen(page)).toBe(IDS[5]);
     // one photo into the next: they cross-fade by opacity, nothing else moves
+    await nextPhotoLoaded(page);
     await page.clock.runFor(12_000);
     expect(await animatedProps(page, 'main .cinema__reel')).toEqual(['opacity']);
     expect(await onScreen(page)).toBe(IDS[6]);
@@ -1830,6 +1867,7 @@ test.describe('the projection', () => {
     expect(await page.evaluate(() => !!document.activeElement?.closest('.cinema'))).toBe(true);
     await page.keyboard.press(' ');
     await expect(hall(page)).toHaveAttribute('data-show', 'paused');
+    await nextPhotoLoaded(page);
     await page.clock.runFor(20_000);
     expect(await onScreen(page)).toBe(IDS[0]);
     await page.keyboard.press(' ');
@@ -1845,6 +1883,7 @@ test.describe('the projection', () => {
       expect(await onScreen(page), `${key} to photo ${at + 1}`).toBe(IDS[at]);
     }
     // a step gives the photo its five seconds again, and the last one goes on to the first
+    await nextPhotoLoaded(page);
     await page.clock.runFor(4900);
     expect(await onScreen(page)).toBe(IDS.at(-1));
     await page.clock.runFor(200);
@@ -1879,6 +1918,7 @@ test.describe('the projection', () => {
     expect((await inertness()).marked).toBe(0);
     await play.click();
     await page.clock.runFor(CURTAINS);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(5000);
     expect(await onScreen(page)).toBe(IDS[1]);
     // the page behind the hall is out of reach while the show runs, for a screen reader too
@@ -1914,6 +1954,7 @@ test.describe('the projection', () => {
     // the row is on the photo the show was on
     await expect.poll(() => inRow(page)).toBe(IDS[1]);
     // and nothing moves on
+    await nextPhotoLoaded(page);
     await page.clock.runFor(10_000);
     await expect(hall(page)).toHaveAttribute('data-show', 'idle');
     expect(await inRow(page)).toBe(IDS[1]);
@@ -1938,6 +1979,7 @@ test.describe('the projection', () => {
     const x = width / 2;
     const y = height / 3;
     await page.mouse.move(x, y);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(2900);
     await page.waitForTimeout(300);
     expect(await controlsShown(page)).toBe(1);
@@ -1950,6 +1992,7 @@ test.describe('the projection', () => {
     // a move brings them, and the calm takes them again
     await page.mouse.move(x + 40, y + 10);
     await expect.poll(() => controlsShown(page)).toBe(1);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(2900);
     expect(await controlsShown(page)).toBe(1);
     await page.clock.runFor(200);
@@ -1957,6 +2000,7 @@ test.describe('the projection', () => {
     // so does a key
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => controlsShown(page)).toBe(1);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(3100);
     await expect.poll(() => controlsShown(page)).toBe(0);
     // focus from the keyboard holds them: Tab goes into the controls and round them, never out
@@ -1986,6 +2030,7 @@ test.describe('the projection', () => {
     expect(names[5]).toBe(names[0]);
     await page.keyboard.press('Shift+Tab');
     expect((await focused()).name).toBe('Pult');
+    await nextPhotoLoaded(page);
     await page.clock.runFor(10_000);
     expect(await controlsShown(page), 'focus from the keyboard holds them').toBe(1);
     // the reel and Přehrát are out of reach while the show plays
@@ -1993,6 +2038,7 @@ test.describe('the projection', () => {
     // a click on the hall takes the focus out of them, and the calm takes them away again
     await page.mouse.click(x, y);
     expect((await focused()).inControls).toBe(false);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(3100);
     await expect.poll(() => controlsShown(page)).toBe(0);
     // the open desk holds them
@@ -2001,11 +2047,13 @@ test.describe('the projection', () => {
     await expect(page.locator('#cinema-desk')).toBeVisible();
     await page.mouse.move(x, y);
     await page.mouse.move(x + 40, y);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(10_000);
     expect(await controlsShown(page), 'the open desk holds them').toBe(1);
     await control(page, 'Pult').click();
     await expect(page.locator('#cinema-desk')).toBeHidden();
     await page.mouse.move(x, y);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(3100);
     await expect.poll(() => controlsShown(page)).toBe(0);
     await expect(hall(page)).toHaveAttribute('data-show', 'playing');
@@ -2038,6 +2086,7 @@ test.describe('the projection', () => {
       expect(await lightAboveScreen(page), 'the lights are down').toBeLessThan(0.3);
       expect(s.shown).toBe(IDS[0]);
       // the show never moves on by itself
+      await nextPhotoLoaded(page);
       await page.clock.runFor(20_000);
       expect(await onScreen(page)).toBe(IDS[0]);
       // the visitor steps through it: the arrows and the buttons
@@ -2058,6 +2107,7 @@ test.describe('the projection', () => {
       );
       // there is nothing to pause
       await expect(control(page, 'Pozastavit')).toBeHidden();
+      await nextPhotoLoaded(page);
       await page.clock.runFor(20_000);
       expect(await onScreen(page)).toBe(IDS[0]);
       // and leaving is at once too
@@ -2121,6 +2171,7 @@ test.describe('the projection', () => {
     expect(came.length - before, came.slice(before).join(', ')).toBeLessThanOrEqual(2);
     expect(photos(), 'photos after Přehrát').toEqual([0, 1]);
     // a photo later the third is the next, and still nothing else
+    await nextPhotoLoaded(page);
     await page.clock.runFor(5000);
     await expect.poll(async () => (await pictures())[2]!.loaded).toBe(true);
     await page.waitForTimeout(500);
@@ -2155,6 +2206,7 @@ test.describe('the projection', () => {
     // the mouse goes off the controls and the calm takes them away, with the focus a click left
     const { width, height } = page.viewportSize()!;
     await page.mouse.move(width / 2, height / 3);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(3100);
     await expect.poll(() => controlsShown(page)).toBe(0);
     await page.keyboard.press(' ');
@@ -2165,6 +2217,7 @@ test.describe('the projection', () => {
   test('Animace off in the middle of the show stops it moving on', async ({ page }) => {
     const play = await openHall(page);
     await play.click();
+    await nextPhotoLoaded(page);
     await page.clock.runFor(CURTAINS + 5000);
     expect(await onScreen(page)).toBe(IDS[1]);
     // Animace in the settings, as the head script tells it (head.source.ts)
@@ -2176,6 +2229,7 @@ test.describe('the projection', () => {
       }, on);
     await page.clock.runFor(2000);
     await animace(false);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(20_000);
     expect(await onScreen(page)).toBe(IDS[1]);
     await expect(control(page, 'Pozastavit')).toBeHidden();
@@ -2183,6 +2237,7 @@ test.describe('the projection', () => {
     expect(await onScreen(page)).toBe(IDS[2]);
     // on again: five seconds a photo, from now
     await animace(true);
+    await nextPhotoLoaded(page);
     await page.clock.runFor(4900);
     expect(await onScreen(page)).toBe(IDS[2]);
     await page.clock.runFor(200);
@@ -2191,6 +2246,7 @@ test.describe('the projection', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // the change comes as a task of its own, after which the page has nothing to pause
     await expect(control(page, 'Pozastavit')).toBeHidden();
+    await nextPhotoLoaded(page);
     await page.clock.runFor(20_000);
     expect(await onScreen(page)).toBe(IDS[3]);
   });

@@ -52,6 +52,15 @@ const placement: { tilt: Tilt; tiltSign: 1 | -1; dx: number; dy: number }[] = [
   { tilt: 'md', tiltSign: flip, dx: side * (12 + rand() * 6), dy: 3 + rand() * 4 },
   { tilt: 'lg', tiltSign, dx: -side * (10 + rand() * 6), dy: -2 + rand() * 3 },
 ];
+/**
+ * A print on the board is `--board-print-w` wide (board.css): 66 % of the pile's column up to
+ * 18 rem. The column is the window less 96 px up to 640 px (294 px at 390), so 66 % of it is
+ * 0.66 vw less 63 px, and it reaches 18 rem at 33 rem of window. The widths cover that at 1x to 2x
+ * (probed at 390, 640 and 1440 px in tests/shots/board.spec.ts).
+ */
+const PILE_WIDTHS = [320, 480, 640];
+const PILE_SIZES = '(max-width: 33rem) calc(66vw - 63px), 18rem';
+
 const pile = prints.map((print, k) => ({ print, ...placement[k]! })).reverse();
 /** the label's nudge along the pile, as a share of the print's width */
 const labelAt = ((rand() * 2 - 1) * 0.12).toFixed(3);
@@ -70,6 +79,8 @@ const labelAt = ((rand() * 2 - 1) * 0.12).toFixed(3);
             <Instax
               src={photoFor(print.photo.soubor)}
               alt={print.photo.alt}
+              widths={PILE_WIDTHS}
+              sizes={PILE_SIZES}
               lift={4}
               static
               onLift={3}

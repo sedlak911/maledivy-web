@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { parseCss } from '../../../tools/lib/css-walk';
 import { labAlbums, type LabPhoto } from '../../lab/album-samples';
 import { albumPages, type AlbumInput, type Orientation } from '../../lib/album';
 import { SPEED, SPEEDS } from '../../lib/kino';
@@ -441,6 +443,21 @@ describe('Cinema', () => {
     const checked = radios.filter((tag) => /\schecked\b/.test(tag));
     expect(checked).toHaveLength(1);
     expect(checked[0]).toContain(`value="${SPEED}"`);
+  });
+
+  it('without the Popover API the desk and its button are not there', () => {
+    const css = readFileSync(resolve(__dirname, 'cinema.css'), 'utf8');
+    const hidden = parseCss(css, 'cinema.css')
+      .declarations.filter(
+        (d) =>
+          d.atRules.some((a) => a.includes('@supports not selector(:popover-open)')) &&
+          d.prop === 'display' &&
+          d.value === 'none',
+      )
+      .map((d) => d.selector)
+      .join(', ');
+    expect(hidden).toContain('.cinema__desk');
+    expect(hidden).toContain('.cinema__control[popovertarget]');
   });
 
   it('an album without photos draws no hall', async () => {

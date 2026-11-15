@@ -135,3 +135,30 @@ export async function choose(form: Locator, name: string) {
   await calm(form.page());
   await form.getByRole('radio', { name, exact: true }).check();
 }
+
+/** the width `sizes` tells the browser a picture shows at, at this viewport */
+export const sizesInPx = (page: Page, sizes: string) =>
+  page.evaluate((sizes) => {
+    for (const entry of ((depth = 0) =>
+      [...sizes]
+        .reduce<string[]>(
+          (parts, ch) => {
+            depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+            if (ch === ',' && depth === 0) parts.push('');
+            else parts[parts.length - 1] += ch;
+            return parts;
+          },
+          [''],
+        )
+        .map((e) => e.trim()))()) {
+      const media = entry.match(/^\(.*?\)(?=\s)/)?.[0];
+      if (media && !matchMedia(media).matches) continue;
+      const probe = document.createElement('div');
+      probe.style.cssText = `position: absolute; inline-size: ${entry.slice(media?.length ?? 0)}`;
+      document.body.append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width;
+    }
+    return null;
+  }, sizes);

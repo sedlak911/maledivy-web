@@ -456,6 +456,16 @@
     pointer-events: auto;
   }
 
+  /* no Popover API (iOS 16 and older, Chrome before 114, Firefox before 125): the desk would be a
+     plain block pinned to the top of the window and its button dead. The speed stays at its default
+     and the show works as it does */
+  @supports not selector(:popover-open) {
+    .cinema__desk,
+    .cinema__control[popovertarget] {
+      display: none;
+    }
+  }
+
   .cinema__bar {
     justify-content: center;
     anchor-name: --cinema-desk;
