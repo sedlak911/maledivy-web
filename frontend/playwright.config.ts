@@ -18,6 +18,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     locale: 'cs-CZ',
     colorScheme: 'light',
+    // a failure leaves a trace to open; retries stay 0 (an unreliable test is fixed, not repeated)
+    trace: 'retain-on-failure',
   },
   webServer: {
     // Astro 7 auto-backgrounds dev/preview when it detects an AI agent, which Playwright reports

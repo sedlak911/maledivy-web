@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
+import { frontMatter } from '../../tools/lib/front-matter';
 import { formatAddress } from './format';
 import {
   articleSchema,
@@ -18,12 +18,6 @@ import {
 const root = new URL('../content/', import.meta.url);
 const json = (name: string) => JSON.parse(readFileSync(new URL(`${name}.json`, root), 'utf8'));
 const values = (name: string) => Object.values(json(name)) as Record<string, unknown>[];
-
-/** an article's front matter, read as the YAML it is (quoted or not), and its body */
-function frontMatter(source: string): { data: Record<string, unknown>; body: string } {
-  const [, front, body] = source.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)!;
-  return { data: parse(front!) as Record<string, unknown>, body: body! };
-}
 
 describe('the real content', () => {
   it('front matter is read with its values quoted or not', () => {

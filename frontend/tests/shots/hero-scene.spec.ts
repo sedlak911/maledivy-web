@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { expect, type Page, test } from './base';
+import { scrollTrack, trackSettled } from './helpers';
 import { SEA_BACK, SEA_FRONT, seaProfile, SEA_TILE } from '../../tools/generate-edges';
 
 /**
@@ -8,27 +9,6 @@ import { SEA_BACK, SEA_FRONT, seaProfile, SEA_TILE } from '../../tools/generate-
  */
 async function open(page: Page, path = '/') {
   await page.goto(path, { waitUntil: 'networkidle' });
-}
-
-/**
- * Where the hero's track ends, as hero.ts reckons it: the sheet's top edge passes under the bars,
- * the page's own scroll padding below the window's top (more while the notice is open)
- */
-const trackEnd = (page: Page) =>
-  page.evaluate(() => {
-    const first = document.querySelector('.first-screen')!;
-    const margin = parseFloat(getComputedStyle(first).marginBlockEnd);
-    const bars =
-      parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
-    return Math.floor(first.getBoundingClientRect().bottom + window.scrollY + margin - bars);
-  });
-
-async function scrollTrack(page: Page, fraction: number) {
-  const end = await trackEnd(page);
-  await page.evaluate(
-    (top) => window.scrollTo({ top, behavior: 'instant' }),
-    Math.round(end * fraction),
-  );
 }
 
 test.describe('the top of the sea', () => {
@@ -50,7 +30,7 @@ test.describe('the top of the sea', () => {
           }`,
       });
       await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
-      await page.waitForTimeout(1300);
+      await trackSettled(page);
       const top = await page.evaluate(
         () => document.querySelector('.hero-sea__track--back')!.getBoundingClientRect().top,
       );
@@ -1014,7 +994,6 @@ test.describe('the way out', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     await scrollTrack(page, 1);
-    await page.waitForTimeout(800);
     const back = await page.locator('.hero-group--back').evaluate((el) => {
       const style = getComputedStyle(el);
       return { visibility: style.visibility, opacity: style.opacity, position: style.position };
@@ -1041,7 +1020,6 @@ test.describe('the way out', () => {
     const seen: { opacity: number; beachTop: number }[] = [];
     for (const fraction of [0.1, 0.35, 0.62, 0.75]) {
       await scrollTrack(page, fraction);
-      await page.waitForTimeout(900);
       seen.push(await read());
     }
     expect(
@@ -1068,7 +1046,6 @@ test.describe('the way out', () => {
       }));
     const start = await tops();
     await scrollTrack(page, 0.62);
-    await page.waitForTimeout(900);
     const end = await tops();
     expect(end.beach - start.beach, 'the beach is on its way out').toBeGreaterThan(50);
     expect(end.fog - start.fog).toBeGreaterThanOrEqual(0.9 * (end.beach - start.beach));
@@ -1078,7 +1055,6 @@ test.describe('the way out', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     await scrollTrack(page, 1);
-    await page.waitForTimeout(800);
     await expect(page.locator('.hero-group--front')).toBeHidden();
   });
 });

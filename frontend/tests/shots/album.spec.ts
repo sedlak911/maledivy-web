@@ -760,7 +760,10 @@ test('a cover asks for the width it shows at with three albums on a shelf (640 a
   page,
 }, testInfo) => {
   // one project is enough: `sizes` reads the viewport, not the engine
-  test.skip(testInfo.project.name !== testInfo.config.projects[0]!.name);
+  test.skip(
+    testInfo.project.name !== 'mobile-390',
+    'one project is enough: sizes reads the viewport',
+  );
   for (const width of [640, 900]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [routes.gallery, '/lab/police/']) {
@@ -941,7 +944,10 @@ test('the quick viewer shows every photo of the album, in its order, once', asyn
 test('the quick viewer asks for the width its photos show at on a small tablet (640 px)', async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== testInfo.config.projects[0]!.name);
+  test.skip(
+    testInfo.project.name !== 'mobile-390',
+    'one project is enough: sizes reads the viewport',
+  );
   await page.setViewportSize({ width: 640, height: 900 });
   await open(page, VIEWER_LAB);
   const pictures = await page.locator('main .quick-viewer img').evaluateAll((imgs) =>

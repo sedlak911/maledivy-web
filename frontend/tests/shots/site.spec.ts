@@ -9,7 +9,16 @@ import { routes } from '../../src/lib/routes';
 import { BUDGET } from '../../tools/lib/budget';
 import { contrastRatio } from '../../tools/lib/contrast';
 import { parseDesignMd } from '../../tools/tokens-from-design';
-import { animatedProps, clickInBar, cookieNoteClosed, openSettings, settled } from './helpers';
+import {
+  animatedProps,
+  clickInBar,
+  cookieNoteClosed,
+  openSettings,
+  productionDir,
+  productionPage,
+  settled,
+} from './helpers';
+import { frontMatter } from '../../tools/lib/front-matter';
 
 /**
  * What the site is built from right now. Tests about real pages read it, so confirming a text or
@@ -694,7 +703,7 @@ test.describe('the story', () => {
   });
 
   test('the production page has no rip and no story', async ({ page }) => {
-    const built = readFileSync('node_modules/.cache/dist-prod/index.html', 'utf8');
+    const built = productionPage('/');
     expect(built.match(/class="sheet(?: [^"]*)?"/g)?.length).toBe(1);
     expect(built).not.toContain('class="rip');
     expect(built).not.toContain('id="pribeh"');
@@ -751,7 +760,7 @@ test.describe('the landing page', () => {
   });
 
   test('an unconfirmed day leaves the whole width to the camp', async () => {
-    const built = readFileSync('node_modules/.cache/dist-prod/o-nas/index.html', 'utf8');
+    const built = productionPage('/o-nas/');
     const hasDay = /<section[^>]* id="?den"?/.test(built);
     expect(/class="about-pair about-pair--two"/.test(built)).toBe(hasDay);
     expect(/<div class="about-pair__day"/.test(built)).toBe(hasDay);
@@ -1814,10 +1823,9 @@ test.describe('the cookie note', () => {
  * The tests read privacy.md, so confirming the text (deleting `draft: true`) turns none of them red.
  */
 test.describe('the privacy page', () => {
-  const PROD = 'node_modules/.cache/dist-prod';
   /** read in the tests, not when the file loads: without privacy.md only these fail */
-  const privacyFront = () => readFileSync('src/content/privacy.md', 'utf8').split('---')[1]!;
-  const privacyDraft = () => /^draft: true$/m.test(privacyFront());
+  const privacyData = () => frontMatter(readFileSync('src/content/privacy.md', 'utf8')).data;
+  const privacyDraft = () => privacyData().draft === true;
   const draftOnly = 'only while privacy.md waits for the owner (draft: true)';
   /** a storage key is a constant named …KEY in a script the site ships (src/dev never ships) */
   const KEY = /\b[A-Z_]*KEY = '([^']+)'/g;
@@ -1862,7 +1870,7 @@ test.describe('the privacy page', () => {
   test('in the lab the privacy page carries the draft note', async ({ page }) => {
     test.skip(!privacyDraft(), draftOnly);
     await open(page, routes.privacy);
-    const title = privacyFront().match(/^nazev: '?([^'\n]+)'?$/m)![1]!;
+    const title = String(privacyData().nazev);
     await expect(page.locator('h1')).toHaveText(title);
     await expect(page.locator('main [data-draft]')).toHaveText(cs.draft);
   });
@@ -1884,6 +1892,7 @@ test.describe('the privacy page', () => {
 
   test('in production there is no privacy page and nothing links to it', async () => {
     test.skip(!privacyDraft(), draftOnly);
+    const PROD = productionDir();
     expect(existsSync(`${PROD}${routes.privacy}index.html`)).toBe(false);
     const pages = (readdirSync(PROD, { recursive: true }) as string[]).filter((file) =>
       file.endsWith('.html'),
@@ -2347,7 +2356,7 @@ test.describe('gallery preview, other events, references', () => {
     }
     // and production never leads to an album page it does not build: an album shows in the
     // preview by photos of its own, and its drafts are not those
-    const DIST = 'node_modules/.cache/dist-prod';
+    const DIST = productionDir();
     const built = readFileSync(`${DIST}/index.html`, 'utf8');
     for (const [, href] of built.matchAll(/href="(\/galerie\/[^"]+)"/g)) {
       expect(existsSync(`${DIST}${href}index.html`), href).toBe(true);
@@ -2377,7 +2386,7 @@ test.describe('gallery preview, other events, references', () => {
     expect(await first(LANDING)).toBe(onShelf);
     // production leaves the drafts out and the two still agree (an album of drafts alone, as
     // tabor-2026 is today, leads both to Rajče)
-    const DIST = 'node_modules/.cache/dist-prod';
+    const DIST = productionDir();
     const built = async (file: string, selector: string) => {
       const html = readFileSync(`${DIST}/${file}`, 'utf8');
       await page.setContent(html.replace(/<script[\s\S]*?<\/script>/g, ''));
@@ -2840,7 +2849,7 @@ test.describe('the gallery', () => {
       await expect(page.locator(`main a[href="${album.externi}"]`), id).toHaveCount(1);
     }
     // production leaves the drafts out: an album of drafts alone is one with only Rajče there
-    const DIST = 'node_modules/.cache/dist-prod';
+    const DIST = productionDir();
     const shelf = readFileSync(`${DIST}/galerie/index.html`, 'utf8');
     const sitemap = readFileSync(`${DIST}/sitemap.xml`, 'utf8');
     for (const [id, album] of albums) {
@@ -2879,7 +2888,7 @@ test.describe('the gallery', () => {
 
     // production leaves the drafts out: an album has a viewer there only with a published photo,
     // and today none has one, so none is built; and the sitemap never lists a viewer
-    const DIST = 'node_modules/.cache/dist-prod';
+    const DIST = productionDir();
     for (const [id, album] of albums) {
       const own = album.fotky.some((foto) => !foto.draft);
       expect(existsSync(`${DIST}/galerie/${id}/prohlizec/index.html`), id).toBe(own);
@@ -2912,7 +2921,7 @@ test.describe('the gallery', () => {
 
     // production leaves the drafts out: an album has a cinema there only with a published photo.
     // Today none has one, so no cinema is built at all; and the sitemap never lists one
-    const DIST = 'node_modules/.cache/dist-prod';
+    const DIST = productionDir();
     const own = albums.filter(([, album]) => album.fotky.some((foto) => !foto.draft));
     const built = readdirSync(`${DIST}/galerie`).filter((dir) =>
       existsSync(`${DIST}/galerie/${dir}/kino/index.html`),
@@ -2943,7 +2952,7 @@ test.describe('the gallery', () => {
       .filter((a) => a.fotky.length > 0 || a.externi)
       .toSorted((a, b) => b.rok - a.rok || EVENT_ORDER[a.typ] - EVENT_ORDER[b.typ]);
 
-    const DIST = 'node_modules/.cache/dist-prod';
+    const DIST = productionDir();
     const html = readFileSync(`${DIST}/galerie/index.html`, 'utf8');
     await page.setContent(html.replace(/<script[\s\S]*?<\/script>/g, ''));
     const covers = await page.locator('.shelf__album').evaluateAll((els) =>
@@ -3058,7 +3067,7 @@ test.describe('the gallery', () => {
 
     // and as production builds it, without the drafts (playwright.config.ts builds it first); an
     // album of drafts alone has no page there
-    const file = 'node_modules/.cache/dist-prod/galerie/tabor-2026/index.html';
+    const file = `${productionDir()}/galerie/tabor-2026/index.html`;
     const published = albumOf('tabor-2026').fotky.filter((foto) => !foto.draft);
     expect(existsSync(file)).toBe(published.length > 0);
     if (published.length === 0) return;
@@ -3273,7 +3282,7 @@ test.describe('the whole site', () => {
     }));
     // the CSS a visitor gets: the production build, which never carries a draft theme (the lab build
     // served here does)
-    const DIST = 'node_modules/.cache/dist-prod';
+    const DIST = productionDir();
     const built = readFileSync(`${DIST}/index.html`, 'utf8');
     const linked = [...built.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map(
       ([, href]) => readFileSync(`${DIST}${href}`, 'utf8'),
@@ -3779,12 +3788,6 @@ test.describe('how the page reads', () => {
     await open(page);
     await expect(page.locator('#termin').locator(pay)).toHaveCount(2);
   });
-
-  // The owner has not given the leader's photo yet (docs/obsah-chybi.md lists it). When
-  // team.json has `foto` + `fotoDraft: true` for the main leader, un-skip: the production index.html
-  // must not contain the photo; the lab build shows it by the leader's name with the note
-  // "Návrh, čeká na potvrzení".
-  test.skip("the leader's photo is a draft", async () => {});
 
   test('on a phone the camp card is short and its text runs level', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

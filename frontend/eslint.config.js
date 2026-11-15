@@ -24,6 +24,14 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    // an `expect` nobody awaits passes without checking anything (code review G6)
+    files: ['tests/**/*.ts'],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: { '@typescript-eslint/no-floating-promises': 'error' },
+  },
+  {
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],

@@ -19,7 +19,8 @@ export default defineConfig({
   // a page is measured up to four times, one of them on Slow 4G
   timeout: 180_000,
   reporter: [['list']],
-  use: { ...base.use, baseURL: `http://localhost:${PORT}` },
+  // no trace: recording one would weigh on what is measured
+  use: { ...base.use, trace: 'off', baseURL: `http://localhost:${PORT}` },
   webServer: {
     // the production build of its own, so a run of tests/shots beside it does not swap its files
     command: `LAB_ENABLED= npx astro build --outDir ${DIST} && node tools/serve-dist.mjs ${PORT} ${DIST}`,

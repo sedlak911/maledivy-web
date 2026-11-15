@@ -162,3 +162,74 @@ export const sizesInPx = (page: Page, sizes: string) =>
     }
     return null;
   }, sizes);
+
+export { productionDir, productionPage } from '../../tools/lib/production-build';
+
+/**
+ * Where the hero's track ends, as hero.ts reckons it: the sheet's top edge passes under the bars,
+ * the page's own scroll padding below the window's top (more while the notice is open)
+ */
+export const trackEnd = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const first = document.querySelector('.first-screen')!;
+    const margin = parseFloat(getComputedStyle(first).marginBlockEnd);
+    const bars =
+      parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
+    return Math.floor(first.getBoundingClientRect().bottom + window.scrollY + margin - bars);
+  });
+
+/**
+ * Waits until the collage has caught up with the scroll (code review G3): the transform and the
+ * opacity of every layer stay the same for five frames in a row, at most 3 000 ms. It counts
+ * animation frames, which under `stopClock` run only on `page.clock.runFor`: do not use it there.
+ */
+export async function trackSettled(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const layers = [
+          ...document.querySelectorAll(
+            '.hero-sky, .hero-sun, .hero-clouds, .hero-sea, .hero-beach, .hero-palm, .hero-group--front',
+          ),
+        ];
+        const read = () =>
+          layers
+            .map((el) => {
+              const style = getComputedStyle(el);
+              return `${style.transform}|${style.opacity}`;
+            })
+            .join(';');
+        const started = performance.now();
+        let last = read();
+        let same = 0;
+        const frame = () => {
+          const now = read();
+          same = now === last ? same + 1 : 0;
+          last = now;
+          if (same >= 5 || performance.now() - started > 3000) done();
+          else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }),
+  );
+}
+
+/**
+ * Jumps to a fraction of the hero's track and waits for the collage to arrive: at the end of the
+ * track for the hero's own `data-hero-done`, then until the layers stand still.
+ */
+export async function scrollTrack(page: Page, fraction: number): Promise<void> {
+  const end = await trackEnd(page);
+  await page.evaluate(
+    (top) => window.scrollTo({ top, behavior: 'instant' }),
+    Math.round(end * fraction),
+  );
+  if (fraction === 1) {
+    await page.waitForFunction(
+      () => document.querySelector('.first-screen')?.hasAttribute('data-hero-done'),
+      undefined,
+      { timeout: 3000 },
+    );
+  }
+  await trackSettled(page);
+}

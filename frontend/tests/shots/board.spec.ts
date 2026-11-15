@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from './base';
-import { sizesInPx } from './helpers';
+import { productionPage, sizesInPx } from './helpers';
+import { frontMatter } from '../../tools/lib/front-matter';
+import type { ArticleData } from '../../src/lib/schemas';
 import { pragueDay } from '../../src/lib/format';
 import { routes } from '../../src/lib/routes';
 
@@ -304,15 +306,17 @@ test('a pile’s label climbs the same share of its print at every width', async
 
 /** the articles as their files have them, so these tests stay true when the owner adds one */
 const articles = readdirSync('src/content/articles').map((file) => {
-  const head = readFileSync(`src/content/articles/${file}`, 'utf8').split('---')[1]!;
-  const get = (key: string) => head.match(new RegExp(`^${key}: '?([^'\\n]*)'?$`, 'm'))?.[1];
+  const data = frontMatter(readFileSync(`src/content/articles/${file}`, 'utf8')).data as Pick<
+    ArticleData,
+    'datum' | 'stitek' | 'konani' | 'album' | 'draft'
+  >;
   return {
     id: file.replace(/\.md$/, ''),
-    datum: get('datum')!,
-    stitek: get('stitek')!,
-    konani: get('konani'),
-    album: get('album'),
-    draft: get('draft') === 'true',
+    datum: String(data.datum),
+    stitek: data.stitek,
+    konani: data.konani,
+    album: data.album,
+    draft: data.draft === true,
   };
 });
 
@@ -416,7 +420,7 @@ test.describe('/aktuality/', () => {
     >;
     const published = (album: string) =>
       (gallery[album]?.fotky ?? []).filter((photo) => !photo.draft).length;
-    const built = readFileSync('node_modules/.cache/dist-prod/aktuality/index.html', 'utf8');
+    const built = productionPage(routes.news);
     await page.setContent(built.replace(/<script[\s\S]*?<\/script>/g, ''));
     const piles = await page.locator('.board__item--prints').evaluateAll((els) =>
       els.map((el) => ({

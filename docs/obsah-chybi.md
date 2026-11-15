@@ -17,7 +17,7 @@ Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se 
 ## Lidé (`frontend/src/content/team.json`)
 
 - **Dopis** rodičům od hlavního vedoucího (`dopis` u `marek`): bez něj se nezobrazí.
-- Fotky hlavního vedoucího, zdravotnice a instruktorů (`foto`): dnes papírový štítek se jménem. Vybíráš je ty (GDPR).
+- Fotky hlavního vedoucího, zdravotnice a instruktorů (`foto`): dnes papírový štítek se jménem. Vybíráš je ty (GDPR). Fotku hlavního vedoucího zapiš poprvé s `fotoDraft: true`. Produkce ji neukáže, lab ano, s poznámkou Návrh, čeká na potvrzení.
 - **Role podle majitele (9. 11. 2026):** Marek Holčák hlavní vedoucí, Dominik Sedlák program, Kateřina Čerteková účetní a kuchařka, Vendy Poláčková zdravotnice, Michal Sedlák hospodář, ostatní oddíloví vedoucí. Čiči je oddílová vedoucí a výtvarnice, kreslí pamětní listy (půjdou do Ke stažení). `team.json` má ze starého webu Dominika a Kateřinu jako zástupce hlavního vedoucího: potvrdit, jestli platí i to, a složení týmu 2027. Dořeší se v kroku s obrazy (review P27).
 - **Portréty z obrazů na stanech 2026** (malované, v kostýmech) jsou v `media/tym/obrazy-2026/` jako zástupné pro obrazy v O nás. Skutečnou fotku hlavního vedoucího na kartu tábora dodá majitel.
 - Fotka pro obraz v O nás (P27): svislá společná fotka z tábora; soubor do `media/`, název a popis do `landing.json` → `obraz`.

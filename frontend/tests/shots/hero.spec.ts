@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { type Browser, expect, type Page, test, type TestInfo } from './base';
 import sharp from 'sharp';
+import { retryHung } from '../../tools/lib/retry';
 import {
   calm,
   choose,
@@ -8,7 +9,10 @@ import {
   cookieNoteClosed,
   GEAR,
   openSettings,
+  productionPage,
+  scrollTrack,
   stopClock,
+  trackSettled,
 } from './helpers';
 
 /**
@@ -214,27 +218,6 @@ test.describe('the first screen', () => {
   });
 });
 
-/**
- * Where the hero's track ends, as hero.ts reckons it: the sheet's top edge passes under the bars,
- * the page's own scroll padding below the window's top (more while the notice is open)
- */
-const trackEnd = (page: Page) =>
-  page.evaluate(() => {
-    const first = document.querySelector('.first-screen')!;
-    const margin = parseFloat(getComputedStyle(first).marginBlockEnd);
-    const bars =
-      parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
-    return Math.floor(first.getBoundingClientRect().bottom + window.scrollY + margin - bars);
-  });
-
-async function scrollTrack(page: Page, fraction: number) {
-  const end = await trackEnd(page);
-  await page.evaluate(
-    (top) => window.scrollTo({ top, behavior: 'instant' }),
-    Math.round(end * fraction),
-  );
-}
-
 const matrix = (page: Page, selector: string) =>
   page
     .locator(selector)
@@ -301,7 +284,6 @@ test.describe('the scroll', () => {
   test('each layer ends where DESIGN.md says', async ({ page }) => {
     await open(page);
     await scrollTrack(page, 1);
-    await page.waitForTimeout(800);
     for (const [selector, scale, angle] of END) {
       // a phone has one palm
       if (!(await page.locator(selector).first().isVisible())) continue;
@@ -339,7 +321,7 @@ test.describe('the scroll', () => {
       () => document.querySelector('#termin')!.getBoundingClientRect().top + window.scrollY - 240,
     );
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
-    await page.waitForTimeout(800);
+    await trackSettled(page);
     const order = await page.evaluate(() => {
       const card = document.querySelector('#termin')!.getBoundingClientRect();
       const stack = document.elementsFromPoint(card.left + card.width / 2, card.top + 200);
@@ -373,7 +355,6 @@ test.describe('the scroll', () => {
   test('half way the beach still lies over the sheet', async ({ page }) => {
     await open(page);
     await scrollTrack(page, 0.5);
-    await page.waitForTimeout(800);
     expect(await visibility(page, '.hero-group--front')).toBe('visible');
     expect(await visibility(page, '.hero-group--back')).toBe('visible');
   });
@@ -381,7 +362,6 @@ test.describe('the scroll', () => {
   test('scrolling back rebuilds the collage', async ({ page }) => {
     await open(page);
     await scrollTrack(page, 1);
-    await page.waitForTimeout(800);
     await scrollTrack(page, 0);
     await expect.poll(async () => (await matrix(page, '.hero-beach')).scale).toBe(1);
     await expect.poll(() => visibility(page, '.hero-group--front')).toBe('visible');
@@ -436,7 +416,6 @@ test.describe('the scroll', () => {
   test('changing the setting on a running page undoes it all', async ({ page }) => {
     await open(page);
     await scrollTrack(page, 0.4);
-    await page.waitForTimeout(800);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('html')).not.toHaveClass(/hero-anim/);
     await expect(page.locator('.hero-group--front')).toHaveCSS('position', 'absolute');
@@ -488,7 +467,7 @@ test.describe('the scroll', () => {
           await page.goBack({ waitUntil: 'networkidle' });
         }
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-        await page.waitForTimeout(800);
+        await trackSettled(page);
         expect(await visibility(page, '.hero-group--front')).toBe('hidden');
         // and it got there: a glide stopped on its way leaves the visitor somewhere above it
         const top = await page.evaluate(
@@ -630,7 +609,6 @@ test.describe('the scroll', () => {
       page.locator('.hero-beach').evaluate((el) => el.getBoundingClientRect().bottom);
     expect(await beachBottom()).toBeGreaterThanOrEqual(844);
     await scrollTrack(page, 0.3);
-    await page.waitForTimeout(800);
     const y = await page.evaluate(() => window.scrollY);
     await page.setViewportSize({ width: 390, height: 900 });
     await page.waitForTimeout(300);
@@ -640,7 +618,7 @@ test.describe('the scroll', () => {
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThanOrEqual(1);
     await scrollTrack(page, 0);
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.waitForTimeout(800);
+    await trackSettled(page);
     expect(await beachBottom()).toBeGreaterThanOrEqual(900);
   });
 
@@ -896,9 +874,7 @@ test.describe('the idle loops', () => {
     const allPaused = async () => (await loops(page)).every((loop) => loop.state === 'paused');
     expect(await allPaused()).toBe(true);
     await scrollTrack(page, 1);
-    await page.waitForTimeout(800);
     await scrollTrack(page, 0);
-    await page.waitForTimeout(800);
     expect(await allPaused()).toBe(true);
     const form = await openSettings(page);
     await expect(form.getByRole('radio', { name: 'Vypnuté' })).toBeChecked();
@@ -989,7 +965,7 @@ test.describe('the palm', () => {
 });
 
 test.describe('the year in the hero', () => {
-  const production = () => readFileSync('node_modules/.cache/dist-prod/index.html', 'utf8');
+  const production = () => productionPage('/');
 
   test('the landing shows no year and no word under the logo (review P8)', async ({ page }) => {
     await open(page);
@@ -1795,19 +1771,15 @@ test.describe('the notice comes with the menu', () => {
 const cached = test.extend<object, { cacheChromium: Browser }>({
   cacheChromium: [
     async ({ playwright }, use) => {
-      let browser: Browser | undefined;
-      for (let attempt = 1; !browser; attempt++) {
-        try {
-          browser = await playwright.chromium.launch({
+      const browser = await retryHung(
+        () =>
+          playwright.chromium.launch({
             channel: 'chromium',
             ignoreDefaultArgs: ['--disable-back-forward-cache'],
             timeout: 15_000,
-          });
-        } catch (error) {
-          if (attempt === 3) throw error;
-          console.warn(`[cacheChromium] launch ${attempt} hung, trying again`);
-        }
-      }
+          }),
+        { label: 'cacheChromium launch' },
+      );
       await use(browser);
       await browser.close();
     },
@@ -1829,10 +1801,14 @@ async function cachedPage(
 ) {
   const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId, locale } =
     project.use;
-  const context = await browser.newContext({
-    ...{ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId },
-    ...{ locale, colorScheme: 'light' },
-  });
+  const context = await retryHung(
+    () =>
+      browser.newContext({
+        ...{ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, timezoneId },
+        ...{ locale, colorScheme: 'light' },
+      }),
+    { label: 'cacheChromium context', onLate: (late) => late.close() },
+  );
   if (stopped) {
     await context.clock.install({ time: new Date(time) });
     await context.clock.pauseAt(new Date(+new Date(time) + 1000));
