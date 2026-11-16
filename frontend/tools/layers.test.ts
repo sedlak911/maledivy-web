@@ -244,7 +244,9 @@ describe('!important', () => {
       'tools/lib/__fixtures__/important-comments.astro:4 !important (in a string)',
     ]);
   });
+});
 
+describe('the root of a later layer', () => {
   it('nothing in a later layer sets on the root what tokens.css sets for a light, a phase or a season', () => {
     expect(rootOverrides(cssDeclarations(), layerOrder())).toEqual([]);
   });

@@ -756,12 +756,64 @@ describe('checkInlineScripts: what the CSP would block', () => {
       '/: an inline handler the CSP will block (onclick)',
     ]);
     expect(checkInlineScripts([page('/', '<a href="javascript:x()">')], head)).toEqual([
-      '/: a javascript: link the CSP will block',
+      '/: a javascript: URL the CSP will block (href)',
+    ]);
+  });
+
+  it('a javascript: URL in any attribute is refused', () => {
+    expect(
+      checkInlineScripts(
+        [
+          page(
+            '/',
+            `<a href="javascript:x()"><iframe src='javascript:y'><form action=javascript:z>`,
+          ),
+        ],
+        head,
+      ),
+    ).toEqual([
+      '/: a javascript: URL the CSP will block (href)',
+      '/: a javascript: URL the CSP will block (src)',
+      '/: a javascript: URL the CSP will block (action)',
     ]);
   });
 });
 
 describe('checkBuiltSite: pictures', () => {
+  it('an id twice on a page is refused, once for each id', () => {
+    expect(
+      checkBuiltSite(
+        [
+          page(
+            '/',
+            '<nav id="site-menu"></nav><li id="site-menu"></li><p id=a></p><p id="a"><b id="a">',
+          ),
+        ],
+        nothingElse,
+      ),
+    ).toEqual(['/: id "site-menu" twice', '/: id "a" twice']);
+  });
+
+  it('reads attributes in single quotes and without quotes', () => {
+    expect(
+      checkBuiltSite([page('/', "<img src='/a.webp'><img src=/b.webp>")], nothingElse),
+    ).toEqual(['/: missing file /a.webp', '/: missing file /b.webp']);
+  });
+
+  it('a preload and an inline style name pictures too', () => {
+    expect(
+      checkBuiltSite(
+        [
+          page(
+            '/',
+            `<link rel="preload" as="image" imagesrcset="/p1.webp 1x, /p2.webp 2x"><div style="background-image: url('/c.webp')">`,
+          ),
+        ],
+        nothingElse,
+      ),
+    ).toEqual(['/: missing file /p1.webp', '/: missing file /p2.webp', '/: missing file /c.webp']);
+  });
+
   it('a picture the page names must be in the build', () => {
     expect(
       checkBuiltSite(

@@ -82,15 +82,18 @@ export function checkBuiltImages(images: BuiltImage[], originals: Set<string>): 
   ]);
 }
 
+/** the values of an attribute in source order: in double quotes, in single quotes or bare (`name=value` up to a space or `>`) */
 const attribute = (html: string, name: string) =>
-  [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((m) => m[1]!);
+  [
+    ...html.matchAll(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'g')),
+  ].map((m) => m[1] ?? m[2] ?? m[3]!);
 
 /** a tag as it opens, a `>` inside a quoted value does not end it */
 const START_TAG = /<[a-z][a-z0-9-]*(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
 
 /**
- * The CSP lets one inline script through, the hashed one of the head (ADR 0016): any other
- * `<script>` without `src` (a data block apart), any `on…=` handler and any `javascript:` link
+ * The CSP lets one inline script through, the hashed one of the head (ADR 0005, 0008, 0020): any other
+ * `<script>` without `src` (a data block apart), any `on…=` handler and any `javascript:` URL
  * would be blocked without a word in the browser.
  */
 export function checkInlineScripts(pages: BuiltPage[], headScript: string): string[] {
@@ -103,14 +106,14 @@ export function checkInlineScripts(pages: BuiltPage[], headScript: string): stri
           body!.trim() !== headScript.trim(),
       )
       .map(() => `${path}: an inline script the CSP will block`),
-    ...[...html.matchAll(START_TAG)].flatMap(([tag]) =>
-      [...tag.matchAll(/\s(on[a-z]+)\s*=/gi)].map(
+    ...[...html.matchAll(START_TAG)].flatMap(([tag]) => [
+      ...[...tag.matchAll(/\s(on[a-z]+)\s*=/gi)].map(
         (m) => `${path}: an inline handler the CSP will block (${m[1]!.toLowerCase()})`,
       ),
-    ),
-    ...(/\shref\s*=\s*["']?\s*javascript:/i.test(html)
-      ? [`${path}: a javascript: link the CSP will block`]
-      : []),
+      ...[...tag.matchAll(/\s([a-z][a-z0-9-]*)\s*=\s*["']?\s*javascript:/gi)].map(
+        (m) => `${path}: a javascript: URL the CSP will block (${m[1]!.toLowerCase()})`,
+      ),
+    ]),
   ]);
 }
 
@@ -123,6 +126,10 @@ export function checkBuiltSite(
   const idsOf = new Map(pages.map((page) => [page.path, new Set(attribute(page.html, 'id'))]));
 
   for (const { path, html } of pages) {
+    const ids = attribute(html, 'id');
+    for (const id of new Set(ids)) {
+      if (ids.indexOf(id) !== ids.lastIndexOf(id)) problems.push(`${path}: id "${id}" twice`);
+    }
     // the mark of DraftNote, not its words: a reworded note must not switch this off
     if (/<[a-z][^>]*\sdata-draft[\s>=]/.test(html)) problems.push(`${path}: unconfirmed text`);
     if (/sample-(instax|drone|gopro|phone)/.test(html)) problems.push(`${path}: sample picture`);
@@ -147,6 +154,13 @@ export function checkBuiltSite(
     // a picture the page names is in the build (the pruning of unused photos must not take it)
     const pictures = [
       ...attribute(html, 'src'),
+      // the candidates of a preload and the urls of an inline style, as for `srcset`
+      ...attribute(html, 'imagesrcset').flatMap((set) =>
+        set.split(',').map((candidate) => candidate.trim().split(/\s+/)[0]!),
+      ),
+      ...attribute(html, 'style').flatMap((style) =>
+        [...style.matchAll(/url\(\s*['"]?([^'")]+?)['"]?\s*\)/g)].map((m) => m[1]!),
+      ),
       ...attribute(html, 'srcset').flatMap((set) =>
         set.split(',').map((candidate) => candidate.trim().split(/\s+/)[0]!),
       ),

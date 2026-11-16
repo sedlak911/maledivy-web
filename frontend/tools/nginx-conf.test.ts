@@ -17,6 +17,25 @@ function prefixLocation(path: string): string | undefined {
   return new RegExp(`location \\^~ ${escaped} \\{([^}]*)\\}`).exec(conf)?.[1];
 }
 
+/** folders of public/ with fixed file names: a week of cache is the trade-off */
+const WEEK: Record<string, string> = {
+  brand: 'the nav logo and the share image keep fixed names and change rarely',
+  edges: 'the generated edges keep fixed names and change rarely',
+  textures: 'the generated textures keep fixed names and change rarely',
+};
+/** folders of public/ that must not get the week, each with its reason */
+const NOT_WEEK: Record<string, string> = {};
+
+/** the folders the week-cache location of nginx.conf names */
+function weekFolders(): string[] {
+  const m =
+    /location ~ \^\/\(([a-z|]+)\)\/ \{\s*add_header Cache-Control "public, max-age=604800"/.exec(
+      conf,
+    );
+  expect(m, 'the week-cache location').not.toBeNull();
+  return m![1].split('|');
+}
+
 describe('ops/nginx/nginx.conf', () => {
   it('a page address without its slash gets one', () => {
     const rewrite = slashRewrite();
@@ -79,18 +98,21 @@ describe('ops/nginx/nginx.conf', () => {
     expect(prefixLocation('/lab/')).toMatch(/^\s*return 404;\s*$/);
   });
 
-  it('every folder of public/ with fixed names is cached for a week', () => {
-    const week =
-      /location ~ \^\/\(([a-z|]+)\)\/ \{\s*add_header Cache-Control "public, max-age=604800"/.exec(
-        conf,
-      );
-    expect(week, 'the week-cache location').not.toBeNull();
+  it('every folder of public/ is cached for a week or says why not', () => {
     const dirs = readdirSync(new URL('../public/', import.meta.url), { withFileTypes: true })
       .filter((e) => e.isDirectory())
       .map((e) => e.name);
     expect(dirs.length).toBeGreaterThan(0);
-    for (const dir of dirs)
-      expect(new RegExp(`^/(${week![1]})/`).test(`/${dir}/logo-nav-240.webp`), dir).toBe(true);
+    for (const dir of dirs) {
+      const where = [dir in WEEK, dir in NOT_WEEK].filter(Boolean).length;
+      expect(where, `public/${dir}: write it in WEEK or NOT_WEEK`).toBe(1);
+    }
+    for (const key of [...Object.keys(WEEK), ...Object.keys(NOT_WEEK)])
+      expect(dirs, `${key} no longer lies in public/`).toContain(key);
+  });
+
+  it('the week of nginx.conf is the list WEEK', () => {
+    expect(weekFolders().sort()).toEqual(Object.keys(WEEK).sort());
   });
 
   it('compression survives a proxy in front', () => {

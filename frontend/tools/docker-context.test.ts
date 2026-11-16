@@ -6,9 +6,14 @@ import { describe, expect, it } from 'vitest';
  * The Docker build stage copies frontend/ and nothing else (Dockerfile: COPY frontend/ .), so a
  * file the build imports from outside it is missing there and Rollup stops (Z103). `make check`
  * builds inside the repo, where the file exists, and cannot see it.
- * Not read: CSS `@import`, and `readFileSync`/`fs` paths with `..` (only module specifiers are).
+ * Read: module specifiers, CSS `@import '…'` and `@import url('…')` (from the folder of the file),
+ * the first string of `readFileSync|existsSync|readdirSync|statSync|globSync(` when it starts with `../`
+ * and `new URL('…', config.root)` (both from frontend/, the working folder of the build).
+ * Not read: a path put together at run time, and `url()` in CSS.
  */
 export const OUTSIDE: Record<string, string> = {
+  'ops/redirects.map':
+    'read behind existsSync by integrations/site-check.ts: a build without it skips the check of the old addresses (Docker), make check runs it',
   'media/':
     'the photo originals lie beside the repo, outside git (ADR 0010); the build without them fails with the first published photo (Z132, before 1.0)',
 };
@@ -32,25 +37,33 @@ function leaves(file: string, spec: string, glob: boolean): string | null {
 const used = new Set<string>();
 
 export function leavingFrontend(file: string, source: string): string[] {
-  const found: { index: number; spec: string; glob: boolean }[] = [];
-  const add = (re: RegExp, glob = false) => {
-    for (const m of source.matchAll(re)) found.push({ index: m.index, spec: m[1], glob });
+  const found: { index: number; spec: string; glob: boolean; from: string }[] = [];
+  // `from` is the file the path is read against: the file itself, or `.` for the working folder (frontend/)
+  const add = (re: RegExp, glob = false, from = file) => {
+    for (const m of source.matchAll(re)) found.push({ index: m.index, spec: m[1], glob, from });
   };
   add(/\bimport\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g);
   add(/\bexport\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g);
-  add(/\bimport\s*['"]([^'"]+)['"]/g);
+  add(/(?<!@)\bimport\s*['"]([^'"]+)['"]/g);
   add(/\bimport\(\s*['"]([^'"]+)['"]/g);
   add(/\bnew URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g);
+  add(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g);
+  add(
+    /\b(?:readFileSync|existsSync|readdirSync|statSync|globSync)\(\s*['"](\.\.\/[^'"]*)['"]/g,
+    false,
+    '.',
+  );
+  add(/\bnew URL\(\s*['"]([^'"]+)['"]\s*,\s*config\.root/g, false, '.');
   for (const m of source.matchAll(
     /import\.meta\.glob(?:<[^>]*>)?\(\s*(\[[^\]]*\]|'[^']*'|"[^"]*")/g,
   )) {
     for (const s of m[1].matchAll(/['"]([^'"]+)['"]/g)) {
-      found.push({ index: m.index, spec: s[1], glob: true });
+      found.push({ index: m.index, spec: s[1], glob: true, from: file });
     }
   }
   const out: string[] = [];
-  for (const { index, spec, glob } of found.sort((a, b) => a.index - b.index)) {
-    const outside = leaves(file, spec, glob);
+  for (const { index, spec, glob, from } of found.sort((a, b) => a.index - b.index)) {
+    const outside = leaves(from, spec, glob);
     if (outside === null) continue;
     const exception = Object.keys(OUTSIDE).find((key) => outside.startsWith(key));
     if (exception) {
@@ -66,7 +79,7 @@ function walk(dir: string): string[] {
   return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = posix.join(dir, entry.name);
     if (entry.isDirectory()) return walk(path);
-    return /\.(astro|ts|mjs|js)$/.test(entry.name) && !entry.name.endsWith('.test.ts')
+    return /\.(astro|ts|mjs|js|css)$/.test(entry.name) && !entry.name.endsWith('.test.ts')
       ? [path]
       : [];
   });
@@ -112,6 +125,21 @@ describe('the build stays inside frontend/', () => {
     expect(leavingFrontend('src/lib/x.ts', "import '../../x.css'; import a from '../b';")).toEqual(
       [],
     );
+  });
+
+  it('sees a CSS import, a read of the file system and a URL from the root that leave', () => {
+    expect(
+      leavingFrontend(
+        'src/styles/x.css',
+        '@import \'../../../a.css\';\n@import url("../../../b.css");',
+      ),
+    ).toEqual(['src/styles/x.css:1 ../../../a.css', 'src/styles/x.css:2 ../../../b.css']);
+    expect(
+      leavingFrontend(
+        'integrations/x.ts',
+        "readFileSync('../ops/a.map');\nexistsSync('src/a');\nnew URL('../docs/', config.root);",
+      ),
+    ).toEqual(['integrations/x.ts:1 ../ops/a.map', 'integrations/x.ts:3 ../docs/']);
   });
 
   it('every listed exception is still used', () => {
