@@ -1,8 +1,10 @@
 /*
  * Hand-written tokens that the design.md spec cannot express.
  * Values follow DESIGN.md (§ Elevation & Depth, § Paper & Texture, § Motion, § Accessibility)
- * and research/build-approach.md § Token list draft. Colours/type/rounded/spacing live in
- * tokens.generated.css — regenerate with `npm run tokens`, never edit that file by hand.
+ * and research/build-approach.md § Token list draft. Generated tokens live in three files,
+ * each with its own command: tokens.generated.css (`make tokens`), edges.generated.css
+ * (`make edges`) and motion.generated.css (`make motion`). Never edit them by hand;
+ * README.md in this folder keeps the list.
  */
 @layer tokens {
   :root {

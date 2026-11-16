@@ -1,6 +1,20 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TEXTURE_KINDS, TEXTURE_OUTPUT, TEXTURE_SIZE } from './generate-textures';
+import { RELIEF, RELIEF_TILES } from './generate-relief';
+import { TEXTURE_SOURCES } from './import-texture';
+import { cssDeclarations } from './lib/css-walk';
+import { liftRamp } from './lib/lift-table';
+import { TOKEN_GROUPS } from '../stylelint.config.js';
+
+const DESIGN_MD = resolve(__dirname, '../../DESIGN.md');
+
+/** textures a generator writes and no token reads, each with the reason (DESIGN.md decides) */
+export const UNREAD_TEXTURES: Record<string, string> = {
+  'relief-light-1024.webp':
+    'the light half of the paper relief: a sheet has one free pseudo-element and it carries the shade (DESIGN.md § Reliéf papíru)',
+};
 
 const css = readFileSync(resolve(__dirname, '../src/styles/tokens.css'), 'utf8');
 
@@ -80,9 +94,6 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
       const sigma = +drop[drop.length - 2];
       expect(sigma, `lift ${n}: σ ${sigma} vs D ${D}`).toBeLessThanOrEqual(0.8 * D + 1e-6);
     }
-    expect(token('--sheet-lift-3')).toContain('7px');
-    expect(token('--sheet-lift-4')).toContain('12px');
-    expect(token('--sheet-lift-5')).toContain('22px');
   });
 
   it('ambient offsets read the light direction instead of hard-coding it', () => {
@@ -94,13 +105,8 @@ describe('elevation tokens (DESIGN.md § Elevation & Depth)', () => {
     expect(token('--light-dy')).toBe('0.85');
   });
 
-  it('the ramp opens up: lift 1–3 ambient D 2/4/7 px, α .24/.26/.28, in both twins', () => {
-    const ramp = [
-      { n: 1, D: 2, blur: 2, alpha: 0.24 },
-      { n: 2, D: 4, blur: 4, alpha: 0.26 },
-      { n: 3, D: 7, blur: 7, alpha: 0.28 },
-    ];
-    for (const { n, D, blur, alpha } of ramp) {
+  it('every lift casts the ambient shadow the table in DESIGN.md gives it, in both twins', () => {
+    for (const { n, D, blur, alpha } of liftRamp(readFileSync(DESIGN_MD, 'utf8'))) {
       for (const name of [`--lift-${n}`, `--sheet-lift-${n}`]) {
         expect(token(name), `${name} D`).toContain(`var(--light-dx) * ${D}px`);
         expect(token(name), `${name} α`).toContain(`calc(${alpha} * var(--shadow-gain, 1))`);
@@ -181,5 +187,51 @@ describe('cardboard and rim tokens (review 2: B4, B8)', () => {
       '--edge-rim-color: color-mix(in oklab, var(--paper-color) 30%, var(--paper-rim));',
     );
     expect(css).not.toContain('--edge-rim-color:');
+  });
+});
+
+describe('texture files', () => {
+  // named: every url('/textures/<file>') a declaration under src/ holds
+  const named = cssDeclarations()
+    .flatMap((d) => [...d.value.matchAll(/url\(['"]?\/textures\/([^'")]+)['"]?\)/g)])
+    .map((m) => m[1]);
+  const written = [
+    ...TEXTURE_KINDS.map((k) => `${k}-${TEXTURE_SIZE}.${TEXTURE_OUTPUT[k].format}`),
+    ...Object.entries(TEXTURE_SOURCES).map(
+      ([name, spec]) => `${name}-${spec.size}.${spec.output.format}`,
+    ),
+    ...RELIEF_TILES.map((tile) => `${tile}-${RELIEF.size}.webp`),
+  ];
+
+  it('every texture a token names is a file the generators write', () => {
+    expect(named.length).toBeGreaterThan(0);
+    expect(named.filter((f) => !written.includes(f))).toEqual([]);
+    expect([...written, 'SOURCES.md'].sort()).toEqual(
+      readdirSync(resolve(__dirname, '../public/textures')).sort(),
+    );
+  });
+
+  it('every texture in public/textures is read by a token or says why not', () => {
+    expect(written.filter((f) => !named.includes(f) && !(f in UNREAD_TEXTURES))).toEqual([]);
+    expect(Object.keys(UNREAD_TEXTURES).filter((f) => named.includes(f))).toEqual([]);
+  });
+});
+
+describe('custom property prefixes', () => {
+  it('every prefix stylelint allows is used by a custom property in src', () => {
+    const names = new Set<string>();
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const path = resolve(dir, e.name);
+        if (e.isDirectory()) walk(path);
+        else if (/\.(css|astro|ts|js)$/.test(e.name))
+          for (const m of readFileSync(path, 'utf8').matchAll(/(?<![\w-])--([a-z][a-z0-9-]*)/g))
+            names.add(m[1]);
+      }
+    };
+    walk(resolve(__dirname, '../src'));
+    const usedBy = (group: string) =>
+      [...names].some((n) => n === group || n.startsWith(`${group}-`));
+    expect(TOKEN_GROUPS.filter((group) => !usedBy(group))).toEqual([]);
   });
 });

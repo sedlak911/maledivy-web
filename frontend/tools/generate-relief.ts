@@ -49,6 +49,9 @@ export interface ReliefSpec {
   url: string;
 }
 
+/** the tiles `writeAll` writes, as `<name>-<size>.webp`; a test matches them to the tokens */
+export const RELIEF_TILES = ['relief-shade', 'relief-light'] as const;
+
 export const RELIEF: ReliefSpec = {
   height: 'sources/paper001-ambientcg-1k-displacement.jpg',
   highPass: 24,
@@ -223,12 +226,10 @@ async function writeAll(outDir: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
   const src = readSource(RELIEF.height, new URL(import.meta.url), RELIEF);
   const { shade, light } = await generateRelief(src, RELIEF);
-  for (const [name, png] of [
-    ['relief-shade', shade],
-    ['relief-light', light],
-  ] as const) {
+  const png = { 'relief-shade': shade, 'relief-light': light };
+  for (const name of RELIEF_TILES) {
     const base = join(outDir, `${name}-${RELIEF.size}`);
-    writeFileSync(`${base}.webp`, await encodeRelief(png));
+    writeFileSync(`${base}.webp`, await encodeRelief(png[name]));
     console.log(`wrote ${base}.webp from ${RELIEF.height} (${RELIEF.license})`);
   }
 }
