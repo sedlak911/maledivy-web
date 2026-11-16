@@ -40,7 +40,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
 | Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85, Z87–Z94 (krok 7, část 7D) |
 | Odloženo z plánu 7D ([oddíl 17](#17-odloženo-z-plánu-7d)) | Z95, Z96 (před 1.0, VPS); Z97 (krok 8); Z98–Z102 (drobnosti) |
-| Revize kroku 8 ([oddíl 18](#18-revize-kroku-8-kód-z-commitů-s-opusem)) | Z103–Z131 (plán 8B); Z132–Z135 (před 1.0, VPS); Z136–Z145 (plán 8C) |
+| Revize kroku 8 ([oddíl 18](#18-revize-kroku-8-kód-z-commitů-s-opusem)) | Z103–Z131 (plán 8B); Z132–Z135 (před 1.0, VPS); Z136–Z146 (plán 8C) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -258,7 +258,7 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 - [x] **Z12 · krok 8 · reviewer: spouštěč v `hero.spec.ts` opakuje start na jakoukoli chybu,** ne jen na timeout (po třech pokusech stejně selže). Hotovo v plánu 8C, `1b7facc`.
 - [x] **Z13 · krok 8 · reviewer: okrajový případ `motion-toggle.ts`.** Při selhávajícím zápisu do úložiště a starší uložené hodnotě vrátí návrat na kartu volbu Animace udělanou na stránce. Hotovo v plánu 8C, `f29979a`.
 - [x] **Z14 · krok 8 · reviewer: `weather.ts` kolem řádku 405.** Neúspěšné znovunačtení po Zpět se zastaralým údajem spustí doladění měkce, tedy prolnutí po tvrdém vykreslení. Hotovo v plánu 8C, `2470cd2`.
-- [ ] ~~**Z15 · krok 8 · reviewer: klik do 250 ms od prolnutí počasí.** Běžící view transition ho spolkne.~~ **Neplatí (plán 8C):** Chromium hit-testuje `<html>` během view transition i při `::view-transition* { pointer-events: none; }`, takže CSS oprava neexistuje. Klik do 250 ms prolnutí počasí (při načtení nebo každých 30 minut) se může ztratit; je to vzácné a zůstává.
+- [ ] **Z15 · krok 8 · reviewer: klik do 250 ms od prolnutí počasí.** Běžící view transition ho spolkne. **Zůstává (plán 8C):** CSS oprava `::view-transition { pointer-events: none; }` nezabrala. Pozorování v Chromiu 158.0.8127.18 (Playwright 1.65.0): i s `pointer-events: none` na `::view-transition` a všech `::view-transition-*` vrací `document.elementFromPoint` během prolnutí `<html>` a klik dopadne na odkaz 0krát. Hlídá to test `test.fixme('a click during the cross-fade of day and night lands where the hand is')` v `frontend/tests/shots/lighting.spec.ts`; v novějším prohlížeči ho ověříš tak, že `fixme` odstraníš: projde-li, stačí to pravidlo do `base.css`. Klik do prolnutí (při načtení nebo každých 30 minut) se do té doby může ztratit.
 - [x] **Z16 · krok 8 · reviewer: dvouhodnotové `--paper-pad` platí jen na vystřižených listech** a nic to nevynucuje, jen dokumentace. Hotovo v plánu 8C, `8a46b8b`.
 - [x] **Z17 · krok 8 · reviewer: `--mask-fit` se dědí do vnořených materiálů.** Dnes žádný vnořený na pláži není. Hotovo v plánu 8C, `8a46b8b`.
 
@@ -638,9 +638,10 @@ Fable 5.1 prošel dne 2026-11-15 současný stav 389 souborů, kterých se dotkl
   - `frontend/tools/layers.test.ts`: testy `rootOverrides` leží v `describe('!important')`. Hotovo, `35424d3`.
   - `frontend/tools/fetch-weather.test.ts`: dočasnou složku `weather-cli-*` nikdo nesmaže. Hotovo, `35424d3`.
   - `frontend/playwright.fast.config.ts` je vyloučený jen v `.git/info/exclude`; v čerstvém klonu ho `make merge` odmítne jako nepřidaný soubor. Hotovo, `1b7facc`.
+- [ ] **Z146 · drobnost · krok 8 · závěrečná revize 8C: jednotlivé pády rychlého Playwrightu pod zátěží.** 2026-11-16: široké běhy `playwright.fast.config.ts` (5 workerů) měly jednotlivé pády, které při samostatném běhu prošly: `a tab left in front follows the sunset without being hidden`, `back from another page the landing keeps the notice closed there`, album `focus is visible on a photo` a nový `a tab asks again half an hour after its last question, not after its load`. Podezřelá příčina je zátěž. U testů s zastavenými hodinami (tik, západ slunce) to potvrdilo měření: druhý dotaz na `weather.json` se v pádu k routě nedostane, drží ho `AbortSignal.timeout` 3 s, a bez zátěže (`-j1`) projdou všechny. Stejně padal test západu i na kódu před plánem 8C (`2470cd2~1`), takže to nezpůsobil nový tik. `reducedMotion: 'reduce'` v obou testech sníží pády z asi třetiny na asi 5 %, nezmizí. Oprava: najít, co drží dotaz při zastavených hodinách; zbylé tři testy opakovat s `--repeat-each` a ověřit, že jde o zátěž.
 
 **Co plán 8C odložil**
 
 - Plán 8D: C5 (pixely textur), C6 (chybějící zdroj textury), C7 (tokeny) a rozdělení `site.spec.ts` z G3.
 - Nedělá se, s důvodem u každé položky: G6 `noUncheckedIndexedAccess`, přejmenování z A9, vizuální baseline a `retries` z G3, rozdělení generátorů z C6, připnutí `sharp` a test pixelů loga z C5.
-- Zůstává: Z15, klik do 250 ms prolnutí počasí se může ztratit.
+- Zůstává: Z15, klik do prolnutí počasí se může ztratit; Chromium 158.0.8127.18 ho nepustí ani s `pointer-events: none`, ověří se odstraněním `fixme` u testu `a click during the cross-fade of day and night lands where the hand is` v `lighting.spec.ts`. A Z146, jednotlivé pády rychlého Playwrightu pod zátěží.
