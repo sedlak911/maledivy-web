@@ -16,7 +16,7 @@ import {
 } from './helpers';
 
 /**
- * The first screen of the landing page. What the content says is in site.spec.ts; here is the
+ * The first screen of the landing page. What the content says is in site-landing.spec.ts; here is the
  * collage around it: still without a script, moving with one (DESIGN.md § Motion).
  */
 const content = (name: string) => JSON.parse(readFileSync(`src/content/${name}.json`, 'utf8'));

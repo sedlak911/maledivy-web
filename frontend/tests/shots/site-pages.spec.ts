@@ -1,0 +1,1147 @@
+/**
+ * Guards the inner pages (about us, parents, FAQ, articles, pages of their own) and how they read;
+ * the shared setup is in site-fixtures.ts.
+ */
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { expect, test, type Page } from './base';
+import { BRAND_FILES } from '../../src/lib/brand-kit';
+import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/lib/format';
+import { routes } from '../../src/lib/routes';
+import { parseDesignMd } from '../../tools/tokens-from-design';
+import { cookieNoteClosed, productionDir } from './helpers';
+import {
+  type Album,
+  anyDraft,
+  articleCount,
+  camp,
+  content,
+  cs,
+  documentsOfTheYear,
+  draftPhotos,
+  landing,
+  newestArticle,
+  NOTE,
+  open,
+  plain,
+  preparing,
+  rgb,
+  team,
+} from './site-fixtures';
+
+test.describe('about, one day and the team', () => {
+  test('without data a section leaves nothing behind', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    for (const name of ['den-chybi', 'den-prazdny', 'tym-prazdny']) {
+      const html = await page.locator(`[data-empty="${name}"]`).evaluate((el) => el.innerHTML);
+      expect(html.trim(), name).toBe('');
+    }
+  });
+
+  // on the landing the points are notes on the big sheet, on the page about us words on it
+  for (const [path, point] of [
+    ['/', `.about ${NOTE}`],
+    ['/o-nas/', '#o-tabore .about__point'],
+  ] as const) {
+    test(`about has its four points: ${path}`, async ({ page }) => {
+      await open(page, path);
+      await expect(page.locator('.about h2')).toHaveText('O táboře');
+      await expect(page.locator(point)).toHaveCount(4);
+      await expect(page.locator('.about')).toContainText('Bez telefonů');
+    });
+  }
+
+  test('the day is a list in time order, with rain', async ({ page }) => {
+    await open(page, '/o-nas/');
+    const stops = page.locator('#den ol > li');
+    await expect(page.locator('#den .day__time')).toHaveText([
+      'Ráno',
+      'Dopoledne',
+      'V poledne',
+      'Odpoledne',
+      'Večer',
+    ]);
+    for (const stop of await stops.all()) await expect(stop.locator('p')).not.toBeEmpty();
+    await expect(page.locator('#den .day__rain')).toContainText('Když prší');
+    const numbering = await page
+      .locator('#den ol')
+      .evaluate((el) => getComputedStyle(el).listStyleType);
+    expect(numbering).toBe('none');
+    await expect(page.locator('#den .draft-note')).toHaveCount(landing.den.draft ? 1 : 0);
+  });
+
+  test('the day stops do not lean the same way', async ({ page }) => {
+    await open(page, '/o-nas/');
+    const signs = await page
+      .locator('#den ol > li > .m')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue('--tilt-sign')));
+    expect(signs.length).toBe(5);
+    for (let i = 1; i < signs.length; i++) expect(signs[i]).not.toBe(signs[i - 1]);
+  });
+
+  test('the main leader is bigger, and a person without a photo gets a label', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/o-nas/');
+    const width = (sel: string) =>
+      page
+        .locator(sel)
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().width);
+    const leader = await width('#tym .team__leader .team-card');
+    const instructor = await width('#tym .team__instructors .team-card');
+    expect(leader).toBeGreaterThanOrEqual(1.4 * instructor);
+
+    const withPhoto = team.filter((person) => person.foto).length;
+    await expect(page.locator('#tym .m-instax')).toHaveCount(withPhoto);
+    await expect(page.locator('#tym .team-card__label')).toHaveCount(team.length - withPhoto);
+    const letter = team.find((person) => person.funkce === 'hlavni-vedouci')?.dopis;
+    await expect(page.locator('#tym .team__letter')).toHaveCount(letter ? 1 : 0);
+    await expect(page.locator('#tym')).toContainText('Marek Holčák');
+    await expect(page.locator('#tym')).toContainText('Vendula Poláčková');
+    await expect(page.locator('#tym')).toContainText('Zdravotnice');
+  });
+
+  test('instructors go by one word', async ({ page }) => {
+    await open(page, '/o-nas/');
+    const names = await page.locator('#tym .team__instructors .team-card__name').allTextContents();
+    expect(names.length).toBe(7);
+    for (const name of names) expect(name.trim()).toMatch(/^\S+$/);
+  });
+
+  test('a photo and a letter appear when they exist', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const team = page.locator('[data-team="s-fotkou"]');
+    await expect(team.locator('.team__leader .m-instax')).toHaveCount(1);
+    await expect(team.locator('.team__letter')).toContainText('Ukázka dopisu');
+    await expect(team.locator('.team__letter .note')).toHaveText('Ukázka Vedoucí');
+    const edge = await team.locator('.team__letter').getAttribute('class');
+    expect(edge).toContain('edge-deckle');
+  });
+
+  for (const path of ['/', '/o-nas/']) {
+    test(`a text column stays under 65 ch: ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await open(page, path);
+      const over = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.textContent = '0';
+        return [...document.querySelectorAll('.sheet p, .paper-note p')].flatMap((p) => {
+          p.append(probe);
+          const ch = probe.getBoundingClientRect().width;
+          probe.remove();
+          return p.getBoundingClientRect().width > 65 * ch + 1 ? [p.textContent!.slice(0, 40)] : [];
+        });
+      });
+      expect(over).toEqual([]);
+    });
+  }
+});
+
+test.describe('the picture on the page about us (P27)', () => {
+  test('/o-nas/ shows no picture until the owner chooses its photo', async ({ page }) => {
+    // the lab hangs three on sample photos, so the page below is looked at for the right thing
+    await open(page, '/lab/nastenka/');
+    await expect(page.locator('#obraz .framed-photo')).toHaveCount(3);
+    await open(page, '/o-nas/');
+    await expect(page.locator('.framed-photo')).toHaveCount(landing.obraz ? 1 : 0);
+  });
+
+  // the real page has no picture yet, so the layout is looked at on the lab's copy of the page
+  test('the picture on O nás lies where the page puts it', async ({ page }) => {
+    await open(page, '/lab/o-nas/');
+    const picture = page.locator('.framed-photo');
+    await expect(picture).toHaveCount(1);
+    // between the camp with its day and the team; from 62 rem in the right third of the column
+    const s = await picture.evaluate((el) => {
+      const follows = (a: Element, b: Element) =>
+        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const column = document.querySelector('.about-us')!.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        order:
+          follows(document.querySelector('.about-pair')!, el) &&
+          follows(el, document.querySelector('#tym')!),
+        centre: (box.left + box.width / 2 - column.left) / column.width,
+        wide: innerWidth >= 62 * 16,
+        sample: Boolean(document.querySelector('[data-lab-sample]')),
+      };
+    });
+    expect(s.order).toBe(true);
+    expect(s.sample, 'the page says the picture is a sample').toBe(true);
+    if (s.wide) expect(s.centre).toBeGreaterThan(2 / 3);
+    else expect(Math.abs(s.centre - 0.5)).toBeLessThan(0.05);
+  });
+
+  test('the picture: its window is a still mask on the face of the frame, whose shadow falls in', async ({
+    page,
+  }) => {
+    await open(page, '/lab/nastenka/');
+    const frames = await page.locator('#obraz .framed-photo__frame').evaluateAll((els) =>
+      els.map((frame) => {
+        const lift = getComputedStyle(frame.querySelector(':scope > .m__lift')!);
+        const face = getComputedStyle(frame.querySelector(':scope > .m__lift > .m__paper')!);
+        return {
+          liftMask: lift.maskImage,
+          liftFilter: lift.filter,
+          faceMask: face.maskImage,
+          faceTransition: face.transitionProperty + face.transitionDuration,
+          faceAnimation: face.animationName,
+        };
+      }),
+    );
+    expect(frames).toHaveLength(3);
+    for (const f of frames) {
+      expect(f.liftMask, 'never on the lift, or the shadow would not fall into the window').toBe(
+        'none',
+      );
+      expect(f.liftFilter).toContain('drop-shadow');
+      expect(f.faceMask).toContain('url(');
+      expect(f.faceTransition).toBe('all0s');
+      expect(f.faceAnimation).toBe('none');
+    }
+  });
+
+  test('the picture is at most 24 rem wide, 80 % of the column on a phone, its print A4 upright', async ({
+    page,
+  }) => {
+    await open(page, '/lab/nastenka/');
+    const s = await page.locator('#obraz .framed-photo').evaluateAll((els) =>
+      els.map((el) => {
+        const figure = el as HTMLElement;
+        const room = figure.parentElement!.clientWidth;
+        const print = figure.querySelector('.framed-photo__print') as HTMLElement;
+        // the frame with the walls of its window: it and the print lie on the backing's face
+        const mat = figure.querySelector('.framed-photo__mat') as HTMLElement;
+        const img = figure.querySelector('.framed-photo__print img')!;
+        return {
+          width: figure.offsetWidth,
+          room,
+          ratio: print.offsetHeight / print.offsetWidth,
+          inside:
+            print.offsetLeft > mat.offsetLeft &&
+            print.offsetTop > mat.offsetTop &&
+            print.offsetLeft + print.offsetWidth < mat.offsetLeft + mat.offsetWidth &&
+            print.offsetTop + print.offsetHeight < mat.offsetTop + mat.offsetHeight,
+          fit: getComputedStyle(img).objectFit,
+        };
+      }),
+    );
+    expect(s).toHaveLength(3);
+    for (const f of s) {
+      expect(f.width).toBeCloseTo(Math.min(24 * 16, 0.8 * f.room), 0);
+      expect(f.ratio, 'A4 on its side would be a landscape').toBeCloseTo(297 / 210, 2);
+      expect(f.inside, 'the edges of the print lie under the frame').toBe(true);
+      expect(f.fit).toBe('cover');
+    }
+  });
+});
+
+test.describe('gallery preview, other events, references', () => {
+  test('the album is prints lying on the sheet', async ({ page }) => {
+    await open(page);
+    const album = page.locator('#galerie');
+    // a blue note carries the heading and the way to the album, the prints lie beside it
+    const note = album.locator('.paper-note--sky');
+    await expect(note).toHaveCount(1);
+    await expect(note.locator('h2')).toHaveText('Galerie');
+    // it leads to one album and says which
+    const all = note.locator('a', { hasText: 'Prohlédnout album Tábor 2026' });
+    await expect(all).toHaveAttribute('href', '/galerie/tabor-2026/');
+    const prints = album.locator('.m-instax');
+    await expect(prints).toHaveCount(3);
+    await expect(album.locator('.m-instax.fastener-tape')).toHaveCount(3);
+    await expect(album.locator('.m-instax .m__fastener--tape')).toHaveCount(3);
+    const links = await prints
+      .locator('.m__link')
+      .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+    expect(links).toEqual([
+      '/galerie/tabor-2026/sample-instax/',
+      '/galerie/tabor-2026/sample-drone/',
+      '/galerie/tabor-2026/sample-gopro/',
+    ]);
+    // no line and no pegs: the landing's hardware is tape alone
+    await expect(album.locator('.clothesline, .m__fastener--peg')).toHaveCount(0);
+    await expect(
+      page.locator('.landing-notes .m__fastener--peg, .landing-notes .clothesline'),
+    ).toHaveCount(0);
+    await expect(album.locator('.draft-note')).toHaveCount(draftPhotos('tabor-2026') ? 1 : 0);
+  });
+
+  test('the landing preview leads into the album', async ({ page }) => {
+    // the newest album with photos of its own, whatever frame they name or leave to the album, its
+    // drafts shown as the lab build shows them
+    const order = { tabor: 0, vikendovka: 1 };
+    const [newest] = Object.entries(content('gallery') as Record<string, Album>)
+      .filter(([, a]) => a.fotky.length > 0)
+      .toSorted(([, a], [, b]) => b.rok - a.rok || order[a.typ] - order[b.typ]);
+    expect(newest![0]).toBe('tabor-2026');
+    await open(page);
+    const hrefs = await page
+      .locator('#galerie a')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+    expect(hrefs.length).toBeGreaterThan(1);
+    for (const href of hrefs) {
+      expect(href).toMatch(new RegExp(`^${routes.album(newest![0])}`));
+      expect((await page.request.get(href)).status(), href).toBe(200);
+    }
+    // and production never leads to an album page it does not build: an album shows in the
+    // preview by photos of its own, and its drafts are not those
+    const DIST = productionDir();
+    const built = readFileSync(`${DIST}/index.html`, 'utf8');
+    for (const [, href] of built.matchAll(/href="(\/galerie\/[^"]+)"/g)) {
+      expect(existsSync(`${DIST}${href}index.html`), href).toBe(true);
+    }
+  });
+
+  test('the landing and the shelf agree on the newest album with photos of its own', async ({
+    page,
+  }) => {
+    // the album the landing leads into is the first one on the shelf with a page of its own
+    const SHELF = '.shelf__title a';
+    const LANDING = '.gallery-preview__note a';
+    const first = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluateAll(
+          (links) =>
+            links
+              .map((a) => a.getAttribute('href')!)
+              .find((href) => href.startsWith('/galerie/')) ?? null,
+        );
+    // the lab build shows the drafts, so an album of drafts has its page there
+    await open(page, routes.gallery);
+    const onShelf = await first(SHELF);
+    expect(onShelf).toBe(routes.album('tabor-2026'));
+    await open(page);
+    expect(await first(LANDING)).toBe(onShelf);
+    // production leaves the drafts out and the two still agree (an album of drafts alone, as
+    // tabor-2026 is today, leads both to Rajče)
+    const DIST = productionDir();
+    const built = async (file: string, selector: string) => {
+      const html = readFileSync(`${DIST}/${file}`, 'utf8');
+      await page.setContent(html.replace(/<script[\s\S]*?<\/script>/g, ''));
+      return first(selector);
+    };
+    expect(await built('index.html', LANDING)).toBe(await built('galerie/index.html', SHELF));
+  });
+
+  test('the newest news item is one brown note', async ({ page }) => {
+    await open(page);
+    const news = page.locator('#nastenka');
+    await expect(news).toHaveCount(1);
+    expect(await news.evaluate((el) => el.tagName)).toBe('ARTICLE');
+    await expect(news).toHaveClass(/\bpaper-note--brown\b/);
+    const first = newestArticle();
+    await expect(news.locator('time')).toHaveAttribute('datetime', first.datum);
+    await expect(news.locator('time')).toHaveText(formatDate(first.datum));
+    await expect(news.locator('.news-note__label')).toHaveText(cs.news[first.stitek]);
+    await expect(news.locator('a', { hasText: first.titulek })).toHaveAttribute(
+      'href',
+      routes.article(first.id),
+    );
+    await expect(news.locator('a', { hasText: 'Celá nástěnka' })).toHaveAttribute(
+      'href',
+      '/aktuality/',
+    );
+  });
+
+  test('without photos there is no line, only the link to the albums', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const preview = page.locator('[data-fixture="galerie-bez-fotek"]');
+    await expect(preview.locator('.clothesline')).toHaveCount(0);
+    await expect(preview.locator('figure')).toHaveCount(0);
+    const link = preview.locator('a', { hasText: 'Fotky na Rajčeti' });
+    await expect(link).toHaveAttribute('href', /rajce/);
+    const html = await page
+      .locator('[data-empty="galerie-prazdna"]')
+      .evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+  });
+
+  test('without an article there is no news note', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const html = await page
+      .locator('[data-empty="nastenka-prazdna"]')
+      .evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+  });
+
+  test('one photo lies alone on the sheet', async ({ page }) => {
+    // its photo names no frame: the album chooses one, and the landing lays the album's print
+    await open(page, '/lab/sections/');
+    const album = page.locator('[data-fixture="galerie-jedna"]');
+    await expect(album.locator('.m-instax')).toHaveCount(1);
+    await expect(album.locator('.clothesline')).toHaveCount(0);
+  });
+
+  test('references: at most 4, with name and year', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const quotes = page.locator('[data-fixture="reference"] .quote');
+    await expect(quotes).toHaveCount(4);
+    for (const caption of await quotes.locator('figcaption').allTextContents()) {
+      expect(plain(caption)).toMatch(/^.+, \d{4}$/);
+    }
+    const html = await page
+      .locator('[data-empty="reference-prazdne"]')
+      .evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+    await open(page, '/o-nas/');
+    await expect(page.locator('#reference')).toHaveCount(0);
+  });
+
+  test('neighbouring references do not lean the same way', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const signs = await page
+      .locator('[data-fixture="reference"] .quote')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue('--tilt-sign')));
+    for (let i = 1; i < signs.length; i++) expect(signs[i]).not.toBe(signs[i - 1]);
+  });
+
+  test('the frame follows where the photo comes from', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    for (const [frame, cls] of [
+      ['instax', '.m-instax:not(.m-instax--classic)'],
+      ['classic', '.m-instax--classic'],
+      ['drone', '.m-drone'],
+      ['gopro', '.m-gopro'],
+      ['dslr', '.m-dslr'],
+      ['film', '.m-film'],
+    ] as const) {
+      const box = page.locator(`[data-frame="${frame}"]`);
+      await expect(box.locator(cls), frame).toHaveCount(1);
+      await expect(box.locator('a[href="#frames"]'), frame).toHaveCount(1);
+      await expect(box.locator('img').first(), frame).toHaveAttribute('alt', /Ukázka/);
+    }
+  });
+
+  test('a device with a link says where it leads', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const link = page.locator('[data-frame="drone"] a');
+    await expect(link).toHaveAccessibleName(/Ukázka/);
+  });
+});
+
+test.describe("parents' information, FAQ, articles, joining the team", () => {
+  test('storno is there with its stamp, and only there', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const parents = plain(await page.locator('#pro-rodice').textContent());
+    for (const share of ['100 %', '50 %', '25 %']) expect(parents).toContain(share);
+    await expect(page.locator('.stamp')).toHaveCount(1);
+    await expect(page.locator('[data-block="storno"] .stamp')).toHaveText('Důležité');
+  });
+
+  test('the cards of the calmest section lie straight', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const turns = await page
+      .locator('.parents__block > .m')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).rotate));
+    expect(turns.length).toBeGreaterThanOrEqual(5);
+    for (const turn of turns) expect(['none', '0deg']).toContain(turn);
+  });
+
+  test('a document of another year is not on the page', async ({ page }) => {
+    await open(page, '/ke-stazeni/');
+    await expect(page.locator('.envelope')).toHaveCount(0);
+    expect(await page.content()).not.toContain('prihlaska_tabor');
+
+    await open(page, '/lab/sections/');
+    const envelope = page.locator('[data-fixture="dokumenty"] .envelope');
+    await expect(envelope).toContainText('Ukázka přihlášky');
+    await expect(envelope).toContainText('2027');
+    await expect(envelope).toContainText('236 kB');
+    await expect(envelope.locator('a').first()).toHaveAttribute(
+      'href',
+      'https://example.com/ukazka.pdf',
+    );
+  });
+
+  test("parents' checklist: each fact on its page", async ({ page }) => {
+    for (const [path, facts] of [
+      ['/kontakty/', ['IČO', '14185946', '736 210 687']],
+      ['/o-nas/', ['Marek Holčák', 'Vendula Poláčková']],
+      ['/pro-rodice/', ['Borač', '2402166539/2010']],
+    ] as const) {
+      await open(page, path);
+      const text = plain(await page.locator('main').textContent());
+      for (const fact of facts) expect(text, `${path}: ${fact}`).toContain(fact);
+    }
+  });
+
+  test('FAQ is real details, 8 to 12', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const count = await page.locator('#faq details.faq').count();
+    expect(count).toBeGreaterThanOrEqual(8);
+    expect(count).toBeLessThanOrEqual(12);
+    const unconfirmed = anyDraft(Object.values(content('faq')));
+    expect((await page.locator('#faq .draft-note').count()) > 0).toBe(unconfirmed);
+  });
+
+  test('without FAQ there is no section', async ({ page }) => {
+    await open(page, '/lab/sections/');
+    const html = await page.locator('[data-empty="faq-prazdne"]').evaluate((el) => el.innerHTML);
+    expect(html.trim()).toBe('');
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('a question still opens', async ({ page }) => {
+      await page.goto('/pro-rodice/');
+      const first = page.locator('#faq details.faq').first();
+      await expect(first).not.toHaveAttribute('open');
+      await first.locator('summary').click();
+      await expect(first).toHaveAttribute('open');
+    });
+  });
+
+  test('the sections come in the order PRODUCT gives', async ({ page }) => {
+    await open(page);
+    // PRODUCT.md § Hlavní stránka: what the camp is, the card, the points, the album
+    const order = ['#o-tabore', '#termin', '.about', '#galerie'];
+    const found = await page.evaluate((blocks) => {
+      const grid = document.querySelector('.landing-notes')!;
+      const els = blocks.map((sel) => grid.querySelector(sel));
+      return els.map((el, i) =>
+        i === 0
+          ? Boolean(el)
+          : Boolean(
+              el &&
+              els[i - 1] &&
+              els[i - 1]!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ),
+      );
+    }, order);
+    expect(found).toEqual(order.map(() => true));
+  });
+});
+
+test.describe('pages of their own', () => {
+  test('news: newest first, each with its label and its own page', async ({ page }) => {
+    await open(page, '/aktuality/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    const items = page.locator('.board__item');
+    await expect(items).toHaveCount(articleCount);
+    // after any coming event; the whole order of the board is in board.spec.ts
+    await expect(
+      page.locator('.board__item:not(.board__item--coming) h2 a').first(),
+    ).toHaveAttribute('href', routes.article(newestArticle().id));
+    const labels = await items.locator('.board__label').allTextContents();
+    expect(labels).toHaveLength(articleCount);
+    for (const label of labels) expect(['Fotky', 'Akce', 'Článek']).toContain(label.trim());
+
+    await items.first().locator('h2 a').click();
+    await expect(page).toHaveURL(/\/aktuality\/[a-z0-9-]+\/$/);
+    await open(page, '/aktuality/po-stopach-borace/');
+    await expect(page.locator('h1')).toHaveText('Po stopách borače');
+    await expect(page.locator('article time')).toHaveAttribute('datetime', '2022-10-20');
+    await expect(page.locator('article')).toContainText('Ahoj táborníci');
+    await expect(page.locator('main a[href="/aktuality/"]')).toHaveCount(1);
+  });
+
+  test('every page of the menu stands on its own', async ({ page }) => {
+    for (const path of [
+      '/tabor/2027/',
+      '/aktuality/',
+      '/galerie/',
+      '/o-nas/',
+      '/kontakty/',
+      '/ke-stazeni/',
+      '/pro-rodice/',
+      '/prihlaska/',
+    ]) {
+      const response = await page.goto(path, { waitUntil: 'networkidle' });
+      expect(response?.status(), path).toBe(200);
+      await expect(page.locator('h1'), path).toHaveCount(1);
+    }
+  });
+
+  test('/tabor/ leads to the coming year', async ({ page }) => {
+    await page.goto('/tabor/');
+    await expect(page).toHaveURL(new RegExp(`/tabor/${camp.rok}/$`));
+    await expect(page.locator('h1')).toHaveCount(1);
+  });
+
+  test('each fact has one place', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const parents = plain(await page.locator('main').textContent());
+    expect(parents).not.toContain('5 000 Kč');
+    expect(parents).not.toContain('14185946');
+    await expect(page.locator('main .envelope')).toHaveCount(0);
+    await open(page, '/kontakty/');
+    const contacts = plain(await page.locator('main').textContent());
+    expect(contacts).toContain('14185946');
+    expect(contacts).toContain('736 210 687');
+    await open(page, '/o-nas/');
+    for (const id of ['#den', '#tym']) {
+      await expect(page.locator(id), id).toHaveCount(1);
+    }
+  });
+
+  test('the download page holds the documents first, and /dokumenty/ is gone', async ({ page }) => {
+    await open(page, '/ke-stazeni/');
+    await expect(page.locator('main h1')).toHaveText('Ke stažení');
+    await expect(page.locator('main :is(h2, h3)').first()).toHaveText('Dokumenty');
+    await expect(page).toHaveTitle(`${cs.pages.keStazeni.nazev} — DT Maledivy`);
+    const gone = await page.request.get('/dokumenty/');
+    expect(gone.status()).toBe(404);
+  });
+
+  test('the downloads page offers the logo, the colours and the social images', async ({
+    page,
+  }) => {
+    await open(page, '/ke-stazeni/');
+    const kit = page.locator('main .brand-kit');
+    await expect(kit.locator('h2')).toHaveText(cs.brandKit.nadpis);
+    // under the documents (plan 6A, decision 4)
+    const below = await page.evaluate(() => {
+      const docs = document.querySelector('main :is(.envelope, .documents__empty)')!;
+      const kitEl = document.querySelector('main .brand-kit')!;
+      return Boolean(docs.compareDocumentPosition(kitEl) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(below).toBe(true);
+
+    // every file is there, saved under the camp's name, and the slip says its real size
+    const slips = await kit.locator('.brand-kit__file').evaluateAll((els) =>
+      els.map((el) => ({
+        href: el.querySelector('a')!.getAttribute('href')!,
+        download: el.querySelector('a')!.getAttribute('download')!,
+        size: el.querySelector('.brand-kit__size')!.textContent!.trim(),
+      })),
+    );
+    expect(slips.map(({ href }) => href)).toEqual(BRAND_FILES.map(({ file }) => `/brand/${file}`));
+    for (const { href, download, size } of slips) {
+      expect((await page.request.get(href)).status(), href).toBe(200);
+      expect(download, href).toMatch(/^dt-maledivy-[a-z0-9-]+\.(svg|png)$/);
+      expect(plain(size), href).toBe(formatVelikost(statSync(`public${href}`).size));
+    }
+
+    // the core of the palette, each swatch a token of DESIGN.md in its own colour (by day)
+    const design = readFileSync('../DESIGN.md', 'utf8');
+    const { colors } = parseDesignMd(design);
+    const core = design
+      .match(/jádro je \*\*([^*]+)\*\*/)![1]!
+      .split(' + ')
+      .map((name) => `paper-${name}`);
+    const swatches = await kit.locator('[data-token]').evaluateAll((els) =>
+      els.map((el) => ({
+        token: (el as HTMLElement).dataset.token!,
+        text: el.textContent!.replace(/\s+/g, ' ').trim(),
+        color: getComputedStyle(el.querySelector('.m__paper')!).backgroundColor,
+      })),
+    );
+    expect(swatches.map(({ token }) => token)).toEqual(core);
+    for (const { token, text, color } of swatches) {
+      const hex = colors[token]!;
+      expect(hex, token).toMatch(/^#[0-9A-F]{6}$/);
+      expect(text, token).toBe(`${token} ${hex}`);
+      expect(color, token).toBe(rgb(hex));
+    }
+    // by night the papers around turn moonlit, and a swatch still shows the colour its hex names
+    await page.evaluate(() => localStorage.setItem('lighting-mode', 'noc'));
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveAttribute('data-lighting', 'night');
+    const night = await kit
+      .locator('[data-token] .m__paper')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+    expect(night).toEqual(swatches.map(({ token }) => rgb(colors[token]!)));
+  });
+
+  test('the board and the page for parents carry their names from the menu', async ({ page }) => {
+    // in the heading; the title says it in the words parents search (plan 6B, decision 2)
+    await open(page, '/aktuality/');
+    await expect(page.locator('main h1')).toHaveText('Nástěnka');
+    await expect(page).toHaveTitle(`${cs.pages.aktuality.nazev} — DT Maledivy`);
+    await open(page, '/pro-rodice/');
+    await expect(page.locator('main h1')).toHaveText('Pro rodiče');
+    await expect(page).toHaveTitle(`${cs.pages.proRodice.nazev} — DT Maledivy`);
+  });
+
+  test('without documents of the year the page says so', async ({ page }) => {
+    test.skip(documentsOfTheYear > 0, 'the year has its documents; the lab shows the envelope');
+    await open(page, '/ke-stazeni/');
+    await expect(page.locator('main .envelope')).toHaveCount(0);
+    await expect(page.locator('main')).toContainText(
+      `Dokumenty na tábor ${camp.rok} zveřejníme spolu s přihláškou.`,
+    );
+  });
+
+  test('in preparation the application page offers no form of last year', async ({ page }) => {
+    test.skip(!preparing, 'the camp is past its preparation');
+    await open(page, '/prihlaska/');
+    await expect(page.locator('main')).toContainText('Přihlášky připravujeme.');
+    const links = await page
+      .locator('main a[href]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href')!));
+    const forms = links.filter((l) => /prihlaska_tabor|docs\.google\.com\/forms|\.pdf$/.test(l));
+    expect(forms).toEqual([]);
+    if (camp.prihlaskaUrl) expect(links).not.toContain(camp.prihlaskaUrl);
+  });
+
+  test('an article stays readable: one column under 65 characters', async ({ page }) => {
+    await open(page, '/aktuality/po-stopach-borace/');
+    const over = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.textContent = '0';
+      return [...document.querySelectorAll('article p')].flatMap((p) => {
+        p.append(probe);
+        const ch = probe.getBoundingClientRect().width;
+        probe.remove();
+        return p.getBoundingClientRect().width > 65 * ch + 1 ? [p.textContent!.slice(0, 30)] : [];
+      });
+    });
+    expect(over).toEqual([]);
+  });
+
+  test('rss is valid and lists the articles', async ({ page, request }) => {
+    const res = await request.get('/rss.xml');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('application/xml');
+    const xml = await res.text();
+    await open(page);
+    const doc = await page.evaluate((text) => {
+      const parsed = new DOMParser().parseFromString(text, 'application/xml');
+      return {
+        root: parsed.documentElement.nodeName,
+        errors: parsed.querySelectorAll('parsererror').length,
+        items: parsed.querySelectorAll('item').length,
+        link: parsed.querySelector('item > link')?.textContent,
+      };
+    }, xml);
+    expect(doc.root).toBe('rss');
+    expect(doc.errors).toBe(0);
+    expect(doc.items).toBe(articleCount);
+    expect(doc.link).toMatch(/^https:\/\/dt-maledivy\.cz\/aktuality\/[a-z0-9-]+\/$/);
+  });
+
+  test('the contact page works on its own', async ({ page }) => {
+    await open(page, '/kontakty/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    const main = page.locator('main');
+    await expect(main).toContainText('14185946');
+    await expect(main).toContainText('736 210 687');
+    expect(await main.locator('a[href="tel:+420736210687"]').count()).toBeGreaterThan(0);
+    expect(await main.locator('a[href="mailto:dtmaledivy@gmail.com"]').count()).toBeGreaterThan(0);
+    await open(page, '/pro-rodice/');
+    await expect(page.locator('.stamp')).toHaveCount(1);
+  });
+
+  test('the year has its page with the same card', async ({ page }) => {
+    await open(page, '/tabor/2027/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveText('Letní tábor 2027');
+    const card = plain(await page.locator('.event-card').textContent());
+    expect(card).toContain(plain(formatTermin(camp.od, camp.do)));
+    expect(card).toContain(plain(formatKc(camp.cena.castka)));
+    if (preparing) {
+      await expect(page.locator('#prihlaska .paper-button')).toHaveAttribute('href', '/kontakty/');
+    }
+  });
+
+  for (const path of [
+    '/aktuality/',
+    '/aktuality/kokosy/',
+    '/kontakty/',
+    '/pro-rodice/',
+    '/o-nas/',
+    '/ke-stazeni/',
+    '/prihlaska/',
+    '/tabor/2027/',
+  ]) {
+    test(`a page without hero runs no script but the head one: ${path}`, async ({ page }) => {
+      await open(page, path);
+      // the structured data are a data block, nothing runs them
+      const scripts = await page.evaluate(() =>
+        [...document.querySelectorAll('script:not([type="application/ld+json"])')].map((script) =>
+          script.getAttribute('src'),
+        ),
+      );
+      expect(scripts).toEqual([null]);
+    });
+  }
+});
+
+test.describe('the questions, once more', () => {
+  test('a tapped question stays where it is and the others stay as they were', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/pro-rodice/');
+    const questions = page.locator('#faq details');
+    await questions.nth(4).locator('summary').click();
+    // the unfolding above must be over, or it would move the question being measured
+    await page.waitForTimeout(700);
+    // below the bar and the notice, which stays under it: where a thumb finds the question
+    await questions.nth(5).evaluate((el) => {
+      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 220, behavior: 'instant' });
+    });
+    const before = await questions.nth(5).evaluate((el) => el.getBoundingClientRect().top);
+    await questions.nth(5).locator('summary').click();
+    await page.waitForTimeout(700);
+    const after = await questions.nth(5).evaluate((el) => el.getBoundingClientRect().top);
+    expect(Math.abs(after - before)).toBeLessThan(2);
+    await expect(questions.nth(4)).toHaveAttribute('open');
+  });
+});
+
+test.describe('how the page reads', () => {
+  const left = (page: Page, selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().left);
+
+  test('storno is rows a parent can scan', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const rows = page.locator('[data-block="storno"] .parents__rows > div');
+    await expect(rows).toHaveCount(4);
+    const text = plain(await page.locator('[data-block="storno"]').textContent());
+    for (const part of ['do konce dubna', '100 %', '50 %', '25 %', 'v roce 2026']) {
+      expect(text).toContain(part);
+    }
+  });
+
+  test("the parents' cards stand out from what they lie on", async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const m = await page.evaluate(() => {
+      const paperOf = (el: Element) => getComputedStyle(el.querySelector('.m__paper')!);
+      return {
+        card: paperOf(document.querySelector('.parents__block')!).backgroundColor,
+        under: paperOf(document.querySelector('.parents__backing')!).backgroundColor,
+        title: parseFloat(getComputedStyle(document.querySelector('.parents__title')!).fontSize),
+      };
+    });
+    expect(m.card).not.toBe(m.under);
+    expect(m.title).toBeGreaterThanOrEqual(20);
+  });
+
+  test('running text is not broken by hyphens', async ({ page }) => {
+    await open(page, '/pro-rodice/');
+    const hyphens = await page
+      .locator('.parents__block p.body')
+      .first()
+      .evaluate((el) => getComputedStyle(el).hyphens);
+    expect(hyphens).not.toBe('auto');
+  });
+
+  test('a card on a desktop has room for a line of text', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/pro-rodice/');
+    const width = await page
+      .locator('.parents__block')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(width).toBeGreaterThanOrEqual(420);
+  });
+
+  // the prints of the landing's gallery are alike, so one size for all of them; the prints of an
+  // album are as big as their page lets them be, one alone on its page bigger than four together
+  for (const path of ['/', '/galerie/tabor-2026/', '/lab/album/']) {
+    test(`a print on a phone can be seen: ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await open(page, path);
+      const prints = await page
+        .locator('.gallery-preview .m-instax, .album .m-instax')
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const caption = el.querySelector('.m__caption');
+            return {
+              width: el.getBoundingClientRect().width,
+              caption: caption && parseFloat(getComputedStyle(caption).fontSize),
+              right: el.getBoundingClientRect().right,
+            };
+          }),
+        );
+      expect(prints.length).toBeGreaterThan(0);
+      expect(prints.some((print) => print.caption !== null)).toBe(true);
+      for (const print of prints) {
+        expect(print.width).toBeGreaterThanOrEqual(140);
+        if (path === '/')
+          expect(print.width, 'not one size here and another there').toBeLessThanOrEqual(240);
+        if (print.caption !== null) expect(print.caption).toBeGreaterThanOrEqual(14);
+        expect(print.right).toBeLessThanOrEqual(390 - 12);
+      }
+    });
+  }
+
+  // the album has no line any more (plan 5A); the line itself lives on in lab/motion
+  for (const width of [390, 1440]) {
+    test(`the rope goes through the jaws of two prints at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, '/lab/motion/');
+      const crossings = await page.evaluate(() =>
+        [...document.querySelectorAll('.clothesline:not(.clothesline--single)')].flatMap((line) => {
+          const rope = line.querySelector<SVGPathElement>('.clothesline__line path:last-child')!;
+          const matrix = rope.getScreenCTM()!;
+          const total = rope.getTotalLength();
+          const ropeAt = (x: number) => {
+            let best = { x: Infinity, y: 0 };
+            for (let i = 0; i <= 400; i++) {
+              const p = rope.getPointAtLength((total * i) / 400);
+              const q = new DOMPoint(p.x, p.y).matrixTransform(matrix);
+              if (Math.abs(q.x - x) < Math.abs(best.x - x)) best = q;
+            }
+            return best.y;
+          };
+          return [...line.querySelectorAll('.m__fastener--peg')].map((peg) => {
+            const r = peg.getBoundingClientRect();
+            return (ropeAt(r.left + r.width / 2) - r.top) / r.height;
+          });
+        }),
+      );
+      expect(crossings.length).toBeGreaterThan(0);
+      for (const at of crossings) {
+        expect(at).toBeGreaterThanOrEqual(0.36);
+        expect(at).toBeLessThanOrEqual(0.62);
+      }
+    });
+  }
+
+  test('the camp card has one grid', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const facts = page.locator('.event-card__fact');
+    const edges = await facts.evaluateAll((els) =>
+      Object.fromEntries(
+        els.map((el) => [el.querySelector('dt')!.textContent!, el.getBoundingClientRect().left]),
+      ),
+    );
+    const life = await left(page, '.event-card__life');
+    // the card leans half a degree, so what lies lower starts a pixel or two further along
+    expect(Math.abs(edges['Kde']! - edges['Cena']!)).toBeLessThan(4);
+    expect(Math.abs(edges['Kde']! - life)).toBeLessThan(4);
+    expect(Math.abs(edges['Kdy']! - edges['Délka']!)).toBeLessThan(4);
+  });
+
+  test('the card names the nurse and leads to payment and storno', async ({ page }) => {
+    await open(page);
+    const card = page.locator('#termin');
+    await expect(card).toContainText('Zdravotnice Vendula Poláčková');
+    for (const id of ['platba', 'storno'] as const) {
+      await expect(card.locator(`a[href="${routes.parentsBlock(id)}"]`)).toHaveCount(1);
+    }
+    await open(page, routes.parents);
+    for (const id of ['platba', 'storno']) {
+      await expect(page.locator(`#pro-rodice-${id}`)).toHaveCount(1);
+    }
+  });
+
+  test('a camp that is over asks nobody to pay or cancel', async ({ page }) => {
+    const pay = (['platba', 'storno'] as const)
+      .map((id) => `a[href="${routes.parentsBlock(id)}"]`)
+      .join(', ');
+    await open(page, '/lab/sections/');
+    const over = page.locator('[data-card="probehlo"]');
+    await expect(over).toContainText(cs.event.stav.probehlo);
+    await expect(over.locator('.event-card__fact dt', { hasText: cs.event.cena })).toHaveCount(1);
+    await expect(over.locator(pay)).toHaveCount(0);
+    // every other state keeps both links under the price, and so does the landing
+    for (const name of ['otevrene', 'mista', 'plno', 'navrh']) {
+      await expect(page.locator(`[data-card="${name}"]`).locator(pay), name).toHaveCount(2);
+    }
+    await open(page);
+    await expect(page.locator('#termin').locator(pay)).toHaveCount(2);
+  });
+
+  test('on a phone the camp card is short and its text runs level', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const fact = (name: string) =>
+        [...document.querySelectorAll('.event-card__fact')].find(
+          (el) => el.querySelector('dt')!.textContent === name,
+        )!;
+      const card = document.querySelector('.event-card')!;
+      return {
+        delka: fact('Délka').getBoundingClientRect().top,
+        vek: fact('Věk').getBoundingClientRect().top,
+        height: card.getBoundingClientRect().height,
+        rotate: Math.abs(parseFloat(getComputedStyle(card).rotate)),
+        tel: document.querySelector('.event-card__tel')!.getClientRects().length,
+      };
+    });
+    expect(Math.abs(m.delka - m.vek), 'short facts side by side').toBeLessThan(2);
+    expect(m.height, 'it was a whole screen').toBeLessThanOrEqual(720);
+    expect(m.rotate).toBeLessThanOrEqual(0.25);
+    expect(m.tel, '"tel." stays with its number').toBe(1);
+  });
+
+  test('the team reads as rows: names on one line, roles under the names', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/o-nas/');
+    const m = await page.evaluate(() => {
+      const core = [...document.querySelectorAll('.team__core .team-card')];
+      const lineOf = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      };
+      const name = core[0]!.querySelector('.team-card__name')!;
+      const words = document.createRange();
+      words.selectNodeContents(name);
+      const roleWords = document.createRange();
+      roleWords.selectNodeContents(core[0]!.querySelector('.team-card__role')!);
+      const tops = [...document.querySelectorAll('.team__instructors .team-card')].map((el) =>
+        Math.round(el.getBoundingClientRect().top),
+      );
+      return {
+        lines: core.map((el) => lineOf(el.querySelector('.team-card__name')!)),
+        nameLeft: words.getBoundingClientRect().left,
+        roleLeft: roleWords.getBoundingClientRect().left,
+        firstRow: tops.filter((top) => Math.abs(top - tops[0]!) < 8).length,
+        slip: getComputedStyle(document.querySelector('.team-card__label .m__paper')!)
+          .backgroundColor,
+        sheet: getComputedStyle(document.querySelector('.page-sheet')!).backgroundColor,
+      };
+    });
+    for (const lines of m.lines) expect(lines).toBe(1);
+    expect(Math.abs(m.nameLeft - m.roleLeft)).toBeLessThan(4);
+    expect(m.firstRow).toBe(4);
+    expect(m.slip).not.toBe(m.sheet);
+  });
+
+  test('on a phone the team fills the width of the sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/o-nas/');
+    const tops = await page
+      .locator('.team__core .team-card')
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(Math.abs(tops[0]! - tops[1]!), 'two to a row').toBeLessThan(8);
+  });
+
+  test('the rain note sits by the middle of the day', async ({ page }) => {
+    // narrower than this the day shares the sheet with the camp, and the note goes under the route
+    await page.setViewportSize({ width: 900, height: 900 });
+    await open(page, '/o-nas/');
+    const m = await page.evaluate(() => {
+      const route = document.querySelector('.day__route')!.getBoundingClientRect();
+      const note = document.querySelector('.day__rain')!.getBoundingClientRect();
+      return {
+        off: Math.abs(note.top + note.height / 2 - (route.top + route.height / 2)),
+        height: route.height,
+      };
+    });
+    expect(m.off).toBeLessThan(m.height * 0.1);
+  });
+
+  test('questions end with a person to ask', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/pro-rodice/');
+    const ask = page.locator('#faq .faq-list__ask');
+    await expect(ask.locator('a[href^="tel:"]')).toHaveCount(1);
+    const m = await page.evaluate(() => ({
+      ask: document.querySelector('.faq-list__ask')!.getBoundingClientRect().left,
+      items: document.querySelector('.faq-list__items')!.getBoundingClientRect().right,
+    }));
+    expect(m.ask, 'beside the questions on a desktop').toBeGreaterThan(m.items);
+  });
+
+  test('articles use the width of the sheet and a date reads as digits', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/aktuality/');
+    // the column a piece stands in, without the little shift its seed gives it
+    const lefts = await page
+      .locator('.board__item')
+      .evaluateAll((els) => new Set(els.map((el) => (el as HTMLElement).offsetLeft)).size);
+    expect(lefts).toBeGreaterThanOrEqual(2);
+    // every piece carries its own date: the years are no headings any more
+    await expect(page.locator('main h2').filter({ hasText: /^\s*20\d\d\s*$/ })).toHaveCount(0);
+    // the date beside a piece's label, and an article's; a poster's day is its big display line
+    const fonts = async (selector: string) =>
+      page.locator(selector).evaluateAll((els) => els.map((el) => getComputedStyle(el).fontFamily));
+    const board = await fonts('main .board__meta time');
+    expect(board.length).toBeGreaterThan(0);
+    for (const font of board) expect(font, '/aktuality/').not.toMatch(/caveat/i);
+    await open(page, '/aktuality/kokosy/');
+    const article = await fonts('main time');
+    expect(article.length).toBeGreaterThan(0);
+    for (const font of article) expect(font, '/aktuality/kokosy/').not.toMatch(/caveat/i);
+  });
+
+  test('the footer is paper too: grain, a scissor cut, a shadow', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const footer = document.querySelector('.site-footer')!;
+      const waves = [...footer.querySelectorAll('.site-footer__wave')];
+      const grain = getComputedStyle(footer, '::before');
+      return {
+        grain: grain.backgroundImage,
+        opacity: Number(grain.opacity),
+        filters: waves.map((wave) => getComputedStyle(wave).filter),
+        corners: waves.map(
+          (wave) => wave.querySelector('path')!.getAttribute('d')!.split('L').length,
+        ),
+        height: footer.querySelector('.site-footer__waves')!.getBoundingClientRect().height,
+      };
+    });
+    expect(m.grain).toContain('grain');
+    expect(m.opacity).toBeLessThanOrEqual(0.15);
+    expect(m.filters.length).toBe(2);
+    for (const filter of m.filters) expect(filter).toContain('drop-shadow');
+    for (const corners of m.corners) expect(corners).toBeGreaterThan(30);
+    expect(m.height).toBeGreaterThanOrEqual(72);
+  });
+
+  for (const width of [390, 1440]) {
+    test(`the palm stands on the foot of the page, clear of the words at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      const m = await page.evaluate(() => {
+        const footer = document.querySelector('.site-footer')!.getBoundingClientRect();
+        const palm = document.querySelector('.site-footer__palm')!.getBoundingClientRect();
+        const lines: DOMRect[] = [];
+        const walker = document.createTreeWalker(
+          document.querySelector('.site-footer')!,
+          NodeFilter.SHOW_TEXT,
+        );
+        while (walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(walker.currentNode);
+          lines.push(...range.getClientRects());
+        }
+        return {
+          foot: footer.bottom,
+          bottom: palm.bottom,
+          // the nearest word to the palm, above it or to its left
+          air: Math.min(
+            ...lines.map((line) => Math.max(palm.top - line.bottom, palm.left - line.right)),
+          ),
+        };
+      });
+      expect(Math.abs(m.foot - m.bottom)).toBeLessThanOrEqual(1);
+      expect(m.air).toBeGreaterThanOrEqual(24);
+    });
+  }
+
+  test('nothing hangs out under the footer', async ({ page }) => {
+    // the open cookie note keeps a room of its own height under the footer (its own test)
+    await cookieNoteClosed(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/kontakty/');
+    const m = await page.evaluate(() => ({
+      page: document.documentElement.scrollHeight,
+      foot: document.querySelector('.site-footer')!.getBoundingClientRect().bottom + scrollY,
+    }));
+    expect(Math.abs(m.page - m.foot)).toBeLessThanOrEqual(1);
+  });
+
+  test('the crown of the palm droops: no leaf points up', async ({ page }) => {
+    await open(page);
+    const tips = await page.locator('.site-footer__leaf').evaluateAll((leaves) =>
+      leaves.map((leaf) => {
+        const degrees = parseFloat(getComputedStyle(leaf).rotate);
+        return Math.sin((degrees * Math.PI) / 180);
+      }),
+    );
+    expect(tips.length).toBeGreaterThanOrEqual(5);
+    // sin < 0 is upwards: a little lift at the base of a frond, never a fan
+    for (const tip of tips) expect(tip).toBeGreaterThan(-0.3);
+  });
+
+  test('loose paper is held by something', async ({ page }) => {
+    // the frond grows over the edge of the sheet where the words lie on it: the page about us
+    // (the landing's points are notes now, held by their tape)
+    await open(page, '/o-nas/');
+    await expect(page.locator('.about__leaf .m')).toHaveCount(3);
+    await expect(page.locator('.day__rain .m__fastener--tape')).toHaveCount(1);
+  });
+});

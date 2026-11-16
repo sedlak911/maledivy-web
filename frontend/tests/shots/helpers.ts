@@ -91,7 +91,7 @@ export async function calm(page: Page) {
  * earlier visit: its id is in the stored list of closed notices before the head script reads it.
  * On a first visit the note lies over the foot of the window, fixed, so a test of where things lie
  * on the page, or of what a screenshot of it shows, calls this before it opens a page. The note's
- * own tests (site.spec.ts) open the site as a first visit.
+ * own tests (site-notices.spec.ts) open the site as a first visit.
  */
 export async function cookieNoteClosed(page: Page) {
   await page.addInitScript(() => {
