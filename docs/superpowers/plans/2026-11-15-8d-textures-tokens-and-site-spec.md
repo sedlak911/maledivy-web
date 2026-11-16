@@ -1,6 +1,6 @@
 # Krok 8, část D: textury, tokeny a rozdělení `site.spec.ts` (8D)
 
-**Stav:** rozpracováno
+**Stav:** hotovo (main b6474e6)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
