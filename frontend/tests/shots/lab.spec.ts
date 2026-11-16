@@ -46,6 +46,21 @@ for (const [page, path] of shots) {
     );
     expect(overflow, 'no horizontal overflow (tilted pieces stay inside)').toBeLessThanOrEqual(0);
 
+    // Z16: a two-value --paper-pad is read only on a cut-out sheet; on a torn, deckle or pinking
+    // edge the padding is then lost
+    const lost = await browser.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll(
+            '.m-paper--sheet:is(.edge-torn, .edge-deckle, .edge-pinking) > .m__lift > .m__paper',
+          ),
+        ].filter((el) => !(parseFloat(getComputedStyle(el).paddingTop) > 0)).length,
+    );
+    expect(
+      lost,
+      `${path}: a torn, deckle or pinking sheet lost its padding (a --paper-pad of two values?)`,
+    ).toBe(0);
+
     await browser.screenshot({
       path: `lab-shots/${page}-${testInfo.project.name}.png`,
       fullPage: true,

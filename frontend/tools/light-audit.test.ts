@@ -136,11 +136,14 @@ function fixedLight({ file, prop, value }: CssDeclaration): string[] {
   ) {
     why.push('a fixed bevel offset: use --light-dx/dy');
   }
+  // a darkening is a face in shade: --face-*-light; a lightening (a print's 1.06) is not a face
   for (const m of value.matchAll(/\bbrightness\((\d*\.?\d+)(%?)\)/g)) {
-    const level = Number(m[1]) / (m[2] ? 100 : 1);
-    if (level === 0.9 || level === 0.62) {
+    if (Number(m[1]) / (m[2] ? 100 : 1) < 1) {
       why.push(`${m[0]} is a fixed face brightness: use --face-*-light`);
     }
+  }
+  if (/\bdrop-shadow\(/.test(value) && !value.includes('var(--light-d') && file !== LIGHT_HOME) {
+    why.push('a shadow that does not read the light: use --lift-N');
   }
   for (const { text, rgb, bare } of colours(value)) {
     if (same(rgb, WHITE)) why.push(`${text} is white: the light is --light-rgb`);
@@ -252,6 +255,27 @@ describe('no hard-coded light (spec § 4.2 audit)', () => {
       'x.css',
     );
     expect(lightFindings(declarations)).toHaveLength(5);
+  });
+
+  it('catches a fixed shade and a shadow that does not read the light', () => {
+    const found = (css: string, file = 'x.css') => lightFindings(parseCss(css, file).declarations);
+    expect(found('.a { filter: brightness(0.72); }')).toEqual([
+      'x.css:1 filter: brightness(0.72) — brightness(0.72) is a fixed face brightness: use --face-*-light',
+    ]);
+    expect(found('.a { filter: brightness(85%); }')).toHaveLength(1);
+    expect(found('.a { filter: contrast(0.88) saturate(0.7) brightness(1.06); }')).toEqual([]);
+    expect(found('.a { filter: brightness(var(--face-bottom-light)); }')).toEqual([]);
+    expect(found('.a { filter: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.28)); }')).toEqual(
+      [
+        'x.css:1 filter: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.28)) — a shadow that does not read the light: use --lift-N',
+      ],
+    );
+    expect(
+      found(
+        ':root { --lift-1: drop-shadow(0 0 0.25px rgb(var(--shadow-rgb) / 0.3)); }',
+        'src/styles/tokens.css',
+      ),
+    ).toEqual([]);
   });
 
   it('keeps the old rules for CSS in strings, with the line', () => {

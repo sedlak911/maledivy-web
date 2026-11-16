@@ -14,6 +14,8 @@
     /* each material starts from its own grain; inherited values from an outer material are reset */
     --tex: var(--tex-grain);
     --tex-strength: var(--tex-strength-deco);
+    /* the mask fit of an outer piece (the stretched beach) is not the fit of a piece inside it */
+    --mask-fit: contain;
     /*
      * the fibre core behind a torn edge: paper-rim tinted 30 % toward this piece's colour. It is
      * declared here, not in tokens.css, because var(--paper-color) must resolve on an element
@@ -395,7 +397,7 @@
     > .m__lift
     > :is(.m__paper, .m__edge) {
     mask-image: var(--mask);
-    mask-size: var(--mask-fit, contain);
+    mask-size: var(--mask-fit);
     mask-repeat: no-repeat;
     mask-position: center;
     mask-mode: alpha;
@@ -515,7 +517,8 @@
       rgb(var(--shadow-rgb) / 0.45) 0 1px,
       transparent 1px 4px
     );
-    filter: brightness(0.72);
+    /* the copy shows the bottom wall of the card, which is in shade: the token follows the light */
+    filter: brightness(var(--face-bottom-light));
     pointer-events: none;
   }
 
@@ -945,10 +948,11 @@
 
   /* paper tape (ADR 0017): washi cut from coloured paper, as in the old demo, holding the notes on
      the big sheet. A full tone, no rice paper and no print, nearly opaque, 2 rem across whatever it
-     holds, and thick enough to cast a hairline of shadow. Hardware is static: the shadow never moves */
+     holds. Its shadow is --lift-1, a contact layer and an ambient one thrown toward the light, as
+     paper stuck on paper */
   .m__fastener--paper {
     height: 2rem;
-    filter: drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.28));
+    filter: var(--lift-1);
   }
 
   .m__fastener--paper > .m__tape {

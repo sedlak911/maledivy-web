@@ -1,4 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import PaperButton from '../PaperButton.astro';
 import Cardboard from './Cardboard.astro';
@@ -9,6 +10,7 @@ import GoProShot from './GoProShot.astro';
 import Instax from './Instax.astro';
 import Paper from './Paper.astro';
 import Rip from './Rip.astro';
+import { parseCss } from '../../../tools/lib/css-walk';
 import { photoFor } from '../../lib/photos';
 import {
   CLASSIC_CAPTION_LINE,
@@ -810,8 +812,29 @@ describe('a classic print (plan 5A, task 4)', () => {
     ] as const) {
       expect(printFrameRatio('classic', w, h)).toBe(classicPrint(w, h).frameRatio);
     }
-    // the caption under a classic print: --text-note at its largest, line-height 1, .4em above
-    expect(CLASSIC_CAPTION_LINE).toBe('2.1rem');
+  });
+
+  it('the line of a caption under a classic print is what the styles give it', () => {
+    // note: the last argument of the clamp of --text-note in tokens.generated.css (rem);
+    // lineHeight: line-height of `.m-instax > .m__caption`; margin: margin-block-start of
+    // `.m-instax--classic > .m__caption` (em), both by parseCss of materials.css
+    const tokens = readFileSync('src/styles/tokens.generated.css', 'utf8');
+    const clamp = tokens.match(/--text-note:\s*clamp\(([^;]*)\);/)![1]!;
+    const note = parseFloat(clamp.split(',').pop()!);
+    const { declarations } = parseCss(
+      readFileSync('src/components/materials/materials.css', 'utf8'),
+      'materials.css',
+    );
+    const own = (selector: string, prop: string) =>
+      Number(
+        declarations
+          .find((d) => d.selector === selector && d.prop === prop)!
+          .value.replace(/em$/, ''),
+      );
+    const lineHeight = own('.m-instax > .m__caption', 'line-height');
+    const margin = own('.m-instax--classic > .m__caption', 'margin-block-start');
+    expect(CLASSIC_CAPTION_LINE.endsWith('rem')).toBe(true);
+    expect(parseFloat(CLASSIC_CAPTION_LINE)).toBeCloseTo(note * (lineHeight + margin), 5);
   });
 
   it('takes its shape from the picture, so it needs an imported photo', async () => {

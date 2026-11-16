@@ -52,6 +52,19 @@ test.describe('the still collage', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
+  test('a material inside the beach keeps its own mask fit', async ({ page }) => {
+    await open(page);
+    const fit = await page.evaluate(() => {
+      const host = document.querySelector('.hero-beach .m-cardboard--cutout .m__paper')!;
+      host.insertAdjacentHTML(
+        'beforeend',
+        '<div class="m m-paper--shape"><div class="m__lift"><div class="m__paper"></div></div></div>',
+      );
+      return getComputedStyle(host.querySelector('.m .m__paper')!).maskSize;
+    });
+    expect(fit).toBe('contain');
+  });
+
   for (const [width, height] of SCREENS) {
     test(`the collage fills the first screen at ${width}×${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });

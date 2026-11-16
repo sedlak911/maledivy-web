@@ -716,3 +716,33 @@ test.describe('the night layers', () => {
     expect(await caption.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(238, 231, 216)');
   });
 });
+
+test.describe('the paper tape', () => {
+  test('paper tape casts two shadows toward the light', async ({ page }, testInfo) => {
+    for (const [time, name] of [
+      [NOON, 'day'],
+      [DUSK, 'evening'],
+      [LATE, 'night'],
+    ] as const) {
+      await openAt(page, time);
+      const tape = page.locator('.m__fastener--paper').first();
+      await tape.scrollIntoViewIfNeeded();
+      // the note the tape holds, for the eye of the owner (it is a place for taste)
+      await tape.locator('xpath=ancestor::*[contains(@class, "paper-note")][1]').screenshot({
+        path: `lab-shots/tape/${testInfo.project.name}-${name}.png`,
+      });
+      const filter = await tape.evaluate((el) => getComputedStyle(el).filter);
+      // computed: drop-shadow(rgba(…) <dx> <dy> <blur>) drop-shadow(…)
+      const drops = [...filter.matchAll(/drop-shadow\(([^)]*\)[^)]*)\)/g)].map((m) =>
+        m[1]!
+          .replace(/rgba?\([^)]*\)/, '')
+          .trim()
+          .split(/\s+/)
+          .map(parseFloat),
+      );
+      expect(drops, `${name}: ${filter}`).toHaveLength(2);
+      const ambientDx = drops[1]![0]!;
+      expect(Math.sign(ambientDx), name).toBe(Math.sign(await lightDx(page)));
+    }
+  });
+});

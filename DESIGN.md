@@ -550,7 +550,7 @@ Na skutečném papíře neleží jen papír. Hardware **není materiál**, je to
 
 - Každý kus drží **≥ 12 px** od ovládacích prvků.
 - Hardware je **netečné**: na hover se hýbe papír, ne špendlík. `pointer-events: none`, žádná animace, přes odkazovanou fotku patří jeho plocha odkazu. Upevnění je osa otáčení, kolem které se fotka pohne (§ Motion): `transform-origin` je páska (`--tape-left`), špendlík nebo sponka (`--hw-left`), kolíček na střed horní hrany.
-- **Papírová páska** (`m__fastener--paper`, ADR 0017) drží lístečky na velkém listu. Je to varianta washi z barevného papíru: plný tón bez rýžového papíru a bez potisku, skupina α 0,93, vlákno α 0,6, výška 2 rem, stín `drop-shadow(0 1px 1.5px rgb(var(--shadow-rgb) / 0.28))`. Tóny `coral`, `palm` a `sea`; `sea` nikdy na modrém lístečku. Počítá se jako druh páska.
+- **Papírová páska** (`m__fastener--paper`, ADR 0017) drží lístečky na velkém listu. Je to varianta washi z barevného papíru: plný tón bez rýžového papíru a bez potisku, skupina α 0,93, vlákno α 0,6, výška 2 rem, stín `var(--lift-1)`: kontaktní vrstva a ambientní ke světlu, jako papír přilepený na papír. Tóny `coral`, `palm` a `sea`; `sea` nikdy na modrém lístečku. Počítá se jako druh páska.
 - Barvy jen `coral`, `sea`, `palm`, `deep`, `wine`, u sponky i ocel (`metal-steel`). **Nikdy sun**: žlutá patří CTA. Výchozí barva ze seedu nikdy není `deep`, který by na tmavém papíru zmizel; ten jen na výslovné přání.
 - Všechno světlo čte tokeny `--light-*`, takže se místní lampa projeví i na něm.
 
