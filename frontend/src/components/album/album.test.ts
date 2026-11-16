@@ -11,6 +11,7 @@ import { routes } from '../../lib/routes';
 import type { GalleryData } from '../../lib/schemas';
 import Board from '../board/Board.astro';
 import Album from './Album.astro';
+import PhotoFrame from '../PhotoFrame.astro';
 import Cinema from './Cinema.astro';
 import ModeTabs from './ModeTabs.astro';
 import Shelf from './Shelf.astro';
@@ -468,5 +469,30 @@ describe('Cinema', () => {
   it('an album without photos draws no hall', async () => {
     const html = await render([]);
     expect(html).not.toContain('cinema');
+  });
+});
+
+describe('PhotoFrame', () => {
+  const frame = (ramecek: string) => ({
+    soubor: 'sample-instax.jpg',
+    alt: 'a',
+    ramecek: ramecek as never,
+  });
+  it.each([
+    ['instax', 'm-instax'],
+    ['classic', 'm-instax--classic'],
+    ['drone', 'm-drone'],
+    ['gopro', 'm-gopro'],
+    ['dslr', 'm-dslr'],
+    ['film', 'm-film'],
+  ])('a %s frame draws %s', async (ramecek, cls) => {
+    const html = await container.renderToString(PhotoFrame, { props: { foto: frame(ramecek) } });
+    expect(html).toContain(cls);
+  });
+
+  it('a frame it does not know stops the build with its name', async () => {
+    await expect(
+      container.renderToString(PhotoFrame, { props: { foto: frame('polaroid') } }),
+    ).rejects.toThrow('PhotoFrame: no frame "polaroid"');
   });
 });

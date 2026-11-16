@@ -46,6 +46,12 @@ export function yearDescription(year: number): string {
   return fill(cs.pages.tabor.popis, { rok: year, stav });
 }
 
+/** The title of Ke stažení: documents are promised only once the year's are out. */
+export function downloadsTitle(hasDocuments: boolean): string {
+  const t = cs.pages.keStazeni;
+  return hasDocuments ? t.nazev : t.nazevBezDokumentu;
+}
+
 /**
  * The downloads: the year's documents only once they are out, named as documents, since they
  * carry no kind that would tell a form from the rest; the kit for the media always.

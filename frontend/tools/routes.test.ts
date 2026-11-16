@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { routes } from '../src/lib/routes';
+import { routes, siteOrigin } from '../src/lib/routes';
 
 /**
  * Code review A1: every address of the site is written once, in lib/routes.ts, so moving a page is
@@ -102,5 +102,12 @@ describe('routes.parentsBlock', () => {
   it('routes.parentsBlock points into Pro rodiče', () => {
     expect(routes.parentsBlock('platba')).toBe('/pro-rodice/#pro-rodice-platba');
     expect(routes.parentsBlock('storno')).toBe('/pro-rodice/#pro-rodice-storno');
+  });
+});
+
+describe('siteOrigin', () => {
+  it('the origin of the site comes from astro.config.ts, or the build stops', () => {
+    expect(siteOrigin(new URL('https://dt-maledivy.cz'))).toBe('https://dt-maledivy.cz/');
+    expect(() => siteOrigin(undefined)).toThrow(/astro.config.ts sets no site/);
   });
 });

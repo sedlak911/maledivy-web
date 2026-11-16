@@ -5,7 +5,7 @@ import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { campYear, currentDocuments, mainEvent } from '../../lib/content';
-import { downloadsDescription } from '../../lib/descriptions';
+import { downloadsDescription, downloadsTitle } from '../../lib/descriptions';
 import { fill } from '../../lib/format';
 import { loadDocuments, loadEvents } from '../../lib/load';
 import { routes } from '../../lib/routes';
@@ -22,7 +22,7 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
 ---
 
 <Layout
-  title={pageTitle(cs.pages.keStazeni.nazev)}
+  title={pageTitle(downloadsTitle(ofTheYear.length > 0))}
   description={downloadsDescription(year, ofTheYear.length > 0)}
   crumbs={[{ name: cs.nav.keStazeni, path: routes.downloads }]}
 >

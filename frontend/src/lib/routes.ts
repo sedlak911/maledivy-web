@@ -5,6 +5,13 @@ import type { AlbumMode } from './photo-id';
  * nowhere else, and tools/routes.test.ts holds the rest of src/ to it. Addresses end in a slash
  * (astro.config.ts, trailingSlash: 'always').
  */
+/** The origin of the site from astro.config.ts, with its slash; without a `site` the build stops. */
+export function siteOrigin(site: URL | undefined): string {
+  if (!site)
+    throw new Error('astro.config.ts sets no site: canonical addresses and data blocks need it');
+  return site.href;
+}
+
 export const routes = {
   home: '/',
   year: (rok: number | string) => `/tabor/${rok}/`,

@@ -253,12 +253,12 @@
     },
     "aktuality": {
       "nazev": "Aktuality a víkendové akce",
-      "popis": "Nástěnka dětského tábora Maledivy: víkendové akce, brigády v Borači a fotky z minulých let.",
+      "popis": "Nástěnka dětského tábora Maledivy: víkendové akce, brigáda v Borači a fotky z minulých let.",
       "vsechny": "Všechny aktuality"
     },
     "galerie": {
       "nazev": "Fotky z dětského tábora",
-      "popis": "Fotky z dětského tábora Maledivy v Borači u Doubravníku, rok po roku: celotáborová hra a táborové dny."
+      "popis": "Fotky z dětského tábora Maledivy v Borači u Doubravníku, rok po roku, a celá alba na Rajčeti."
     },
     "album": {
       "nazev": "Fotky: {album}",
@@ -281,6 +281,7 @@
     },
     "keStazeni": {
       "nazev": "Ke stažení: dokumenty k táboru a loga",
+      "nazevBezDokumentu": "Ke stažení: logo a obrázky pro média",
       "dokumenty": "Dokumenty k táboru {rok} ke stažení.",
       "media": "Pro média logo, barvy a obrázky pro sociální sítě."
     },

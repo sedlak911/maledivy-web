@@ -19,6 +19,7 @@ import Layout from '../layouts/Layout.astro';
 import { campYear, ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
 import { landingDescription } from '../lib/descriptions';
 import { formatTermin } from '../lib/format';
+import { siteOrigin } from '../lib/routes';
 import { structuredData } from '../lib/structured-data';
 import { pageTitle } from '../lib/title';
 import {
@@ -59,7 +60,7 @@ const reference = splitReferences(references).featured;
 const newest = articles[0];
 const showTheme = themeShown();
 /** the organiser and, once its dates are set, the camp: Layout writes them as the data block */
-const structured = structuredData(site, Astro.site!.href, event);
+const structured = structuredData(site, siteOrigin(Astro.site), event);
 /** the notes' seeds, by hand: a note keeps its tape and its lean whatever comes before it */
 const SEED = 3100;
 /** the card's strip: one, coral, not as wide as on a note (the card is twice as wide) */

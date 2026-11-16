@@ -4,11 +4,13 @@ import camp from '../content/events/tabor-2027.json';
 import {
   campDescription,
   downloadsDescription,
+  downloadsTitle,
   landingDescription,
   yearDescription,
 } from './descriptions';
 import { fill, formatKc, formatTermin } from './format';
 import { eventSchema, type EventData } from './schemas';
+import { pageTitle } from './title';
 
 /** the camp as the content has it today: no dates, and the price of the year before */
 const real = eventSchema.parse(camp);
@@ -119,5 +121,13 @@ describe('landingDescription', () => {
       expect(n).toBeLessThanOrEqual(160);
     }
     expect(landingDescription({ ...real, delkaDni: undefined })).not.toContain('dní');
+  });
+});
+
+describe('downloadsTitle', () => {
+  it('the title of Ke stažení promises documents only once they are out', () => {
+    expect(downloadsTitle(true)).toBe(cs.pages.keStazeni.nazev);
+    expect(downloadsTitle(false)).not.toMatch(/dokument/i);
+    expect(pageTitle(downloadsTitle(false)).length).toBeLessThanOrEqual(60);
   });
 });

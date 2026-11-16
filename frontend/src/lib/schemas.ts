@@ -8,6 +8,9 @@ import { ALBUM_MODES, photoId } from './photo-id';
  */
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a date is YYYY-MM-DD');
 const draft = z.boolean().optional();
+const phone = z
+  .string()
+  .regex(/^(\+\d{1,3} )?\d{3} \d{3} \d{3}$/, 'a phone is written 736 210 687, or +421 900 111 222');
 const paragraphs = z.array(z.string().min(1)).min(1);
 const link = z.object({ text: z.string().min(1), href: z.string().min(1) }).strict();
 
@@ -110,7 +113,7 @@ export const teamSchema = z
     text: z.string().optional(),
     dopis: paragraphs.optional(),
     poradi: z.number().int(),
-    telefon: z.string().optional(),
+    telefon: phone.optional(),
     draft,
   })
   .strict()
@@ -262,7 +265,7 @@ export const siteSchema = z
     kontakt: z
       .object({
         jmeno: z.string().min(1),
-        telefon: z.string().min(1),
+        telefon: phone,
         email: z.email(),
         doba: z.string().optional(),
       })
@@ -272,7 +275,7 @@ export const siteSchema = z
         letters to the children, line by line (the envelope, ADR 0018) */
     behemTabora: z
       .object({
-        telefon: z.string().min(1).optional(),
+        telefon: phone.optional(),
         adresa: z.array(z.string().min(1)).min(1).optional(),
       })
       .strict()

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { frontMatter } from '../../tools/lib/front-matter';
+import cs from '../i18n/cs.json';
 import { formatAddress } from './format';
 import {
   articleSchema,
@@ -171,5 +172,21 @@ describe('the real content', () => {
       const text = readFileSync(new URL(file, dir), 'utf8');
       expect(text, file).not.toMatch(/ [,.!?](\s|$)/m);
     }
+  });
+});
+
+describe('the descriptions that hang on the content', () => {
+  const articles = readdirSync(new URL('articles/', root)).map((file) => file.replace(/\.md$/, ''));
+  const albums = values('gallery') as { externi?: string; fotky: { draft?: boolean }[] }[];
+
+  it('the description of the board says brigáda in the number of brigades it has', () => {
+    const brigades = articles.filter((id) => id.startsWith('brigada')).length;
+    expect(cs.pages.aktuality.popis).toMatch(brigades > 1 ? /\bbrigády\b/ : /\bbrigáda\b/);
+  });
+
+  it('the description of the gallery names Rajče while an album lives there, and no game it has no photo of', () => {
+    if (albums.some((a) => a.externi)) expect(cs.pages.galerie.popis).toMatch(/Rajč/);
+    if (!albums.some((a) => a.fotky.some((f) => !f.draft)))
+      expect(cs.pages.galerie.popis).not.toMatch(/celotáborov|táborové dny/);
   });
 });

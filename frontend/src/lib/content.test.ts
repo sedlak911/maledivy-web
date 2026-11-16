@@ -590,6 +590,17 @@ describe('rules over a whole collection, held at build time too (code review A4)
   });
 });
 
+describe('the schema refuses a phone written another way', () => {
+  const person = { jmeno: 'Ema', funkce: 'vedouci', role: 'role', poradi: 1 };
+  const okPhone = (telefon: string) => teamSchema.safeParse({ ...person, telefon }).success;
+  it('a phone is written in groups of three, with or without its country', () => {
+    expect(okPhone('736 210 687')).toBe(true);
+    expect(okPhone('+421 900 111 222')).toBe(true);
+    expect(okPhone('736210687')).toBe(false);
+    expect(okPhone('736 210 68')).toBe(false);
+  });
+});
+
 describe('one rule for what several pages derive (code review A2)', () => {
   const person = (jmeno: string, funkce: string, telefon?: string) =>
     teamSchema.parse({ jmeno, funkce, role: 'role', poradi: 1, ...(telefon && { telefon }) });

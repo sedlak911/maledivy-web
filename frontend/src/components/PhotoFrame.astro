@@ -20,6 +20,9 @@ import type { Lift } from './materials/types';
 
 type Frame = NonNullable<PhotoData['ramecek']> | 'drone' | 'gopro' | 'dslr' | 'film';
 
+const DEVICES = { drone: DroneShot, gopro: GoProShot, dslr: DslrShot };
+const isDevice = (frame: Frame): frame is keyof typeof DEVICES => frame in DEVICES;
+
 interface Props {
   foto: Pick<PhotoData, 'soubor' | 'alt' | 'popisek' | 'filtr'> & { ramecek?: Frame | undefined };
   href?: string | undefined;
@@ -32,9 +35,8 @@ const { foto, href, transitionName, lift } = Astro.props;
 const src = photoFor(foto.soubor);
 const { alt, popisek, filtr, ramecek = 'instax' } = foto;
 const print = ramecek === 'instax' || ramecek === 'classic';
-const Device = { drone: DroneShot, gopro: GoProShot, dslr: DslrShot }[
-  ramecek as 'drone' | 'gopro' | 'dslr'
-];
+const Device = isDevice(ramecek) ? DEVICES[ramecek] : undefined;
+if (!print && ramecek !== 'film' && !Device) throw new Error(`PhotoFrame: no frame "${ramecek}"`);
 const Wrapper = href ? 'a' : 'div';
 const wrapperProps = href ? { href, 'aria-label': alt } : {};
 const onItsPage = lift === 5;
@@ -60,7 +62,7 @@ const raised = lift ? { lift, static: lift >= 4 } : {};
     {ramecek === 'film' ? (
       <FilmStrip frames={[{ src, alt }]} {...raised} />
     ) : (
-      <Device src={src} alt={alt} tilt="none" {...raised} />
+      Device && <Device src={src} alt={alt} tilt="none" {...raised} />
     )}
   </Wrapper>
 )}
