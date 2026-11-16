@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { relativeLuminance } from './lib/contrast';
-import { pixelDrift, SAME_TILE } from './lib/pixel-match';
+import { changedPixels } from './lib/pixel-match';
 import {
   encodeTexture,
   generateTexture,
@@ -273,19 +273,15 @@ describe('marker tile (spec § 4.7): pen hairs baked over the heading colour', (
 });
 
 describe('the PNG tiles in src/assets/textures are what the generator makes', () => {
-  it.each(['grain', 'fibre', 'plastic'] as const)(
-    '%s: pixel for pixel, within rounding',
-    async (kind) => {
-      const made = await generateTexture(kind);
-      const kept = readFileSync(join(TEXTURE_SOURCES_DIR, `${kind}-${TEXTURE_SIZE}.png`));
-      const drift = await pixelDrift(made, kept);
-      expect(
-        drift.mean,
-        `${kind}: the tile changed; after a sharp upgrade that is sharp, not the generator (SOURCES.md)`,
-      ).toBeLessThanOrEqual(SAME_TILE.mean);
-      expect(drift.far, `${kind}: too many pixels moved`).toBeLessThanOrEqual(SAME_TILE.far);
-    },
-  );
+  it.each(['grain', 'fibre', 'plastic'] as const)('%s: pixel for pixel', async (kind) => {
+    const made = await generateTexture(kind);
+    const kept = readFileSync(join(TEXTURE_SOURCES_DIR, `${kind}-${TEXTURE_SIZE}.png`));
+    // drawn in plain JS and kept as lossless PNG: no sharp upgrade moves a pixel of it
+    expect(
+      await changedPixels(made, kept),
+      `${kind}: the generator draws another tile; if that is meant, run make textures`,
+    ).toBe(0);
+  });
 
   it('the steps after a sharp upgrade run the pixel tests before the generators', () => {
     const steps = readFileSync('public/textures/SOURCES.md', 'utf8');

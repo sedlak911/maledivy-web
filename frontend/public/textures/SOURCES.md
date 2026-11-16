@@ -18,7 +18,7 @@ Přidání další fotografické textury: stáhnout Color mapu pod CC0, uložit 
 
 Po povýšení `sharp`, v tomto pořadí:
 
-1. `cd frontend && npx vitest run tools/generate-textures.test.ts tools/import-texture.test.ts` nad commitnutými PNG (porovnávají se dekódované pixely s tolerancí, ne bajty).
+1. `cd frontend && npx vitest run tools/generate-textures.test.ts tools/import-texture.test.ts` nad commitnutými PNG. Porovnávají se dekódované pixely, ne bajty: grain, fibre a plastic přesně (kreslí je JS, PNG je bezztrátové), lepenka z JPEG s tolerancí na zaokrouhlení dekodéru.
 2. Projde-li, pixely dlaždic jsou stejné; až pak `npm run textures`. Generátor přepisuje i PNG, takže po něm by test srovnal dlaždici sama se sebou a prošel vždy.
 3. Změněné WebP a AVIF jdou do commitu s verzí `sharp` ve zprávě.
 4. Spadne-li test pixelů, změnila se dlaždice: prohlédni ji v labu, než ji přepíšeš.
