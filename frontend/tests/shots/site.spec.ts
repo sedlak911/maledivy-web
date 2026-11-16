@@ -1529,6 +1529,32 @@ test.describe('the cookie note', () => {
     await expect(page.locator(NOTE), 'the landing page').toBeHidden();
   });
 
+  test('pressing Rozumím moves it 2° and 3 px at most from where it rests', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'a press with the mouse');
+    await open(page, '/kontakty/');
+    const button = page.locator(UNDERSTOOD);
+    await expect(button).toBeVisible();
+    await settled(page, NOTE);
+    const pose = () =>
+      button.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const [x = 0, y = 0] =
+          style.translate === 'none' ? [] : style.translate.split(' ').map(parseFloat);
+        return { rotate: style.rotate === 'none' ? 0 : parseFloat(style.rotate), x, y };
+      });
+    const rest = await pose();
+    const box = (await button.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await settled(page, NOTE);
+    const pressed = await pose();
+    await page.mouse.up();
+    expect(Math.abs(pressed.rotate - rest.rotate)).toBeLessThanOrEqual(2);
+    expect(Math.hypot(pressed.x - rest.x, pressed.y - rest.y)).toBeLessThanOrEqual(3);
+  });
+
   test('closing the cookie note leaves the notice bar open, and the other way round', async ({
     page,
   }) => {
@@ -1876,6 +1902,18 @@ test.describe('the privacy page', () => {
     const html = await (await page.request.get(routes.privacy)).text();
     expect(html).toContain('<h1');
     expect(html).not.toContain('research');
+  });
+
+  test('no words of a source comment in privacy.md reach the page', async ({ page }) => {
+    const source = readFileSync('src/content/privacy.md', 'utf8');
+    const comments = [...source.matchAll(/^\[\/\/\][^']*'([^]*?)'$/gm)].map((m) => m[1]!);
+    expect(comments.length, 'privacy.md has source comments').toBeGreaterThan(0);
+    const html = await (await page.request.get(routes.privacy)).text();
+    for (const comment of comments) {
+      const start = comment.slice(0, 40);
+      expect(start.length).toBeGreaterThan(20);
+      expect(html, start).not.toContain(start);
+    }
   });
 
   test('in the lab the privacy page carries the draft note', async ({ page }) => {

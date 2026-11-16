@@ -33,6 +33,20 @@ const render = (
   props: Record<string, unknown>,
 ) => container.renderToString(component, { props, slots: { default: 'obsah' } });
 
+/** the numbers of the `<n>w` descriptors in the srcset of the <img>, in order */
+const imgSrcsetWidths = (html: string): number[] =>
+  [...(/<img[^>]*\ssrcset="([^"]*)"/.exec(html)?.[1] ?? '').matchAll(/\s(\d+)w\b/g)].map((m) =>
+    Number(m[1]),
+  );
+
+describe('Instax defaults', () => {
+  it('an Instax without widths and sizes asks for 320, 640 and 960 px', async () => {
+    const html = await render(Instax, { src: photoFor('sample-instax.jpg'), alt: 'a' }); // 1200 px wide
+    expect(imgSrcsetWidths(html)).toEqual([320, 640, 960]);
+    expect(html).toContain('sizes="(max-width: 640px) 90vw, 420px"');
+  });
+});
+
 describe('Paper', () => {
   it('renders a shaped piece with lift, tilt, edge and an inline SVG mask', async () => {
     const html = await render(Paper, { shape: 'cloud', color: 'sky', lift: 2, tilt: 'sm' });

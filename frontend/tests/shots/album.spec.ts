@@ -1005,6 +1005,8 @@ test('only the first photo of the quick viewer loads at once', async ({ page }) 
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
+  // so tall that the 1 500 px ceiling is measured, not the window
+  { width: 1024, height: 2400 },
 ]) {
   test(`a photo in the quick viewer keeps its shape and fits the window at ${viewport.width} × ${viewport.height}`, async ({
     page,

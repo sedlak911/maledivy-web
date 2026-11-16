@@ -122,7 +122,7 @@ export function boardItems(
   items.forEach((item, i) => {
     const view = views.get(item.stitek)!;
     const own = view.at.get(i)!;
-    const options: BoardFastener[] = [NATURAL[item.kind], 'tape', 'none'];
+    const options = [...new Set<BoardFastener>([NATURAL[item.kind], 'tape', 'none'])];
     const chosen =
       options.find((option) => {
         all[i] = option;

@@ -21,6 +21,15 @@ const many = (stitek: ArticleData['stitek'], n: number, prefix = stitek): Articl
   );
 
 describe('boardItems', () => {
+  it('the fasteners give way in order: pins, then tape, then nothing', () => {
+    const order = (stitek: 'akce' | 'fotky') =>
+      boardItems(many(stitek, 30), [], TODAY)
+        .map((i) => i.fastener[0])
+        .join('');
+    expect(order('akce')).toBe('ppppttnn'.repeat(4).slice(0, 30));
+    expect(order('fotky')).toBe('ttttttnn'.repeat(4).slice(0, 30));
+  });
+
   it('orders the board like the news: a coming event first, then newest first', () => {
     const items = boardItems(
       [

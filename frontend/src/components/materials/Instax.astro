@@ -1,10 +1,11 @@
 ---
 /**
  * Instax — a glossy instant print: coated white frame with 8 px film corners (bottom border 2.5×),
- * one static specular highlight placed from the light tokens, held by tape, washi, a peg, a pin or a clip. The
- * default photo treatment on the site. A drawing in the `drawing` slot takes the photo's place. The caption is the figure's own <figcaption>, laid over
- * the frame's foot. With `href` the whole print is a link: it lies on lift 2 and on hover it
- * grows around its fastener while two static shadow layers swap their opacity.
+ * one static specular highlight placed from the light tokens, held by tape, washi, a peg, a pin or
+ * a clip. The default photo treatment on the site. A drawing in the `drawing` slot takes the
+ * photo's place. The caption is the figure's own <figcaption>, laid over the frame's foot. With
+ * `href` the whole print is a link: it lies on lift 2 and on hover it grows around its fastener
+ * while two static shadow layers swap their opacity.
  *
  * `format="classic"` is a 10 × 15 print from a lab (plan 5A, ruling 4): the same coated paper,
  * lacquer, shadow, corners and fasteners, but the window keeps the picture's own shape (a near
@@ -34,7 +35,8 @@ import {
 } from './types';
 import './materials.css';
 
-// a print holds a photo (`src`) or, in the `drawing` slot, a drawing; so `src` is optional here only
+// a print holds a photo (`src`) or, in the `drawing` slot, a drawing; so `src` is optional
+// here only
 type Props = Omit<PhotoProps, 'src'> & {
   src?: PhotoProps['src'];
   /** an instant print (square window, chin) or a classic print from a lab */
