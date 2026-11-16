@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { relativeLuminance } from './lib/contrast';
+import { pixelDrift, SAME_TILE } from './lib/pixel-match';
 import {
   encodeTexture,
   generateTexture,
@@ -8,6 +11,7 @@ import {
   markerLift,
   TEXTURE_OUTPUT,
   TEXTURE_SIZE,
+  TEXTURE_SOURCES_DIR,
   type TextureKind,
 } from './generate-textures';
 
@@ -265,5 +269,30 @@ describe('marker tile (spec § 4.7): pen hairs baked over the heading colour', (
       if (L > worst) worst = L;
     }
     expect((PARCHMENT_L + 0.05) / (worst + 0.05)).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('the PNG tiles in src/assets/textures are what the generator makes', () => {
+  it.each(['grain', 'fibre', 'plastic'] as const)(
+    '%s: pixel for pixel, within rounding',
+    async (kind) => {
+      const made = await generateTexture(kind);
+      const kept = readFileSync(join(TEXTURE_SOURCES_DIR, `${kind}-${TEXTURE_SIZE}.png`));
+      const drift = await pixelDrift(made, kept);
+      expect(
+        drift.mean,
+        `${kind}: the tile changed; after a sharp upgrade that is sharp, not the generator (SOURCES.md)`,
+      ).toBeLessThanOrEqual(SAME_TILE.mean);
+      expect(drift.far, `${kind}: too many pixels moved`).toBeLessThanOrEqual(SAME_TILE.far);
+    },
+  );
+
+  it('the steps after a sharp upgrade run the pixel tests before the generators', () => {
+    const steps = readFileSync('public/textures/SOURCES.md', 'utf8');
+    const tests = steps.indexOf(
+      'npx vitest run tools/generate-textures.test.ts tools/import-texture.test.ts',
+    );
+    expect(tests).toBeGreaterThan(-1);
+    expect(tests).toBeLessThan(steps.indexOf('npm run textures', tests));
   });
 });

@@ -18,11 +18,12 @@
  *
  * Usage: tsx tools/generate-relief.ts public/textures
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { boxBlurWrap } from './lib/noise';
 import { isMain } from './lib/is-main.mjs';
+import { readSource } from './lib/source-file';
 
 /** the day light of tokens.css: shadow thrown along (dx, dy); the light itself sits at (-dx, -dy, z) */
 export const LIGHT_DAY = { dx: 0.55, dy: 0.85, z: 0.7 } as const;
@@ -220,7 +221,7 @@ export async function compositeStats(
 
 async function writeAll(outDir: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
-  const src = readFileSync(new URL(RELIEF.height, import.meta.url));
+  const src = readSource(RELIEF.height, new URL(import.meta.url), RELIEF);
   const { shade, light } = await generateRelief(src, RELIEF);
   for (const [name, png] of [
     ['relief-shade', shade],

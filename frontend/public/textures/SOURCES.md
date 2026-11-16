@@ -15,3 +15,12 @@ Vlastní sken místo ambientCG (spec § 4.1, otázka 3): naskenovat papír na st
 
 Přidání další fotografické textury: stáhnout Color mapu pod CC0, uložit do `tools/sources/` (šedá, ≤ 1K, JPEG), přidat záznam do `TEXTURE_SOURCES` a řádek sem.
 - `plastic-1024.webp` — generovaná (`tools/generate-textures.ts`): jen zrno (gauss σ 18), bez formace a vláken; dron a GoPro na 25 % opacity.
+
+Po povýšení `sharp`, v tomto pořadí:
+
+1. `cd frontend && npx vitest run tools/generate-textures.test.ts tools/import-texture.test.ts` nad commitnutými PNG (porovnávají se dekódované pixely s tolerancí, ne bajty).
+2. Projde-li, pixely dlaždic jsou stejné; až pak `npm run textures`. Generátor přepisuje i PNG, takže po něm by test srovnal dlaždici sama se sebou a prošel vždy.
+3. Změněné WebP a AVIF jdou do commitu s verzí `sharp` ve zprávě.
+4. Spadne-li test pixelů, změnila se dlaždice: prohlédni ji v labu, než ji přepíšeš.
+
+Logo a reliéf test pixelů nemají (rastrují se uvnitř `sharp`), jejich změnu ukáže `git diff` a lab.

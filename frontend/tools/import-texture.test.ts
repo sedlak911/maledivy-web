@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { encodeTexture, TEXTURE_CENTRE } from './generate-textures';
+import { encodeTexture, TEXTURE_CENTRE, TEXTURE_SOURCES_DIR } from './generate-textures';
+import { pixelDrift, SAME_TILE } from './lib/pixel-match';
+import { readSource } from './lib/source-file';
 import { importTexture, TEXTURE_SOURCES } from './import-texture';
 
 async function stats(png: Buffer) {
@@ -33,7 +36,7 @@ function blockSd(data: Buffer, size: number, block = 128): number {
 
 describe.each(['cardboard'] as const)('importTexture %s (CC0 photo → tile)', (name) => {
   const spec = TEXTURE_SOURCES[name];
-  const src = readFileSync(new URL(`./${spec.file}`, import.meta.url));
+  const src = readSource(spec.file, new URL(import.meta.url), spec);
 
   it('single-channel PNG centred on mid grey at the target contrast', async () => {
     const { meta, info, mean, sd } = await stats(await importTexture(src, spec));
@@ -85,5 +88,15 @@ describe.each(['cardboard'] as const)('importTexture %s (CC0 photo → tile)', (
     const a = await importTexture(src, spec);
     const b = await importTexture(src, spec);
     expect(a.equals(b)).toBe(true);
+  });
+
+  it('the PNG in src/assets/textures is what the importer makes, pixel for pixel, within rounding', async () => {
+    const made = await importTexture(src, spec);
+    const kept = readFileSync(join(TEXTURE_SOURCES_DIR, `cardboard-${spec.size}.png`));
+    const drift = await pixelDrift(made, kept);
+    const why =
+      'cardboard: the tile changed; after a sharp upgrade that is the JPEG decoder in sharp (SOURCES.md)';
+    expect(drift.mean, why).toBeLessThanOrEqual(SAME_TILE.mean);
+    expect(drift.far, why).toBeLessThanOrEqual(SAME_TILE.far);
   });
 });

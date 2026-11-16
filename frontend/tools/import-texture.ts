@@ -7,7 +7,7 @@
  *
  * Usage: tsx tools/import-texture.ts public/textures
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { boxBlurWrap } from './lib/noise';
@@ -18,6 +18,7 @@ import {
   type TextureOutput,
 } from './generate-textures';
 import { isMain } from './lib/is-main.mjs';
+import { readSource } from './lib/source-file';
 
 export interface TextureSource {
   /** path relative to tools/ */
@@ -76,7 +77,7 @@ async function writeAll(outDir: string): Promise<void> {
   mkdirSync(outDir, { recursive: true });
   mkdirSync(TEXTURE_SOURCES_DIR, { recursive: true });
   for (const [name, spec] of Object.entries(TEXTURE_SOURCES)) {
-    const src = readFileSync(new URL(spec.file, import.meta.url));
+    const src = readSource(spec.file, new URL(import.meta.url), spec);
     const png = await importTexture(src, spec);
     const base = join(outDir, `${name}-${spec.size}`);
     writeFileSync(join(TEXTURE_SOURCES_DIR, `${name}-${spec.size}.png`), png);
