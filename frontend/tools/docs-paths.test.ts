@@ -12,6 +12,21 @@ const ROOT = join(import.meta.dirname, '../..');
 const DOCS = ['CLAUDE.md', 'AGENTS.md'];
 const PREFIX = /^(frontend|docs|research|ops|backend|media)\//;
 
+/**
+ * Short roots the docs use for paths below frontend/ (the docs say `tools/nbsp.ts`, meaning
+ * `frontend/tools/nbsp.ts`). `lab/` is deliberately absent: it names the lab's address, not a file.
+ */
+const SHORT_ROOTS: Record<string, string> = {
+  'tools/': 'frontend/',
+  'src/': 'frontend/',
+  'integrations/': 'frontend/',
+  'tests/': 'frontend/',
+  'lib/': 'frontend/src/',
+  'scripts/': 'frontend/src/',
+  'styles/': 'frontend/src/',
+  'theme/': 'frontend/src/',
+};
+
 /** Paths allowed to be absent, each with the reason. */
 const ABSENT_OK = new Map<string, string>([
   // media/ is git-ignored: originals live only with the owner, a fresh clone has none.
@@ -27,11 +42,26 @@ export function backticked(text: string): { token: string; line: number }[] {
   return out;
 }
 
+/** The first word of a token without trailing punctuation, and without a `:N` or `:N-M` line suffix. */
+function firstWord(token: string): string {
+  return token
+    .trim()
+    .split(/\s+/)[0]
+    .replace(/[.,;:]+$/, '');
+}
+
 /** The part of a token that is a repository path, or null when it is not one. */
 export function pathOf(token: string): string | null {
-  const first = token.trim().split(/\s+/)[0];
-  const cleaned = first.replace(/[.,;:]+$/, '');
-  return PREFIX.test(cleaned) ? cleaned : null;
+  const cleaned = firstWord(token).replace(/:\d+(-\d+)?$/, '');
+  if (PREFIX.test(cleaned)) return cleaned;
+  const root = Object.keys(SHORT_ROOTS).find((r) => cleaned.startsWith(r));
+  return root ? SHORT_ROOTS[root] + cleaned : null;
+}
+
+/** The highest line a token names (`tools/x.ts:12-40` → 40), or null when it names none. */
+export function lineNamed(token: string): number | null {
+  const m = /:(\d+)(?:-(\d+))?$/.exec(firstWord(token));
+  return m ? Number(m[2] ?? m[1]) : null;
 }
 
 /** Whether the path, or the pattern, names something that exists under root. */
@@ -49,11 +79,28 @@ describe('paths in the docs for agents', () => {
     for (const doc of DOCS) {
       for (const { token, line } of backticked(readFileSync(join(ROOT, doc), 'utf8'))) {
         const path = pathOf(token);
-        if (!path || resolves(path, ROOT) || ABSENT_OK.has(path)) continue;
-        missing.push(`${doc}:${line} ${path}`);
+        if (!path || ABSENT_OK.has(path)) continue;
+        if (!resolves(path, ROOT)) {
+          missing.push(`${doc}:${line} ${path}`);
+          continue;
+        }
+        const n = lineNamed(token);
+        if (n === null || /[<*]/.test(path)) continue;
+        const k = readFileSync(join(ROOT, path), 'utf8').split('\n').length;
+        if (n > k) missing.push(`${doc}:${line} ${path}:${n} — the file has ${k} lines`);
       }
     }
     expect(missing).toEqual([]);
+  });
+
+  it('reads the short paths and the line numbers of the docs', () => {
+    expect(pathOf('tools/nbsp.ts')).toBe('frontend/tools/nbsp.ts');
+    expect(pathOf('lib/notes.ts')).toBe('frontend/src/lib/notes.ts');
+    expect(pathOf('scripts/kino.ts:12')).toBe('frontend/src/scripts/kino.ts');
+    expect(pathOf('lab/brand')).toBeNull();
+    expect(lineNamed('tools/x.ts:12-40')).toBe(40);
+    expect(lineNamed('tools/x.ts')).toBeNull();
+    expect(resolves('frontend/tools/nope.ts', ROOT)).toBe(false);
   });
 
   it('finds a missing path, a missing pattern and accepts a pattern with a match', () => {
