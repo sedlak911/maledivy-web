@@ -580,7 +580,10 @@ test.describe('pages of their own', () => {
     await open(page, '/ke-stazeni/');
     await expect(page.locator('main h1')).toHaveText('Ke stažení');
     await expect(page.locator('main :is(h2, h3)').first()).toHaveText('Dokumenty');
-    await expect(page).toHaveTitle(`${cs.pages.keStazeni.nazev} — DT Maledivy`);
+    // without documents the title names only what the page offers (plan 8C, Z60)
+    const hasDocuments = (await page.locator('main .envelope').count()) > 0;
+    const { nazev, nazevBezDokumentu } = cs.pages.keStazeni;
+    await expect(page).toHaveTitle(`${hasDocuments ? nazev : nazevBezDokumentu} — DT Maledivy`);
     const gone = await page.request.get('/dokumenty/');
     expect(gone.status()).toBe(404);
   });
