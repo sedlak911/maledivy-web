@@ -746,3 +746,49 @@ test.describe('the paper tape', () => {
     }
   });
 });
+
+// Z15: a click in the cross-fade of day and night (the weather brings one at the load and every 30 minutes).
+// Chromium 158.0.8127.18 (Playwright 1.65.0): with `pointer-events: none` on `::view-transition` and on
+// every `::view-transition-*` pseudo-element (set by this test), `document.elementFromPoint` during the
+// fade still returns <html> and the click hits 0 times, so no CSS fix exists. Remove `fixme` to check a
+// later browser: when this test passes, `::view-transition { pointer-events: none; }` in base.css is the fix.
+test.fixme('a click during the cross-fade of day and night lands where the hand is', async ({
+  page,
+}) => {
+  await openAt(page, NOON, '/kontakty/');
+  await page.addStyleTag({
+    content: `
+      ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 3s !important; }
+      ::view-transition, ::view-transition-group(*), ::view-transition-image-pair(*),
+      ::view-transition-old(*), ::view-transition-new(*) { pointer-events: none; }`,
+  });
+  await page.evaluate(() => {
+    const w = window as unknown as { hits: number };
+    w.hits = 0;
+    document.addEventListener(
+      'click',
+      (event) => {
+        if ((event.target as Element).closest('main a')) {
+          w.hits++;
+          event.preventDefault();
+        }
+      },
+      true,
+    );
+    document.startViewTransition(() => {
+      document.documentElement.dataset.lighting = 'night';
+    });
+  });
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .some((a) =>
+        String((a.effect as KeyframeEffect | null)?.pseudoElement ?? '').startsWith(
+          '::view-transition',
+        ),
+      ),
+  );
+  const box = (await page.locator('main a').first().boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  expect(await page.evaluate(() => (window as unknown as { hits: number }).hits)).toBe(1);
+});

@@ -2364,6 +2364,7 @@ test.describe('the landing catches up with what happened meanwhile', () => {
 
     test('a tab left in front follows the sunset without being hidden', async ({ page }) => {
       let asked = 0;
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await stopClock(page, new Date('2026-07-15T21:10:00+02:00'));
       await page.route('**/weather.json', (route) => {
         asked++;
@@ -2407,6 +2408,7 @@ test.describe('the landing catches up with what happened meanwhile', () => {
           get: () => (window as unknown as { visibility: string }).visibility,
         });
       });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await stopClock(page, new Date('2026-07-15T12:00:00+02:00'));
       await page.route('**/weather.json', (route) => {
         asked++;
@@ -2417,15 +2419,15 @@ test.describe('the landing catches up with what happened meanwhile', () => {
         });
       });
       await open(page);
-      expect(asked).toBe(1);
+      await expect.poll(() => asked).toBe(1);
       await page.clock.runFor(10 * 60_000);
       await hide(page); // 12:10
       await page.clock.runFor(30 * 60_000);
-      expect(asked, '12:40: a hidden tab asks nothing').toBe(1);
+      await expect.poll(() => asked, '12:40: a hidden tab asks nothing').toBe(1);
       await show(page);
       await expect.poll(() => asked).toBe(2); // one question, not two
       await page.clock.runFor(29 * 60_000);
-      expect(asked, '13:09').toBe(2);
+      await expect.poll(() => asked, '13:09').toBe(2);
       await page.clock.runFor(2 * 60_000);
       await expect.poll(() => asked, '13:11, half an hour after 12:40').toBe(3);
     });
