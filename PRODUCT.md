@@ -44,7 +44,8 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
 8. Review všech commitů od Opusu silnějším modelem.
    - 8A Revize. Hotovo: Fable prošel kód z commitů s Opusem v osmi oblastech; nálezy jsou v code review § 18 (jedna vážná: Docker image se nesestaví).
    - 8B Opravy z revize. Hotovo: Docker image se zase sestaví, `make merge` odmítne nečistý strom, stránka roku po táboře nenabízí přihlášky, noční vlna platí, sestavení hlídá inline skripty a časovač počasí běží i přes symlink; co plán odložil, je v code review § 18 (Plán 8C).
-   - 8C Zbytek kroku 8: starší položky kroku 8 z code review (G3, G6, A9, A10, C5–C7, Z8–Z20, Z32–Z36, Z42, Z43, Z47, Z48, Z54, Z59–Z62, Z67, Z75, Z97) a Z136–Z145.
+   - 8C Zbytek kroku 8. Hotovo: testy čekají na hero a čtou čerstvé sestavení, `?debug` umí `cas` a `pohyb`, počasí se ptá včas a staré údaje ze Zpět mizí, kino čeká na fotku nejvýš 10 s, stíny pásky a hran kartonu následují světlo, popisy Aktualit a Galerie a titulek Ke stažení říkají, co stránky ukazují, a nové hlídače čtou víc (zdvojená `id`, všechny uvozovky, CSS v Dockeru, krátké cesty v dokumentaci); co plán odložil, je v code review § 18 a v plánu 8D.
+   - 8D Textury, tokeny a rozdělení `site.spec.ts`: C5–C7 a zbytek G3.
 
 Před každým krokem projdi `docs/review/`: `2026-11-09-code-review.md` § Podle kroků roadmapy a připomínky majitele v `2026-11-09-uzivatelske-review.md`. Co ke kroku patří, se opravuje v rámci něj. Položky označené „hned“ nečekají na žádný krok.
 

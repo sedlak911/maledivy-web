@@ -85,11 +85,16 @@ Největší páka na technický dluh: pravidla z `CLAUDE.md` dnes hlídá z velk
 - [ ] **G3 · střední · krok 7 · ověřeno (počty): Playwright nemá vizuální baseline a čeká natvrdo.** 0× `toHaveScreenshot`, `page.screenshot` jen ukládá obrázky k prohlédnutí, vizuální regresi chytí jen lidské oko. 30× `waitForTimeout` (12 v `hero.spec.ts`, 1300 ms v `hero-scene.spec.ts:44`), `retries: 0`, chybí `trace: 'retain-on-failure'`. `site.spec.ts` má 2170 řádků, `motion.spec.ts` 1541.
   Oprava: `toHaveScreenshot` s tolerancí na 5–8 stabilních stránkách v jednom viewportu; čekání nahradit `settled()` z `helpers.ts`, `expect.poll` nebo atributem `data-ready`; `trace: 'retain-on-failure'`; `site.spec.ts` rozdělit podle stránek se sdíleným `fixtures.ts`.
   - Revize kroku 8: `waitForTimeout` je 68×, ne 30× (38 v `hero.spec.ts`). Jedenáct z nich je pevných 800 ms po `scrollTrack()`, přestože na to existuje `data-hero-done` na `.first-screen` (`perf.spec.ts:181` ho už čeká). Žádná konfigurace nemá `trace: 'retain-on-failure'` ani `retries`.
+  - Plán 8C, `1b7facc` a `d42ca94`: 15 pevných čekání po posunu dráhy hera čeká na `data-hero-done`, `trace: 'retain-on-failure'` je zapnuté, spouštěč opakuje jen zaseknutý start a test stránky ochrany údajů porovnává adresu, jak ji stránka tiskne.
+  - ~~Vizuální baseline (`toHaveScreenshot`)~~ **Nedělá se, cena převyšuje užitek:** binární PNG v gitu, které se přepíší s každou změnou vzhledu. Snímky posuzuje člověk a každý plán jmenuje snímky před a po.
+  - ~~`retries`~~ **Nedělá se:** zůstává 0. Nespolehlivý test se má opravit, ne opakovat.
+  - ~~Ostatní pevná čekání~~ **Nedělá se:** vzorkují okamžik schválně (prostřed zhoupnutí, prolnutí CSS pod zastavenými hodinami), každé by potřebovalo vlastní rozbor.
+  - Zůstává otevřené: rozdělení `site.spec.ts` → plán 8D.
 - [x] **G4 · střední · krok 7 · ověřeno: auditní testy jsou regexy nad zdrojákem.** `tools/light-audit.test.ts:30-40` zakazuje `255 255 255`, ale projde `#fff`, `white`, `rgb(255,255,255)`, `-135deg`. `tools/motion-audit.test.ts` neodhalí `transition: var(--x)` ani přechod nastavený z JS. `marker-css.test.ts` hlídá přesné řetězce a padá na neškodné ladění. Chybová hláška neukáže řádek ani text. Hotovo v plánu 7A, `fd6d250` a `2c072f9` (`tools/lib/css-walk.ts` a čtyři audity nad ním; plugin stylelintu se nedělal, hláška ukazuje `soubor:řádek`).
   Oprava: sdílený průchod deklaracemi přes postcss (`postcss-html` už je v závislostech) s výpisem `file:line prop: value`; jednoduchá pravidla přesunout do vlastního pluginu stylelintu, aby je editor ukázal hned.
 - [x] **G5 · střední · krok 6 (před cookie bannerem) · ověřeno: head skript je na limitu.** `frontend/src/scripts/head.inline.js` má 990 z 1000 bajtů (`tools/csp.test.ts:18`), je ručně minifikovaný a nemá čitelný zdroj. Banner z ADR 0011 se má pamatovat jako lišta (bez probliknutí), takže potřebuje bajty v hlavě. `notice-closed` drží jediné id, banner se stejným mechanismem by přepsal zavřenou lištu. Hotovo v `5b51f3a` (čitelný zdroj, generátor, ADR 0020) a `ab4abe5` (seznam zavřených lišt); bajty pro cookie banner zůstávají v Z1.
   Oprava: čitelný zdroj, z něj generovat minifikovaný soubor i hash do `security-headers.conf`; ukládat víc id a porovnávat `[data-notice-closed~=id]`; nový ADR: zvednout limit, nebo povolit externí blokující `/head.js` (`'self'` ho pustí).
-- [ ] **G6 · nízká · krok 8 · ověřeno (tsconfig): přísnost typů.** `frontend/tsconfig.json` jen `astro/tsconfigs/strict`, chybí `noUncheckedIndexedAccess`. Testy stojí na `!` (`html.match(...)![1]` v `materials.test.ts`), takže chybějící shoda skončí „Cannot read properties of null“ místo srozumitelné hlášky. Eslint jen `recommended`, chybí `@typescript-eslint/no-floating-promises` pro `tests/**` (nečekané `expect` v Playwrightu tiše projde).
+- [x] **G6 · nízká · krok 8 · ověřeno (tsconfig): přísnost typů.** `frontend/tsconfig.json` jen `astro/tsconfigs/strict`, chybí `noUncheckedIndexedAccess`. Testy stojí na `!` (`html.match(...)![1]` v `materials.test.ts`), takže chybějící shoda skončí „Cannot read properties of null“ místo srozumitelné hlášky. Eslint jen `recommended`, chybí `@typescript-eslint/no-floating-promises` pro `tests/**` (nečekané `expect` v Playwrightu tiše projde). Hotovo v plánu 8C, `1b7facc`. Pravidlo `@typescript-eslint/no-floating-promises` platí v `tests/**`. ~~`noUncheckedIndexedAccess`~~ **Nedělá se, cena převyšuje užitek:** změřeno 2026-11-15, 614 chyb. 407 je v testech a 190 v generátorech, kde by přibyl jen `!`. 17 je v kódu pro prohlížeč a indexuje pevné tabulky (`SUNRISE[month]`, výběr ze seedu), jejichž rozsah drží testy.
 - [x] **G7 · nízká · krok 7 · reviewer: dokumentace pro agenty bez kontroly.** Cesty v `CLAUDE.md` dnes existují, ale nic to nehlídá. `AGENTS.md` říká lint a test, `CLAUDE.md` lint, test a shots. Plány v `docs/superpowers/plans/` (10 souborů, 3631 řádků) nemají stav hotovo/nahrazeno. `CHANGELOG.md` „Unreleased“ roste jako vyprávění bez verzí. Hotovo v plánu 7A, v commitu kroku 7A (`tools/docs-paths.test.ts`, `**Stav:**` v každém plánu, `AGENTS.md` odkazuje na `CLAUDE.md`). `CHANGELOG.md` zůstává vyprávěním bez verzí.
   Oprava: malý test, který vytáhne cesty v backtickách z `CLAUDE.md` a `AGENTS.md` a ověří, že existují; řádek `status:` v každém plánu; sjednotit `AGENTS.md` s `CLAUDE.md`.
 
@@ -130,8 +135,8 @@ Která pravidla z `CLAUDE.md` hlídá nástroj (podle reviewera):
   Oprava: rozhodnout jedno pravidlo (typované `t()`, nebo se i18n vzdát, dokud nepřijdou překlady); příponu titulku přidává `Layout`.
   Hotovo v plánu 6A (úkol 4): čeština komponent, stránek a `format.ts` je v `cs.json` a `tools/i18n.test.ts` hlídá, že se tam nevrátí; titulek skládá `pageTitle` v `lib/title.ts` (volá ho stránka, ne `Layout`, a test nad sestavenými stránkami hlídá, že každý titulek končí jménem webu); blok `i18n` z `astro.config.ts` zmizel. `LandingLinks` a `OtherEvents` už neexistovaly.
 - [x] **A8 · nízká · krok 7 · reviewer: integrace závisí na skrytém pořadí.** `site-check` čte `sitemap.xml` z integrace sitemap a spoléhá, že už proběhlo `prune-images`; zaručuje to jen pořadí pole v `astro.config.ts:12`. Převod stránky na cestu k souboru je napsaný dvakrát s různými kandidáty (`czech-typography.ts`, `site-check.ts`). Hotovo v plánu 7A, `515c6dd` a `c911026` (`pageFile` v `tools/lib/page-file.ts`, `tools/integrations-order.test.ts`).
-- [ ] **A9 · nízká · krok 8 · reviewer: názvy a navigace.** `lib/content.ts` obsahuje pravidla zobrazení, ne obsah (lépe `visibility.ts`); `contentConflicts` používají jen testy. `tools/` a `integrations/` sdílejí tři názvy souborů. `src/` importuje z `tools/lib/{noise,cut}`. České názvy props (`bloky`, `vedouci`, `slovo`) jdou proti pravidlu „identifikátory anglicky“.
-- [ ] **A10 · nízká · krok 8 · reviewer: drobnosti v typech.** `PhotoFrame.astro` přetypuje `ramecek as 'drone'|'gopro'|'dslr'` (nový rámeček selže až při renderu); `Astro.site!` v `index.astro:43`; `as LabPage` v lab route; `telHref` předpokládá české číslo bez `+420` a schéma formát telefonu nekontroluje.
+- [ ] ~~**A9 · nízká · krok 8 · reviewer: názvy a navigace.** `lib/content.ts` obsahuje pravidla zobrazení, ne obsah (lépe `visibility.ts`); `contentConflicts` používají jen testy. `tools/` a `integrations/` sdílejí tři názvy souborů. `src/` importuje z `tools/lib/{noise,cut}`. České názvy props (`bloky`, `vedouci`, `slovo`) jdou proti pravidlu „identifikátory anglicky“.~~ **Nedělá se (plán 8C), cena převyšuje užitek:** přejmenovat `lib/content.ts` na `visibility.ts` by stálo 22 importérů a dokumentaci kvůli jménu, `CLAUDE.md` říká, co soubor drží. Stejná jména v `tools/` a `integrations/` jsou záměr: integrace je tenký obal nad funkcí nástroje. `src/` importuje `tools/lib/{noise,cut}`, aby determinismus měl jednu kopii pro generátory i komponenty; obojí leží ve `frontend/`, takže Docker ho má. České props (`vedouci`, `bloky`, `slovo`) nesou pole obsahu, která schémata jmenují česky a majitel je píše v JSON. `contentConflicts` už neexistuje.
+- [x] **A10 · nízká · krok 8 · reviewer: drobnosti v typech.** `PhotoFrame.astro` přetypuje `ramecek as 'drone'|'gopro'|'dslr'` (nový rámeček selže až při renderu); `Astro.site!` v `index.astro:43`; `as LabPage` v lab route; `telHref` předpokládá české číslo bez `+420` a schéma formát telefonu nekontroluje. Hotovo v plánu 8C, `7b31aa6`. `siteOrigin` místo `Astro.site!`, `PhotoFrame` bez přetypování, formát telefonu ve schématu. ~~`telHref` bez `+420`~~ opravil Z106 v plánu 8B; ~~`as LabPage`~~ je jen v labu a do produkce nejde.
 
 ## 4. Klientský JS a ladění
 
@@ -144,8 +149,9 @@ Bez úniků: web nemá ClientRouter, každá navigace je plné načtení a úkli
   Oprava: změnu zabalit do `document.startViewTransition?.()` (ne při omezeném pohybu), fetch s `AbortSignal.timeout(3000)`.
 - [x] **K3 · nízká–střední · krok 3 · reviewer: moduly hera běží při importu.** `Hero.astro:123-132`, `hero.ts:23-132`, `motion-toggle.ts:50-73`. Výjimka v `motion-toggle` nebo `hero` zastaví i `loadWeather`. Detekce slabého prohlížeče vyšle `WEAK_EVENT` dřív, než `hero.ts` poslouchá; funguje jen proto, že `hero.ts:63` znovu čte `data-motion-auto` a importy jsou v tomhle pořadí. Rozhodnutí o pohybu jde testovat jen Playwrightem. Hotovo v `0cf3bfe` a `9fa05d9`.
   Oprava: každý modul exportuje `init()`, vstupní skript je volá každý ve vlastním `try`; stav pohybu v jednom modulu s `get()` a `subscribe()`, znovupoužitelném pro další stránky z ADR 0009.
-- [ ] **K4 · nízká · s G5 · reviewer: logika fází dne existuje dvakrát.** Head skript a `phaseOf`/`seasonOf` implementují stejná pravidla; `tools/head-script.test.ts` hlídá shodu jen pro roční dobu a světlo o půlnoci a v poledne, ne hranice fází, expiraci 16,7 h ani poškozené uložené hodnoty. `weather.ts:113` opakuje klíč `'lighting'` jako holý řetězec; `html:not([data-season])` slouží jako nezdokumentovaný příznak „head skript proběhl“ (`HeroSun.astro:170`, `LightingToggle.astro`).
+- [x] **K4 · nízká · s G5 · reviewer: logika fází dne existuje dvakrát.** Head skript a `phaseOf`/`seasonOf` implementují stejná pravidla; `tools/head-script.test.ts` hlídá shodu jen pro roční dobu a světlo o půlnoci a v poledne, ne hranice fází, expiraci 16,7 h ani poškozené uložené hodnoty. `weather.ts:113` opakuje klíč `'lighting'` jako holý řetězec; `html:not([data-season])` slouží jako nezdokumentovaný příznak „head skript proběhl“ (`HeroSun.astro:170`, `LightingToggle.astro`).
   Oprava: čisté TS funkce `clockPhase(hours, month)` a `lightingFrom(stored, phase, now)` jako referenční implementace; test head skriptu proti nim po 15 minutách přes všech 12 měsíců; exportovat názvy klíčů localStorage a ověřit, že je head skript obsahuje.
+  Hotovo v plánu 8C, `f29979a`. Fázi a roční dobu hlídal `head-script.test.ts` už před plánem (porovnání s `clockPhaseOf` po 15 minutách přes 12 měsíců) a `weather.ts` čte `OVERRIDE_KEY`; plán doplnil expiraci a poškozené hodnoty.
 - [x] **K5 · nízká · hned · ověřeno: `parseWeather` nekontroluje východ a západ.** `weather.ts:79-90` validuje `cas`, `teplota`, `kod`, `oblacnost`, `vitr`, `den`, ale ne `vychod`/`zapad`. Při `"vychod": null` vrací `phaseOf` noc celý den, při řetězci den o půlnoci. Dnes to brání jen kontroly ve `fetch-weather.mjs`. Hotovo v `b91388c`.
   Oprava: obě pole zahodit, pokud nejsou konečné číslo (2 řádky + test).
 - [x] **K6 · nízká · krok 3 · reviewer: rychlost větru se ztratí při restartu animací.** `weather.ts:128-130` nastaví `playbackRate` animacím mraků a listí. Nové animace (přestavba hera po detekci slabého prohlížeče v `hero.ts:127-128`, přepnutí omezeného pohybu za běhu, přechod šířky 48rem v `HeroCloud.astro:117-121`) běží rychlostí 1. Hotovo v `0cf3bfe` a `9fa05d9`.
@@ -175,10 +181,17 @@ Bez úniků: web nemá ClientRouter, každá navigace je plné načtení a úkli
   Oprava: PNG nezapisovat, `git rm`, přidat test rozpočtu velikosti `public/`.
 - [ ] **C5 · nízká · krok 8 · pravděpodobné: binárky nejsou bajtově stabilní.** Seedy jsou pevné, ale finální kódování jde přes `sharp`/libvips (`generate-textures.ts:228,251,277`, `generate-relief.ts`, `generate-logo.ts`, `import-texture.ts`); bajty WebP/AVIF závisí na verzi knihoven v `sharp`. Upgrade `sharp` může změnit všechny binárky.
   Oprava: pinovat `sharp` přesně, hashovat surová data pixelů (stabilní část), u ztrátového kódování hlídat jen velikost a σ.
+  - ~~Přesné připnutí `sharp`~~ **Nedělá se, cena převyšuje užitek:** lockfile už drží `sharp` i libvips pro `npm ci`; změna rozsahu v `package.json` by potřebovala nový lockfile, tedy stahování.
+  - ~~Test pixelů loga a reliéfu~~ **Nedělá se:** logo se rastruje z SVG přes librsvg uvnitř `sharp` a reliéf se rozmazává v libvips, jejich pixely tedy na verzi `sharp` nezávisí o nic méně než bajty.
+  - Zůstává otevřené: pixely textur → plán 8D.
 - [ ] **C6 · nízká · krok 8 · reviewer: generátory míchají geometrii a IO.** `tools/generate-edges.ts` (761 řádků) má 100řádkový `writeAll` se 14× `writeFileSync` a natvrdo seed `2027 + variant*17`; `generate-logo.ts` 652 řádků. Každý nástroj má vlastní blok `isMain`/`process.argv` (`generate-textures.ts:297`, `generate-relief.ts:235`, `import-texture.ts:94`, `generate-motion.ts:43`, `generate-edges.ts:760`); `generate-edges` nebere argument a tiše předpokládá cestu. `import-texture` při chybějícím zdroji spadne na ENOENT bez nápovědy.
   Oprava: `tools/lib/cli.ts` (`run(main, usage)`) s režimem `--check` (využije G2), `tools/lib/emit.ts`, který zapíše jen při změně; `generate-edges` rozdělit na `edges/geometry.ts`, `edges/svg.ts`, `edges/write.ts`.
+  - ~~Vlastní `isMain` v každém nástroji~~ **Neplatí:** opravil Z109 v plánu 8B. `generate-edges` odvozuje cestu od svého souboru.
+  - ~~Rozdělení `generate-edges.ts` a `generate-logo.ts`~~ **Nedělá se, cena převyšuje užitek:** generátor vrací mapu souborů, zápis je krátký `writeAll` a výstup hlídá `generated-files.test.ts` bajt po bajtu. `tools/lib/cli.ts` s `--check` nahradil G2.
+  - Zůstává otevřené: chybějící zdroj textury říká, odkud ho vzít → plán 8D.
 - [ ] **C7 · nízká · krok 8 · reviewer: hranice tokenů je měkká.** Generované CSS vyrábějí tři nástroje, ne jen „tokens z `DESIGN.md`“; `tokens.css:11-14` má URL textur natvrdo; `tokens-css.test.ts` hlídá přesné hodnoty `--lift-N`, které `DESIGN.md` uvádí i v próze (dva zdroje pravdy). `custom-property-pattern` ve `stylelint.config.js` je jeden regex se 60 prefixy.
   Oprava: hlavička v `tokens.css` se seznamem tří generovaných souborů; URL `--tex-*` generovat z manifestu textur.
+  → plán 8D.
 
 ## 6. Před verzí 0.2
 
@@ -238,22 +251,22 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 
 **Krok 8 (review commitů)**
 
-- [ ] **Z8 · krok 8 · ověřeno: expirace volby slunce není u spodní hranice připnutá testem.** Přidat případ těsně uvnitř 16,7 h (`NOW - 6e7 + 1` se počítá).
-- [ ] **Z9 · krok 8 · reviewer: matice shody hlavy a `lighting.ts` je řídká.** Hlava a `lighting.ts` se rozcházejí na poškozeném písmenu volby při platném základu (jen u ručně zasaženého úložiště).
-- [ ] **Z10 · krok 8 · ověřeno: `lighting.test.ts` nikdy neběžel červený.** Ověřit, že selže, když se pravidlo rozbije.
-- [ ] **Z11 · krok 8 · reviewer: test reloadu je slabší.** Kontroluje jen `arrivedInside`; chybí přímý test, že úvod ukončený scrollem nenechá žádný posluchač ani časovač.
-- [ ] **Z12 · krok 8 · reviewer: spouštěč v `hero.spec.ts` opakuje start na jakoukoli chybu,** ne jen na timeout (po třech pokusech stejně selže).
-- [ ] **Z13 · krok 8 · reviewer: okrajový případ `motion-toggle.ts`.** Při selhávajícím zápisu do úložiště a starší uložené hodnotě vrátí návrat na kartu volbu Animace udělanou na stránce.
-- [ ] **Z14 · krok 8 · reviewer: `weather.ts` kolem řádku 405.** Neúspěšné znovunačtení po Zpět se zastaralým údajem spustí doladění měkce, tedy prolnutí po tvrdém vykreslení.
-- [ ] **Z15 · krok 8 · reviewer: klik do 250 ms od prolnutí počasí.** Běžící view transition ho spolkne.
-- [ ] **Z16 · krok 8 · reviewer: dvouhodnotové `--paper-pad` platí jen na vystřižených listech** a nic to nevynucuje, jen dokumentace.
-- [ ] **Z17 · krok 8 · reviewer: `--mask-fit` se dědí do vnořených materiálů.** Dnes žádný vnořený na pláži není.
+- [x] **Z8 · krok 8 · ověřeno: expirace volby slunce není u spodní hranice připnutá testem.** Přidat případ těsně uvnitř 16,7 h (`NOW - 6e7 + 1` se počítá). Hotovo v plánu 8C, `f29979a`.
+- [x] **Z9 · krok 8 · reviewer: matice shody hlavy a `lighting.ts` je řídká.** Hlava a `lighting.ts` se rozcházejí na poškozeném písmenu volby při platném základu (jen u ručně zasaženého úložiště). Hotovo v plánu 8C, `f29979a`. Pravidlo je v `chosenOver` v `lighting.ts` (vše kromě `n` je den), ADR 0030.
+- [x] **Z10 · krok 8 · ověřeno: `lighting.test.ts` nikdy neběžel červený.** Ověřit, že selže, když se pravidlo rozbije. Hotovo v plánu 8C, `f29979a`.
+- [x] **Z11 · krok 8 · reviewer: test reloadu je slabší.** Kontroluje jen `arrivedInside`; chybí přímý test, že úvod ukončený scrollem nenechá žádný posluchač ani časovač. Hotovo v plánu 8C, `39ab425`.
+- [x] **Z12 · krok 8 · reviewer: spouštěč v `hero.spec.ts` opakuje start na jakoukoli chybu,** ne jen na timeout (po třech pokusech stejně selže). Hotovo v plánu 8C, `1b7facc`.
+- [x] **Z13 · krok 8 · reviewer: okrajový případ `motion-toggle.ts`.** Při selhávajícím zápisu do úložiště a starší uložené hodnotě vrátí návrat na kartu volbu Animace udělanou na stránce. Hotovo v plánu 8C, `f29979a`.
+- [x] **Z14 · krok 8 · reviewer: `weather.ts` kolem řádku 405.** Neúspěšné znovunačtení po Zpět se zastaralým údajem spustí doladění měkce, tedy prolnutí po tvrdém vykreslení. Hotovo v plánu 8C, `2470cd2`.
+- [ ] ~~**Z15 · krok 8 · reviewer: klik do 250 ms od prolnutí počasí.** Běžící view transition ho spolkne.~~ **Neplatí (plán 8C):** Chromium hit-testuje `<html>` během view transition i při `::view-transition* { pointer-events: none; }`, takže CSS oprava neexistuje. Klik do 250 ms prolnutí počasí (při načtení nebo každých 30 minut) se může ztratit; je to vzácné a zůstává.
+- [x] **Z16 · krok 8 · reviewer: dvouhodnotové `--paper-pad` platí jen na vystřižených listech** a nic to nevynucuje, jen dokumentace. Hotovo v plánu 8C, `8a46b8b`.
+- [x] **Z17 · krok 8 · reviewer: `--mask-fit` se dědí do vnořených materiálů.** Dnes žádný vnořený na pláži není. Hotovo v plánu 8C, `8a46b8b`.
 
 **Z18 až Z26 ze závěrečné revize 3C**
 
-- [ ] **Z18 · krok 8 · revize: hlava přijme poškozené písmeno volby slunce, stránka ne.** `head.source.ts:83-86` bere cokoli, `lighting.ts` `chosenOver` jen `d`/`n`. Sjednotit buď v `chosenOver` (vše kromě `n` je den), nebo v hlavě.
-- [ ] **Z19 · krok 8 · revize: `onShownAgain` se může spustit dvakrát,** pokud prohlížeč pošle `pageshow` a `visibilitychange` v různých úlohách (`shown-again.ts:20-25`). Držet `ran` do příštího `pagehide`.
-- [ ] **Z20 · krok 8 · revize: `ask` v `weather.ts:358-366` se měří od posledního dotazu, zapomenutí od stáří údaje.** Údaj starý 2 h 50 min se zapomene dřív, než se zeptá znovu; doplnit podmínku o stáří údaje.
+- [x] **Z18 · krok 8 · revize: hlava přijme poškozené písmeno volby slunce, stránka ne.** `head.source.ts:83-86` bere cokoli, `lighting.ts` `chosenOver` jen `d`/`n`. Sjednotit buď v `chosenOver` (vše kromě `n` je den), nebo v hlavě. Hotovo v plánu 8C, `f29979a`. Sjednoceno v `chosenOver` v `lighting.ts` (vše kromě `n` je den), hlava nepřibrala bajt, ADR 0030.
+- [x] **Z19 · krok 8 · revize: `onShownAgain` se může spustit dvakrát,** pokud prohlížeč pošle `pageshow` a `visibilitychange` v různých úlohách (`shown-again.ts:20-25`). Držet `ran` do příštího `pagehide`. Hotovo v plánu 8C, `f29979a`.
+- [x] **Z20 · krok 8 · revize: `ask` v `weather.ts:358-366` se měří od posledního dotazu, zapomenutí od stáří údaje.** Údaj starý 2 h 50 min se zapomene dřív, než se zeptá znovu; doplnit podmínku o stáří údaje. Hotovo v plánu 8C, `2470cd2`.
 - [x] **Z21 · krok 6 · revize: `showSettings` nemá pojistku pro formulář bez skupiny** (`head.source.ts:108-111`). Dnes bezpečné; hlídat při cookie liště (krok 6) a poznamenat u `GROUPS` v `SiteSettings.astro`.
   Hotovo v plánu 6A (úkol 1 `7e2babc`, úkol 2 `0ce87fa`): `showSettings` zapíše skupinu jen do kopie, která ji má; poznámka u `GROUPS` v `SiteSettings.astro`.
 - [x] **Z22 · krok 7 · revize: čtyři vteřiny úvodu se počítají od spuštění modulu hera, ne od prvního vykreslení.** Na pomalé lince panel čeká déle; zvážit čistě CSS záložní animaci po 4 s, nebo mez zapsat do `DESIGN.md` § Pohyb. Odpadá (2026-11-12): úvod po 4 s nahradila lišta jako ovládání přehrávače (uživatelské review P30) a sama od sebe se už neukazuje.
@@ -288,18 +301,20 @@ Drobnosti z revizí plánu 3D (nástěnka, obraz v O nás, lišta jako přehráv
 
 **Krok 8 (review commitů)**
 
-- [ ] **Z32 · krok 8 · revize: test rozpočtu nástěnky nehlídá pořadí náhrad.**
+- [x] **Z32 · krok 8 · revize: test rozpočtu nástěnky nehlídá pořadí náhrad.**
   - `board.test.ts` ověří jen to, že limity drží. Nezachytí chybu, kdy by se všude zvolilo `none`.
   - Doplnit kontrolu na 30 plakátcích: první kusy mají špendlík, pak pásku a pak nic.
   - Přidat dvě drobnosti:
     - v `board.ts` vynechat zdvojenou možnost `tape` u hromádky;
     - v `Instax.astro` zalomit dlouhý řádek komentáře.
-- [ ] **Z33 · krok 8 · revize: křehké pomocníky v testech.**
+  Hotovo v plánu 8C, `b7a5f67`.
+- [x] **Z33 · krok 8 · revize: křehké pomocníky v testech.**
   - `board.spec.ts` čte front matter regulárním výrazem.
   - Test hromádek bez produkčního sestavení spadne na ENOENT místo srozumitelné hlášky.
   - `stopClock` v `hero.spec.ts` stojí na tom, jak Playwright instaluje falešné hodiny.
   - Testy s mezipamětí prohlížeče umí při plné zátěži ztratit `browser.newContext`. Fixture by měl i to zkusit znovu, jako už to dělá při startu.
-- [ ] **Z34 · krok 8 · revize: `bar-arrived.ts` spoléhá na to, že každé „držení“ lišty má událost, která ho uvolní a zavolá `calm()`.** Platí to pro myš, fokus i popovery. Budoucí dialog by potřeboval vlastní uvolnění. Napsat k `held()` komentář.
+  Hotovo v plánu 8C, `1b7facc`.
+- [x] **Z34 · krok 8 · revize: `bar-arrived.ts` spoléhá na to, že každé „držení“ lišty má událost, která ho uvolní a zavolá `calm()`.** Platí to pro myš, fokus i popovery. Budoucí dialog by potřeboval vlastní uvolnění. Napsat k `held()` komentář. Hotovo v plánu 8C, `39ab425`.
 
 ## 10. Odloženo z plánu 5A
 
@@ -327,9 +342,10 @@ Drobnosti ze závěrečné revize plánu 5A (police a album). Žádná z nich n�
 
 **Krok 8 (review commitů)**
 
-- [ ] **Z36 · krok 8 · revize: `CLASSIC_CAPTION_LINE = '2.1rem'` v `materials/types.ts` je ručně opsané z `--text-note`.**
+- [x] **Z36 · krok 8 · revize: `CLASSIC_CAPTION_LINE = '2.1rem'` v `materials/types.ts` je ručně opsané z `--text-note`.**
   - Test kontroluje jen samotný řetězec.
   - Odvodit hodnotu z tokenu, nebo ji změřit v Playwrightu.
+  Hotovo v plánu 8C, `8a46b8b`.
 
 ## 11. Odloženo z plánu 5B
 
@@ -348,13 +364,15 @@ Drobnosti z revizí plánu 5B (fotka na obálce, rychlý prohlížeč). Žádná
 
 **Krok 8 (review commitů)**
 
-- [ ] **Z42 · krok 8 · revize: id fotky stejné jako id prvku stránky rozbije její kotvu v prohlížeči.**
+- [x] **Z42 · krok 8 · revize: id fotky stejné jako id prvku stránky rozbije její kotvu v prohlížeči.**
   - Jde například o `site-menu`.
   - Řešení: schéma odmítne id prvků lišty, nebo test najde v sestavených stránkách zdvojená id.
-- [ ] **Z43 · krok 8 · revize: drobné mezery v testech.**
+  Hotovo v plánu 8C, `35424d3`. Zdvojené `id` hledá kontrola sestavení, ne seznam zakázaných id ve schématu; chytí každé zdvojení, nejen fotku.
+- [x] **Z43 · krok 8 · revize: drobné mezery v testech.**
   - Žádný test nehlídá, že `Instax` bez `widths` a `sizes` zůstal u `[320, 640, 960]` a `(max-width: 640px) 90vw, 420px`.
   - Strop 1500 px v prohlížeči se netestuje na vysokém okně.
-  - Kresby na obálkách se hlídají jen v pořadí police, ne nad sebou (ADR 0023).
+  - ~~Kresby na obálkách se hlídají jen v pořadí police, ne nad sebou (ADR 0023).~~ **Neplatí (plán 8C):** ADR 0023 nad sebou shodné kresby dovoluje („kresby nad sebou se shodovat mohou“).
+  Hotovo v plánu 8C, `b7a5f67`.
 
 ## 12. Odloženo z plánu 5C
 
@@ -374,14 +392,16 @@ Drobnosti z revizí plánu 5C (kino). Odškrtni je s hashem commitu.
 
 **Krok 8 (review commitů)**
 
-- [ ] **Z47 · krok 8 · revize: `cinema.css` má opsané pozadí velkého listu z `base.css`.**
+- [x] **Z47 · krok 8 · revize: `cinema.css` má opsané pozadí velkého listu z `base.css`.**
   - Změna listu se do sálu nedostane.
   - Řešení: `--sheet-background` na `.page-sheet`.
   - `--cinema-spare` spoléhá na to, že `100%` je všude výška (dnes platí, je to v komentáři).
-- [ ] **Z48 · krok 8 · revize: mezery v testech kina.**
-  - Test závěsů běží jen na počítači.
+  Hotovo v plánu 8C, `2d79d43`. Papír velkého listu je token `--sheet-paper`, ne `--sheet-background` na `.page-sheet`.
+- [x] **Z48 · krok 8 · revize: mezery v testech kina.**
+  - ~~Test závěsů běží jen na počítači.~~ **Neplatí (plán 8C):** testy závěsů dnes běží ve všech třech projektech, žádný `test.skip` je neomezuje.
   - Poslední fotka bez JS nemá kontrolu `top ≥ 0`.
   - Zrušení `inert` se ověřuje jen po Odejít, ne po Esc prohlížeče, `pagehide` ani po odmítnutém `requestFullscreen` (kód má jednu cestu přes `done()`).
+  Hotovo v plánu 8C, `2d79d43`.
 
 ## 13. Odloženo z plánu 6A
 
@@ -404,12 +424,13 @@ Drobnosti z revizí plánu 6A (lišta o cookies, Zpět na každé stránce, ochr
 
 **Krok 8 (review commitů)**
 
-- [ ] **Z54 · krok 8 · revize: mezery v testech plánu 6A.**
+- [x] **Z54 · krok 8 · revize: mezery v testech plánu 6A.**
   - Náklon Rozumím při stisku nemá ověřenou velikost.
   - Test, že citace z `privacy.md` nejdou na stránku, je tenký.
-  - Chybí test, že stránka ochrany údajů v produkci po zveřejnění opravdu existuje.
-  - Místo pro lištu (`scroll-padding` 14 a 9 rem) je odhad z naměřených výšek, ne výpočet.
-  - Test titulků potřebuje sestavený `dist`.
+  - ~~Chybí test, že stránka ochrany údajů v produkci po zveřejnění opravdu existuje.~~ **Neplatí (plán 8C):** po zveřejnění na ni odkazuje patička a mrtvý odkaz shodí `checkBuiltSite`; pravidlo drží `privacyPublished` v `content.test.ts`.
+  - ~~Místo pro lištu (`scroll-padding` 14 a 9 rem) je odhad z naměřených výšek, ne výpočet.~~ **Neplatí (plán 8C):** měří ho test `with the cookie note open the end of the page scrolls clear above it` v `site.spec.ts`.
+  - ~~Test titulků potřebuje sestavený `dist`.~~ **Neplatí (plán 8C):** titulky hlídá `checkPageHeads` při sestavení (Z65). Zbylé čtení `dist-prod` v Playwrightu má kontrolu čerstvosti (`1b7facc`).
+  Hotovo v plánu 8C, `b7a5f67`.
 
 ## 14. Odloženo z plánu 6B
 
@@ -427,15 +448,15 @@ Drobnosti z revizí plánu 6B (titulky, popisy, strukturovaná data). Odškrtni 
 
 **Krok 8 (review commitů)**
 
-- [ ] **Z59 · krok 8 · revize: popis stránky Aktuality říká „brigády“ v množném čísle** a je jediný článek (`brigada-v-boraci`).
-- [ ] **Z60 · krok 8 · revize: popis Galerie jmenuje „celotáborovou hru a táborové dny“ podle článků k albům**, ne podle fotek; police má jen odkazy na Rajče.
-- [ ] **Z61 · krok 8 · revize: titulek Ke stažení nemá test slibů** (jen popis) a testy titulků věří čerstvému `dist-prod`.
-- [ ] **Z62 · krok 8 · revize: název kroku v drobečkové navigaci u ročníku a H1 mají stejnou formulaci, ale ne společnou proměnnou.** Rozchod chytí test.
+- [x] **Z59 · krok 8 · revize: popis stránky Aktuality říká „brigády“ v množném čísle** a je jediný článek (`brigada-v-boraci`). Hotovo v plánu 8C, `7b31aa6`.
+- [x] **Z60 · krok 8 · revize: popis Galerie jmenuje „celotáborovou hru a táborové dny“ podle článků k albům**, ne podle fotek; police má jen odkazy na Rajče. Hotovo v plánu 8C, `7b31aa6`.
+- [x] **Z61 · krok 8 · revize: titulek Ke stažení nemá test slibů** (jen popis) a testy titulků věří čerstvému `dist-prod`. Hotovo v plánu 8C, `7b31aa6`. Čerstvost `dist-prod` hlídá `1b7facc`.
+- [ ] ~~**Z62 · krok 8 · revize: název kroku v drobečkové navigaci u ročníku a H1 mají stejnou formulaci, ale ne společnou proměnnou.** Rozchod chytí test.~~ **Neplatí (plán 8C):** `checkPageHeads` při každém sestavení porovná poslední krok drobečkové navigace s H1 (`frontend/tools/site-check.ts`); rozchod shodí `make check`.
 - [x] **Z63 · krok 7 · závěrečná revize: tábor s termínem bez `adresa` vypíše `Event` bez adresy místa.** Google adresu u akce vyžaduje; ročník 2028 zkopírovaný bez `adresa` by o ni tiše přišel. Řešení: schéma vyžaduje `adresa` u tábora s termínem. Hotovo v plánu 7A, `8a6c9a5` (schéma vyžaduje `adresa` u tábora s termínem).
 - [x] **Z64 · krok 7 · závěrečná revize: `telephone` v datech spolku je v národním tvaru** (`736 210 687`). Google chce předvolbu; jen v datovém bloku `+420 736 210 687`, na stránce beze změny. Hotovo v plánu 7D, `b1caac7` a `c33a028`.
 - [x] **Z65 · krok 7 · závěrečná revize: hlídače titulků, popisů a datových bloků čtou soubory `dist-prod`, ale jsou v Playwrightu**, který `make check` ani `make merge` nespouští. Titulek o 61 znacích projde do main. Přesunout je do `tools/site-check` nebo do Vitestu nad `dist-prod`. Hotovo v plánu 7A, `515c6dd` a `c911026` (`checkPageHeads` v `tools/site-check.ts` běží při každém sestavení).
 - [x] **Z66 · krok 8 · závěrečná revize: titulek ročníku `{nazev} pro děti {od}–{do} let` nemá test délky.** Delší název ročníku by přešel 60 znaků. Hotovo v plánu 7A, `515c6dd`: `checkPageHeads` měří titulek každé stránky k indexaci, i ročníku.
-- [ ] **Z67 · krok 8 · závěrečná revize: `<slot name="head" />` v `Layout.astro` už nic nepoužívá.** Druhý datový blok přes něj by chytil jen Playwright; slot odstranit, nebo napsat, proč zůstává.
+- [x] **Z67 · krok 8 · závěrečná revize: `<slot name="head" />` v `Layout.astro` už nic nepoužívá.** Druhý datový blok přes něj by chytil jen Playwright; slot odstranit, nebo napsat, proč zůstává. Hotovo v plánu 8C, `7b31aa6`.
 
 ## 15. Odloženo z plánu 7A
 
@@ -457,7 +478,7 @@ Drobnosti z revizí plánu 7A (hlídače, které chytí, co se rozjede). Odškrt
 
 **Krok 8 (review commitů)**
 
-- [ ] **Z75 · krok 8 · revize: `tools/docs-paths.test.ts` ověřuje jen cesty s pěti předponami z plánu a existenci, ne obsah.** Odkaz na soubor bez `frontend/` (například `tools/…`, `src/…`) a čísla řádků v dokumentaci nehlídá.
+- [x] **Z75 · krok 8 · revize: `tools/docs-paths.test.ts` ověřuje jen cesty s pěti předponami z plánu a existenci, ne obsah.** Odkaz na soubor bez `frontend/` (například `tools/…`, `src/…`) a čísla řádků v dokumentaci nehlídá. Hotovo v plánu 8C, `dae055c`. Hlídač čte i krátké cesty od `frontend/` a čísla řádků.
 
 ## 16. Odloženo z plánu 7B
 
@@ -498,7 +519,7 @@ Co plán 7D (opravy a dokumentace) nechal otevřené. Odškrtni položky s hashe
 
 **Krok 8**
 
-- [ ] **Z97 · krok 8 · K1: `?debug` nemá přepínače `pohyb=0|1` a `cas=HH:MM`.** Pro `cas` chybí sdílené hodiny z K4. `pohyb` nemá čistý exportovaný nastavovač. `slaby=1` zatím pokrývá cestu slabého prohlížeče.
+- [x] **Z97 · krok 8 · K1: `?debug` nemá přepínače `pohyb=0|1` a `cas=HH:MM`.** Pro `cas` chybí sdílené hodiny z K4. `pohyb` nemá čistý exportovaný nastavovač. `slaby=1` zatím pokrývá cestu slabého prohlížeče. Hotovo v plánu 8C, `1daf85b`.
 
 **Drobnosti**
 
@@ -598,22 +619,28 @@ Fable 5.1 prošel dne 2026-11-15 současný stav 389 souborů, kterých se dotkl
 
 **Plán 8C**
 
-- [ ] **Z136 · drobnost · krok 8 · revize: páska z papíru vrhá jednovrstvý stín rovně dolů.** `.m__fastener--paper` (`materials.css:944-947`) má jednu vrstvu `drop-shadow` bez `--light-dx/dy`, což odporuje `CLAUDE.md`; `DESIGN.md` § Hardware tu hodnotu sám zapisuje. Oprava: `filter: var(--lift-1)` a z `DESIGN.md` smazat pevnou hodnotu, nebo výjimku zapsat do `CLAUDE.md`.
-- [ ] **Z137 · drobnost · krok 8 · revize: hrana kartonového tvaru má `brightness(0.72)` natvrdo.** `materials.css:508-520` obchází `--face-left-light` a `--face-bottom-light`, které `CLAUDE.md` určuje jako jediný způsob osvětlení stěny. Dnes se tvar vykresluje jen v labu. Oprava: `brightness(var(--face-bottom-light))`.
-- [ ] **Z138 · drobnost · krok 8 · revize: posun rozvržení od štítku počasí pod 30 rem výšky.** Pod `(min-height: 30rem)` je `.hero__corner` v toku mřížky (`Hero.astro:117-123, 546-588`) a skrytý štítek počasí (`weather.ts:261-266`) po příchodu dat přidá řádek, takže logo a tlačítka poskočí. Neměřeno. Oprava: změřit posun na 844 × 390 a případně rezervovat řádek přes `visibility: hidden` a `min-block-size`.
-- [ ] **Z139 · drobnost · krok 8 · revize: větev `takeUpStored` nemá test.** Přebrání režimu a seznamu oznámení z jiné karty v `src/scripts/weather.ts:292-308` testují jen cesty přes bfcache (`hero.spec.ts:2001-2300`). Oprava: jeden případ v Playwrightu, který přes `page.evaluate` zapíše `lighting-mode` a `notice-closed`, vyvolá `visibilitychange` a ověří `data-lighting-mode`, noc a sloučený `data-notice-closed`.
-- [ ] **Z140 · drobnost · krok 8 · revize: lišta jako přehrávač je hlídaná jen v Playwrightu.** Chování `src/scripts/bar-arrived.ts` (3 s klidu, držení při zaostření, ochrana tapu) kontroluje jen `hero.spec.ts:1276-1700`, který `make check` ani `make merge` nespouští. Oprava: `bar-arrived.test.ts` s falešným dokumentem a falešnými časovači podle `tools/head-script.test.ts`.
-- [ ] **Z141 · drobnost · krok 8 · revize: `test.skip` podle `config.projects[0]` přeskočí při `--project` všude.** `album.spec.ts:763, 971` porovnává s prvním projektem celé konfigurace, takže při `--project desktop-1440` se oba testy přeskočí v každém projektu a svítí zeleně. `site.spec.ts:3780` je navíc prázdný trvale přeskočený test. Oprava: porovnávat s `'mobile-390'` jako `hero.spec.ts:195`, prázdný test smazat a poznámku nechat v `docs/obsah-chybi.md`.
-- [ ] **Z142 · drobnost · krok 8 · revize: ADR 0028 tvrdí, že se déšť a sníh neměří.** § Co se neměří (`docs/adr/0028-measuring-performance.md:67`) říká, že scény s `weather.json` se nikdy neměří, ale od `d5aea24` je měří `budget.spec.ts:156-167`. Oprava: datovaný řádek „Doplněno“ pod stavem ADR, nebo krátký ADR 0029, který bod nahradí.
-- [ ] **Z143 · drobnost · krok 8 · úkol 6 plánu 8B: hlídače inline skriptů a obrázků v sestavení čtou jen část cest.** `tools/site-check.ts` nečte `javascript:` mimo `href`, ani `imagesrcset`, `url()` v inline stylech a `src` v jednoduchých uvozovkách. Dnešní sestavení nic z toho nemá. Oprava: čtení doplnit a ke každému případu rozbitou ukázku.
-- [ ] **Z144 · drobnost · krok 8 · úkol 1 plánu 8B: `tools/docker-context.test.ts` nečte CSS `@import` ani cesty s `..`.** Hlavička testu to říká: nečte `@import` v CSS a cesty `readFileSync`/`fs` s `..`, jen specifikátory modulů. Oprava: doplnit obojí, nebo zapsat, proč to nejde.
-- [ ] **Z145 · drobnost · krok 8 · závěrečná revize 8B: drobnosti po plánu 8B.**
-  - `frontend/tools/site-check.ts:92` cituje u hlavového skriptu ADR 0016; patří tam ADR 0005, 0008 a 0020.
-  - `CLAUDE.md` § Co hlídá nástroj, řádek `tools/i18n.test.ts`: test od plánu 8B měří i `frontend/src/pages/*.ts`, řádek to neříká.
-  - `frontend/src/scripts/kino.ts`: čekání na další fotku nemá strop. Na zaseklém spojení drží promítání starou fotku, dokud prohlížeč nevzdá síť (i minuty).
-  - `frontend/src/scripts/weather.ts`: půlhodinový tik běží od načtení stránky, ne od posledního dotazu, takže se karta může zeptat až po 59 minutách.
-  - `frontend/tools/nginx-conf.test.ts`: test „every folder of public/ with fixed names“ žádá týdenní mezipaměť pro každou složku `public/`; nová složka s měnícím se obsahem by test shodila nebo dostala špatnou mezipaměť.
-  - `frontend/src/scripts/camp-days.ts:22`: `import` uprostřed souboru.
-  - `frontend/tools/layers.test.ts`: testy `rootOverrides` leží v `describe('!important')`.
-  - `frontend/tools/fetch-weather.test.ts`: dočasnou složku `weather-cli-*` nikdo nesmaže.
-  - `frontend/playwright.fast.config.ts` je vyloučený jen v `.git/info/exclude`; v čerstvém klonu ho `make merge` odmítne jako nepřidaný soubor.
+- [x] **Z136 · drobnost · krok 8 · revize: páska z papíru vrhá jednovrstvý stín rovně dolů.** `.m__fastener--paper` (`materials.css:944-947`) má jednu vrstvu `drop-shadow` bez `--light-dx/dy`, což odporuje `CLAUDE.md`; `DESIGN.md` § Hardware tu hodnotu sám zapisuje. Oprava: `filter: var(--lift-1)` a z `DESIGN.md` smazat pevnou hodnotu, nebo výjimku zapsat do `CLAUDE.md`. Hotovo v plánu 8C, `8a46b8b`.
+- [x] **Z137 · drobnost · krok 8 · revize: hrana kartonového tvaru má `brightness(0.72)` natvrdo.** `materials.css:508-520` obchází `--face-left-light` a `--face-bottom-light`, které `CLAUDE.md` určuje jako jediný způsob osvětlení stěny. Dnes se tvar vykresluje jen v labu. Oprava: `brightness(var(--face-bottom-light))`. Hotovo v plánu 8C, `8a46b8b`. Mění i tři hrany kartonu `.m__edge` v hero na hlavní stránce, ne jen lab.
+- [x] **Z138 · drobnost · krok 8 · revize: posun rozvržení od štítku počasí pod 30 rem výšky.** Pod `(min-height: 30rem)` je `.hero__corner` v toku mřížky (`Hero.astro:117-123, 546-588`) a skrytý štítek počasí (`weather.ts:261-266`) po příchodu dat přidá řádek, takže logo a tlačítka poskočí. Neměřeno. Oprava: změřit posun na 844 × 390 a případně rezervovat řádek přes `visibility: hidden` a `min-block-size`. Hotovo v plánu 8C, `2470cd2`. Změřeno na 844 × 390: logo a tlačítka stojí, poskočil velký list pod první obrazovkou (28,8 px). Pod 30 rem výšky proto štítek drží své místo i skrytý.
+- [x] **Z139 · drobnost · krok 8 · revize: větev `takeUpStored` nemá test.** Přebrání režimu a seznamu oznámení z jiné karty v `src/scripts/weather.ts:292-308` testují jen cesty přes bfcache (`hero.spec.ts:2001-2300`). Oprava: jeden případ v Playwrightu, který přes `page.evaluate` zapíše `lighting-mode` a `notice-closed`, vyvolá `visibilitychange` a ověří `data-lighting-mode`, noc a sloučený `data-notice-closed`. Hotovo v plánu 8C, `2470cd2`.
+- [x] **Z140 · drobnost · krok 8 · revize: lišta jako přehrávač je hlídaná jen v Playwrightu.** Chování `src/scripts/bar-arrived.ts` (3 s klidu, držení při zaostření, ochrana tapu) kontroluje jen `hero.spec.ts:1276-1700`, který `make check` ani `make merge` nespouští. Oprava: `bar-arrived.test.ts` s falešným dokumentem a falešnými časovači podle `tools/head-script.test.ts`. Hotovo v plánu 8C, `39ab425`.
+- [x] **Z141 · drobnost · krok 8 · revize: `test.skip` podle `config.projects[0]` přeskočí při `--project` všude.** `album.spec.ts:763, 971` porovnává s prvním projektem celé konfigurace, takže při `--project desktop-1440` se oba testy přeskočí v každém projektu a svítí zeleně. `site.spec.ts:3780` je navíc prázdný trvale přeskočený test. Oprava: porovnávat s `'mobile-390'` jako `hero.spec.ts:195`, prázdný test smazat a poznámku nechat v `docs/obsah-chybi.md`. Hotovo v plánu 8C, `1b7facc`.
+- [x] **Z142 · drobnost · krok 8 · revize: ADR 0028 tvrdí, že se déšť a sníh neměří.** § Co se neměří (`docs/adr/0028-measuring-performance.md:67`) říká, že scény s `weather.json` se nikdy neměří, ale od `d5aea24` je měří `budget.spec.ts:156-167`. Oprava: datovaný řádek „Doplněno“ pod stavem ADR, nebo krátký ADR 0029, který bod nahradí. Hotovo v plánu 8C, `dae055c`. ADR 0030 bod 1, ne úprava ADR 0028.
+- [x] **Z143 · drobnost · krok 8 · úkol 6 plánu 8B: hlídače inline skriptů a obrázků v sestavení čtou jen část cest.** `tools/site-check.ts` nečte `javascript:` mimo `href`, ani `imagesrcset`, `url()` v inline stylech a `src` v jednoduchých uvozovkách. Dnešní sestavení nic z toho nemá. Oprava: čtení doplnit a ke každému případu rozbitou ukázku. Hotovo v plánu 8C, `35424d3`.
+- [x] **Z144 · drobnost · krok 8 · úkol 1 plánu 8B: `tools/docker-context.test.ts` nečte CSS `@import` ani cesty s `..`.** Hlavička testu to říká: nečte `@import` v CSS a cesty `readFileSync`/`fs` s `..`, jen specifikátory modulů. Oprava: doplnit obojí, nebo zapsat, proč to nejde. Hotovo v plánu 8C, `35424d3`.
+- [x] **Z145 · drobnost · krok 8 · závěrečná revize 8B: drobnosti po plánu 8B.** Hotovo v plánu 8C, `dae055c` (každý bod má svůj commit).
+  - `frontend/tools/site-check.ts:92` cituje u hlavového skriptu ADR 0016; patří tam ADR 0005, 0008 a 0020. Hotovo, `35424d3`.
+  - `CLAUDE.md` § Co hlídá nástroj, řádek `tools/i18n.test.ts`: test od plánu 8B měří i `frontend/src/pages/*.ts`, řádek to neříká. Hotovo, `dae055c`.
+  - `frontend/src/scripts/kino.ts`: čekání na další fotku nemá strop. Na zaseklém spojení drží promítání starou fotku, dokud prohlížeč nevzdá síť (i minuty). Hotovo, `2d79d43`.
+  - `frontend/src/scripts/weather.ts`: půlhodinový tik běží od načtení stránky, ne od posledního dotazu, takže se karta může zeptat až po 59 minutách. Hotovo, `2470cd2`.
+  - `frontend/tools/nginx-conf.test.ts`: test „every folder of public/ with fixed names“ žádá týdenní mezipaměť pro každou složku `public/`; nová složka s měnícím se obsahem by test shodila nebo dostala špatnou mezipaměť. Hotovo, `35424d3`.
+  - `frontend/src/scripts/camp-days.ts:22`: `import` uprostřed souboru. Hotovo, `f29979a`.
+  - `frontend/tools/layers.test.ts`: testy `rootOverrides` leží v `describe('!important')`. Hotovo, `35424d3`.
+  - `frontend/tools/fetch-weather.test.ts`: dočasnou složku `weather-cli-*` nikdo nesmaže. Hotovo, `35424d3`.
+  - `frontend/playwright.fast.config.ts` je vyloučený jen v `.git/info/exclude`; v čerstvém klonu ho `make merge` odmítne jako nepřidaný soubor. Hotovo, `1b7facc`.
+
+**Co plán 8C odložil**
+
+- Plán 8D: C5 (pixely textur), C6 (chybějící zdroj textury), C7 (tokeny) a rozdělení `site.spec.ts` z G3.
+- Nedělá se, s důvodem u každé položky: G6 `noUncheckedIndexedAccess`, přejmenování z A9, vizuální baseline a `retries` z G3, rozdělení generátorů z C6, připnutí `sharp` a test pixelů loga z C5.
+- Zůstává: Z15, klik do 250 ms prolnutí počasí se může ztratit.
