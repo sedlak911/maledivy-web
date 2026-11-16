@@ -1,6 +1,6 @@
 # ADR 0030: Měřené počasí a uložená volba slunce
 
-Datum: 2026-11-16. Stav: přijato. Doplňuje ADR 0028 (jak se měří výkon) a ADR 0020 (hlava a uložené volby). Staré ADR se neupravují. Rozhodl plán 8C (rozhodnutí 1), dá se změnit.
+Datum: 2026-11-16. Stav: přijato. Doplňuje ADR 0028 (jak se měří výkon) a ADR 0020 (hlava a uložené volby). Staré ADR se neupravují. Rozhodl plán 8C (bod 2 jeho rozhodnutí 1, bod 1 jeho úkol 11), dá se změnit.
 
 ## Kontext
 

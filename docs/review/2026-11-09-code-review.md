@@ -40,7 +40,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
 | Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85, Z87–Z94 (krok 7, část 7D) |
 | Odloženo z plánu 7D ([oddíl 17](#17-odloženo-z-plánu-7d)) | Z95, Z96 (před 1.0, VPS); Z97 (krok 8); Z98–Z102 (drobnosti) |
-| Revize kroku 8 ([oddíl 18](#18-revize-kroku-8-kód-z-commitů-s-opusem)) | Z103–Z131 (plán 8B); Z132–Z135 (před 1.0, VPS); Z136–Z146 (plán 8C) |
+| Revize kroku 8 ([oddíl 18](#18-revize-kroku-8-kód-z-commitů-s-opusem)) | Z103–Z131 (plán 8B); Z132–Z135 (před 1.0, VPS); Z136–Z147 (plán 8C) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -639,6 +639,10 @@ Fable 5.1 prošel dne 2026-11-15 současný stav 389 souborů, kterých se dotkl
   - `frontend/tools/fetch-weather.test.ts`: dočasnou složku `weather-cli-*` nikdo nesmaže. Hotovo, `35424d3`.
   - `frontend/playwright.fast.config.ts` je vyloučený jen v `.git/info/exclude`; v čerstvém klonu ho `make merge` odmítne jako nepřidaný soubor. Hotovo, `1b7facc`.
 - [ ] **Z146 · drobnost · krok 8 · závěrečná revize 8C: jednotlivé pády rychlého Playwrightu pod zátěží.** 2026-11-16: široké běhy `playwright.fast.config.ts` (5 workerů) měly jednotlivé pády, které při samostatném běhu prošly: `a tab left in front follows the sunset without being hidden`, `back from another page the landing keeps the notice closed there`, album `focus is visible on a photo` a nový `a tab asks again half an hour after its last question, not after its load`. Podezřelá příčina je zátěž. U testů s zastavenými hodinami (tik, západ slunce) to potvrdilo měření: druhý dotaz na `weather.json` se v pádu k routě nedostane, drží ho `AbortSignal.timeout` 3 s, a bez zátěže (`-j1`) projdou všechny. Stejně padal test západu i na kódu před plánem 8C (`2470cd2~1`), takže to nezpůsobil nový tik. `reducedMotion: 'reduce'` v obou testech sníží pády z asi třetiny na asi 5 %, nezmizí. Oprava: najít, co drží dotaz při zastavených hodinách; zbylé tři testy opakovat s `--repeat-each` a ověřit, že jde o zátěž.
+- [ ] **Z147 · drobnost · krok 8 · závěrečná revize 8C: drobnosti v pomocnících testů.**
+  - `frontend/tools/lib/production-build.ts`: čerstvost sestavení se pozná jen podle `index.html` proti `src/`. Přerušené sestavení nebo změna v `public/`, `integrations/`, `tools/lib/` či `astro.config.ts` projde jako čerstvé.
+  - `frontend/tests/shots/hero.spec.ts`: `retryHung` u `chromium.launch` nemá `onLate`, takže pozdě spuštěný prohlížeč zůstane otevřený do konce běhu.
+  - `frontend/tests/shots/helpers.ts`: `trackSettled` může ohlásit klid dřív, než se scrub hera rozběhne (pět stejných snímků hned po `scrollTo`).
 
 **Co plán 8C odložil**
 
