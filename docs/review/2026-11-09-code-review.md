@@ -40,7 +40,7 @@ Review celého repa bez hodnocení obsahu a vizuálního designu: architektura, 
 | Odloženo z plánu 7A ([oddíl 15](#15-odloženo-z-plánu-7a)) | Z68–Z74, Z76–Z79 (krok 7, část 7D); Z75 (krok 8) |
 | Odloženo z plánu 7B ([oddíl 16](#16-odloženo-z-plánu-7b)) | Z80, Z81, Z86 (čekají na majitele); Z82 (P41); Z83 (7C); Z84, Z85, Z87–Z94 (krok 7, část 7D) |
 | Odloženo z plánu 7D ([oddíl 17](#17-odloženo-z-plánu-7d)) | Z95, Z96 (před 1.0, VPS); Z97 (krok 8); Z98–Z102 (drobnosti) |
-| Revize kroku 8 ([oddíl 18](#18-revize-kroku-8-kód-z-commitů-s-opusem)) | Z103–Z131 (plán 8B); Z132–Z135 (před 1.0, VPS); Z136–Z147 (plán 8C) |
+| Revize kroku 8 ([oddíl 18](#18-revize-kroku-8-kód-z-commitů-s-opusem)) | Z103–Z131 (plán 8B); Z132–Z135 (před 1.0, VPS); Z136–Z148 (plán 8C a závěrečná revize 8D) |
 | Před 1.0 (VPS) | S6, S7, S9; dimenzování serveru, Dokploy, fronta a úložiště v `docs/ops/kapacita-serveru.md` |
 
 ## 1. Bezpečnost a provoz
@@ -89,6 +89,7 @@ Největší páka na technický dluh: pravidla z `CLAUDE.md` dnes hlídá z velk
   - ~~Vizuální baseline (`toHaveScreenshot`)~~ **Nedělá se, cena převyšuje užitek:** binární PNG v gitu, které se přepíší s každou změnou vzhledu. Snímky posuzuje člověk a každý plán jmenuje snímky před a po.
   - ~~`retries`~~ **Nedělá se:** zůstává 0. Nespolehlivý test se má opravit, ne opakovat.
   - ~~Ostatní pevná čekání~~ **Nedělá se:** vzorkují okamžik schválně (prostřed zhoupnutí, prolnutí CSS pod zastavenými hodinami), každé by potřebovalo vlastní rozbor.
+  - ~~Rozdělení `motion.spec.ts`, `album.spec.ts` a `hero.spec.ts`~~ **Nedělá se, cena převyšuje užitek:** každý soubor je jedna oblast se sdílenými pomocníky, rozdělení by je jen rozneslo.
   - Plán 8D, `f85c6cb`: `site.spec.ts` je rozdělený po oblastech do sedmi souborů se sdíleným `site-fixtures.ts`, názvy všech 795 testů zůstaly stejné. `17e1674` opravil test titulku Ke stažení, který plán 8C rozbil.
 - [x] **G4 · střední · krok 7 · ověřeno: auditní testy jsou regexy nad zdrojákem.** `tools/light-audit.test.ts:30-40` zakazuje `255 255 255`, ale projde `#fff`, `white`, `rgb(255,255,255)`, `-135deg`. `tools/motion-audit.test.ts` neodhalí `transition: var(--x)` ani přechod nastavený z JS. `marker-css.test.ts` hlídá přesné řetězce a padá na neškodné ladění. Chybová hláška neukáže řádek ani text. Hotovo v plánu 7A, `fd6d250` a `2c072f9` (`tools/lib/css-walk.ts` a čtyři audity nad ním; plugin stylelintu se nedělal, hláška ukazuje `soubor:řádek`).
   Oprava: sdílený průchod deklaracemi přes postcss (`postcss-html` už je v závislostech) s výpisem `file:line prop: value`; jednoduchá pravidla přesunout do vlastního pluginu stylelintu, aby je editor ukázal hned.
@@ -191,6 +192,7 @@ Bez úniků: web nemá ClientRouter, každá navigace je plné načtení a úkli
   - Hotovo v plánu 8D, `c98fb3e`: chybějící zdroj textury řekne, odkud ho vzít (`tools/lib/source-file.ts`).
 - [x] **C7 · nízká · krok 8 · reviewer: hranice tokenů je měkká.** Generované CSS vyrábějí tři nástroje, ne jen „tokens z `DESIGN.md`“; `tokens.css:11-14` má URL textur natvrdo; `tokens-css.test.ts` hlídá přesné hodnoty `--lift-N`, které `DESIGN.md` uvádí i v próze (dva zdroje pravdy). `custom-property-pattern` ve `stylelint.config.js` je jeden regex se 60 prefixy.
   Oprava: hlavička v `tokens.css` se seznamem tří generovaných souborů; URL `--tex-*` generovat z manifestu textur.
+  - ~~Generované CSS vyrábějí tři nástroje~~ **Neplatí:** `frontend/src/styles/README.md` všechny tři jmenuje a hlavička `tokens.css` na něj od plánu 8D odkazuje.
   - Hotovo v plánu 8D, `d0d75f8`: stupnici stínů test čte z `DESIGN.md`, URL textur z generátorů a skupiny tokenů stylelintu ze seznamu `TOKEN_GROUPS`. `relief-light-1024.webp` nic nečte a je zapsaný s důvodem, smazání je na majiteli.
 
 ## 6. Před verzí 0.2
@@ -643,6 +645,7 @@ Fable 5.1 prošel dne 2026-11-15 současný stav 389 souborů, kterých se dotkl
   - `frontend/tools/lib/production-build.ts`: čerstvost sestavení se pozná jen podle `index.html` proti `src/`. Přerušené sestavení nebo změna v `public/`, `integrations/`, `tools/lib/` či `astro.config.ts` projde jako čerstvé.
   - `frontend/tests/shots/hero.spec.ts`: `retryHung` u `chromium.launch` nemá `onLate`, takže pozdě spuštěný prohlížeč zůstane otevřený do konce běhu.
   - `frontend/tests/shots/helpers.ts`: `trackSettled` může ohlásit klid dřív, než se scrub hera rozběhne (pět stejných snímků hned po `scrollTo`).
+- [ ] **Z148 · drobnost · krok 8 · závěrečná revize 8D: `TOKEN_GROUPS` počítá skupinu za použitou i z komentáře.** `frontend/tools/tokens-css.test.ts` čte celé soubory, takže `/* --desk-… */` by skupinu `desk` udržel naživu, a skupinu `sheet` drží i `--sheet-lift-*`. Oprava: číst deklarace přes `css-walk` a hledat celé jméno skupiny.
 
 **Co plán 8C odložil**
 

@@ -206,9 +206,11 @@ describe('texture files', () => {
   it('every texture a token names is a file the generators write', () => {
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter((f) => !written.includes(f))).toEqual([]);
-    expect([...written, 'SOURCES.md'].sort()).toEqual(
-      readdirSync(resolve(__dirname, '../public/textures')).sort(),
+    // dot files (.DS_Store from Finder) are not in git and never deployed
+    const onDisk = readdirSync(resolve(__dirname, '../public/textures')).filter(
+      (f) => !f.startsWith('.'),
     );
+    expect([...written, 'SOURCES.md'].sort()).toEqual(onDisk.sort());
   });
 
   it('every texture in public/textures is read by a token or says why not', () => {
