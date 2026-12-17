@@ -1,4 +1,5 @@
 ---
+import FieldBadge from '../drawings/FieldBadge.astro';
 /**
  * A taste of the newest album that has a page of its own (ADR 0016): a blue note with the heading
  * and the way to the whole album, and its first three prints taped on the sheet beside it. Which
@@ -48,7 +49,7 @@ const rajce = albums.find((a) => a.externi)?.externi;
 ---
 
 {(album || rajce) && (
-  <div class="gallery-preview" id="galerie">
+  <div class:list={['gallery-preview', { 'gallery-preview--outside': !album }]} id="galerie">
     {/* the note is glued: the three prints take the tape, with the news note beside it (DESIGN.md § Hardware) */}
     <Note
       as="section"
@@ -60,7 +61,12 @@ const rajce = albums.find((a) => a.externi)?.externi;
       class="gallery-preview__note"
     >
       {prints.some(({ photo }) => photo.draft) && <DraftNote />}
-      <h2 class="display-md">{cs.gallery.nadpis}</h2>
+      <div class="gallery-preview__title">
+        <span>
+          <FieldBadge motif="camera" />
+        </span>
+        <h2 class="display-md">{cs.gallery.nadpis}</h2>
+      </div>
       {album && (
         <a class="tap-link body" href={routes.album(album.id)}>
           {cs.gallery.prohlednout} {album.nazev}
@@ -111,7 +117,7 @@ const rajce = albums.find((a) => a.externi)?.externi;
     }
 
     /* three prints in a row would come out too small to see on a phone: one under another, each
-       a little to the side */
+         a little to the side */
     .gallery-preview__prints > :global(.gallery-preview__print) {
       inline-size: min(100%, 14rem);
     }
@@ -136,6 +142,18 @@ const rajce = albums.find((a) => a.externi)?.externi;
         justify-self: stretch;
         margin-block-start: var(--space-l);
       }
+    }
+
+    .gallery-preview__title {
+      display: flex;
+      gap: var(--space-s);
+      align-items: center;
+    }
+    .gallery-preview__title span {
+      inline-size: 4rem;
+    }
+    .gallery-preview--outside :global(.gallery-preview__note) {
+      inline-size: 100%;
     }
   }
 </style>

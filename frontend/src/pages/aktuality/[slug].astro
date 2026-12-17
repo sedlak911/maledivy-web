@@ -1,4 +1,5 @@
 ---
+import FieldBadge from '../../components/drawings/FieldBadge.astro';
 import DraftNote from '../../components/DraftNote.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
@@ -15,7 +16,7 @@ export async function getStaticPaths() {
 }
 
 const { slug } = Astro.params;
-const { titulek, datum, autor, body, draft, Content } = await renderArticle(slug);
+const { titulek, datum, autor, body, draft, Content, stitek } = await renderArticle(slug);
 const crumbs = [
   { name: cs.nav.nastenka, path: routes.news },
   { name: titulek, path: routes.article(slug) },
@@ -23,9 +24,16 @@ const crumbs = [
 ---
 
 <Layout title={pageTitle(titulek)} description={excerpt(body) || titulek} {crumbs}>
-  <Sheet as="article">
+  <Sheet as="article" class="journal">
     <header class="article__head">
-      <h1 class="display-lg">{titulek}</h1>
+      <div class="journal__title">
+        <span>
+          <FieldBadge
+            motif={stitek === 'fotky' ? 'camera' : stitek === 'akce' ? 'compass' : 'post'}
+          />
+        </span>
+        <h1 class="display-lg">{titulek}</h1>
+      </div>
       <p class="body-sm article__meta">
         <time datetime={datum}>{formatDate(datum)}</time>
         {autor && `, ${autor}`}
@@ -45,6 +53,10 @@ const crumbs = [
 
 <style>
   @layer components {
+    :global(.sheet.journal) {
+      max-inline-size: 52rem;
+      overflow-wrap: anywhere;
+    }
     .article__head {
       display: grid;
       gap: var(--space-2xs);
@@ -58,6 +70,25 @@ const crumbs = [
     .article__body :global(ul),
     .article__body :global(ol) {
       margin-block-start: var(--space-s);
+    }
+
+    .journal__title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+    }
+    .journal__title span {
+      flex: none;
+      width: clamp(3rem, 7vw, 5rem);
+    }
+    :global(.journal) .article__head {
+      padding-block-end: var(--space-m);
+      border-block-end: 1px dashed var(--color-text-muted);
+    }
+    .article__body :global(a[href*='rajce.idnes.cz']) {
+      font-weight: 700;
+      display: inline-block;
+      padding-block: var(--space-xs);
     }
   }
 </style>

@@ -1,4 +1,5 @@
 ---
+import FieldBadge from '../drawings/FieldBadge.astro';
 /**
  * The camp in figures (DESIGN.md § Karta turnusu). What it says depends on the event's state and
  * nothing else: without a date it says so and the button asks for one, a price from an older year
@@ -44,9 +45,13 @@ const facts: {
   { label: t.vek, value: fill(t.vekRozsah, { od: event.vek.od, do: event.vek.do }) },
   {
     label: t.cena,
-    value: event.cena ? formatKc(event.cena.castka) : t.cenaUpresnime,
-    note: cenaRok ? `${t.cenaZRoku} ${cenaRok}` : undefined,
+    value: event.cena && !cenaRok ? formatKc(event.cena.castka) : t.cenaUpresnime,
+    note:
+      cenaRok && event.cena
+        ? fill(t.cenaZRoku, { rok: cenaRok, cena: formatKc(event.cena.castka) })
+        : undefined,
     // the ways to payment and storno, until the camp is over: then nobody is to pay
+    wide: Boolean(cenaRok && !event.kapacita),
     pay: event.stav !== 'probehlo',
   },
   ...(event.kapacita ? [{ label: t.kapacita, value: `${event.kapacita} ${t.deti}` }] : []),
@@ -61,7 +66,14 @@ const sticker =
   <Paper color="parchment" lift={2} tilt="xs" tiltSign={1} class="event-card">
     <div class="event-card__body">
       {event.draft && <DraftNote />}
-      <Heading class="display-md">{event.nazev}</Heading>
+      <div class="event-card__title">
+        <Heading class="display-md">{event.nazev}</Heading>
+        {Heading === 'h1' && (
+          <span>
+            <FieldBadge motif="tent" />
+          </span>
+        )}
+      </div>
       <p class="event-card__state">{t.stav[event.stav]}</p>
       <dl class="event-card__facts">
         {facts.map(({ label, value, note, wide, pay }) => (
@@ -128,7 +140,7 @@ const sticker =
 <style>
   @layer components {
     /* the card lays itself out by the room it gets, not by the window: beside the note on the
-       landing it is narrow on a wide screen too (ADR 0016) */
+         landing it is narrow on a wide screen too (ADR 0016) */
     .event {
       container: event / inline-size;
       display: grid;
@@ -145,12 +157,15 @@ const sticker =
     }
 
     /* one grid for the whole card: the long facts take two columns, the lower half starts where
-       the second long fact does */
+         the second long fact does */
     .event-card__facts {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--space-s) var(--space-m);
       margin: 0;
+
+      padding-block: var(--space-s);
+      border-block: 1px dashed var(--color-text-muted);
     }
 
     .event-card__fact--wide {
@@ -163,7 +178,7 @@ const sticker =
     }
 
     /* a narrow card keeps two columns, the two long facts across, and the leader above what
-       comes with the camp: four columns would break a fact into two lines */
+         comes with the camp: four columns would break a fact into two lines */
     @container event (min-width: 45rem) {
       .event-card__facts {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -178,7 +193,7 @@ const sticker =
     @media (max-width: 40rem) {
       .event :global(.event-card) {
         rotate: calc(var(--tilt-xs) / 2 * var(--tilt-sign));
-        --paper-pad: var(--space-m);
+        --paper-pad: var(--space-s);
       }
     }
 
@@ -191,11 +206,12 @@ const sticker =
     /* a narrow card is tall already: the nurse and the links are paid for in the gaps */
     @container event (max-width: 44.99rem) {
       .event-card__body {
-        gap: var(--space-xs);
+        gap: var(--space-2xs);
       }
 
       .event-card__facts {
-        row-gap: var(--space-xs);
+        row-gap: var(--space-2xs);
+        padding-block: var(--space-xs);
       }
 
       .event-card__more {
@@ -276,6 +292,28 @@ const sticker =
     .event__cta {
       display: flex;
       justify-content: center;
+    }
+
+    .event-card__title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .event-card__title span {
+      width: clamp(3rem, 9cqi, 5.75rem);
+      flex: none;
+    }
+    .event-card__state {
+      font-weight: 700;
+      color: var(--color-heading);
+    }
+
+    .event-card__fact dt {
+      font-weight: 700;
+    }
+    .event-card__fact .event-card__note {
+      margin-block: var(--space-3xs);
     }
   }
 </style>

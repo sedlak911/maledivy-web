@@ -181,8 +181,8 @@ function cutWave(seed: number, level: number, swell: number): string {
     }
 
     /* stands on the foot of the page, on the right: a thick trunk under a crown that
-       droops. No leaf points up and none is straight across: on a thin stem a fan of leaves reads
-       as a dragonfly at best, and as something else on a children's camp at worst */
+         droops. No leaf points up and none is straight across: on a thin stem a fan of leaves reads
+         as a dragonfly at best, and as something else on a children's camp at worst */
     .site-footer__palm {
       position: absolute;
       inset: auto max(var(--sheet-pad-inline), calc((100% - 72rem) / 2)) 0 auto;
@@ -275,6 +275,20 @@ function cutWave(seed: number, level: number, swell: number): string {
     @media (hover: hover) and (pointer: fine) {
       .site-footer a:hover {
         color: var(--paper-sun);
+      }
+    }
+
+    @media (max-width: 40rem) {
+      .site-footer {
+        padding-block-start: var(--space-l);
+      }
+      .site-footer__columns {
+        gap: var(--space-m);
+      }
+      .site-footer ul {
+        display: flex;
+        gap: var(--space-s);
+        flex-wrap: wrap;
       }
     }
   }

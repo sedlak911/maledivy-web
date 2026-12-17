@@ -1,4 +1,5 @@
 ---
+import Woodland from '../../components/drawings/Woodland.astro';
 import PaperButton from '../../components/PaperButton.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
@@ -30,16 +31,35 @@ const heading = fill(t.nadpis, { rok: year });
   crumbs={[{ name: heading, path: routes.registration }]}
 >
   <Sheet>
-    <div class="application">
-      <h1 class="display-lg">{heading}</h1>
-      <p class="body measure">{cs.event.stav[state]}</p>
-      <p class="application__actions">
-        {actions.map(({ text, href, primary }, i) => (
-          <PaperButton {href} variant={primary ? 'primary' : 'secondary'} tiltSign={i % 2 ? 1 : -1}>
-            {text}
-          </PaperButton>
-        ))}
-      </p>
+    <div class="invitation">
+      <div class="application">
+        <h1 class="display-lg">{heading}</h1>
+        {event && (
+          <p class="note">
+            {fill(t.prehled, { misto: event.misto, od: event.vek.od, do: event.vek.do })}
+          </p>
+        )}
+        <p class="body measure">{cs.event.stav[state]}</p>
+        <p class="application__actions">
+          {actions.map(({ text, href, primary }, i) => (
+            <PaperButton
+              {href}
+              variant={primary ? 'primary' : 'secondary'}
+              tiltSign={i % 2 ? 1 : -1}
+            >
+              {text}
+            </PaperButton>
+          ))}
+        </p>
+        {event && (
+          <a class="tap-link body" href={routes.year(year)}>
+            {t.detail}
+          </a>
+        )}
+      </div>
+      <div class="invitation__view">
+        <Woodland compact />
+      </div>
     </div>
   </Sheet>
 </Layout>
@@ -48,8 +68,10 @@ const heading = fill(t.nadpis, { rok: year });
   @layer components {
     .application {
       display: grid;
-      gap: var(--space-l);
+
       justify-items: start;
+
+      gap: var(--space-s);
     }
 
     .application__actions {
@@ -57,6 +79,27 @@ const heading = fill(t.nadpis, { rok: year });
       flex-wrap: wrap;
       gap: var(--space-m);
       margin: 0;
+
+      margin-block-start: var(--space-xs);
+    }
+
+    .invitation {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      align-items: center;
+      gap: var(--space-xl);
+    }
+    .invitation__view {
+      background-color: var(--paper-note-white);
+      padding: var(--space-s) var(--space-s) var(--space-l);
+      box-shadow: var(--sheet-lift-2);
+      rotate: var(--tilt-sm);
+      max-inline-size: 28rem;
+      justify-self: center;
+    }
+
+    .application .note {
+      color: var(--color-heading);
     }
   }
 </style>

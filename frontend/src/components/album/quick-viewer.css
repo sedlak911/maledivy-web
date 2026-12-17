@@ -27,6 +27,7 @@
 
   /* the floor is only for a window too short to hold a print at all */
   .quick-viewer__photo {
+    position: relative;
     inline-size: min(
       100%,
       48rem,
@@ -42,5 +43,11 @@
     .quick-viewer__strip {
       gap: var(--space-l);
     }
+  }
+  .quick-viewer__index {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    color: var(--color-text-muted);
   }
 }

@@ -85,11 +85,11 @@ Rozhodnutí majitele z 2026-11-09. Člověk se musí všude intuitivně proklika
 
 ### Menu
 
-Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotogalerie**, **O nás**, **Informace** a vpravo žluté **Přihlášení**, vždy viditelné.
+Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotogalerie**, **O nás**, **Informace** a vpravo žluté **Přihláška**, vždy viditelné.
 
 - **Informace** nejsou odkaz: spustí kartony na provázcích s odkazy **Kontakty**, **Ke stažení** a **Pro rodiče**.
 - **Tábor 2027** vede na aktuální ročník. Rok v názvu i cíl `/tabor/` se přepnou na další ročník po posledním dni tábora.
-- Na telefonu je vidět logo, Přihlášení a tlačítko menu. Menu se otevře jako papírový list s Info rovnou rozbaleným. Kartony na provázku jsou jen na větších obrazovkách.
+- Na telefonu je vidět logo, Přihláška a tlačítko menu. Menu se otevře jako papírový list s Info rovnou rozbaleným. Kartony na provázku jsou jen na větších obrazovkách.
 - Den a noc se dál přepíná kliknutím na slunce (ADR 0008).
 - Patička navíc vede na **Ke stažení** a **Ochranu osobních údajů**.
 
@@ -105,7 +105,7 @@ Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotog
 | Kontakty | `/kontakty/` | Důležití lidé s telefonem a dobou, kdy volat, pořadatel a IČO, sociální sítě. |
 | Ke stažení | `/ke-stazeni/` | Nahoře dokumenty: přihláška, posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, GDPR, vázané na ročník. Pod nimi oddíl Pro média: logo (SVG, PNG), barvy z palety, profilový a úvodní obrázek pro sociální sítě (hotovo v 6A). Podklady na trička, tapety a pamětní listy až později. |
 | Pro rodiče | `/pro-rodice/` | Co sbalit, jak dítě připravit, pošta a balíčky, telefony a návštěvy, zdravotník a léky, doprava, ubytování, strava, storno a platba, časté otázky. Co se opakuje každý rok. |
-| Přihlášení | `/prihlaska/` | Jestli jsou přihlášky otevřené, co si připravit, přihláška ke stažení, co bude dál. Od 0.2 rozcestí: přihlásit se do účtu, nebo přihlásit dítě bez účtu. |
+| Přihláška | `/prihlaska/` | Jestli jsou přihlášky otevřené, co si připravit, přihláška ke stažení, co bude dál. Od 0.2 rozcestí: přihlásit se do účtu, nebo přihlásit dítě bez účtu. |
 | Ke stažení | `/ke-stazeni/` | Loga, barvy, bannery a profilovky pro sociální sítě. Později pohyblivé tapety a podklady k potisku triček. |
 | Ochrana osobních údajů | `/ochrana-osobnich-udaju/` | Návrh v `src/content/privacy.md` (`draft: true`); produkce ho nesestaví a patička ani lišta o cookies na něj neodkazují, dokud ho majitel nepotvrdí a nezveřejní. Zástupné texty a potvrzení v `docs/obsah-chybi.md`. |
 | 404 | — | Papírová „Tady ostrov není“. |
@@ -135,7 +135,7 @@ Jeden den na táboře a tým se stěhují na O nás, příběh ročníku i s pr�
 Spolu s hlavní stránkou nejnavštěvovanější stránka, proto si na ní nejvíc vyhrajeme s obsahem a animacemi. Inspirace: stránky Applu, které představují nový produkt.
 
 - **Před odhalením tématu** jeden animovaný hero bez scrollování v duchu stránky 404, každý rok stejný: téma se připravuje. Až je známý termín, přibude řádek s termínem a tlačítko přihlášky. Cena a ostatní údaje jsou do té doby na kartě na hlavní stránce. Dole odkaz na předchozí ročník.
-- **Po odhalení:** hero tématu podobný hero hlavní stránky, krátký monolog k tématu, čtyři scény, ve kterých se papírové kusy pohybují se scrollem, údaje (termín, kapacita, cena), Přihlášení a na konci „Podívejte se na předchozí ročník“.
+- **Po odhalení:** hero tématu podobný hero hlavní stránky, krátký monolog k tématu, čtyři scény, ve kterých se papírové kusy pohybují se scrollem, údaje (termín, kapacita, cena), Přihláška a na konci „Podívejte se na předchozí ročník“.
 - Pohyb scén je společný pro všechny ročníky, mění se jen tvary a texty, takže starší ročníky fungují dál.
 - **Po táboře** stránka zůstane celá, místo přihlášky ukáže „Proběhlo“ a odkaz na album.
 - Archiv začíná rokem 2027. Starší ročníky přibudou, jen když k nim majitel dodá téma a podklady.
@@ -207,7 +207,7 @@ Fotky: originály **mimo git** v `media/` u majitele, na server nejdou. Na web j
 - **Pro rodiče:** klidně, věcně. Čísla, jména, termíny. Sentence case. Rodičům vykáme.
 - **Pro děti:** hravě, v příběhu, krátké věty.
 - Přepínáme podle sekce, nikdy v jednom odstavci.
-- Tlačítka říkají, co se stane: „Přihlásit dítě“, „Odeslat přihlášku“, „Zobrazit všechny fotky z roku 2026“. Výjimka je „Přihlášení“ v menu: vede na stránku s přihláškou i (od 0.2) na přihlášení do účtu.
+- Tlačítka říkají, co se stane: „Přihlásit dítě“, „Odeslat přihlášku“, „Zobrazit všechny fotky z roku 2026“. Žluté tlačítko v menu se jmenuje „Přihláška“. Přístup k účtu přijde ve verzi 0.2.
 - Chyby říkají, co a jak opravit. Neomlouvají se.
 - Česky s plnou diakritikou, `lang="cs"`. Struktura pro další jazyky připravená, překlad se zatím nedělá.
 

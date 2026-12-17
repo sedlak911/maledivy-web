@@ -9,7 +9,7 @@
     "kontakty": "Kontakty",
     "keStazeni": "Ke stažení",
     "proRodice": "Pro rodiče",
-    "prihlaseni": "Přihlášení",
+    "prihlaseni": "Přihláška",
     "openMenu": "Otevřít menu",
     "ariaMain": "Hlavní menu"
   },
@@ -34,7 +34,7 @@
   },
   "cookies": {
     "label": "Cookies",
-    "text": "Tento web nesbírá cookies. V prohlížeči si pamatuje jen vaše volby: den a noc, pauzu animací a zavřená oznámení.",
+    "text": "Bez cookies. Prohlížeč si pamatuje jen vaše volby.",
     "rozumim": "Rozumím"
   },
   "privacy": {
@@ -80,7 +80,7 @@
     "vekRozsah": "{od}–{do} let",
     "cena": "Cena",
     "cenaUpresnime": "Upřesníme",
-    "cenaZRoku": "cena z roku",
+    "cenaZRoku": "V roce {rok} stál tábor {cena}.",
     "kapacita": "Kapacita",
     "deti": "dětí",
     "vede": "Vede",
@@ -116,14 +116,14 @@
     },
     "kino": {
       "platno": "Plátno, fotky alba v řadě",
-      "prehrat": "Přehrát",
+      "prehrat": "Spustit promítání",
       "ovladani": "Ovládání kina",
       "pozastavit": "Pozastavit",
       "pokracovat": "Pokračovat",
       "predchozi": "Předchozí",
       "dalsi": "Další",
       "odejit": "Odejít",
-      "pult": "Pult",
+      "pult": "Rychlost",
       "rychlost": "Rychlost",
       "sekund": "{n} s"
     },
@@ -293,6 +293,8 @@
     "prihlaska": {
       "nazev": "Přihláška na dětský tábor {rok}",
       "nadpis": "Přihláška na tábor {rok}",
+      "detail": "Co už víme o táboře",
+      "prehled": "{misto} · pro děti od {od} do {do} let",
       "popis": "Přihláška na dětský tábor Maledivy {rok} v Borači u Doubravníku: jestli jsou přihlášky otevřené."
     },
     "nenalezeno": {

@@ -20,7 +20,7 @@
  * word of them is the page's (cs.json) and none the script's. All of it lies inside the hall, which
  * the script takes to the whole screen. The controls are paper tags, as the board's filter is
  * (paper-tag.css): Pozastavit and Pokračovat one tag, so the focus stays on it, then Předchozí,
- * Další, Odejít and Pult, which opens the desk, a popover with the speed on a slip of sand paper.
+ * Další, Odejít and Rychlost, which opens the desk, a popover with the speed on a slip of sand paper.
  *
  * Only the first picture is fetched at once, the others as they come to the screen. Its `sizes`
  * is the width a photo takes when the hall fills the screen (plan 5C, decision 6): the whole
@@ -54,6 +54,13 @@ const t = cs.gallery.kino;
 const WIDTHS = [480, 800, 1200, 1600];
 /** the seats in the row along the bottom of the hall */
 const SEATS = 12;
+const icons = {
+  toggle: 'M8 5v14m8-14v14',
+  prev: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  desk: 'M12 3a9 9 0 1 1-0.01 0M12 7v5l4 2',
+  leave: 'M5 5l14 14M19 5L5 19',
+};
 /** the controls of the show, in their order (scripts/kino.ts reads them by `data-action`) */
 const CONTROLS = [
   { action: 'toggle', words: t.pozastavit },
@@ -90,6 +97,38 @@ const reel = photos.map(({ foto, image }) => ({
   <>
     {photos.some(({ foto }) => foto.draft) && <DraftNote />}
     <div class="cinema">
+      <svg
+        class="cinema__valance"
+        aria-hidden="true"
+        viewBox="0 0 960 82"
+        preserveAspectRatio="none"
+      >
+        <path
+          fill="var(--paper-wine)"
+          d="M0 0H960V75Q890 73 800 24Q640 116 480 24Q320 116 160 24Q70 73 0 75Z"
+        />
+        {[-160, 160, 480, 800].map((x) => (
+          <g transform={`translate(${x} 0)`}>
+            <path
+              fill="var(--color-film-base)"
+              opacity=".34"
+              d="M0 14Q160 96 320 14Q170 118 0 14M0 7Q158 70 320 7Q164 87 0 7"
+            />
+            <path fill="none" stroke="var(--paper-sun)" stroke-width="3" d="M0 21Q160 111 320 21" />
+          </g>
+        ))}
+        <path fill="var(--paper-wood)" d="M0 1H960V13L0 15Z" />
+        {Array.from({ length: 39 }, (_, i) => (
+          <circle cx={12 + i * 24} cy="8" r="3" fill="var(--paper-sun)" />
+        ))}
+        {[160, 480, 800].map((x) => (
+          <path
+            transform={`translate(${x} 20)`}
+            fill="var(--paper-sun)"
+            d="M0-18L5-6 18-5 8 4 11 17 0 10-11 17-8 4-18-5-5-6Z"
+          />
+        ))}
+      </svg>
       <div class="cinema__stage">
         <Paper class="cinema__curtain cinema__curtain--left" color="wine" lift={2} seed={seed + 1}>
           <span class="cinema__folds" />
@@ -116,24 +155,50 @@ const reel = photos.map(({ foto, image }) => ({
           <span class="cinema__folds" />
         </Paper>
       </div>
-      <PaperButton class="cinema__play" variant="secondary" seed={seed + 3} hidden>
+      <PaperButton class="cinema__play" variant="primary" seed={seed + 3} hidden>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path fill="currentColor" d="M3 1L15 8 3 15Z" />
+        </svg>
         {t.prehrat}
       </PaperButton>
       <div class="cinema__controls" hidden />
       <template class="cinema__controls-template">
         <div class="cinema__bar paper-tags" role="group" aria-label={t.ovladani}>
+          <span class="cinema__counter" dir="ltr"></span>
           {CONTROLS.map(({ action, words }, k) => (
             <button
               type="button"
               class="paper-tag cinema__control"
               data-action={action}
+              title={words}
               popovertarget={action === 'desk' ? 'cinema-desk' : undefined}
               style={tagStyle(seed + 40 + k, k)}
             >
               <span class="paper-tag__lift" aria-hidden="true">
                 <span class="paper-tag__paper" />
               </span>
-              <span class="paper-tag__text">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d={icons[action]} />
+                {action === 'toggle' && (
+                  <path
+                    class="cinema__resume"
+                    fill="currentColor"
+                    stroke="none"
+                    d="M5 2L22 12 5 22Z"
+                  />
+                )}
+              </svg>
+              <span class="paper-tag__text visually-hidden">
                 {action === 'toggle' ? (
                   <>
                     <span data-when="playing">{t.pozastavit}</span>
@@ -174,6 +239,19 @@ const reel = photos.map(({ foto, image }) => ({
         </div>
       </template>
       <div class="cinema__seats" aria-hidden="true">
+        <svg class="cinema__balcony" viewBox="0 0 800 66" preserveAspectRatio="none">
+          {Array.from({ length: 17 }, (_, i) => (
+            <g transform={`translate(${i * 48 - 5} ${(i % 3) * 1.5})`}>
+              <path fill="var(--paper-wine)" d="M0 66V11Q0 0 22 0T44 11V66Z" />
+              <path
+                stroke="var(--paper-coral)"
+                fill="none"
+                stroke-width="2"
+                d="M4 35V12Q4 4 22 4T40 12V35"
+              />
+            </g>
+          ))}
+        </svg>
         {Array.from({ length: SEATS }, (_, k) => (
           <Paper
             class="cinema__seat"

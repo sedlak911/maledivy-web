@@ -1,0 +1,106 @@
+---
+/** Small embroidered field badges. The neighbouring heading supplies the meaning. */
+interface Props {
+  motif: 'compass' | 'tent' | 'fire' | 'post' | 'camera' | 'mountain' | 'firstAid' | 'cup';
+}
+const { motif } = Astro.props;
+---
+
+<svg class="field-badge" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  <path fill="var(--paper-deep)" d="M50 2Q81 5 96 24L91 69Q76 92 50 98Q22 90 9 68L4 25Q20 5 50 2" />
+  <path
+    fill="none"
+    stroke="var(--paper-sun)"
+    stroke-width="2"
+    stroke-dasharray="4 3"
+    d="M50 8Q79 11 90 26L86 67Q71 86 50 92Q27 85 14 66L10 27Q25 12 50 8Z"
+  />
+  {motif === 'compass' && (
+    <g transform="rotate(26 50 50)">
+      <circle cx="50" cy="50" r="26" fill="none" stroke="var(--paper-sun)" stroke-width="3" />
+      <path fill="var(--paper-gloss)" d="M39 50L50 83L61 50L50 17Z" />
+      <path fill="var(--paper-coral)" d="M39 50L50 17L61 50Z" />
+      <circle cx="50" cy="50" r="4" fill="var(--paper-deep)" />
+    </g>
+  )}
+  {motif === 'tent' && (
+    <>
+      <path fill="var(--paper-gloss)" d="M16 65L40 30L67 69Z" />
+      <path fill="var(--paper-coral)" d="M40 30L62 30L84 64L66 69Z" />
+      <path fill="var(--paper-deep)" d="M32 68L40 43L49 69Z" />
+      <path fill="var(--paper-sun)" d="M39 16L59 21L39 29Z" />
+    </>
+  )}
+  {motif === 'fire' && (
+    <>
+      <path fill="var(--paper-coral)" d="M39 61Q25 51 36 32L42 42L53 17Q55 29 65 42Q75 57 60 62Z" />
+      <path fill="var(--paper-sun)" d="M44 60Q36 54 51 38L59 52L54 61Z" />
+      <path stroke="var(--paper-gloss)" stroke-width="6" d="M27 62L69 74M73 62L31 74" />
+    </>
+  )}
+  {motif === 'post' && (
+    <g transform="rotate(-9 50 50)">
+      <path fill="var(--paper-gloss)" d="M19 30L80 31L79 69L19 68Z" />
+      <path fill="var(--paper-sand)" d="M19 68L49 43L79 69Z" />
+      <path
+        fill="var(--paper-rim)"
+        stroke="var(--paper-wood)"
+        stroke-width="1.5"
+        d="M19 30L50 54L80 31Z"
+      />
+      <circle cx="50" cy="51" r="8" fill="var(--paper-coral)" />
+    </g>
+  )}
+  {motif === 'camera' && (
+    <>
+      <path fill="var(--paper-gloss)" d="M18 34L34 34L39 26H61L65 34H82L80 69H19Z" />
+      <path fill="var(--paper-coral)" d="M19 42H81V58H19Z" />
+      <circle
+        cx="50"
+        cy="51"
+        r="17"
+        fill="var(--paper-deep)"
+        stroke="var(--paper-sun)"
+        stroke-width="3"
+      />
+      <circle cx="45" cy="45" r="5" fill="var(--paper-gloss)" />
+    </>
+  )}
+  {motif === 'mountain' && (
+    <>
+      <circle cx="61" cy="35" r="13" fill="var(--paper-sun)" />
+      <path fill="var(--paper-sea)" d="M15 66L38 23L67 65Z" />
+      <path fill="var(--paper-gloss)" d="M28 42L38 23L50 41L41 38L36 44L33 39Z" />
+      <path fill="var(--paper-palm)" d="M34 67L62 42L85 64Z" />
+    </>
+  )}
+  {motif === 'firstAid' && (
+    <>
+      <path fill="var(--paper-gloss)" d="M40 34V27H60V34H77V69H23V34Z" />
+      <path fill="var(--paper-coral)" d="M45 37H55V46H64V56H55V65H45V56H36V46H45Z" />
+    </>
+  )}
+  {motif === 'cup' && (
+    <>
+      <path
+        fill="none"
+        stroke="var(--paper-gloss)"
+        stroke-width="4"
+        d="M59 42Q91 37 77 56Q72 61 62 59M42 35Q37 30 43 23M54 33Q59 26 54 20"
+      />
+      <path fill="var(--paper-sun)" d="M23 39H68L65 64Q54 74 28 68Z" />
+      <path stroke="var(--paper-gloss)" stroke-width="4" d="M20 39H71" />
+    </>
+  )}
+</svg>
+<style>
+  @layer components {
+    .field-badge {
+      display: block;
+      inline-size: 100%;
+      height: auto;
+      filter: var(--lift-1);
+      rotate: calc(-1 * var(--tilt-sm));
+    }
+  }
+</style>

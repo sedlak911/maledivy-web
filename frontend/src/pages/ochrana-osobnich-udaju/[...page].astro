@@ -31,7 +31,7 @@ const { nazev, popis, aktualizovano, draft, Content } = privacy!;
   description={popis}
   crumbs={[{ name: nazev, path: routes.privacy }]}
 >
-  <Sheet as="article">
+  <Sheet as="article" class="privacy">
     <header class="privacy__head">
       <h1 class="display-lg">{nazev}</h1>
       <p class="body-sm privacy__meta">
@@ -72,6 +72,9 @@ const { nazev, popis, aktualizovano, draft, Content } = privacy!;
       font-size: var(--text-note);
       font-weight: 700;
       line-height: 1.2;
+
+      border-block-start: 1px dashed var(--color-text-muted);
+      padding-block-start: var(--space-m);
     }
 
     .privacy__body > :global(:first-child) {
@@ -92,11 +95,16 @@ const { nazev, popis, aktualizovano, draft, Content } = privacy!;
     }
 
     /* a key by the name the browser's tools show, in the text's own Nunito (DESIGN.md), set bold
-       and never broken across a line */
+         and never broken across a line */
     .privacy__body :global(code) {
       font: inherit;
       font-weight: 700;
       white-space: nowrap;
+    }
+
+    :global(.sheet.privacy) {
+      max-inline-size: 52rem;
+      overflow-wrap: anywhere;
     }
   }
 </style>

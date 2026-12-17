@@ -364,7 +364,7 @@ describe('the menu', () => {
   });
 
   it('the yellow button always leads to the application page', () => {
-    expect(NAV_CTA).toEqual({ text: 'Přihlášení', href: '/prihlaska/' });
+    expect(NAV_CTA).toEqual({ text: 'Přihláška', href: '/prihlaska/' });
   });
 });
 
@@ -630,7 +630,7 @@ describe('one rule for what several pages derive (code review A2)', () => {
     const notice = { id: 'x', text: 'x', typ: 'info' as const, od: '2026-11-01', do: '2026-11-30' };
     const frame = chromeOf(site(notice), [event({ rok: 2027 })], '2026-11-09', false);
     expect(frame.nav[0]).toEqual({ text: 'Tábor 2027', href: '/tabor/2027/' });
-    expect(frame.cta).toEqual({ text: 'Přihlášení', href: '/prihlaska/' });
+    expect(frame.cta).toEqual({ text: 'Přihláška', href: '/prihlaska/' });
     expect(frame.notice).toBe(notice);
     expect(frame.site.notice).toBe(notice);
     expect(chromeOf(site(notice), [], '2026-12-01', false).notice).toBeUndefined();

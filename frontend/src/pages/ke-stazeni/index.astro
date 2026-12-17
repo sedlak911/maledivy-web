@@ -1,4 +1,5 @@
 ---
+import FieldBadge from '../../components/drawings/FieldBadge.astro';
 import DocumentEnvelope from '../../components/DocumentEnvelope.astro';
 import BrandKit from '../../components/sections/BrandKit.astro';
 import Sheet from '../../components/Sheet.astro';
@@ -33,8 +34,16 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
         <DocumentEnvelope documents={ofTheYear} heading="h2" />
       ) : (
         <section class="documents__empty">
-          <h2 class="display-md">{cs.documents.nadpis}</h2>
+          <div class="documents__intro">
+            <span>
+              <FieldBadge motif="post" />
+            </span>
+            <h2 class="display-md">{cs.documents.nadpis}</h2>
+          </div>
           <p class="body measure">{fill(cs.documents.zadne, { rok: year })}</p>
+          <a class="tap-link body" href={routes.registration}>
+            {cs.nav.prihlaseni}
+          </a>
         </section>
       )}
       <BrandKit />
@@ -48,6 +57,21 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
     .documents__empty {
       display: grid;
       gap: var(--space-l);
+    }
+
+    .documents__intro {
+      display: flex;
+      gap: var(--space-s);
+      align-items: center;
+    }
+    .documents__intro span {
+      width: 3.75rem;
+    }
+    .documents .documents__empty {
+      justify-items: start;
+      gap: var(--space-xs);
+      padding-block-end: var(--space-l);
+      border-bottom: 1px dashed var(--color-text-muted);
     }
   }
 </style>

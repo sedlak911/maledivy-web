@@ -1,4 +1,5 @@
 ---
+import FieldBadge from '../drawings/FieldBadge.astro';
 /**
  * One page of an album (plan 5A, Task 5): a sheet of sand paper lying straight on the big sheet
  * (lift 1), with its prints glued on and one held by a strip of tape. Sand stands apart from the
@@ -58,6 +59,11 @@ const wideLast = page?.template === 'tri' && page.slots[0]?.area !== 'wide';
   ]}
 >
   <div class="album-page__body" aria-hidden={page ? undefined : 'true'}>
+    {!page && (
+      <div class="album-page__seal">
+        <FieldBadge motif="fire" />
+      </div>
+    )}
     {slots.map(({ slot, src, format, ratio, foot }) => (
       <div
         class="album-page__slot"

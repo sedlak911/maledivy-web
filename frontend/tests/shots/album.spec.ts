@@ -1925,7 +1925,7 @@ test.describe('the projection', () => {
     expect(await onScreen(page)).toBe(IDS[2]);
     // the desk: three seconds a photo, counted from the choice
     await reveal(page);
-    await control(page, 'Pult').click();
+    await control(page, 'Rychlost').click();
     const desk = page.locator('#cinema-desk');
     await expect(desk).toBeVisible();
     await expect(desk.getByRole('radio', { name: /^5\s+s$/ })).toBeChecked();
@@ -2124,10 +2124,10 @@ test.describe('the projection', () => {
       names.push(now.name);
     }
     // five controls, and the sixth Tab is the first one again
-    expect(names.slice(0, 5)).toEqual(['Pozastavit', 'Předchozí', 'Další', 'Odejít', 'Pult']);
+    expect(names.slice(0, 5)).toEqual(['Pozastavit', 'Předchozí', 'Další', 'Odejít', 'Rychlost']);
     expect(names[5]).toBe(names[0]);
     await page.keyboard.press('Shift+Tab');
-    expect((await focused()).name).toBe('Pult');
+    expect((await focused()).name).toBe('Rychlost');
     await nextPhotoLoaded(page);
     await page.clock.runFor(10_000);
     expect(await controlsShown(page), 'focus from the keyboard holds them').toBe(1);
@@ -2141,14 +2141,14 @@ test.describe('the projection', () => {
     await expect.poll(() => controlsShown(page)).toBe(0);
     // the open desk holds them
     await reveal(page);
-    await control(page, 'Pult').click();
+    await control(page, 'Rychlost').click();
     await expect(page.locator('#cinema-desk')).toBeVisible();
     await page.mouse.move(x, y);
     await page.mouse.move(x + 40, y);
     await nextPhotoLoaded(page);
     await page.clock.runFor(10_000);
     expect(await controlsShown(page), 'the open desk holds them').toBe(1);
-    await control(page, 'Pult').click();
+    await control(page, 'Rychlost').click();
     await expect(page.locator('#cinema-desk')).toBeHidden();
     await page.mouse.move(x, y);
     await nextPhotoLoaded(page);

@@ -408,7 +408,7 @@ describe('Cinema', () => {
     );
     expect(play, 'a Play button').not.toBeNull();
     expect(play![0].match(/^<button [^>]*>/)![0]).toMatch(/\shidden\b/);
-    expect(play![1]!.replace(/<[^>]+>/g, '').trim()).toBe('Přehrát');
+    expect(play![1]!.replace(/<[^>]+>/g, '').trim()).toBe('Spustit promítání');
     // the controls are an empty box, hidden, that the script fills from the template
     const controls = html.match(/<div [^>]*class="cinema__controls"[^>]*>([\s\S]*?)<\/div>/);
     expect(controls, 'a box for the controls').not.toBeNull();
@@ -425,7 +425,6 @@ describe('Cinema', () => {
       'Předchozí',
       'Další',
       'Odejít',
-      'Pult',
       'Rychlost',
       '3 s',
       '5 s',

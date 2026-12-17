@@ -1,4 +1,5 @@
 ---
+import Woodland from '../drawings/Woodland.astro';
 /**
  * The page about us (PRODUCT.md § Stránky): what the camp is, a day there, the picture from the
  * camp, the team and the quotes. The page and lab/o-nas both draw it, so the picture, which the real
@@ -29,8 +30,18 @@ const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 <Sheet>
   <div class="about-us">
     <h1 class="display-lg">{cs.nav.oNas}</h1>
-    <div class:list={['about-pair', { 'about-pair--two': hasDay }]}>
+    <div
+      class:list={[
+        'about-pair',
+        { 'about-pair--two': hasDay, 'about-pair--illustrated': !hasDay && !landing.obraz },
+      ]}
+    >
       <AboutCamp oTabore={landing.oTabore} />
+      {!hasDay && !landing.obraz && (
+        <div class="about-pair__view">
+          <Woodland compact />
+        </div>
+      )}
       {hasDay && (
         <div class="about-pair__day">
           <DayTimeline den={landing.den} />
@@ -105,6 +116,27 @@ const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 
       .about-pair--two :global(.about__leaf .about__frond--3) {
         inline-size: 6.5rem;
+      }
+    }
+
+    .about-pair--illustrated :global(.about__leaf) {
+      display: none;
+    }
+    .about-pair__view {
+      place-self: center center;
+      padding: var(--space-s);
+      background-color: var(--paper-note-white);
+      rotate: var(--tilt-sm);
+      box-shadow: var(--sheet-lift-2);
+    }
+
+    @media (min-width: 60rem) {
+      .about-pair--illustrated {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      }
+      .about-pair--illustrated :global(.about__points) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-l);
       }
     }
   }

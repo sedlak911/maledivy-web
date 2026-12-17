@@ -202,4 +202,8 @@
     white-space: nowrap;
     text-overflow: ellipsis;
   }
+  .album-page__seal {
+    inline-size: 26cqi;
+    rotate: var(--tilt-sm);
+  }
 }

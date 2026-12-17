@@ -1,4 +1,5 @@
 ---
+import FieldBadge from '../drawings/FieldBadge.astro';
 /**
  * What the camp is, in the words of the old site: an introduction and four points.
  *
@@ -30,6 +31,7 @@ interface Props {
 
 const { oTabore, notes = false, seed = 0 } = Astro.props;
 const { uvod, body } = oTabore;
+const badges = ['compass', 'tent', 'mountain', 'fire'] as const;
 ---
 
 {notes && (
@@ -47,7 +49,12 @@ const { uvod, body } = oTabore;
             class="about__note"
           >
             {draft && <DraftNote />}
-            <h3 class="display-sm">{nadpis}</h3>
+            <div class="about__heading">
+              <span>
+                <FieldBadge motif={badges[i % badges.length]!} />
+              </span>
+              <h3 class="display-sm">{nadpis}</h3>
+            </div>
             {text.map((paragraph) => (
               <p class="body">{paragraph}</p>
             ))}
@@ -97,8 +104,8 @@ const { uvod, body } = oTabore;
     }
 
     /* one under another on a phone, then two by two, every other a little lower, as notes stuck
-       on by hand. Never four in a row: a quarter of the column leaves a heading such as
-       Dobrodružství no room inside the note's padding, and the paper's cut would take its end */
+         on by hand. Never four in a row: a quarter of the column leaves a heading such as
+         Dobrodružství no room inside the note's padding, and the paper's cut would take its end */
     .about__notes {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -116,9 +123,9 @@ const { uvod, body } = oTabore;
       }
 
       /* neighbours never lean alike (DESIGN.md § Layout). One under another the points lean in
-         turn; two by two the second row lies under the first, so it turns the other way, and so
-         does the way on under the last point. The sign is Paper's own (inline tiltSign): turning
-         the tilt over flips the lean, and the light follows, as --light-angle-local reads both */
+           turn; two by two the second row lies under the first, so it turns the other way, and so
+           does the way on under the last point. The sign is Paper's own (inline tiltSign): turning
+           the tilt over flips the lean, and the light follows, as --light-angle-local reads both */
       .about__notes > :global(.about__note:nth-child(n + 3)) {
         --tilt: calc(-1 * var(--tilt-sm));
       }
@@ -142,7 +149,7 @@ const { uvod, body } = oTabore;
     }
 
     /* over the sheet's right edge, beside the heading and clear of every word: the leaves grow
-       from one point just off the edge, towards the page */
+         from one point just off the edge, towards the page */
     .about__leaf {
       position: absolute;
       inset-block-start: var(--space-s);
@@ -183,6 +190,19 @@ const { uvod, body } = oTabore;
         inset-block-start: -1rem;
         inline-size: 5rem;
       }
+    }
+
+    .about__heading {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+    }
+    .about__heading span {
+      flex: none;
+      inline-size: clamp(2.6rem, 5vw, 4rem);
+    }
+    .about__heading h3 {
+      overflow-wrap: anywhere;
     }
   }
 </style>

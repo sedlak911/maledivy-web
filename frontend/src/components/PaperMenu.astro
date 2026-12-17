@@ -88,14 +88,14 @@ const rows: Row[] = items.flatMap((entry): Row[] =>
     .paper-menu {
       position: fixed;
       /* under the navigation (72 px), so the button that closes it stays in sight */
-      inset: 72px var(--space-m) auto;
+      inset: 72px var(--space-m) auto auto;
       display: none;
       margin: 0;
       padding: 0;
       border: 0;
       background: none;
       color: var(--color-text);
-      inline-size: auto;
+      inline-size: calc(100% - 2 * var(--space-m));
       max-inline-size: 24rem;
       overflow: visible;
       translate: 0 -8px;

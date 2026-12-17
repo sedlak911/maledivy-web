@@ -28,6 +28,15 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
   <Heading class:list={[Heading === 'h1' ? 'display-lg' : 'display-md']}>
     {cs.nav.proRodice}
   </Heading>
+  {Heading === 'h1' && (
+    <div class="parents__index">
+      {bloky.map(({ id, nadpis }) => (
+        <a href={`#pro-rodice-${id}`} class="tap-link body">
+          {nadpis}
+        </a>
+      ))}
+    </div>
+  )}
   <Paper color="parchment" lift={1} class="parents__backing">
     <div class="parents__blocks">
       {bloky.map(({ id, nadpis, text, radky, poznamka, razitko, draft }) => (
@@ -141,6 +150,22 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
 
         margin-block-end: var(--space-xs);
       }
+    }
+
+    .parents__index {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-m);
+      align-items: center;
+    }
+    .parents__index a {
+      font-weight: 700;
+    }
+    .parents__block:target .parents__title {
+      text-decoration: underline;
+      text-decoration-color: var(--paper-sun);
+      text-decoration-thickness: 4px;
+      text-underline-offset: 3px;
     }
   }
 </style>

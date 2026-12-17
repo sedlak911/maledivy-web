@@ -67,3 +67,31 @@ const seed = hash32(`mode-tabs-${album}`);
     ))}
   </ul>
 </nav>
+<style>
+  @layer components {
+    .mode-tabs .paper-tags {
+      align-items: center;
+    }
+    .mode-tabs li:last-child:has([rel='noopener']) {
+      margin-inline-start: auto;
+    }
+    .mode-tabs [rel='noopener'] .paper-tag__lift {
+      display: none;
+    }
+    .mode-tabs [rel='noopener'] .paper-tag__text {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 34rem) {
+      .mode-tabs .paper-tags {
+        gap: var(--space-3xs);
+      }
+      .mode-tabs .paper-tag {
+        padding-inline: var(--space-2xs);
+      }
+      .mode-tabs .paper-tag__text {
+        font-size: var(--text-body-sm);
+      }
+    }
+  }
+</style>

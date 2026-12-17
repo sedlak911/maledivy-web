@@ -64,6 +64,7 @@ export function initCinema(doc: Document): void {
   const photos = [...reel.children] as HTMLElement[];
   box.append(template.content.cloneNode(true));
   const desk = box.querySelector<HTMLElement>('[popover]');
+  const counter = box.querySelector('.cinema__counter');
   const toggle = box.querySelector<HTMLElement>('[data-action="toggle"]');
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => reduced.matches || root.dataset.motion === 'paused';
@@ -177,6 +178,7 @@ export function initCinema(doc: Document): void {
   /** the hall as the show is now; `before` is how it was */
   const draw = (before: Show) => {
     hall.dataset.show = show.phase;
+    if (counter) counter.textContent = `${show.at + 1} / ${photos.length}`;
     if (before.phase === 'idle' || before.at !== show.at) {
       for (const [i, li] of photos.entries()) {
         if (i === show.at) li.dataset.shown = 'now';
@@ -201,7 +203,10 @@ export function initCinema(doc: Document): void {
       // Keep keyboard focus in the control strip before the first button disappears.
       box.querySelector<HTMLElement>('[data-action="prev"]')?.focus({ preventScroll: true });
     }
-    if (toggle) toggle.hidden = show.still;
+    if (toggle) {
+      toggle.hidden = show.still;
+      toggle.title = toggle.querySelector('[data-when]:not([hidden])')?.textContent?.trim() ?? '';
+    }
   };
 
   /**

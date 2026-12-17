@@ -150,7 +150,7 @@ test.describe('the navigation', () => {
     await clickInBar(page, '.site-nav__items .info-menu > button');
     expect(await expanded(page, '.site-nav__items .info-menu > button')).toBe(true);
     const cta = page.locator('.site-nav__cta');
-    await expect(cta).toHaveText('Přihlášení');
+    await expect(cta).toHaveText('Přihláška');
     await expect(cta).toHaveAttribute('href', '/prihlaska/');
     await expect(page.locator('.site-nav__home')).toHaveAttribute('href', '/');
   });
@@ -335,7 +335,7 @@ test.describe('the navigation', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWithBar(page);
     await expect(page.locator('.site-nav__cta')).toBeVisible();
-    await expect(page.locator('.site-nav__cta')).toHaveText('Přihlášení');
+    await expect(page.locator('.site-nav__cta')).toHaveText('Přihláška');
     await clickInBar(page, '.site-nav__toggle');
     const rows = page.locator('#site-menu :is(.paper-menu__item a, .paper-menu__group)');
     await expect(rows).toHaveText([
@@ -598,7 +598,7 @@ test.describe('the top of the page', () => {
     await expect(card).toHaveText('Zeptat se na termín');
     await expect(card).toHaveAttribute('href', '/kontakty/');
     // the bar always leads to the application page, which says the state itself
-    await expect(page.locator('.site-nav__cta')).toHaveText('Přihlášení');
+    await expect(page.locator('.site-nav__cta')).toHaveText('Přihláška');
     await expect(page.locator('.site-nav__cta')).toHaveAttribute('href', '/prihlaska/');
     const links = await page.evaluate(() =>
       [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),

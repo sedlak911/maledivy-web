@@ -1,0 +1,122 @@
+---
+/** A folded paper landscape, not a photograph or a map of the site. */
+interface Props {
+  compact?: boolean;
+}
+const { compact = false } = Astro.props;
+const trees = [
+  [31, 38, 1.08],
+  [78, 84, 0.84],
+  [124, 103, 0.65],
+  [389, 85, 0.78],
+  [438, 50, 1.04],
+  [479, 94, 0.85],
+] as const;
+---
+
+<div class:list={['woodland', { 'woodland--compact': compact }]} aria-hidden="true">
+  <svg viewBox="0 0 500 290" focusable="false">
+    <path fill="var(--paper-sky)" d="M1 4L302 1L497 5L500 285L3 289Z" />
+    <g class="woodland__cut">
+      <circle cx="338" cy="71" r="44" fill="var(--paper-sun)" />
+      <path
+        fill="var(--paper-rim)"
+        d="M91 61q3-15 24-14q21-32 48 0q28-6 34 12ZM368 89q7-11 21-9q15-24 39-2q18-4 23 10Z"
+      />
+      <path fill="var(--paper-sea)" d="M2 122L103 74L214 126L316 83L452 142L498 98V230H2Z" />
+      <path fill="var(--paper-lagoon)" d="M2 159L112 113L238 163L380 108L498 155V220H2Z" />
+      <path fill="var(--paper-palm-dark)" d="M2 139Q105 126 222 185Q418 119 498 132V267H2Z" />
+      <path fill="var(--paper-palm)" d="M2 191Q115 150 263 191Q412 211 498 166L499 286L3 288Z" />
+    </g>
+    <g class="woodland__cut">
+      {trees.map(([x, y, s]) => (
+        <g transform={`translate(${x} ${y}) scale(${s})`}>
+          <path fill="var(--paper-wood)" d="M-5 80L4 76L7 158L-4 159Z" />
+          <path
+            fill="var(--paper-deep)"
+            d="M0 0L25 61L15 58L36 100L23 96L42 133L-38 128L-16 94L-33 96L-14 56L-23 58Z"
+          />
+          <path
+            fill="var(--paper-palm-dark)"
+            d="M0 0L-3 129L-38 128L-16 94L-33 96L-14 56L-23 58Z"
+          />
+        </g>
+      ))}
+    </g>
+    <g fill="none" stroke="var(--paper-deep)" stroke-width="2.6" stroke-linecap="round">
+      <path d="M178 28q8 0 14 8q6-10 14-10M212 44q6 0 10 5q3-6 11-7M78 104Q246 161 429 42" />
+    </g>
+    {[105, 136, 168, 201, 235, 269, 302, 334, 364, 394].map((x, i) => (
+      <path
+        transform={`translate(${x} ${104 + 114 * ((x - 78) / 351) - 176 * ((x - 78) / 351) ** 2}) rotate(${18 - i * 5})`}
+        fill={['var(--paper-dawn)', 'var(--paper-coral)', 'var(--paper-sun)'][i % 3]}
+        d="M-9 0L9 0L-1 22Z"
+      />
+    ))}
+    <path fill="var(--paper-sand)" d="M161 227Q420 234 293 287L164 287Q363 248 161 236Z" />
+    <g class="woodland__cut">
+      <path fill="var(--paper-wood)" d="M95 185L328 187V224L207 239L94 232Z" />
+      <path fill="var(--paper-kraft)" d="M96 189L209 193L207 239L94 232Z" />
+      <path
+        fill="none"
+        stroke="var(--paper-wood)"
+        stroke-width="2"
+        d="M95 209L210 215M95 220L210 226M103 199V232M200 201V238"
+      />
+      <path fill="var(--paper-cream)" d="M80 198L151 117L224 205Z" />
+      <path fill="var(--paper-coral)" d="M151 117L271 115L345 190L220 205Z" />
+      <path fill="var(--paper-wine)" d="M151 117L220 205L345 190L220 211Z" />
+      <path fill="var(--paper-dawn)" d="M153 118L168 202L220 205Z" />
+      <path fill="var(--paper-deep)" d="M122 235L152 144L177 238Z" />
+      <path fill="var(--paper-sand)" d="M152 144L180 201L165 207Z" />
+      <path fill="var(--paper-sun)" d="M149 93L190 101L152 110Z" />
+      <path stroke="var(--paper-wood)" stroke-width="3" d="M151 92V121" />
+    </g>
+    <g class="woodland__cut">
+      <path fill="var(--paper-wood)" d="M333 236L405 258L410 247L338 226Z" />
+      <path fill="var(--paper-kraft)" d="M342 261L407 235L404 225L336 250Z" />
+      <path
+        fill="var(--paper-coral)"
+        d="M353 239Q331 216 361 195L365 204L381 168Q378 193 391 205Q402 227 378 240Z"
+      />
+      <path fill="var(--paper-sun)" d="M363 237Q349 226 372 207Q370 219 380 221Q382 233 374 237Z" />
+      <path fill="var(--paper-sun)" d="M357 176L352 187L346 172ZM392 159L398 153L397 166Z" />
+    </g>
+    <path
+      fill="var(--paper-palm-dark)"
+      d="M3 251Q46 236 84 268L64 232L112 269L126 245L155 287L3 289ZM410 286L444 250L444 267L479 215L477 242L498 229L499 285Z"
+    />
+  </svg>
+</div>
+<style>
+  @layer components {
+    .woodland {
+      position: relative;
+      isolation: isolate;
+      inline-size: 100%;
+      overflow: hidden;
+      clip-path: polygon(0 1%, 99.6% 0, 100% 98.5%, 0.5% 100%);
+    }
+    .woodland svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .woodland__cut {
+      filter: var(--lift-1);
+    }
+    .woodland::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: var(--tex-grain);
+      background-size: var(--tex-size);
+      mix-blend-mode: var(--tex-blend);
+      opacity: 0.7;
+    }
+    .woodland--compact {
+      max-inline-size: 26rem;
+      justify-self: center;
+    }
+  }
+</style>

@@ -128,4 +128,20 @@
       display: none;
     }
   }
+
+  .shelf__board::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    block-size: 0.65rem;
+    background-color: var(--paper-wood);
+    border-top: 3px solid var(--paper-sand);
+    box-shadow: var(--sheet-lift-1);
+  }
+  .shelf__body::before {
+    content: '';
+    position: absolute;
+    inset: 5% auto 5% 4%;
+    border-left: 2px dashed var(--paper-kraft);
+  }
 }

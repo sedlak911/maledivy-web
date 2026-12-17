@@ -1,4 +1,5 @@
 ---
+import FieldBadge from '../../components/drawings/FieldBadge.astro';
 import Paper from '../../components/materials/Paper.astro';
 import Organizer from '../../components/Organizer.astro';
 import Sheet from '../../components/Sheet.astro';
@@ -12,6 +13,9 @@ import { pageTitle } from '../../lib/title';
 /** who to call and who runs the camp (PRODUCT.md § Stránky); joining the team is on /o-nas/ */
 const [{ kontakt, poradatel, socialni }, team] = await Promise.all([loadSite(), loadTeam()]);
 /** everyone else with a number, so the contact on the card is not listed twice */
+const primary = team.find(
+  (person) => person.telefon === kontakt.telefon && person.jmeno === kontakt.jmeno,
+);
 const lide = team.filter((person) => person.telefon && person.telefon !== kontakt.telefon);
 ---
 
@@ -24,7 +28,15 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
     <h1 class="display-lg">{cs.nav.kontakty}</h1>
     <div class="contact">
       <Paper color="parchment" lift={1} tilt="xs" tiltSign={-1} class="contact__card">
-        <p class="note">{kontakt.jmeno}</p>
+        <div class="contact__name">
+          <span>
+            <FieldBadge motif="post" />
+          </span>
+          <div>
+            <p class="note">{kontakt.jmeno}</p>
+            {primary && <p class="body-sm">{primary.role}</p>}
+          </div>
+        </div>
         <p class="display-sm flat-ink">
           <a class="tap-link" href={telHref(kontakt.telefon)}>
             {kontakt.telefon}
@@ -92,6 +104,8 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
     .contact__more {
       display: grid;
       gap: var(--space-2xs);
+
+      align-self: center;
     }
 
     .contact__title {
@@ -107,6 +121,22 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+
+    .contact__name {
+      display: flex;
+      gap: var(--space-s);
+      align-items: center;
+      padding-block-end: var(--space-s);
+      margin-block-end: var(--space-xs);
+      border-bottom: 1px dashed var(--color-text-muted);
+    }
+    .contact__name span {
+      width: 4.5rem;
+      flex: none;
+    }
+    .contact__name .note {
+      font-size: var(--display-sm);
     }
   }
 </style>

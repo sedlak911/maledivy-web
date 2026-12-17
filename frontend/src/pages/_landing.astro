@@ -1,4 +1,5 @@
 ---
+import Woodland from '../components/drawings/Woodland.astro';
 /**
  * The landing page, whole (the underscore keeps it out of the routes; components may not load content): lab/behem-tabora renders it too, with sample data for the block of camp
  * days, so the owner sees what production renders (hero, big sheet, notes).
@@ -107,6 +108,9 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
         tiltSign={-1}
         class="landing-notes__intro"
       >
+        <div class="landing-notes__landscape">
+          <Woodland />
+        </div>
         <h2 class="display-md">{cs.landing.nadpis}</h2>
         {landing.oTabore.uvod.map((text) => (
           <p class="body">{text}</p>
@@ -135,14 +139,14 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
 <style>
   @layer components {
     /* the grid of the prototype: one column on a phone and a tablet held upright, twelve from
-       62 rem, where what the camp is and the card lie side by side */
+         62 rem, where what the camp is and the card lie side by side */
     .landing-notes {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-2xl) var(--space-xl);
       align-items: start;
       /* P21: the first note lies --space-xl under the sheet's top edge, not the column's margin
-         and padding together */
+           and padding together */
       margin-block-start: calc(-1 * var(--space-xl));
     }
 
@@ -151,7 +155,7 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
     }
 
     /* PRODUCT.md: on a phone a parent finds date, price and the leader one scroll under the hero,
-       so the card follows the intro closely; the points keep their distance from its button */
+         so the card follows the intro closely; the points keep their distance from its button */
     @media (max-width: 40rem) {
       .landing-notes > .landing-notes__card {
         margin-block-start: calc(var(--space-l) - var(--space-2xl));
@@ -181,13 +185,29 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
       }
 
       /* the album takes eight columns, the newest news the four beside it; the way on above leans
-         right, the news left and the album right again, so that no neighbours lean alike */
+           right, the news left and the album right again, so that no neighbours lean alike */
       .landing-notes > :global(.gallery-preview) {
         grid-column: 1 / span 8;
       }
 
       .landing-notes > :global(.news-note) {
         grid-column: 9 / -1;
+      }
+    }
+
+    .landing-notes__landscape {
+      margin-block-end: var(--space-xs);
+    }
+
+    @media (max-width: 61.99rem) {
+      .landing-notes__landscape {
+        display: none;
+      }
+    }
+
+    @media (min-width: 62rem) {
+      .landing-notes > :global(.landing-notes__intro) {
+        --paper-pad: var(--space-m);
       }
     }
   }

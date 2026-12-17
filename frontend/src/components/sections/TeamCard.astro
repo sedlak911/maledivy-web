@@ -1,4 +1,5 @@
 ---
+import FieldBadge from '../drawings/FieldBadge.astro';
 /**
  * One person: a print with the first name in handwriting, or, for someone without a photo, a paper
  * label with the same name. A person is never an empty frame.
@@ -34,10 +35,26 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
     />
   ) : (
     <Paper color="parchment" lift={1} tilt="sm" tiltSign={tiltSign} class="team-card__label">
+      {role && (
+        <div class="team-card__badge">
+          <FieldBadge
+            motif={
+              big
+                ? 'compass'
+                : person.funkce === 'zdravotnice'
+                  ? 'firstAid'
+                  : person.funkce === 'hospodar'
+                    ? 'cup'
+                    : 'mountain'
+            }
+          />
+        </div>
+      )}
       <p class="note team-card__name">{person.jmeno}</p>
+      {role && <p class="body-sm team-card__role">{role}</p>}
     </Paper>
   )}
-  {role && <p class="body-sm team-card__role">{role}</p>}
+  {photo && role && <p class="body-sm team-card__role">{role}</p>}
   {big && person.text && <p class="body team-card__text">{person.text}</p>}
   {person.draft && <DraftNote />}
 </div>
@@ -58,7 +75,7 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
     }
 
     .team-card :global(.team-card__label > .m__lift > .m__paper) {
-      padding: var(--space-xs) var(--space-s);
+      padding: var(--space-label-pad, var(--space-xs)) var(--space-s);
     }
 
     .team-card--big :global(.team-card__label > .m__lift > .m__paper) {
@@ -78,6 +95,21 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
 
     .team-card--big .team-card__role {
       padding-inline: var(--space-m);
+    }
+
+    .team-card__badge {
+      width: 3.3rem;
+      margin-block-end: var(--space-xs);
+    }
+    .team-card--big .team-card__badge {
+      width: 4rem;
+    }
+    .team-card :global(.team-card__label) .team-card__role {
+      padding-inline: 0;
+      margin-block-start: var(--space-3xs);
+    }
+    .team-card:has(.team-card__badge) {
+      --space-label-pad: var(--space-m);
     }
   }
 </style>

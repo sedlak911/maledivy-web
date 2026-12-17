@@ -89,9 +89,7 @@ describe('the cookie note (plan 6A, decision 1)', () => {
 
   it('says the sentence of cs.json once, with a button that reads Rozumím', async () => {
     const html = aside(await note());
-    expect(cs.cookies.text).toBe(
-      'Tento web nesbírá cookies. V prohlížeči si pamatuje jen vaše volby: den a noc, pauzu animací a zavřená oznámení.',
-    );
+    expect(cs.cookies.text).toBe('Bez cookies. Prohlížeč si pamatuje jen vaše volby.');
     expect(html.split(cs.cookies.text)).toHaveLength(2);
     expect(cs.cookies.rozumim).toBe('Rozumím');
     expect(html).toMatch(/<button[^>]*\bdata-notice-close="cookies"[^>]*>[\s\S]*?Rozumím/);

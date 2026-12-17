@@ -57,6 +57,9 @@ const prints = photos.map(({ foto, image }) => {
           class="quick-viewer__photo"
           style={`--print-viewer-ratio: ${ratio.toFixed(4)}; --print-viewer-foot: ${foot}`}
         >
+          <span class="quick-viewer__index body-sm">
+            {i + 1} / {prints.length}
+          </span>
           <Instax
             src={image}
             alt={foto.alt}
