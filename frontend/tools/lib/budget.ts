@@ -6,6 +6,7 @@
  */
 export const BUDGET = {
   lcpMs: 2000,
+  inpMs: 150,
   cls: 0.05,
   jsMotionBytes: 60_000,
   jsOtherBytes: 0,

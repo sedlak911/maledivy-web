@@ -28,6 +28,7 @@ const KB = 1000;
 describe('the performance budget', () => {
   it('the budget is the table in DESIGN.md', () => {
     expect(read(row('LCP'), /≤ ([\d,]+) s/) * 1000).toBe(BUDGET.lcpMs);
+    expect(read(row('INP'), /≤ (\d+) ms/)).toBe(BUDGET.inpMs);
     expect(read(row('CLS'), /≤ ([\d,]+)/)).toBe(BUDGET.cls);
     expect(read(row('JS (gzip)'), /≤ (\d+) kB na stránce s pohybem/) * KB).toBe(
       BUDGET.jsMotionBytes,

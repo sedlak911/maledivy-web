@@ -121,6 +121,7 @@ Co se rozjede se zdrojem, shodí `make check`. Nový hlídač píše `soubor:ř�
 - `tools/docs-paths.test.ts`: každá cesta v backtickách v `CLAUDE.md` a `AGENTS.md` (začíná `frontend/`, `docs/`, `research/`, `ops/`, `backend/`, `media/`) existuje, i krátká cesta od `frontend/` (kořeny `tools/`, `src/`, `integrations/`, `tests/`) nebo od `frontend/src/` (`lib/`, `scripts/`, `styles/`, `theme/`); číslo řádku (`soubor:12`, `soubor:12-40`) nesmí přesáhnout délku souboru. Vzor s `<…>` nebo `*` musí najít aspoň jeden soubor. Každý plán v `docs/superpowers/plans/` má pod nadpisem `**Stav:** hotovo (main <hash>)`, `**Stav:** nahrazeno: <čím>` nebo `**Stav:** rozpracováno`. `media/` je mimo git, v čerstvém klonu chybí, proto je výjimkou.
 - `tools/nginx-conf.test.ts`: každá složka v `public/` má týdenní mezipaměť, nebo důvod, proč ji nemá.
 - `frontend/tools/lib/production-build.ts`: test Playwrightu, který čte `dist-prod`, se zastaví na chybějícím nebo starém sestavení.
+- `frontend/tests/shots/a11y.spec.ts` v `make shots` měří přístupnost přes axe na 16 stránkách v obou režimech světla na všech třech šířkách. `frontend/tests/perf/interaction.spec.ts` v `make perf` měří odezvu tří dotyků na telefonu (ADR 0031).
 - eslint: v `tests/**` platí `no-floating-promises`.
 
 ## Jak pracovat

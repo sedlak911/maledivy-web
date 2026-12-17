@@ -158,7 +158,7 @@ Bez úniků: web nemá ClientRouter, každá navigace je plné načtení a úkli
 - [x] **K6 · nízká · krok 3 · reviewer: rychlost větru se ztratí při restartu animací.** `weather.ts:128-130` nastaví `playbackRate` animacím mraků a listí. Nové animace (přestavba hera po detekci slabého prohlížeče v `hero.ts:127-128`, přepnutí omezeného pohybu za běhu, přechod šířky 48rem v `HeroCloud.astro:117-121`) běží rychlostí 1. Hotovo v `0cf3bfe` a `9fa05d9`.
   Oprava: rychlost si pamatovat a aplikovat přes delegovaný `animationstart` na `.hero`.
 - [x] **K7 · nízká · krok 3 · pravděpodobné: nic se nesynchronizuje po tlačítku Zpět ani v dlouho otevřené kartě.** Žádný `pageshow` ani `visibilitychange`. Noc přepnutá na `/pro-rodice/` a Zpět vrátí hlavní stránku z bfcache ve dni; karta otevřená přes západ slunce drží starou fázi a počasí. Hotovo v `0cf3bfe` a `9fa05d9`.
-- [ ] **K8 · nízká · krok 7 · reviewer: přístupnost interaktivních kusů.** Oba přepínače světla (`hero/HeroSun.astro:52-57`, `LightingToggle.astro:16-22`) mají pevný popisek bez stavu, čtečka nepozná aktuální režim (řešení bez JS: dva skryté popisky, jeden schovaný CSS podle `[data-lighting]`). Zavření lišty (`NoticeBar.astro:59`) schová tlačítko s fokusem a fokus spadne na `<body>`.
+- [x] **K8 · nízká · krok 7 · reviewer: přístupnost interaktivních kusů.** Oba přepínače světla (`hero/HeroSun.astro:52-57`, `LightingToggle.astro:16-22`) mají pevný popisek bez stavu, čtečka nepozná aktuální režim (řešení bez JS: dva skryté popisky, jeden schovaný CSS podle `[data-lighting]`). Zavření lišty (`NoticeBar.astro:59`) schová tlačítko s fokusem a fokus spadne na `<body>`. Jediný zbývající přepínač má název podle režimu. Zavření lišty předává fokus na hlavní obsah (ADR 0025 a 0031).
 - [x] **K9 · nízká · krok 3 · reviewer: pokračování po automatické pauze vynechá parallax.** `motion-toggle.ts:60-66` smaže `data-motion-auto`, ale scroll animaci postavenou bez parallaxu (`hero.ts:63`) nikdo nepřestaví; parallax se vrátí až po načtení stránky. Hotovo v `0cf3bfe` a `9fa05d9`.
 - [x] **K10 · krok 1 · návrh: sdílet přepínání scény mezi testovacím panelem a `?debug`.** Rozpracovaný panel (krok 1) běží jen na vývojovém serveru; `?debug` níže funguje i v produkci. Kód pro přepnutí fáze, světla, sezóny, počasí a slabého prohlížeče má být jeden. Vzorky počasí z `lab/hero-preview.ts` přesunout do `src/scripts/` (v pracovním stromu už vzniká `weather-samples.ts`). V labu dnes `?pocasi` samo vynutí denní světlo i v noci, protože vzorek má `den: true` (`hero-preview.ts:19-27`). Hotovo v `4939eed` (sdílený přepínač `src/scripts/scene.ts`; samotné `?debug` je krok 7).
 
@@ -246,7 +246,7 @@ Drobnosti, které se při revizích úkolů 1 až 7 plánu 3C ukázaly a nevešl
 **Krok 7 (přístupnost, výkon, dokumentace)**
 
 - [ ] **Z3 · krok 7 · ověřeno: rozpočet vrstev na telefonu se měří jen v poledne.** Počet je závislý na časování (25 platí jen při 0,9 s zatahování, potom 22) a test nepokrývá noc ani prosté zataženo. V noci při zatahování oblohy je 26 vrstev po 0,9 s; viz P41.
-- [ ] **Z4 · krok 7 · reviewer: mezerník na už zaškrtnutém přepínači nepošle událost.** Chromium i WebKit; opětovná volba z klávesnice jde šipkami. Zvážit při revizi přístupnosti.
+- [x] **Z4 · krok 7 · reviewer: mezerník na už zaškrtnutém přepínači nepošle událost.** Chromium i WebKit; opětovná volba z klávesnice jde šipkami. Zvážit při revizi přístupnosti. Zachováváme ovládání šipkami, které ověřuje lighting.spec.ts (ADR 0031).
 - [x] **Z5 · krok 7 · reviewer: regex v `tools/paper-reach.test.ts` chytí jen `.m__lift > .m__paper`.** Holé `:global(.m__paper)` jinde zůstává nepoznané. Souvisí s G4. Hotovo v plánu 7A, `fd6d250` a `2c072f9`.
 - [x] **Z6 · krok 7 · ověřeno: komentář v `ops/nginx/security-headers.conf` jmenuje jen `csp.test.ts`.** Chybí zmínka, že hash se po změně hlavového skriptu generuje přes `make head`. Hotovo v plánu 7D, `3ed7009`.
 - [x] **Z7 · krok 7 · ověřeno: `head.source.ts` je globální skript (bez `export {}`).** Jména nejvyšší úrovně se můžou srazit s jiným souborem `.ts` bez exportu. Hotovo v plánu 7A, `e72dcb2` (`export {}`).
@@ -383,7 +383,7 @@ Drobnosti z revizí plánu 5C (kino). Odškrtni je s hashem commitu.
 **Krok 7 (přístupnost, výkon, dokumentace)**
 
 - [ ] **Z44 · krok 7 · revize: kino bez Fullscreen API je ověřené jen v Chromiu.** Na skutečném iPhonu (`make dev`) zkusit Přehrát, potáhnout prstem a Odejít. Stránka pod sálem se nesmí posunout a po odchodu musí být na stejném místě. Podle výsledku opravit ADR 0024 § 3 a `DESIGN.md` § Kino.
-- [ ] **Z45 · krok 7 · revize: fokus spadne na `body`, když se uprostřed promítání schová Pozastavit.** Stane se to po vypnutí animací nebo po příchodu omezeného pohybu.
+- [x] **Z45 · krok 7 · revize: fokus spadne na `body`, když se uprostřed promítání schová Pozastavit.** Stane se to po vypnutí animací nebo po příchodu omezeného pohybu. Fokus přebírá Předchozí. Obě změny pohybu ověřuje album.spec.ts (ADR 0031).
   - Klávesy dál fungují.
   - Čistší je dát fokus na sál.
   - Navíc samotný Shift nebo Ctrl ukáže ovládání (`scripts/kino.ts:246`).
@@ -422,7 +422,7 @@ Drobnosti z revizí plánu 6A (lišta o cookies, Zpět na každé stránce, ochr
   - Řešení: generátor zapíše oříznutou kopii (`inkBox` už okraj počítá), nebo lísteček okraj zmíní.
   Hotovo v plánu 7D, `5ac1200`.
 - [ ] ~~**Z52 · krok 7 · revize: profilový a úvodní obrázek jsou PNG po zhruba 1 MB.** Ke stažení to stačí; JPG vedle by víc sedělo k doporučení Facebooku.~~ **Neplatí (plán 7B):** Nápověda Facebooku radí PNG pro profil a úvodní fotku s logem nebo textem (rozhodnutí 7, ADR 0028).
-- [ ] **Z53 · krok 7 · revize: po Rozumím z klávesnice jde fokus na `main`.** Lišta je v DOM poslední, takže kdo k ní došel tabulátorem, začne další Tab zase nahoře. Zvážit první odkaz patičky a zapsat to k ADR 0025.
+- [x] **Z53 · krok 7 · revize: po Rozumím z klávesnice jde fokus na `main`.** Lišta je v DOM poslední, takže kdo k ní došel tabulátorem, začne další Tab zase nahoře. Zvážit první odkaz patičky a zapsat to k ADR 0025. Po zvážení ponecháváme hlavní obsah (ADR 0031).
 
 **Krok 8 (review commitů)**
 
@@ -495,7 +495,7 @@ Co plán 7B (výkon, ADR 0028) nechal otevřené. Odškrtni položky s hashem co
 **Čeká na jiný krok**
 
 - [ ] **Z82 · krok 7 · Z3 čeká na P41.** Vrstvy hera v noci se dál nehlídají; plán 7B to jen potvrdil.
-- [ ] **Z83 · krok 7, část 7C · INP (≤ 150 ms) se neměří.** Potřebuje scénáře kliknutí a patří k přístupnosti ovládacích kusů.
+- [x] **Z83 · krok 7, část 7C · INP (≤ 150 ms) se neměří.** Potřebuje scénáře kliknutí a patří k přístupnosti ovládacích kusů. Tři scénáře v interaction.spec.ts hlídají odezvu v laboratoři (ADR 0031).
 
 **Krok 7, část 7D (opravy a dokumentace)**
 
@@ -652,3 +652,11 @@ Fable 5.1 prošel dne 2026-11-15 současný stav 389 souborů, kterých se dotkl
 - Plán 8D: C5 (pixely textur), C6 (chybějící zdroj textury), C7 (tokeny) a rozdělení `site.spec.ts` z G3.
 - Nedělá se, s důvodem u každé položky: G6 `noUncheckedIndexedAccess`, přejmenování z A9, vizuální baseline a `retries` z G3, rozdělení generátorů z C6, připnutí `sharp` a test pixelů loga z C5.
 - Zůstává: Z15, klik do prolnutí počasí se může ztratit; Chromium 158.0.8127.18 ho nepustí ani s `pointer-events: none`, ověří se odstraněním `fixme` u testu `a click during the cross-fade of day and night lands where the hand is` v `lighting.spec.ts`. A Z146, jednotlivé pády rychlého Playwrightu pod zátěží.
+
+## 19. Přístupnost veřejného webu (7C, 17. a 18. prosince 2026)
+
+- Všech 96 kontrol axe 4.14.1 prošlo bez hlášeného porušení pravidel. Šlo o 16 stránek vývojového sestavení včetně návrhů, každou ve dne i v noci při šířce 390, 1024 a 1440 px. Automatická kontrola výchozího stavu nemůže ověřit všechny interakce.
+- K8, Z4, Z45, Z53 a Z83 řeší ADR 0031. Opravu názvu přepínače světla a předání fokusu v kině ověřují samostatné testy klávesnice.
+- U Z146 se podařilo zopakovat pád kontroly obrysu fotky. Tab může posunout stránku, takže test nově zjišťuje polohu fotky při každém snímku. Prošel třikrát na každé šířce. Ostatní části Z146 zůstávají otevřené.
+- Kontrola odsazení natrženého papíru měří u oznamovací lišty vnitřní řádek, kde je odsazení nastavené. Test písma ladicího panelu čte všechny styly najednou, protože časovač nahrazuje nadpisy.
+- Z44 stále vyžaduje reálný iPhone. Rozhodnutí o odchylkách od rozpočtu výkonu zůstávají v oddílu 16.
