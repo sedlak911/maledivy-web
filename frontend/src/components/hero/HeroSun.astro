@@ -54,12 +54,10 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
       <Paper cutout={svgDataUri(moon)} color="moon" lift={1} seed={seed + 41} />
     </div>
   </div>
-  <button
-    type="button"
-    class="hero-sun__toggle"
-    data-lighting-toggle
-    aria-label={cs.lighting.toggle}
-  ></button>
+  <button type="button" class="hero-sun__toggle" data-lighting-toggle>
+    <span class="visually-hidden hero-sun__day">{cs.lighting.day}</span>
+    <span class="visually-hidden hero-sun__night">{cs.lighting.night}</span>
+  </button>
 </div>
 
 <style>
@@ -194,6 +192,11 @@ const pleats = Array.from({ length: PLEATS }, (_, i) => {
     }
 
     /* a real button over the disc: the rest of the group lets every tap through */
+    :global(html[data-lighting='day']) .hero-sun__night,
+    :global(html[data-lighting='night']) .hero-sun__day {
+      display: none;
+    }
+
     .hero-sun__toggle {
       position: absolute;
       inset: 0;

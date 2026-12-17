@@ -307,15 +307,16 @@ test('focus is visible on a photo', async ({ page }) => {
   await open(page);
   const first = page.locator('.album .m__link').first();
   await first.scrollIntoViewIfNeeded();
-  const box = (await first.boundingBox())!;
-  // a strip across the left side of the ring, at the middle of the print
-  const ring = await first.evaluate((a) => {
-    const css = getComputedStyle(a);
-    return { offset: parseFloat(css.outlineOffset), width: parseFloat(css.outlineWidth) };
-  });
-  const at = box.x - ring.offset - ring.width / 2;
-  const clip = { x: at - 8, y: box.y + box.height / 2 - 20, width: 16, height: 40 };
   const ringPixels = async () => {
+    // Tab can scroll the album. Read the current position for each sample.
+    const box = (await first.boundingBox())!;
+    // a strip across the left side of the ring, at the middle of the print
+    const ring = await first.evaluate((a) => {
+      const css = getComputedStyle(a);
+      return { offset: parseFloat(css.outlineOffset), width: parseFloat(css.outlineWidth) };
+    });
+    const at = box.x - ring.offset - ring.width / 2;
+    const clip = { x: at - 8, y: box.y + box.height / 2 - 20, width: 16, height: 40 };
     const { data, info } = await sharp(await page.screenshot({ clip }))
       .raw()
       .toBuffer({ resolveWithObject: true });
@@ -2325,7 +2326,10 @@ test.describe('the projection', () => {
         document.dispatchEvent(new Event('settings:motion'));
       }, on);
     await page.clock.runFor(2000);
+    await reveal(page);
+    await control(page, 'Pozastavit').focus();
     await animace(false);
+    await expect(control(page, 'Předchozí')).toBeFocused();
     await nextPhotoLoaded(page);
     await page.clock.runFor(20_000);
     expect(await onScreen(page)).toBe(IDS[1]);
@@ -2339,8 +2343,11 @@ test.describe('the projection', () => {
     expect(await onScreen(page)).toBe(IDS[2]);
     await page.clock.runFor(200);
     expect(await onScreen(page)).toBe(IDS[3]);
+    await reveal(page);
+    await control(page, 'Pozastavit').focus();
     // and the system's reduced motion, chosen while the show plays, stops it too
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(control(page, 'Předchozí')).toBeFocused();
     // the change comes as a task of its own, after which the page has nothing to pause
     await expect(control(page, 'Pozastavit')).toBeHidden();
     await nextPhotoLoaded(page);

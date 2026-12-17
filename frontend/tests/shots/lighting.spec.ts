@@ -108,12 +108,14 @@ test.describe('the sun as a switch', () => {
     await openAt(page, NOON);
     const toggle = page.locator('.hero-sun__toggle');
     await expect(toggle).toHaveAttribute('type', 'button');
-    await expect(toggle).toHaveAttribute('aria-label', 'Přepnout světlý a tmavý režim');
+    await expect(toggle).toHaveAccessibleName('Denní režim. Přepnout na noc.');
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => lighting(page)).toBe('night');
+    await expect(toggle).toHaveAccessibleName('Noční režim. Přepnout na den.');
     await page.keyboard.press('Enter');
     await expect.poll(() => lighting(page)).toBe('day');
+    await expect(toggle).toHaveAccessibleName('Denní režim. Přepnout na noc.');
   });
 
   test('a click drops the sun and raises the moon', async ({ page }) => {

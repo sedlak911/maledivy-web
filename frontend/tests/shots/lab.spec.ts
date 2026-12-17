@@ -54,7 +54,11 @@ for (const [page, path] of shots) {
           ...document.querySelectorAll(
             '.m-paper--sheet:is(.edge-torn, .edge-deckle, .edge-pinking) > .m__lift > .m__paper',
           ),
-        ].filter((el) => !(parseFloat(getComputedStyle(el).paddingTop) > 0)).length,
+        ].filter((el) => {
+          // NoticeBar deliberately pads its row so the torn top fits under the navigation.
+          const row = el.querySelector(':scope > .notice-bar__row');
+          return !(parseFloat(getComputedStyle(row ?? el).paddingTop) > 0);
+        }).length,
     );
     expect(
       lost,

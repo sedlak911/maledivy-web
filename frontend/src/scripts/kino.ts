@@ -197,6 +197,10 @@ export function initCinema(doc: Document): void {
       words.hidden = (words.dataset.when === 'paused') !== (show.phase === 'paused');
     }
     // the show waits for the visitor anyway: nothing to pause
+    if (show.still && toggle && toggle === doc.activeElement) {
+      // Keep keyboard focus in the control strip before the first button disappears.
+      box.querySelector<HTMLElement>('[data-action="prev"]')?.focus({ preventScroll: true });
+    }
     if (toggle) toggle.hidden = show.still;
   };
 

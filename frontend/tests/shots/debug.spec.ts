@@ -119,13 +119,11 @@ test('the panel works under the production CSP', async ({ page }) => {
 test('the panel uses the font of the page', async ({ page }) => {
   await page.goto('/?debug', { waitUntil: 'networkidle' });
   await expect(panel(page)).toBeVisible();
-  const [body, shown, heading] = await Promise.all([
-    page.evaluate(() => getComputedStyle(document.body).fontFamily),
-    panel(page).evaluate((el) => getComputedStyle(el).fontFamily),
-    panel(page)
-      .locator('h3')
-      .first()
-      .evaluate((el) => getComputedStyle(el).fontFamily),
+  // The timer replaces the headings. Read all three styles in the same browser task.
+  const [body, shown, heading] = await panel(page).evaluate((el) => [
+    getComputedStyle(document.body).fontFamily,
+    getComputedStyle(el).fontFamily,
+    getComputedStyle(el.querySelector('h3')!).fontFamily,
   ]);
   expect(shown).toBe(body);
   expect(heading).toBe(body);

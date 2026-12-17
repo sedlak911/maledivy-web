@@ -45,7 +45,8 @@
     "email": "e-mail"
   },
   "lighting": {
-    "toggle": "Přepnout světlý a tmavý režim"
+    "day": "Denní režim. Přepnout na noc.",
+    "night": "Noční režim. Přepnout na den."
   },
   "settings": {
     "nazev": "Nastavení",
