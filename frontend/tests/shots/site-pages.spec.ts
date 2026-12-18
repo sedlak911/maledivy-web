@@ -138,6 +138,50 @@ test.describe('about, one day and the team', () => {
   }
 });
 
+test.describe('the application page says what to have ready and what comes next', () => {
+  type Line = { text: string; draft?: boolean };
+  const lists = (landing.prihlaska ?? { pripravit: [], potom: [] }) as Record<string, Line[]>;
+
+  test('the lab shows both notes, a box to tick and steps in order', async ({ page }) => {
+    test.skip(lists.pripravit!.length + lists.potom!.length === 0, 'nothing written yet');
+    await open(page, '/prihlaska/');
+    const ready = page.locator('.application-more__list--ready li');
+    const next = page.locator('.application-more__list--next li');
+    await expect(ready).toHaveText(lists.pripravit!.map((line) => line.text));
+    await expect(next).toHaveText(lists.potom!.map((line) => line.text));
+    await expect(page.locator('.application-more h2')).toHaveCount(2);
+    expect(await next.nth(1).evaluate((el) => getComputedStyle(el, '::before').content)).toContain(
+      'counter(step)',
+    );
+    // the notes come after the button, never before it
+    const order = await page.evaluate(() => {
+      const button = document.querySelector('.application .paper-button')!;
+      const more = document.querySelector('.application-more')!;
+      return Boolean(button.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(order).toBe(true);
+    const width = page.viewportSize()!.width;
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+
+  test('production shows only confirmed lines, and no empty note', () => {
+    const html = productionPage('/prihlaska/');
+    for (const [list, name] of [
+      [lists.pripravit!, 'ready'],
+      [lists.potom!, 'next'],
+    ] as const) {
+      const confirmed = list.filter((line) => !line.draft);
+      // the class is in the page's styles either way: the list itself is looked for
+      const list_ = new RegExp(`<[uo]l[^>]*application-more__list--${name}`);
+      expect(list_.test(html), name).toBe(confirmed.length > 0);
+      for (const line of list.filter((l) => l.draft))
+        expect(html.includes(line.text), line.text).toBe(false);
+    }
+  });
+});
+
 // owner, 2026-12-18: photos shown in a phone, on film, printed, lying about as on a table
 test.describe('moments on the page about us', () => {
   const moments = (landing.momentky ?? []) as { ramecek: string; draft?: boolean }[];

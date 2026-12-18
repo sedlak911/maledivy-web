@@ -134,7 +134,7 @@ Po potvrzení stačí `draft: true` smazat.
   Skladbu uložím u nás i se zdrojem a licencí. Stažení musíš nejdřív schválit, bez toho se nic nestahuje. Hlasitost přibude do pultu v kině (ADR 0024).
 - **Pro rodiče:** jak dítě připravit na tábor. Starý web to neuvádí.
 - **Během tábora:** kdo je na táboře k zastižení, na jakém čísle a kam posílat dopisy a balíčky.
-- **Přihláška (`/prihlaska/`):** co si rodič má připravit a co se stane po odeslání přihlášky. Starý web to neuvádí, stránka zatím ukáže jen stav přihlášek a tlačítko.
+- **Přihláška (`/prihlaska/`):** co si rodič má připravit a co se stane po odeslání přihlášky. Starý web to neuvádí. V `frontend/src/content/landing.json` (`prihlaska.pripravit`, `prihlaska.potom`) jsou návrhy od Clauda s `draft: true`: uvidíš je ve vývoji jako dva lístečky pod tlačítkem, produkce je neukáže. **Potřebuju od tebe:** řádky opravit podle toho, jak přihlašování opravdu probíhá, a u potvrzených smazat `draft`.
 - **Kontakty (`/kontakty/`):** další lidé s telefonem (zdravotnice, zástupce hlavního vedoucího), pokud mají být na webu. Dnes má telefon jen hlavní vedoucí.
 
 ## Jak přidat fotku

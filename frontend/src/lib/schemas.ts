@@ -285,6 +285,8 @@ export const siteSchema = z
   .strict();
 
 /** the frames a moment may lie in (components/sections/Moments.astro) */
+const applicationLine = z.object({ text: z.string().trim().min(1), draft }).strict();
+
 export const MOMENT_FRAMES = [
   'instax',
   'classic',
@@ -353,6 +355,17 @@ export const landingSchema = z
           .strict(),
       )
       .max(6)
+      .optional(),
+    /**
+     * The application page (PRODUCT.md § Stránky): what a parent has at hand before filling the
+     * application in, and what comes after it is sent. Each list shows only with a confirmed line.
+     */
+    prihlaska: z
+      .object({
+        pripravit: z.array(applicationLine).max(8),
+        potom: z.array(applicationLine).max(6),
+      })
+      .strict()
       .optional(),
   })
   .strict();

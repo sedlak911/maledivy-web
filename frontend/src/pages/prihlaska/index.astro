@@ -1,20 +1,23 @@
 ---
+import DraftNote from '../../components/DraftNote.astro';
 import Woodland from '../../components/drawings/Woodland.astro';
+import { pageSeed } from '../../components/materials/types';
+import Note from '../../components/Note.astro';
 import PaperButton from '../../components/PaperButton.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { applicationActions, campYear, mainEvent } from '../../lib/content';
 import { fill } from '../../lib/format';
-import { loadDocuments, loadEvents } from '../../lib/load';
+import { loadDocuments, loadEvents, loadLanding } from '../../lib/load';
 import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /**
  * Where the yellow button leads (PRODUCT.md § Stránky). In 0.1 the form is a link of the year and
  * its application to download (ADR 0010), shown only while registration is open or full; until
- * then, a way to ask (applicationActions). What to have ready and what comes next are missing
- * (docs/obsah-chybi.md) and do not show.
+ * then, a way to ask (applicationActions). What to have ready and what comes next are two notes
+ * under it (landing.prihlaska); each shows only with a line the owner has confirmed.
  */
 const events = await loadEvents();
 const event = mainEvent(events);
@@ -23,6 +26,8 @@ const state = event?.stav ?? 'pripravujeme';
 const actions = applicationActions(event, await loadDocuments());
 const t = cs.pages.prihlaska;
 const heading = fill(t.nadpis, { rok: year });
+const { pripravit, potom } = (await loadLanding()).prihlaska;
+const seed = pageSeed(Astro);
 ---
 
 <Layout
@@ -61,6 +66,32 @@ const heading = fill(t.nadpis, { rok: year });
         <Woodland compact />
       </div>
     </div>
+    {(pripravit.length > 0 || potom.length > 0) && (
+      <div class="application-more">
+        {pripravit.length > 0 && (
+          <Note as="section" tone="yellow" seed={seed} tiltSign={-1} class="application-more__note">
+            <h2 class="display-sm">{t.pripravit}</h2>
+            {pripravit.some((line) => line.draft) && <DraftNote />}
+            <ul class="application-more__list application-more__list--ready">
+              {pripravit.map((line) => (
+                <li class="body">{line.text}</li>
+              ))}
+            </ul>
+          </Note>
+        )}
+        {potom.length > 0 && (
+          <Note as="section" tone="sky" seed={seed + 1} tiltSign={1} class="application-more__note">
+            <h2 class="display-sm">{t.potom}</h2>
+            {potom.some((line) => line.draft) && <DraftNote />}
+            <ol class="application-more__list application-more__list--next">
+              {potom.map((line) => (
+                <li class="body">{line.text}</li>
+              ))}
+            </ol>
+          </Note>
+        )}
+      </div>
+    )}
   </Sheet>
 </Layout>
 
@@ -96,6 +127,69 @@ const heading = fill(t.nadpis, { rok: year });
       rotate: var(--tilt-sm);
       max-inline-size: 28rem;
       justify-self: center;
+    }
+
+    /* two notes side by side from where both have a readable line; the second sits a step lower */
+    .application-more {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+      align-items: start;
+      gap: var(--space-l);
+      margin-block-start: var(--space-xl);
+      max-inline-size: 58rem;
+    }
+
+    .application-more__note {
+      display: grid;
+      gap: var(--space-s);
+    }
+
+    @media (min-width: 48rem) {
+      .application-more__note + .application-more__note {
+        margin-block-start: var(--space-l);
+      }
+    }
+
+    .application-more__list {
+      display: grid;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .application-more__list li {
+      display: grid;
+      grid-template-columns: 1.75rem 1fr;
+      align-items: baseline;
+      gap: var(--space-xs);
+    }
+
+    /* a box to tick, drawn by hand: nothing is ticked for the parent */
+    .application-more__list--ready li::before {
+      content: '';
+      inline-size: 1rem;
+      block-size: 1rem;
+      border: 2px solid var(--color-heading);
+      border-radius: var(--rounded-sm);
+      rotate: -3deg;
+      translate: 0 0.15rem;
+    }
+
+    .application-more__list--next {
+      counter-reset: step;
+    }
+
+    .application-more__list--next li {
+      counter-increment: step;
+    }
+
+    .application-more__list--next li::before {
+      content: counter(step) '.';
+      font-family: var(--font-display);
+      font-size: var(--text-note);
+      line-height: 1;
+      color: var(--color-heading);
     }
 
     .application .note {

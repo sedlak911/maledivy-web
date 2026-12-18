@@ -169,6 +169,48 @@
         "ramecek": "drone",
         "draft": true
       }
-    ]
+    ],
+    "prihlaska": {
+      "pripravit": [
+        {
+          "text": "Jméno, datum narození a adresu dítěte",
+          "draft": true
+        },
+        {
+          "text": "Telefon a e-mail na oba rodiče",
+          "draft": true
+        },
+        {
+          "text": "Zdravotní pojišťovnu dítěte",
+          "draft": true
+        },
+        {
+          "text": "Alergie, léky a všechno, co máme vědět o zdraví dítěte",
+          "draft": true
+        },
+        {
+          "text": "S kým chce být dítě ve stanu",
+          "draft": true
+        }
+      ],
+      "potom": [
+        {
+          "text": "Přihlášku vyplníte, podepíšete a pošlete nám ji.",
+          "draft": true
+        },
+        {
+          "text": "Do několika dnů vám potvrdíme, že má dítě místo.",
+          "draft": true
+        },
+        {
+          "text": "Pošleme vám údaje k platbě.",
+          "draft": true
+        },
+        {
+          "text": "Na jaře přijdou pokyny k odjezdu a seznam věcí s sebou.",
+          "draft": true
+        }
+      ]
+    }
   }
 }

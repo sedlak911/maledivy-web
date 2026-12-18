@@ -39,7 +39,10 @@ export function privacyPublished(
   return published([privacy], showDrafts).length === 1;
 }
 
-export type PublishedLanding = LandingData;
+/** what a page gets: the lists that may be left out of the file are there, empty */
+export type PublishedLanding = LandingData & {
+  prihlaska: NonNullable<LandingData['prihlaska']>;
+};
 
 export function publishedLanding(
   landing: LandingData,
@@ -53,6 +56,10 @@ export function publishedLanding(
     proRodice: published(landing.proRodice, showDrafts),
     obraz: landing.obraz,
     momentky: published(landing.momentky ?? [], showDrafts),
+    prihlaska: {
+      pripravit: published(landing.prihlaska?.pripravit ?? [], showDrafts),
+      potom: published(landing.prihlaska?.potom ?? [], showDrafts),
+    },
   };
 }
 

@@ -363,6 +363,33 @@ describe('moments on the page about us (owner, 2026-12-18)', () => {
   });
 });
 
+describe('what to have ready and what comes next on the application page', () => {
+  const landing = { oTabore: { uvod: ['x'], body: [] }, proRodice: [] };
+  const line = { text: 'Zdravotní pojišťovnu dítěte' };
+
+  it('a page without them gets two empty lists', () => {
+    expect(publishedLanding(landingSchema.parse(landing), false).prihlaska).toEqual({
+      pripravit: [],
+      potom: [],
+    });
+  });
+  it('a draft line stays in the lab', () => {
+    const parsed = landingSchema.parse({
+      ...landing,
+      prihlaska: { pripravit: [line, { ...line, draft: true }], potom: [{ ...line, draft: true }] },
+    });
+    expect(publishedLanding(parsed, false).prihlaska).toEqual({ pripravit: [line], potom: [] });
+    expect(publishedLanding(parsed, true).prihlaska.pripravit).toHaveLength(2);
+  });
+  it('an empty line and a typo do not pass', () => {
+    const ok = (prihlaska: object) => landingSchema.safeParse({ ...landing, prihlaska }).success;
+    expect(ok({ pripravit: [line], potom: [] })).toBe(true);
+    expect(ok({ pripravit: [{ text: ' ' }], potom: [] })).toBe(false);
+    expect(ok({ pripravit: [line] })).toBe(false);
+    expect(ok({ pripravit: [], potom: [], pak: [] })).toBe(false);
+  });
+});
+
 describe('content is read only through lib/load', () => {
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
