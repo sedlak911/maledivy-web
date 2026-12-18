@@ -16,6 +16,7 @@ import {
   publishedGallery,
   publishedLanding,
   yearPages,
+  yearStage,
   albumHasPage,
   albumOrder,
   albumProblems,
@@ -331,6 +332,37 @@ describe('the picture on the page about us waits for its photo (P27)', () => {
   });
 });
 
+describe('moments on the page about us (owner, 2026-12-18)', () => {
+  const landing = { oTabore: { uvod: ['x'], body: [] }, proRodice: [] };
+  const moment = { soubor: 'momentky/rano.jpg', alt: 'Ukázka: ráno u stanů', ramecek: 'phone' };
+  const ok = (momentky: object[]) => landingSchema.safeParse({ ...landing, momentky }).success;
+
+  it('a moment lies in one of the frames, with words for those who cannot see it', () => {
+    expect(ok([moment])).toBe(true);
+    for (const ramecek of ['instax', 'classic', 'film', 'phone', 'gopro', 'dslr', 'drone']) {
+      expect(ok([{ ...moment, ramecek }]), ramecek).toBe(true);
+    }
+    expect(ok([{ ...moment, ramecek: 'tablet' }])).toBe(false);
+    expect(ok([{ ...moment, alt: ' ' }])).toBe(false);
+    expect(ok([{ ...moment, popis: 'x' }]), 'a typo').toBe(false);
+  });
+
+  it('six at most', () => {
+    expect(ok(Array.from({ length: 6 }, () => moment))).toBe(true);
+    expect(ok(Array.from({ length: 7 }, () => moment))).toBe(false);
+  });
+
+  it('a draft stays in the lab, and a page with none gets an empty list', () => {
+    const parsed = landingSchema.parse({
+      ...landing,
+      momentky: [moment, { ...moment, soubor: 'momentky/vecer.jpg', draft: true }],
+    });
+    expect(publishedLanding(parsed, false).momentky).toHaveLength(1);
+    expect(publishedLanding(parsed, true).momentky).toHaveLength(2);
+    expect(publishedLanding(landingSchema.parse(landing), false).momentky).toEqual([]);
+  });
+});
+
 describe('content is read only through lib/load', () => {
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -464,7 +496,7 @@ describe('the albums of the gallery (plan 5A)', () => {
 
   it('a photo never takes the address of a way to view its album', () => {
     // plans 5B and 5C put the modes of an album next to its photos
-    for (const mode of ['prohlizec', 'kino', 'stahnout']) {
+    for (const mode of ['kino', 'stahnout']) {
       expect(messages([{ soubor: `2026/${mode}.jpg`, alt: 'a' }]).join(), mode).toMatch(
         new RegExp(`"${mode}".*another id`),
       );
@@ -475,7 +507,7 @@ describe('the albums of the gallery (plan 5A)', () => {
 
   it('the mode names live in one place', () => {
     // lib/photo-id.ts holds them (code review Z37): the schema takes them from there, and says where
-    expect(ALBUM_MODES).toEqual(['prohlizec', 'kino', 'stahnout']);
+    expect(ALBUM_MODES).toEqual(['kino', 'stahnout']);
     for (const mode of ALBUM_MODES) {
       expect(fits({ soubor: 'a.jpg', alt: 'a', id: mode }), mode).toBe(false);
       expect(messages([{ soubor: 'a.jpg', alt: 'a', id: mode }]).join(), mode).toMatch(
@@ -682,5 +714,26 @@ describe('the application page: what a parent can do there (ADR 0010)', () => {
     expect(applicationActions(undefined, docs)).toEqual([
       { text: 'Zeptat se na termín', href: '/kontakty/', primary: true },
     ]);
+  });
+});
+
+describe('yearStage', () => {
+  const theme = { rok: 2027 };
+  it('before the theme is out the year is a workshop: the theme is being cut', () => {
+    expect(yearStage(2027, { stav: 'pripravujeme' }, theme, false)).toBe('workshop');
+    expect(yearStage(2027, { stav: 'prihlasky-otevreny' }, theme, false)).toBe('workshop');
+  });
+  it('a year nobody entered yet is a workshop too', () => {
+    expect(yearStage(2028, undefined, theme, true)).toBe('workshop');
+  });
+  it('the theme shown, its own year tells the story', () => {
+    expect(yearStage(2027, { stav: 'pripravujeme' }, theme, true)).toBe('story');
+    expect(yearStage(2027, { stav: 'probehlo' }, theme, true)).toBe('story');
+  });
+  it("another year's theme is not this year's story", () => {
+    expect(yearStage(2028, { stav: 'pripravujeme' }, theme, true)).toBe('workshop');
+  });
+  it('a camp that is over and never showed a theme has nothing left to cut', () => {
+    expect(yearStage(2027, { stav: 'probehlo' }, theme, false)).toBe('plain');
   });
 });

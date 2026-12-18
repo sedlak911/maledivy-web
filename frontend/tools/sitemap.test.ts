@@ -30,12 +30,12 @@ describe('indexable', () => {
 
   it('a mode page is never listed', () => {
     // plans 5B and 5C: a way to view an album shows its photos once more, and the album is listed
-    expect(indexable('/galerie/tabor-2026/prohlizec/')).toBe(false);
+    expect(indexable('/galerie/tabor-2026/kino/')).toBe(false);
     expect(indexable('/galerie/tabor-2026/')).toBe(true);
     for (const mode of ALBUM_MODES) {
       expect(indexable(`/galerie/vikendovka-2025/${mode}/`), mode).toBe(false);
     }
-    const xml = sitemapXml(['/galerie/tabor-2026/', '/galerie/tabor-2026/prohlizec/'], SITE);
+    const xml = sitemapXml(['/galerie/tabor-2026/', '/galerie/tabor-2026/kino/'], SITE);
     expect(sitemapPaths(xml)).toEqual(['/galerie/tabor-2026/']);
   });
 
@@ -44,8 +44,8 @@ describe('indexable', () => {
     // photo page (code review Z37)
     expect(isPhotoPage('/galerie/tabor-2026/ohen-u-vody/')).toBe(true);
     expect(isModePage('/galerie/tabor-2026/ohen-u-vody/')).toBe(false);
-    expect(isModePage('/galerie/tabor-2026/prohlizec/')).toBe(true);
-    expect(isPhotoPage('/galerie/tabor-2026/prohlizec/')).toBe(false);
+    expect(isModePage('/galerie/tabor-2026/kino/')).toBe(true);
+    expect(isPhotoPage('/galerie/tabor-2026/kino/')).toBe(false);
     // a photo whose name only starts like a mode is a photo
     expect(isPhotoPage('/galerie/tabor-2026/kino-v-lese/')).toBe(true);
     expect(isModePage('/galerie/tabor-2026/kino-v-lese/')).toBe(false);

@@ -1,19 +1,22 @@
 ---
 import EventCard from '../../components/sections/EventCard.astro';
+import ThemeWorkshop from '../../components/sections/ThemeWorkshop.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { ctaFor, leaderPhone, nurseOf, yearPages } from '../../lib/content';
+import { ctaFor, leaderPhone, nurseOf, yearPages, yearStage } from '../../lib/content';
 import { campDescription, yearDescription } from '../../lib/descriptions';
-import { fill } from '../../lib/format';
+import { fill, formatTermin } from '../../lib/format';
 import { loadEvents, loadSite, loadTeam } from '../../lib/load';
 import { routes, siteOrigin } from '../../lib/routes';
 import { structuredData } from '../../lib/structured-data';
 import { pageTitle } from '../../lib/title';
+import { theme, themeShown } from '../../theme/current';
+import { Film } from '../../theme/current-film';
 
 /**
- * The page of one year (PRODUCT.md § Stránka ročníku). For now the card of the camp, or a line that
- * it is being prepared; the theme, its scenes and the way to the previous year come with step 4.
+ * The page of one year (PRODUCT.md § Stránka ročníku). Until its theme is out it is the workshop
+ * where the theme is being cut, with the camp's card under it; what a year is made of is yearStage.
  */
 export async function getStaticPaths() {
   return yearPages(await loadEvents()).map(({ rok, event }) => ({
@@ -38,26 +41,34 @@ const description = event ? campDescription(event) : yearDescription(rok);
  */
 const structured = structuredData(site, siteOrigin(Astro.site), event);
 const crumbs = [{ name: event?.nazev ?? name, path: routes.year(rok) }];
+const stage = yearStage(rok, event, theme, themeShown());
 ---
 
 <Layout title={pageTitle(title)} {description} {structured} {crumbs}>
-  <Sheet>
-    {event ? (
-      <EventCard event={event} cta={ctaFor(event)} vedouci={vedouci} {zdravotnice} heading="h1" />
-    ) : (
-      <div class="year">
-        <h1 class="display-lg">{name}</h1>
-        <p class="body">{cs.event.stav.pripravujeme}</p>
-      </div>
-    )}
-  </Sheet>
+  {/* the year's film is a teaser and nothing else (owner, 2026-12-18): the camp's figures are on
+      the landing page, where its last shot leads */}
+  {stage === 'story' ? (
+    <Film name={event?.nazev ?? name} cta={ctaFor(event)} factsHref={`${routes.home}#termin`} />
+  ) : (
+    <Sheet>
+      {stage === 'workshop' && (
+        <ThemeWorkshop
+          name={event?.nazev ?? name}
+          {rok}
+          termin={event?.od ? formatTermin(event.od, event.do) : undefined}
+          cta={event && ctaFor(event)}
+          factsHref={event && '#termin'}
+        />
+      )}
+      {event && (
+        <EventCard
+          event={event}
+          cta={ctaFor(event)}
+          vedouci={vedouci}
+          {zdravotnice}
+          heading={stage === 'plain' ? 'h1' : 'h2'}
+        />
+      )}
+    </Sheet>
+  )}
 </Layout>
-
-<style>
-  @layer components {
-    .year {
-      display: grid;
-      gap: var(--space-l);
-    }
-  }
-</style>

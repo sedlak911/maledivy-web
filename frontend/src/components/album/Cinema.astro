@@ -22,6 +22,13 @@
  * (paper-tag.css): Pozastavit and Pokračovat one tag, so the focus stays on it, then Předchozí,
  * Další, Odejít and Rychlost, which opens the desk, a popover with the speed on a slip of sand paper.
  *
+ * The house (owner, 2026-12-18: a real cinema, with rows of seats and people coming in): in the
+ * show on a window wide enough, the screen stands in front and three rows of seat backs run under
+ * it, the far one small and the near one big. When the show starts, guests walk in along the rows
+ * and sit down, and the projector's light falls over their heads to the screen. They are drawn
+ * shapes with no face, all `aria-hidden`; a phone keeps the plain hall. Zvuk in the controls turns
+ * the projector's hum on (scripts/kino-sound.ts), off until asked for.
+ *
  * Only the first picture is fetched at once, the others as they come to the screen. Its `sizes`
  * is the width a photo takes when the hall fills the screen (plan 5C, decision 6): the whole
  * window, or for a photo narrower than the window the height of it times the photo's shape, as
@@ -54,12 +61,65 @@ const t = cs.gallery.kino;
 const WIDTHS = [480, 800, 1200, 1600];
 /** the seats in the row along the bottom of the hall */
 const SEATS = 12;
+/** the seats of a row of the house; the window shows as many as fit, from the middle out */
+const ROW_SEATS = 40;
+const PITCH = 96;
+/** a seat's back seen from the row behind, in a box of PITCH × 100 */
+const BACK = 'M7 100V34Q7 9 48 9T89 34V100Z';
+const BACK_EDGE = 'M9 34Q9 11 48 11T87 34';
+/** a guest seen from behind: a head on shoulders, each with its own hair, in a box of 100 × 100 */
+const GUESTS = [
+  'M50 14a23 23 0 0 1 23 23 23 23 0 0 1-9 18l22 9q8 4 8 14v22H6V78q0-10 8-14l22-9a23 23 0 0 1-9-18 23 23 0 0 1 23-23Z',
+  // a cap, its peak to one side
+  'M50 12a24 24 0 0 1 24 24l14 3v6H73a23 23 0 0 1-9 10l22 9q8 4 8 14v22H6V78q0-10 8-14l22-9a23 23 0 0 1-10-19 24 24 0 0 1 24-24Z',
+  // two pigtails
+  'M50 14a23 23 0 0 1 22 16q12-2 14 10t-8 20q-4-10-10-12-2 4-6 7l22 9q8 4 8 14v22H6V78q0-10 8-14l22-9q-4-3-6-7-6 2-10 12-10-8-8-20t14-10a23 23 0 0 1 22-16Z',
+  // a tuft of hair
+  'M50 16a23 23 0 0 1 23 23 23 23 0 0 1-9 16l22 9q8 4 8 14v22H6V78q0-10 8-14l22-9a23 23 0 0 1-9-16 23 23 0 0 1 14-21l-4-12 9 9 3-12 3 12 9-9-4 12Z',
+];
+/**
+ * The house: three rows, far to near, and who sits where. A seat is counted from the middle of
+ * the row in halves (0.5 is the first one right of the middle); `from` is the side a guest walks
+ * in from and `wait` when, in seconds after the show starts.
+ */
+const HOUSE = [
+  {
+    row: 'far',
+    guests: [
+      [-4.5, -1, 0.2, 0],
+      [-1.5, -1, 0.9, 2],
+      [2.5, 1, 0.5, 1],
+      [4.5, 1, 0, 3],
+    ],
+  },
+  {
+    row: 'mid',
+    guests: [
+      [-3.5, -1, 0.1, 1],
+      [-0.5, -1, 1.2, 0],
+      [1.5, 1, 0.8, 3],
+      [3.5, 1, 0.4, 2],
+    ],
+  },
+  {
+    row: 'near',
+    guests: [
+      [-2.5, -1, 1.0, 3],
+      [2.5, 1, 0.3, 2],
+      [0.5, 1, 1.5, 1],
+    ],
+  },
+].map(({ row, guests }) => ({
+  row,
+  guests: guests.map(([seat, from, wait, kind]) => ({ seat, from, wait, d: GUESTS[kind!]! })),
+}));
 const icons = {
   toggle: 'M8 5v14m8-14v14',
   prev: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   desk: 'M12 3a9 9 0 1 1-0.01 0M12 7v5l4 2',
   leave: 'M5 5l14 14M19 5L5 19',
+  sound: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4ZM16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
 };
 /** the controls of the show, in their order (scripts/kino.ts reads them by `data-action`) */
 const CONTROLS = [
@@ -68,6 +128,7 @@ const CONTROLS = [
   { action: 'next', words: t.dalsi },
   { action: 'leave', words: t.odejit },
   { action: 'desk', words: t.pult },
+  { action: 'sound', words: t.zvuk },
 ] as const;
 
 /** a paper tag of its own: its tilt, the place of its grain and its scissor cut */
@@ -172,6 +233,7 @@ const reel = photos.map(({ foto, image }) => ({
               data-action={action}
               title={words}
               popovertarget={action === 'desk' ? 'cinema-desk' : undefined}
+              aria-pressed={action === 'sound' ? 'false' : undefined}
               style={tagStyle(seed + 40 + k, k)}
             >
               <span class="paper-tag__lift" aria-hidden="true">
@@ -261,6 +323,38 @@ const reel = photos.map(({ foto, image }) => ({
             static
             seed={seed + 20 + k}
           />
+        ))}
+      </div>
+      <div class="cinema__house" aria-hidden="true">
+        {HOUSE.map(({ row, guests }) => (
+          <>
+            {/* the light passes over the far rows and behind the near one */}
+            {row === 'near' && <div class="cinema__beam" />}
+            <div class={`cinema__row cinema__row--${row}`}>
+              {guests.map(({ seat, from, wait, d }) => (
+                <span
+                  class="cinema__guest"
+                  style={`--cinema-seat: ${seat}; --cinema-from: ${from}; --cinema-wait: ${wait}s`}
+                >
+                  <svg class="cinema__guest-body" viewBox="0 0 100 100">
+                    <path d={d} />
+                  </svg>
+                </span>
+              ))}
+              <svg
+                class="cinema__backs"
+                viewBox={`0 0 ${ROW_SEATS * PITCH} 100`}
+                preserveAspectRatio="xMidYMax slice"
+              >
+                {Array.from({ length: ROW_SEATS }, (_, i) => (
+                  <g transform={`translate(${i * PITCH} 0)`}>
+                    <path d={BACK} />
+                    <path class="cinema__back-edge" d={BACK_EDGE} />
+                  </g>
+                ))}
+              </svg>
+            </div>
+          </>
         ))}
       </div>
     </div>

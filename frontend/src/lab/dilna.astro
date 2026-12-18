@@ -1,0 +1,33 @@
+---
+/**
+ * lab/dilna — the page of a year before its theme is out (PRODUCT.md § Stránka ročníku), which the
+ * lab build never shows at /tabor/<rok>/: with the lab on, the sample theme is out there. Twice:
+ * as the site has it today, without dates, and with the sample dates of lab/behem-tabora.
+ */
+import ThemeWorkshop from '../components/sections/ThemeWorkshop.astro';
+import Sheet from '../components/Sheet.astro';
+import { formatTermin } from '../lib/format';
+import './lab.css';
+---
+
+<div class="lab">
+  <header class="lab__header">
+    <p class="display-lg">lab / dílna</p>
+    <p>Stránka ročníku, dokud téma není venku: bez termínu a s ukázkovým termínem.</p>
+  </header>
+</div>
+
+<Sheet>
+  <ThemeWorkshop name="Letní tábor 2027" rok={2027} factsHref="#termin" />
+</Sheet>
+<Sheet>
+  <div class="lab-second">
+    <ThemeWorkshop
+      name="Letní tábor 2027"
+      rok={2027}
+      termin={formatTermin('2027-07-12', '2027-07-26')}
+      cta={{ text: 'Přihlásit dítě', href: '/prihlaska/' }}
+      factsHref="#termin"
+    />
+  </div>
+</Sheet>

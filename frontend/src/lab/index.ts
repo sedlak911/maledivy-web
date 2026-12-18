@@ -13,12 +13,12 @@ export const labPages = {
   sections: () => import('./sections.astro'),
   hero: () => import('./hero.astro'),
   pribeh: () => import('./pribeh.astro'),
+  dilna: () => import('./dilna.astro'),
   'behem-tabora': () => import('./behem-tabora.astro'),
   nastenka: () => import('./nastenka.astro'),
   album: () => import('./album.astro'),
   fotka: () => import('./fotka.astro'),
   police: () => import('./police.astro'),
-  prohlizec: () => import('./prohlizec.astro'),
   kino: () => import('./kino.astro'),
   'o-nas': () => import('./o-nas.astro'),
 } as const;
@@ -34,7 +34,6 @@ export const ownLayout: readonly LabPage[] = [
   'album',
   'fotka',
   'police',
-  'prohlizec',
   'kino',
   'o-nas',
 ];

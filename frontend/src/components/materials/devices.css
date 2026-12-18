@@ -48,7 +48,10 @@
    * hull, so no table shows at the mitre; the left facet lies on it up to the mitre line through
    * the face's lower left corner. A device sets --device-hull and --device-mitre.
    */
-  :is(.m-drone, .m-gopro, .m-dslr) > .m__lift > .m__frame > :is(.m__edge-left, .m__edge-bottom) {
+  :is(.m-drone, .m-gopro, .m-dslr, .m-phone)
+    > .m__lift
+    > .m__frame
+    > :is(.m__edge-left, .m__edge-bottom) {
     position: absolute;
     display: block;
     width: 100cqi;
@@ -59,7 +62,7 @@
     pointer-events: none;
   }
 
-  :is(.m-drone, .m-gopro, .m-dslr)
+  :is(.m-drone, .m-gopro, .m-dslr, .m-phone)
     > .m__lift
     > .m__frame
     > :is(.m__edge-left, .m__edge-bottom)::before {
@@ -73,12 +76,12 @@
     opacity: 0.25;
   }
 
-  :is(.m-drone, .m-gopro, .m-dslr) > .m__lift > .m__frame > .m__edge-left {
+  :is(.m-drone, .m-gopro, .m-dslr, .m-phone) > .m__lift > .m__frame > .m__edge-left {
     clip-path: polygon(0 0, var(--device-mitre) 0, 0 100%);
     filter: brightness(var(--face-left-plastic-light));
   }
 
-  :is(.m-drone, .m-gopro, .m-dslr) > .m__lift > .m__frame > .m__edge-bottom {
+  :is(.m-drone, .m-gopro, .m-dslr, .m-phone) > .m__lift > .m__frame > .m__edge-bottom {
     filter: brightness(var(--face-bottom-light));
   }
 
@@ -106,22 +109,22 @@
   }
 
   /* a failed image shows its alt on the dark screen, below the HUD */
-  :is(.m-drone, .m-gopro, .m-dslr) .m__photo {
+  :is(.m-drone, .m-gopro, .m-dslr, .m-phone) .m__photo {
     color: var(--color-on-dark);
   }
 
-  :is(.m-drone, .m-gopro, .m-dslr) .m__photo img {
+  :is(.m-drone, .m-gopro, .m-dslr, .m-phone) .m__photo img {
     line-height: 24cqi;
     text-align: center;
   }
 
-  :is(.m-drone, .m-gopro, .m-dslr) {
+  :is(.m-drone, .m-gopro, .m-dslr, .m-phone) {
     container-type: inline-size;
     inline-size: 100%;
   }
 
   /* the bezel lip shades the recessed screen on the lit side */
-  :is(.m-drone, .m-gopro, .m-dslr) .m__photo::after {
+  :is(.m-drone, .m-gopro, .m-dslr, .m-phone) .m__photo::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -347,6 +350,75 @@
     stroke: var(--ink);
     stroke-width: 2;
     stroke-opacity: 0.35;
+  }
+
+  /* a phone standing upright: the hull, the case and a panel that is all screen. Sizes in cqi of
+     the figure; the shadow is the drop-shadow of all of them together */
+  .m-phone {
+    --device-hull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 202.5' preserveAspectRatio='none'%3E%3Cpath d='M9.5 0H93A7 7 0 0 1 100 7V193A7 7 0 0 1 97.95 197.95L95.45 200.45A7 7 0 0 1 90.5 202.5H7A7 7 0 0 1 0 195.5V9.5A7 7 0 0 1 2.05 4.55L4.55 2.05A7 7 0 0 1 9.5 0Z'/%3E%3C/svg%3E");
+    --device-mitre: 202.5cqi;
+  }
+
+  .m-phone > .m__lift {
+    padding: 0 0 2.5cqi 2.5cqi;
+  }
+
+  .m-phone > .m__lift > .m__frame {
+    width: 97.5cqi;
+    height: 200cqi;
+    border-radius: var(--rounded-device);
+  }
+
+  .m-phone > .m__lift > .m__frame > :is(.m__edge-left, .m__edge-bottom) {
+    bottom: -2.5cqi;
+    left: -2.5cqi;
+    height: 202.5cqi;
+  }
+
+  .m-phone__case {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: var(--rounded-device);
+    background-color: var(--color-plastic-graphite);
+  }
+
+  .m-phone__panel {
+    position: absolute;
+    inset: 3cqi;
+    display: grid;
+    place-items: center;
+    border-radius: var(--rounded-device-screen);
+    background-color: var(--color-plastic-graphite-dark);
+    /* the edge of the glass: a catch-light toward the light, a line of shade away from it */
+    box-shadow:
+      inset calc(var(--light-dx) * 1px) calc(var(--light-dy) * 1px) 0 rgb(var(--light-rgb) / 0.22),
+      inset calc(var(--light-dx) * -1px) calc(var(--light-dy) * -1px) 0
+        rgb(var(--plastic-shade-rgb) / 0.6);
+  }
+
+  .m-phone > .m__lift > .m__frame > .m-phone__panel > .m__photo {
+    width: 91.5cqi;
+    height: 194cqi;
+    border-radius: var(--rounded-device-screen);
+    background-color: var(--ink);
+  }
+
+  /* the front camera: a dark dot in the screen, with a catch-light toward the light */
+  .m-phone__camera {
+    position: absolute;
+    top: 5cqi;
+    left: calc(50% - 2cqi);
+    display: block;
+    width: 4cqi;
+    height: 4cqi;
+    border-radius: var(--rounded-pill);
+    background-color: var(--color-plastic-graphite-dark);
+    background-image: radial-gradient(
+      circle 0.7cqi at var(--spec-x) var(--spec-y),
+      rgb(var(--light-rgb) / 0.6) 99%,
+      rgb(var(--light-rgb) / 0)
+    );
   }
 
   /* gopro from behind: the hull, the case, the shutter on its top edge and the panel. Sizes in cqi

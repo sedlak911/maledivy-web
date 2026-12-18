@@ -37,6 +37,7 @@ import {
   type ShowEvent,
 } from '../lib/kino';
 import { debugging } from './diag';
+import { projector } from './kino-sound';
 import { SETTINGS_MOTION_EVENT } from './motion-toggle';
 
 const CALM_MS = 3000;
@@ -66,6 +67,10 @@ export function initCinema(doc: Document): void {
   const desk = box.querySelector<HTMLElement>('[popover]');
   const counter = box.querySelector('.cinema__counter');
   const toggle = box.querySelector<HTMLElement>('[data-action="toggle"]');
+  /** Zvuk: off until the visitor turns it on, and heard only while the show runs */
+  const speaker = box.querySelector<HTMLElement>('[data-action="sound"]');
+  const hum = projector(win);
+  const sounding = () => speaker?.getAttribute('aria-pressed') === 'true';
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => reduced.matches || root.dataset.motion === 'paused';
   const chosen = speedOf(
@@ -178,6 +183,7 @@ export function initCinema(doc: Document): void {
   /** the hall as the show is now; `before` is how it was */
   const draw = (before: Show) => {
     hall.dataset.show = show.phase;
+    if (sounding() || before.phase !== 'idle') hum.set(sounding() && show.phase === 'playing');
     if (counter) counter.textContent = `${show.at + 1} / ${photos.length}`;
     if (before.phase === 'idle' || before.at !== show.at) {
       for (const [i, li] of photos.entries()) {
@@ -349,6 +355,10 @@ export function initCinema(doc: Document): void {
     if (action === 'toggle') dispatch({ type: show.phase === 'paused' ? 'resume' : 'pause' });
     else if (action === 'prev' || action === 'next' || action === 'leave')
       dispatch({ type: action });
+    else if (action === 'sound' && speaker) {
+      speaker.setAttribute('aria-pressed', String(!sounding()));
+      hum.set(sounding() && show.phase === 'playing');
+    }
   });
   box.addEventListener('change', (event) => {
     const input = event.target as HTMLInputElement;

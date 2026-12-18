@@ -14,6 +14,7 @@ import Sheet from '../Sheet.astro';
 import AboutCamp from './AboutCamp.astro';
 import DayTimeline from './DayTimeline.astro';
 import FramedPhoto from './FramedPhoto.astro';
+import Moments from './Moments.astro';
 import References from './References.astro';
 import Team from './Team.astro';
 
@@ -54,6 +55,8 @@ const hasDay = (landing.den?.polozky.length ?? 0) > 0;
         <FramedPhoto src={photoFor(landing.obraz.soubor)} alt={landing.obraz.alt} />
       </div>
     )}
+    {/* photos lying about, each in the frame of where it came from */}
+    <Moments momentky={landing.momentky ?? []} />
     <Team team={team} />
     {/* the first quote is on the landing page, by the card */}
     <References references={splitReferences(references).others} />

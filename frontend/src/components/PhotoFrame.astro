@@ -16,11 +16,12 @@ import DslrShot from './materials/DslrShot.astro';
 import FilmStrip from './materials/FilmStrip.astro';
 import GoProShot from './materials/GoProShot.astro';
 import Instax from './materials/Instax.astro';
+import PhoneShot from './materials/PhoneShot.astro';
 import type { Lift } from './materials/types';
 
-type Frame = NonNullable<PhotoData['ramecek']> | 'drone' | 'gopro' | 'dslr' | 'film';
+type Frame = NonNullable<PhotoData['ramecek']> | 'drone' | 'gopro' | 'dslr' | 'phone' | 'film';
 
-const DEVICES = { drone: DroneShot, gopro: GoProShot, dslr: DslrShot };
+const DEVICES = { drone: DroneShot, gopro: GoProShot, dslr: DslrShot, phone: PhoneShot };
 const isDevice = (frame: Frame): frame is keyof typeof DEVICES => frame in DEVICES;
 
 interface Props {

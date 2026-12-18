@@ -291,6 +291,11 @@
     max-inline-size: 87%;
   }
 
+  /* a phone is twice as tall as it is wide: narrow, so it stands no taller than the others */
+  .lab-hardware__device:has(> .m-phone) {
+    inline-size: 9rem;
+  }
+
   .lab-hardware__device:has(> .m-gopro) {
     max-inline-size: 74%;
   }

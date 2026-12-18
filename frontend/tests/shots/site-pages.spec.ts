@@ -3,12 +3,14 @@
  * the shared setup is in site-fixtures.ts.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from './base';
 import { BRAND_FILES } from '../../src/lib/brand-kit';
 import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/lib/format';
 import { routes } from '../../src/lib/routes';
+import { BUDGET } from '../../tools/lib/budget';
 import { parseDesignMd } from '../../tools/tokens-from-design';
-import { cookieNoteClosed, productionDir } from './helpers';
+import { cookieNoteClosed, productionDir, productionPage } from './helpers';
 import {
   type Album,
   anyDraft,
@@ -134,6 +136,74 @@ test.describe('about, one day and the team', () => {
       expect(over).toEqual([]);
     });
   }
+});
+
+// owner, 2026-12-18: photos shown in a phone, on film, printed, lying about as on a table
+test.describe('moments on the page about us', () => {
+  const moments = (landing.momentky ?? []) as { ramecek: string; draft?: boolean }[];
+
+  test('every moment lies in the frame of where it came from, and none is a link', async ({
+    page,
+  }) => {
+    expect(moments.length).toBeGreaterThan(0);
+    await open(page, '/o-nas/');
+    const pieces = page.locator('.moments__piece');
+    await expect(pieces).toHaveCount(moments.length);
+    const frames = { phone: '.m-phone', gopro: '.m-gopro', drone: '.m-drone', dslr: '.m-dslr' };
+    for (const [i, moment] of moments.entries()) {
+      const piece = pieces.nth(i);
+      const frame =
+        frames[moment.ramecek as keyof typeof frames] ??
+        (moment.ramecek === 'film' ? '.m-film' : '.m-instax');
+      await expect(piece.locator(frame), `${i}: ${moment.ramecek}`).toHaveCount(1);
+      await expect(piece.locator('img')).toHaveAttribute('alt', /\S/);
+      await expect(piece.locator('a')).toHaveCount(0);
+    }
+    // a draft among them is said once
+    await expect(page.locator('.moments .draft-note')).toHaveCount(
+      moments.some((m) => m.draft) ? 1 : 0,
+    );
+    // nothing runs off the page, on a phone either
+    const width = page.viewportSize()!.width;
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    for (const box of await pieces.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+    )) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test('a phone is all screen: the photo fills it and nothing is written on it', async ({
+    page,
+  }) => {
+    test.skip(!moments.some((m) => m.ramecek === 'phone'), 'no moment in a phone today');
+    await open(page, '/o-nas/');
+    const phone = page.locator('.moments .m-phone').first();
+    await phone.scrollIntoViewIfNeeded();
+    const s = await phone.evaluate((el) => {
+      const frame = el.querySelector('.m__frame')!.getBoundingClientRect();
+      const img = el.querySelector('img')!.getBoundingClientRect();
+      return {
+        upright: frame.height / frame.width,
+        covered: (img.width * img.height) / (frame.width * frame.height),
+        words: el.textContent!.trim(),
+        fixed: el.classList.contains('static'),
+      };
+    });
+    expect(s.upright).toBeGreaterThan(1.8);
+    expect(s.covered).toBeGreaterThan(0.85);
+    expect(s.words).toBe('');
+    expect(s.fixed).toBe(true);
+  });
+
+  test('production shows no moment until the owner confirms one', () => {
+    const html = productionPage('/o-nas/');
+    const confirmed = moments.filter((m) => !m.draft).length;
+    expect((html.match(/class="[^"]*\bmoments__piece\b/g) ?? []).length).toBe(confirmed);
+  });
 });
 
 test.describe('the picture on the page about us (P27)', () => {
@@ -727,16 +797,165 @@ test.describe('pages of their own', () => {
     await expect(page.locator('.stamp')).toHaveCount(1);
   });
 
-  test('the year has its page with the same card', async ({ page }) => {
-    await open(page, '/tabor/2027/');
-    await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('h1')).toHaveText('Letní tábor 2027');
-    const card = plain(await page.locator('.event-card').textContent());
-    expect(card).toContain(plain(formatTermin(camp.od, camp.do)));
-    expect(card).toContain(plain(formatKc(camp.cena.castka)));
-    if (preparing) {
-      await expect(page.locator('#prihlaska .paper-button')).toHaveAttribute('href', '/kontakty/');
-    }
+  // PRODUCT.md § Stránka ročníku: before the theme is out the year is the workshop. The lab build
+  // shows the sample theme at /tabor/2027/, so the workshop has a lab page and production is read
+  test('production: the year is the workshop over its card, with one h1', () => {
+    const html = productionPage(routes.year(camp.rok));
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    const at = (name: string) => html.search(new RegExp(`<section[^>]*class="[^"]*\\b${name}\\b`));
+    expect(at('workshop')).toBeGreaterThan(-1);
+    expect(at('workshop')).toBeLessThan(at('event'));
+    expect(plain(html)).toContain(cs.workshop.tema);
+    // the same card as on the landing page: its dates and its price
+    expect(plain(html)).toContain(plain(formatTermin(camp.od, camp.do)));
+    expect(plain(html)).toContain(plain(formatKc(camp.cena.castka)));
+    // the workshop's loops are CSS: no script but the head one
+    expect(html.match(/<script[^>]*\ssrc=/g)).toBeNull();
+  });
+
+  test('the workshop names the date and offers the button only once the date is known', async ({
+    page,
+  }) => {
+    await open(page, '/lab/dilna/');
+    const [bare, dated] = [page.locator('.workshop').first(), page.locator('.workshop').last()];
+    await expect(bare.locator('.workshop__termin')).toHaveCount(0);
+    await expect(bare.locator('.paper-button')).toHaveCount(1);
+    await expect(bare.locator('.paper-button')).toHaveAttribute('href', '#termin');
+    await expect(dated.locator('.workshop__termin')).toHaveText(
+      plain(formatTermin('2027-07-12', '2027-07-26')),
+    );
+    await expect(dated.locator('.paper-button')).toHaveCount(2);
+    // the picture says nothing to a screen reader, and nothing in it can be focused
+    await expect(bare.locator('.workshop__bench')).toHaveAttribute('aria-hidden', 'true');
+    await expect(bare.locator('.workshop__bench :is(a, button, [tabindex])')).toHaveCount(0);
+  });
+
+  test('the scissors cut in a loop that Animace stops, and never start under reduced motion', async ({
+    page,
+  }) => {
+    const running = () =>
+      page.evaluate(() =>
+        document
+          .querySelector('.workshop')!
+          .getAnimations({ subtree: true })
+          .map((a) => a.playState),
+      );
+    await open(page, '/lab/dilna/');
+    expect(await running()).toEqual(['running', 'running', 'running']);
+    await page.evaluate(() => (document.documentElement.dataset.motion = 'paused'));
+    expect(await running()).toEqual(['paused', 'paused', 'paused']);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await running()).toEqual([]);
+  });
+
+  // the lab build shows the draft theme, so there the year plays its film (ADR 0033)
+  test.describe('the film of a year whose theme is out', () => {
+    const YEAR = routes.year(camp.rok);
+    const shown = (page: Page, selector: string) =>
+      page.evaluate(
+        (sel) =>
+          [...document.querySelectorAll(sel)].filter((el) => {
+            const style = getComputedStyle(el);
+            return style.visibility !== 'hidden' && Number(style.opacity) > 0.5;
+          }).length,
+        selector,
+      );
+
+    test('plays one line at a time on a stage that stays under the bar', async ({ page }) => {
+      await open(page, YEAR);
+      await expect(page.locator('h1')).toHaveCount(1);
+      await expect(page.locator('.film h1')).toHaveText(camp.nazev);
+      await expect(page.locator('.film.film--live')).toHaveCount(1);
+      const lines = await page.locator('.film__shot').count();
+      expect(lines).toBeGreaterThanOrEqual(6);
+      expect(await shown(page, '.film__shot')).toBe(1);
+      expect(await shown(page, '.film__actions')).toBe(0);
+      // the picture is for the eye: nothing in it is read out or focused
+      await expect(page.locator('.film__view')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator('.film__view :is(a, button, [tabindex])')).toHaveCount(0);
+      // half way through, the stage has not moved from under the bar
+      const top = () =>
+        page.evaluate(() =>
+          Math.round(document.querySelector('.film__stage')!.getBoundingClientRect().top),
+        );
+      await page.evaluate(() => {
+        const film = document.querySelector<HTMLElement>('.film')!;
+        window.scrollTo(0, film.offsetTop + film.offsetHeight / 2);
+      });
+      const pinned = await top();
+      await page.evaluate(() => window.scrollBy(0, 300));
+      expect(await top()).toBe(pinned);
+      await expect.poll(() => shown(page, '.film__shot'), { timeout: 5000 }).toBe(1);
+    });
+
+    test('Přeskočit příběh lands on the last picture, which holds the way to the application', async ({
+      page,
+    }) => {
+      await open(page, YEAR);
+      await page.locator('.film__skip').click();
+      await expect.poll(() => shown(page, '.film__actions'), { timeout: 8000 }).toBe(1);
+      await expect(page.locator('.film__actions .paper-button')).toBeVisible();
+      if (preparing) {
+        await expect(page.locator('.film__actions .paper-button')).toHaveAttribute(
+          'href',
+          routes.contacts,
+        );
+      }
+      await expect(page.locator('.film__shot').last()).toBeVisible();
+      expect(await shown(page, '.film__shot')).toBe(1);
+      // the sea has become a spot on the map
+      expect(await shown(page, '.film__map')).toBe(1);
+      expect(await shown(page, '.film__view')).toBe(0);
+    });
+
+    test('under reduced motion and with Animace off it is a picture and the whole story as text', async ({
+      page,
+    }) => {
+      const plainPage = async () => {
+        await expect(page.locator('.film.film--live')).toHaveCount(0);
+        const lines = await page.locator('.film__shot').count();
+        expect(await shown(page, '.film__shot')).toBe(lines);
+        await expect(page.locator('.film__actions .paper-button')).toBeVisible();
+        await expect(page.locator('.film__skip')).toBeHidden();
+      };
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page, YEAR);
+      await plainPage();
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.evaluate(() => localStorage.setItem('motion-paused', '1'));
+      await open(page, YEAR);
+      await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+      await plainPage();
+    });
+
+    test('its script is of the site and within the budget of a page with motion', async ({
+      page,
+    }) => {
+      const loaded = new Map<string, Promise<Buffer>>();
+      page.on('response', (response) => {
+        if (response.request().resourceType() === 'script' && !loaded.has(response.url())) {
+          loaded.set(response.url(), response.body());
+        }
+      });
+      await open(page, YEAR);
+      expect(loaded.size).toBeGreaterThanOrEqual(1);
+      for (const src of loaded.keys()) expect(new URL(src).pathname).toMatch(/^\/_astro\//);
+      const scripts = await Promise.all(loaded.values());
+      const js = scripts.reduce((sum, body) => sum + gzipSync(body).length, 0);
+      expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(BUDGET.jsMotionBytes);
+    });
+
+    test.describe('without JavaScript', () => {
+      test.use({ javaScriptEnabled: false });
+      test('the story is all there as text, with the way to the application', async ({ page }) => {
+        await page.goto(YEAR);
+        const lines = await page.locator('.film__shot').count();
+        expect(lines).toBeGreaterThanOrEqual(6);
+        for (const line of await page.locator('.film__shot').all())
+          await expect(line).toBeVisible();
+        await expect(page.locator('.film__actions .paper-button')).toBeVisible();
+      });
+    });
   });
 
   for (const path of [
@@ -747,7 +966,9 @@ test.describe('pages of their own', () => {
     '/o-nas/',
     '/ke-stazeni/',
     '/prihlaska/',
-    '/tabor/2027/',
+    // the year tells its story here and has a script of its own; its workshop, which production
+    // shows, is held to no script above
+    '/lab/dilna/',
   ]) {
     test(`a page without hero runs no script but the head one: ${path}`, async ({ page }) => {
       await open(page, path);
@@ -834,8 +1055,9 @@ test.describe('how the page reads', () => {
   });
 
   // the prints of the landing's gallery are alike, so one size for all of them; the prints of an
-  // album are as big as their page lets them be, one alone on its page bigger than four together
-  for (const path of ['/', '/galerie/tabor-2026/', '/lab/album/']) {
+  // album are as big as their page lets them be, one alone on its page bigger than four together;
+  // the files of an album are small prints, two in a row, and are measured in album.spec.ts
+  for (const path of ['/', '/lab/album/']) {
     test(`a print on a phone can be seen: ${path}`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await open(page, path);

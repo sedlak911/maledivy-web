@@ -16,3 +16,14 @@ export interface YearTheme {
    */
   teaser?: boolean;
 }
+
+/**
+ * The words of a year's film (PRODUCT.md § Stránka ročníku), all in one file of the theme's folder,
+ * so a name of the story can be swapped in one place.
+ */
+export interface YearStoryText {
+  /** one line for each shot of the film, in the order they are told */
+  zabery: readonly string[];
+  /** a name on the map of the last shot */
+  pristav: string;
+}

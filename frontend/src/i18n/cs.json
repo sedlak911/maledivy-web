@@ -98,6 +98,17 @@
       "probehlo": "Tento tábor už proběhl."
     }
   },
+  "film": {
+    "napoveda": "Scrollujte, příběh se rozjede.",
+    "preskocit": "Přeskočit příběh",
+    "udaje": "Termín, cena a místo"
+  },
+  "workshop": {
+    "tema": "Téma ještě stříháme",
+    "text": "Každý ročník má vlastní celotáborový příběh. Ten pro rok {rok} zatím nikomu neprozradíme.",
+    "udaje": "Termín, cena a místo",
+    "razitko": "Tajné"
+  },
   "gallery": {
     "nadpis": "Galerie",
     "prohlednout": "Prohlédnout album",
@@ -108,11 +119,14 @@
     "vsechnaAlba": "Všechna alba",
     "rezim": {
       "nazev": "Režim alba",
-      "album": "Album",
-      "prohlizec": "Rychlý prohlížeč",
-      "kino": "Kino",
-      "stahnout": "Stáhnout",
-      "stahnoutOdkud": "z Rajčete"
+      "soubory": "Soubory",
+      "kino": "Kino"
+    },
+    "soubory": {
+      "nazev": "Soubory alba",
+      "navod": "Klepnutím fotku otevřete, šipkou stáhnete.",
+      "stahnout": "Stáhnout {soubor}",
+      "stahnoutFotku": "Stáhnout fotku"
     },
     "kino": {
       "platno": "Plátno, fotky alba v řadě",
@@ -124,6 +138,7 @@
       "dalsi": "Další",
       "odejit": "Odejít",
       "pult": "Rychlost",
+      "zvuk": "Zvuk projektoru",
       "rychlost": "Rychlost",
       "sekund": "{n} s"
     },
@@ -134,6 +149,9 @@
       "zpet": "Zpět do alba",
       "dalsi": "Další"
     }
+  },
+  "moments": {
+    "nadpis": "Momentky"
   },
   "faq": {
     "nadpis": "Časté otázky",
@@ -263,10 +281,7 @@
     },
     "album": {
       "nazev": "Fotky: {album}",
-      "popis": "Fotky z akce {album} dětského tábora Maledivy, vybrané a seřazené jako v albu."
-    },
-    "prohlizec": {
-      "popis": "Všechny fotky z akce {album} pod sebou."
+      "popis": "Fotky z akce {album} dětského tábora Maledivy. Každou si můžete prohlédnout a stáhnout."
     },
     "kino": {
       "popis": "Fotky z akce {album} promítané v papírovém kině."

@@ -166,8 +166,11 @@ function hallMoves(
     );
 }
 
-/** the curtain itself, maybe in a state of its own, and nothing in it or next to it */
-const CURTAIN = /^\.cinema__curtain(--[a-z0-9-]+)?(:[a-z-]+(\([^)]*\))?)*$/;
+/**
+ * What may travel in the hall: the curtain itself, maybe in a state of its own, and nothing in it
+ * or next to it; and a guest of the house walking to a seat (the guest and its body).
+ */
+const CURTAIN = /^\.cinema__(curtain|guest|guest-body)(--[a-z0-9-]+)?(:[a-z-]+(\([^)]*\))?)*$/;
 
 /** what moves in the hall that may not: translate off the curtains, anything but a fade */
 function outOfLine(css: string) {
@@ -306,7 +309,7 @@ describe('what may animate (spec § 4.8)', () => {
   describe('the cinema', () => {
     const cinema = () => readFileSync(resolve(src, 'components/album/cinema.css'), 'utf8');
 
-    it('in the cinema only the curtains travel, by translate; the rest of the hall only fades', () => {
+    it('in the cinema only the curtains and the guests travel, by translate; the rest only fades', () => {
       const css = cinema();
       expect(hallMoves(css).map((m) => m.property)).toContain('translate');
       expect(outOfLine(css)).toEqual([]);

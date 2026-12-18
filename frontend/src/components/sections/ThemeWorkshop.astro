@@ -1,0 +1,321 @@
+---
+/**
+ * The page of a year before its theme is out (PRODUCT.md § Stránka ročníku): the workshop where the
+ * theme is being cut, the same every year. A cutting board, a yellow sheet with a question mark cut
+ * out of it, the question mark beside it, offcuts and a pair of scissors. It gives nothing away: no
+ * shape, colour or word of the theme. Only the scissors and the cut piece move, in loops that stop
+ * with Animace off and never start under reduced motion; without them the picture is complete.
+ */
+import offcutA from '../../assets/year/offcut-a.svg?raw';
+import offcutB from '../../assets/year/offcut-b.svg?raw';
+import question from '../../assets/year/question.svg?raw';
+import blade from '../../assets/year/scissors-blade.svg?raw';
+import handleA from '../../assets/year/scissors-handle-a.svg?raw';
+import handleB from '../../assets/year/scissors-handle-b.svg?raw';
+import pivot from '../../assets/year/scissors-pivot.svg?raw';
+import template from '../../assets/year/template.svg?raw';
+import cs from '../../i18n/cs.json';
+import { fill } from '../../lib/format';
+import Cardboard from '../materials/Cardboard.astro';
+import Paper from '../materials/Paper.astro';
+import { svgDataUri } from '../materials/shapes';
+import PaperButton from '../PaperButton.astro';
+import Stamp from '../Stamp.astro';
+
+interface Props {
+  /** the page's H1: the camp's name, or the year's while no camp is entered */
+  name: string;
+  rok: number;
+  /** the dates, once they are known */
+  termin?: string | undefined;
+  /** the way to apply or to ask; shown once the dates are known */
+  cta?: { text: string; href: string } | undefined;
+  /** where the page keeps the camp's figures, if it has them */
+  factsHref?: string | undefined;
+}
+
+const { name, rok, termin, cta, factsHref } = Astro.props;
+const t = cs.workshop;
+/** the pieces keep their look from build to build and from year to year */
+const SEED = 4100;
+---
+
+<section class="workshop">
+  <Paper color="parchment" lift={2} tilt="xs" tiltSign={-1} seed={SEED} class="workshop__note">
+    <div class="workshop__words">
+      <span class="workshop__stamp">
+        <Stamp text={t.razitko} />
+      </span>
+      <h1 class="display-lg">{name}</h1>
+      <p class="display-sm flat-ink">{t.tema}</p>
+      <p class="body">{fill(t.text, { rok })}</p>
+      {termin && <p class="body workshop__termin">{termin}</p>}
+      {(cta || factsHref) && (
+        <p class="workshop__actions">
+          {termin && cta && (
+            <PaperButton href={cta.href} variant="primary" tiltSign={-1} seed={SEED + 1}>
+              {cta.text}
+            </PaperButton>
+          )}
+          {factsHref && (
+            <PaperButton href={factsHref} variant="secondary" tiltSign={1} seed={SEED + 2}>
+              {t.udaje}
+            </PaperButton>
+          )}
+        </p>
+      )}
+    </div>
+  </Paper>
+
+  <div class="workshop__bench" aria-hidden="true">
+    <Cardboard
+      color="kraft"
+      lift={4}
+      tilt="xs"
+      tiltSign={1}
+      seed={SEED + 3}
+      class="workshop__board"
+    >
+      <div class="workshop__pieces">
+        <Paper
+          cutout={svgDataUri(template)}
+          color="sun"
+          lift={1}
+          seed={SEED + 4}
+          class="workshop__template"
+        />
+        <Paper
+          cutout={svgDataUri(offcutA)}
+          color="sun"
+          lift={1}
+          seed={SEED + 5}
+          class="workshop__offcut workshop__offcut--a"
+        />
+        <Paper
+          cutout={svgDataUri(offcutB)}
+          color="sun"
+          lift={1}
+          seed={SEED + 6}
+          class="workshop__offcut workshop__offcut--b"
+        />
+        <Paper
+          cutout={svgDataUri(offcutA)}
+          color="coral"
+          lift={1}
+          seed={SEED + 7}
+          class="workshop__offcut workshop__offcut--c"
+        />
+        <div class="workshop__cut">
+          <Paper cutout={svgDataUri(question)} color="sun" lift={2} seed={SEED + 8} />
+        </div>
+        <div class="workshop__scissors">
+          <div class="workshop__half workshop__half--a">
+            <Paper cutout={svgDataUri(blade)} color="moon" lift={2} seed={SEED + 9} />
+            <Paper cutout={svgDataUri(handleA)} color="coral" lift={2} seed={SEED + 10} />
+          </div>
+          <div class="workshop__half workshop__half--b">
+            <Paper cutout={svgDataUri(blade)} color="moon" lift={3} onLift={2} seed={SEED + 11} />
+            <Paper
+              cutout={svgDataUri(handleB)}
+              color="coral"
+              lift={3}
+              onLift={2}
+              seed={SEED + 12}
+            />
+          </div>
+          <Paper cutout={svgDataUri(pivot)} color="deep" lift={3} onLift={3} seed={SEED + 13} />
+        </div>
+      </div>
+    </Cardboard>
+  </div>
+</section>
+
+<style>
+  @layer components {
+    .workshop {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--space-xl);
+      align-items: center;
+      /* the first screen under the bar: the camp's figures start below the fold */
+      min-block-size: min(70svh, 44rem);
+    }
+
+    .workshop :global(.workshop__note) {
+      --paper-pad: var(--space-l);
+    }
+
+    .workshop__words {
+      position: relative;
+      display: grid;
+      gap: var(--space-s);
+      justify-items: start;
+    }
+
+    /* in the corner above the heading's last line: it covers no word */
+    .workshop__stamp {
+      position: absolute;
+      inset-block-start: calc(-1 * var(--space-s));
+      inset-inline-end: calc(-1 * var(--space-s));
+    }
+
+    .workshop__termin {
+      font-weight: 700;
+    }
+
+    .workshop__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-m);
+      margin-block-start: var(--space-s);
+    }
+
+    .workshop__bench {
+      inline-size: min(100%, 34rem);
+      justify-self: center;
+    }
+
+    .workshop :global(.workshop__board) {
+      --paper-pad: 0;
+    }
+
+    /* everything on the board is placed in the board's own width, so it keeps its picture */
+    .workshop__pieces {
+      position: relative;
+      aspect-ratio: 5 / 4;
+      container-type: inline-size;
+    }
+
+    .workshop__pieces :global(.m) {
+      position: absolute;
+    }
+
+    .workshop :global(.workshop__template) {
+      inset-block-start: 7%;
+      inset-inline-start: 8%;
+      inline-size: 46%;
+      aspect-ratio: 300 / 360;
+      rotate: -3deg;
+    }
+
+    .workshop :global(.workshop__offcut) {
+      inline-size: 9%;
+      aspect-ratio: 1;
+    }
+
+    .workshop :global(.workshop__offcut--a) {
+      inset-block-start: 7%;
+      inset-inline-start: 79%;
+      rotate: 24deg;
+    }
+
+    .workshop :global(.workshop__offcut--b) {
+      inset-block-end: 9%;
+      inset-inline-start: 40%;
+      inline-size: 7%;
+      rotate: -18deg;
+    }
+
+    .workshop :global(.workshop__offcut--c) {
+      inset-block-start: 33%;
+      inset-inline-end: 5%;
+      inline-size: 6%;
+      rotate: 70deg;
+    }
+
+    /* the piece that came out of the sheet, set down beside it; it rocks on its dot */
+    .workshop__cut {
+      position: absolute;
+      inset-block-start: 9%;
+      inset-inline-start: 58%;
+      inline-size: 18%;
+      aspect-ratio: 136 / 232;
+      transform-origin: 50% 88%;
+      rotate: 9deg;
+    }
+
+    .workshop__scissors {
+      position: absolute;
+      inset-block-end: 1%;
+      inset-inline-end: 3%;
+      inline-size: 52%;
+      aspect-ratio: 1;
+    }
+
+    .workshop__half {
+      position: absolute;
+      inset: 0;
+    }
+
+    .workshop__cut :global(.m),
+    .workshop__scissors :global(.m) {
+      inset: 0;
+    }
+
+    /* open, as they were put down: the blades part around the pivot in the middle of the box */
+    .workshop__half--a {
+      rotate: 9deg;
+    }
+
+    .workshop__half--b {
+      rotate: -9deg;
+    }
+
+    @keyframes workshop-snip-a {
+      from {
+        rotate: 2deg;
+      }
+
+      to {
+        rotate: 11deg;
+      }
+    }
+
+    @keyframes workshop-snip-b {
+      from {
+        rotate: -2deg;
+      }
+
+      to {
+        rotate: -11deg;
+      }
+    }
+
+    @keyframes workshop-rock {
+      from {
+        rotate: 7.5deg;
+      }
+
+      to {
+        rotate: 10.5deg;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .workshop__half--a {
+        animation: workshop-snip-a var(--loop-flame) var(--ease-sway) infinite alternate;
+      }
+
+      .workshop__half--b {
+        animation: workshop-snip-b var(--loop-flame) var(--ease-sway) infinite alternate;
+      }
+
+      .workshop__cut {
+        animation: workshop-rock var(--loop-ride) var(--ease-sway) infinite alternate;
+      }
+
+      /* Animace off stops every loop where it is (WCAG 2.2.2) */
+      :global(html[data-motion='paused']) .workshop :is(.workshop__half, .workshop__cut) {
+        animation-play-state: paused;
+      }
+    }
+
+    @media (max-width: 48rem) {
+      .workshop {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-l);
+        min-block-size: 0;
+      }
+    }
+  }
+</style>

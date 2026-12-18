@@ -11,6 +11,8 @@ import { defaultTiltSign, pageSeed, texOffset } from './materials/types';
 
 interface Props {
   href?: string;
+  /** the name a linked file is saved under: makes the link a download */
+  download?: string;
   variant?: 'primary' | 'secondary' | 'on-dark';
   type?: 'button' | 'submit' | 'reset';
   /** id of the popover this button opens; only a <button> can carry it */
@@ -28,6 +30,7 @@ interface Props {
 
 const {
   href,
+  download,
   variant = 'primary',
   type = 'button',
   popovertarget,
@@ -40,7 +43,7 @@ const {
 } = Astro.props;
 const Tag = href ? 'a' : 'button';
 const attrs = {
-  ...(href ? { href } : { type, popovertarget }),
+  ...(href ? { href, download } : { type, popovertarget }),
   ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
   ...(hidden ? { hidden: true } : {}),
   ...(closesNotice ? { 'data-notice-close': closesNotice } : {}),

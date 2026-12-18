@@ -1,0 +1,67 @@
+---
+/**
+ * PhoneShot — a photo on a phone standing upright (owner, 2026-12-18: photos shown in a phone):
+ * a graphite case, one glass panel that is all screen, the dot of the front camera at its top and
+ * two thin thickness facets. No words, no brand, no clock, nothing blinks. For photos taken with a
+ * phone, upright ones above all: the screen is 91.5 × 194, so a lying photo is cropped to its
+ * middle (`objectPosition` aims the crop). All sizes are in cqi of the figure. Heavy: lift 4 and
+ * static, lift 3 with static={false} only in a layer that moves.
+ */
+import { Picture } from 'astro:assets';
+import type { DeviceProps } from './types';
+import { assertLift, castLift } from './types';
+import './materials.css';
+import './devices.css';
+
+type Props = DeviceProps;
+
+const {
+  src,
+  alt,
+  objectPosition,
+  lift = 4,
+  onLift = 0,
+  tilt = 'sm',
+  tiltSign = 1,
+  static: isStatic = true,
+  class: className,
+} = Astro.props;
+assertLift(lift, isStatic, 'PhoneShot');
+---
+
+<figure
+  class:list={[
+    'm',
+    'm-phone',
+    `lift-${lift}`,
+    `cast-${castLift(lift, onLift)}`,
+    `tilt-${tilt}`,
+    { static: isStatic },
+    className,
+  ]}
+  style={`--tilt-sign: ${tiltSign}${objectPosition ? `; --object-position: ${objectPosition}` : ''}`}
+>
+  <div class="m__lift">
+    <div class="m__frame">
+      <span class="m__edge-bottom" aria-hidden="true"></span>
+      <span class="m__edge-left" aria-hidden="true"></span>
+      <span class="m-phone__case m__plastic" aria-hidden="true"></span>
+      <div class="m-phone__panel m__glass">
+        <div class="m__photo">
+          {typeof src === 'string' ? (
+            <img src={src} alt={alt} loading="lazy" decoding="async" />
+          ) : (
+            <Picture
+              src={src}
+              alt={alt}
+              formats={['avif', 'webp']}
+              widths={[240, 480, 720]}
+              sizes="(max-width: 640px) 45vw, 240px"
+            />
+          )}
+        </div>
+        <span class="m-phone__camera" aria-hidden="true"></span>
+      </div>
+    </div>
+  </div>
+</figure>

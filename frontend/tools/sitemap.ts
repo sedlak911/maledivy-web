@@ -11,7 +11,7 @@ const MODE_PAGE = new RegExp(`^/galerie/[^/]+/(?:${ALBUM_MODES.join('|')})/?$`);
 const PHOTO_PAGE = /^\/galerie\/[^/]+\/[^/]+\/?$/;
 
 /**
- * A way to view an album (/galerie/<album>/prohlizec/, `[album]/prohlizec.astro`): the album's
+ * A way to view an album (/galerie/<album>/kino/, `[album]/kino.astro`): the album's
  * photos once more, children all of them, and the album is listed already.
  */
 export const isModePage = (path: string) => MODE_PAGE.test(path);

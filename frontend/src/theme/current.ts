@@ -1,6 +1,7 @@
 /*
- * Swapping a year's theme: point year.ts at the new folder and change the two lines below to the
- * same folder; current.test.ts holds them together. The theme font comes from the folder's index.ts.
+ * Swapping a year's theme: point year.ts at the new folder and change the two lines below and the
+ * one in current-film.ts to the same folder; current.test.ts holds them together. The theme font
+ * comes from the folder's index.ts.
  */
 export { propShown, theme, themeShown } from './year';
 export { default as HeroProp } from './2027/HeroProp.astro';

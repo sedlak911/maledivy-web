@@ -9,7 +9,6 @@ import { SPEED, SPEEDS } from '../../lib/kino';
 import { photoFor } from '../../lib/photos';
 import { routes } from '../../lib/routes';
 import type { GalleryData } from '../../lib/schemas';
-import Board from '../board/Board.astro';
 import Album from './Album.astro';
 import PhotoFrame from '../PhotoFrame.astro';
 import Cinema from './Cinema.astro';
@@ -222,111 +221,26 @@ describe('Shelf', () => {
 });
 
 describe('ModeTabs', () => {
-  const render = (
-    props: { album: string; externi?: string },
-    active: 'album' | 'prohlizec' | 'kino' = 'album',
-  ) => container.renderToString(ModeTabs, { props: { ...props, active } });
+  const render = (active: 'soubory' | 'kino' = 'soubory') =>
+    container.renderToString(ModeTabs, { props: { album: KEY, active } });
   const anchors = (html: string) =>
     [...html.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, text]) => ({
       attrs: attrs!,
       text: text!.replace(/<[^>]+>/g, '').trim(),
     }));
 
-  it('Album is the current one, Stáhnout leaves for Rajče', async () => {
-    const tabs = anchors(await render({ album: KEY, externi: RAJCE }));
-    expect(tabs).toHaveLength(4);
-    expect(tabs[0]!.text).toBe('Album');
+  it('two ways and no more: Soubory, the current one, and Kino', async () => {
+    const tabs = anchors(await render());
+    expect(tabs.map((t) => t.text)).toEqual(['Soubory', 'Kino']);
     expect(tabs[0]!.attrs).toContain(`href="${routes.album(KEY)}"`);
     expect(tabs[0]!.attrs).toContain('aria-current="page"');
-    expect(tabs[1]!.text).toBe('Rychlý prohlížeč');
-    expect(tabs[1]!.attrs).toContain(`href="${routes.mode(KEY, 'prohlizec')}"`);
+    expect(tabs[1]!.attrs).toContain(`href="${routes.mode(KEY, 'kino')}"`);
     expect(tabs[1]!.attrs).not.toContain('aria-current');
-    expect(tabs[3]!.text).toMatch(/^Stáhnout/);
-    expect(tabs[3]!.attrs).toContain(`href="${RAJCE}"`);
-    expect(tabs[3]!.attrs).toContain('rel="noopener"');
-    expect(tabs[3]!.attrs).not.toContain('aria-current');
   });
 
-  it('over the quick viewer, Rychlý prohlížeč is the current one', async () => {
-    const tabs = anchors(await render({ album: KEY, externi: RAJCE }, 'prohlizec'));
-    expect(tabs.map((t) => t.text)).toEqual([
-      'Album',
-      'Rychlý prohlížeč',
-      'Kino',
-      'Stáhnout z Rajčete',
-    ]);
-    expect(tabs.map((t) => t.attrs.includes('aria-current="page"'))).toEqual([
-      false,
-      true,
-      false,
-      false,
-    ]);
-  });
-
-  it("the tabs are the paper tags of the board's filter, built in one place", async () => {
-    const tabs = await render({ album: KEY, externi: RAJCE });
-    const board = await container.renderToString(Board, {
-      props: {
-        items: [
-          {
-            id: 'a',
-            titulek: 'Ukázka',
-            datum: '2026-05-01',
-            stitek: 'clanek',
-            kind: 'note',
-            coming: false,
-            size: 'sm',
-            fastener: 'none',
-            seed: 7,
-            excerpt: 'Ukázka.',
-            photos: [],
-          },
-        ],
-      },
-    });
-    for (const [name, html, tag, many] of [
-      ['tabs', tabs, 'a', 4],
-      ['board', board, 'label', 4],
-    ] as const) {
-      expect(count(html, new RegExp(`<${tag} class="[^"]*\\bpaper-tag\\b`, 'g')), name).toBe(many);
-      for (const part of ['lift', 'paper', 'text'])
-        expect(count(html, new RegExp(`\\bpaper-tag__${part}\\b`, 'g')), name).toBe(many);
-      // each tag its own scissor cut, handed to the shared build
-      expect(count(html, /--paper-tag-cut: polygon\(/g), name).toBe(many);
-    }
-    // the build of a tag (paper, cut, shadow, the chosen one, the night) is paper-tag.css's alone
-    for (const file of ['src/components/board/board.css', 'src/components/album/ModeTabs.astro']) {
-      const css = readFileSync(file, 'utf8');
-      expect(css, file).not.toMatch(/clip-path|filter: var\(--lift|text-decoration-color/);
-    }
-  });
-
-  it('an album without Rajče has nothing to download', async () => {
-    const tabs = anchors(await render({ album: KEY }));
-    expect(tabs.map((t) => t.text)).toEqual(['Album', 'Rychlý prohlížeč', 'Kino']);
-  });
-
-  it('the tabs carry Kino between the quick viewer and Stáhnout', async () => {
-    // plan 5C: every album with a page has a cinema, so the tag is always there
-    const tabs = anchors(await render({ album: KEY, externi: RAJCE }, 'kino'));
-    expect(tabs.map((t) => t.text)).toEqual([
-      'Album',
-      'Rychlý prohlížeč',
-      'Kino',
-      'Stáhnout z Rajčete',
-    ]);
-    expect(tabs[2]!.attrs).toContain(`href="${routes.mode(KEY, 'kino')}"`);
-    expect(tabs[2]!.attrs).not.toContain('rel=');
-    expect(tabs.map((t) => t.attrs.includes('aria-current="page"'))).toEqual([
-      false,
-      false,
-      true,
-      false,
-    ]);
-    // over the album the cinema is one way of three, none of them current
-    const over = anchors(await render({ album: KEY, externi: RAJCE }));
-    expect(over[2]!.text).toBe('Kino');
-    expect(over[2]!.attrs).not.toContain('aria-current');
+  it('in the cinema, Kino is the current one', async () => {
+    const tabs = anchors(await render('kino'));
+    expect(tabs.map((t) => t.attrs.includes('aria-current="page"'))).toEqual([false, true]);
   });
 });
 

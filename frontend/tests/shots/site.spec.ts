@@ -191,12 +191,8 @@ test.describe('the whole site', () => {
     expect(js, 'script on the wire, gzipped').toBeLessThanOrEqual(BUDGET.jsMotionBytes);
     // no library: GSAP is the hero's alone
     for (const body of scripts) expect(body.toString('utf8')).not.toMatch(/gsap|ScrollTrigger/i);
-    // the shelf, an album and its quick viewer run nothing but the head script
-    for (const path of [
-      routes.gallery,
-      routes.album('tabor-2026'),
-      routes.mode('tabor-2026', 'prohlizec'),
-    ]) {
+    // the shelf and an album's files run nothing but the head script
+    for (const path of [routes.gallery, routes.album('tabor-2026')]) {
       await open(page, path);
       const scripts = await page.evaluate(() =>
         [...document.querySelectorAll('script:not([type="application/ld+json"])')].map((script) =>
@@ -208,7 +204,7 @@ test.describe('the whole site', () => {
   });
 
   // the landing page, the downloads with their kit for the media (plan 6A), an album of 48 photos,
-  // the shelf and the quick viewer of those 48, under the logo of the bar (plans 5A and 5B); and
+  // the shelf and the files of an album, under the logo of the bar (plans 5A and 5B); and
   // the cinema, which is paper alone under that cardboard logo: its photos are projected, no print
   // (plan 5C)
   const HALL = ['paper', 'cardboard'];
@@ -218,7 +214,7 @@ test.describe('the whole site', () => {
     ['/lab/album/'],
     ['/galerie/'],
     ['/lab/police/'],
-    ['/lab/prohlizec/'],
+    ['/galerie/tabor-2026/'],
     ['/lab/kino/', HALL],
     ['/galerie/tabor-2026/kino/', HALL],
   ] as [string, string[]?][]) {

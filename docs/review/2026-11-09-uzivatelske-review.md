@@ -77,7 +77,7 @@ Doplněno týž den večer, po proklikání starého návrhu. Patří ke kroku 3
 
 ## Krok 4: stránka ročníku
 
-- [ ] **P25 · sekce Tábor 2027** zatím neřešit.
+- [ ] **P25 · sekce Tábor 2027** zatím neřešit. **2026-12-18:** majitel nechal pořadí prací na Claudovi; stránka ročníku je postavená (ADR 0033): dílna v produkci. První podoba po odhalení (hero a čtyři scény) byla podle majitele plytká; nahradil ji film, který přehrává scroll (prolog Černé perly, v labu). Položka zůstává nezaškrtnutá, dokud majitel film neuvidí.
 
 ## Nástěnka a obraz v O nás (vlastní krok po kroku 3)
 

@@ -44,5 +44,8 @@ describe('swapping the theme', () => {
     expect(current).toContain("from './year'");
     expect(current).not.toMatch(/'\.\/\d{4}\/index'/);
     expect([...folders(current)]).toEqual([...folders(source('./year.ts'))]);
+    // the film lives in a module of its own, so its styles stay off the landing page
+    expect(current).not.toContain('Film');
+    expect([...folders(source('./current-film.ts'))]).toEqual([...folders(source('./year.ts'))]);
   });
 });

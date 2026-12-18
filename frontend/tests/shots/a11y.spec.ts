@@ -16,7 +16,6 @@ const paths = [
   routes.gallery,
   routes.album(album),
   routes.photo(album, photoId(albumOf(album).fotky[0]!)),
-  routes.mode(album, 'prohlizec'),
   routes.mode(album, 'kino'),
   routes.news,
   routes.article(newestArticle().id),

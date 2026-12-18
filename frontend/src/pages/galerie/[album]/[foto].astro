@@ -2,29 +2,24 @@
 /**
  * A photo on a page of its own (components/album/PhotoPage.astro). The address is the photo's id,
  * never its place in the album (code review A3): confirming a draft or adding a photo moves no other
- * one. The print is the one its album lays out for it, worked out once per album.
+ * one. The print is the plain one the album's files show: its own shape, no filter.
  */
 import PhotoPage from '../../../components/album/PhotoPage.astro';
-import { albumInput, albumPrints } from '../../../lib/album';
 import { loadGallery } from '../../../lib/load';
-import { photoFor, photoId } from '../../../lib/photos';
+import { photoId } from '../../../lib/photos';
 import { routes } from '../../../lib/routes';
 
 export async function getStaticPaths() {
   const albums = await loadGallery();
-  return albums.flatMap((album) => {
-    const prints = albumPrints(
-      album.id,
-      album.fotky.map((foto) => albumInput(foto, photoFor(foto.soubor))),
-    );
-    return album.fotky.map((foto, i) => ({
+  return albums.flatMap((album) =>
+    album.fotky.map((foto, i) => ({
       params: { album: album.id, foto: photoId(foto) },
-      props: { album, foto, i, print: prints.get(photoId(foto))! },
-    }));
-  });
+      props: { album, foto, i },
+    })),
+  );
 }
 
-const { album, foto, i, print } = Astro.props;
+const { album, foto, i } = Astro.props;
 const page = (neighbour: { soubor: string; id?: string | undefined } | undefined) =>
   neighbour && routes.photo(album.id, photoId(neighbour));
 ---
@@ -37,6 +32,6 @@ const page = (neighbour: { soubor: string; id?: string | undefined } | undefined
   prev={page(album.fotky[i - 1])}
   next={page(album.fotky[i + 1])}
   back={routes.album(album.id)}
-  frame={print.frame}
-  filtr={print.filtr}
+  frame="classic"
+  filtr="zadny"
 />

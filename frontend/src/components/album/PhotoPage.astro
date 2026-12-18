@@ -10,6 +10,7 @@
 import cs from '../../i18n/cs.json';
 import type { Filtr, Frame } from '../../lib/album';
 import { fill } from '../../lib/format';
+import { downloadOf } from '../../lib/download';
 import { photoTransitionName } from '../../lib/photo-id';
 import { photoFor } from '../../lib/photos';
 import type { PhotoData } from '../../lib/schemas';
@@ -46,6 +47,7 @@ const ratio = printFrameRatio(format, src.width, src.height);
 const foot = format === 'classic' && foto.popisek ? CLASSIC_CAPTION_LINE : '0rem';
 const t = cs.gallery.fotka;
 const name = fill(t.nazev, { n, celkem: total, album: album.nazev });
+const file = await downloadOf(foto, src);
 ---
 
 <Layout title={pageTitle(name)} description={foto.alt} noindex lab={lab} chrome>
@@ -62,6 +64,14 @@ const name = fill(t.nazev, { n, celkem: total, album: album.nazev });
       />
     </div>
     {foto.draft && <DraftNote />}
+    <p class="photo-page__file">
+      <PaperButton class="photo-download" href={file.href} download={file.name} tiltSign={1}>
+        {cs.gallery.soubory.stahnoutFotku}
+      </PaperButton>
+      <span class="body-sm">
+        {file.name}, {file.size}
+      </span>
+    </p>
     <nav class="photo-page__nav" aria-label={t.dalsiFotky}>
       {prev && (
         <PaperButton class="photo-prev" href={prev} variant="secondary" tiltSign={-1}>
@@ -91,6 +101,15 @@ const name = fill(t.nazev, { n, celkem: total, album: album.nazev });
         max(18rem, (100svh - 20.5rem - var(--print-page-foot)) * var(--print-page-ratio))
       );
       margin-inline: auto;
+    }
+
+    .photo-page__file {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-m);
+      align-items: center;
+      justify-content: center;
+      color: var(--color-text-muted);
     }
 
     .photo-page__nav {

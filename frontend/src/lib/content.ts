@@ -52,6 +52,7 @@ export function publishedLanding(
     den: keep(landing.den),
     proRodice: published(landing.proRodice, showDrafts),
     obraz: landing.obraz,
+    momentky: published(landing.momentky ?? [], showDrafts),
   };
 }
 
@@ -355,6 +356,24 @@ export function yearPages<T extends EventData>(
       const event = byYear.get(rok);
       return event ? { rok, event: shownEvent(event, today) } : { rok };
     });
+}
+
+/** what the page of a year is made of (PRODUCT.md § Stránka ročníku) */
+export type YearStage = 'workshop' | 'story' | 'plain';
+
+/**
+ * Until the theme of a year is out, its page is the workshop where the theme is being cut, the same
+ * every year. Once it shows, the year tells its story, and keeps telling it after the camp. A camp
+ * that is over without ever showing a theme is its card and nothing else.
+ */
+export function yearStage(
+  rok: number,
+  event: Pick<EventData, 'stav'> | undefined,
+  theme: { rok: number },
+  themeShown: boolean,
+): YearStage {
+  if (theme.rok === rok && themeShown) return 'story';
+  return event?.stav === 'probehlo' ? 'plain' : 'workshop';
 }
 
 type News = { stitek: Stitek; datum: string; konani?: string };

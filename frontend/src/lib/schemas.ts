@@ -284,6 +284,17 @@ export const siteSchema = z
   })
   .strict();
 
+/** the frames a moment may lie in (components/sections/Moments.astro) */
+export const MOMENT_FRAMES = [
+  'instax',
+  'classic',
+  'film',
+  'phone',
+  'gopro',
+  'dslr',
+  'drone',
+] as const;
+
 export const landingSchema = z
   .object({
     oTabore: z
@@ -323,6 +334,25 @@ export const landingSchema = z
     obraz: z
       .object({ soubor: z.string().min(1), alt: z.string().trim().min(1) })
       .strict()
+      .optional(),
+    /**
+     * Moments on the page about us (owner, 2026-12-18): a handful of photos lying about as on a
+     * table, each in the frame its origin asks for: a print, a strip of film, a phone, a camera or
+     * a drone's controller. Six at most, so the page stays a page about the camp.
+     */
+    momentky: z
+      .array(
+        z
+          .object({
+            soubor: z.string().min(1),
+            alt: z.string().trim().min(1),
+            popisek: z.string().trim().min(1).optional(),
+            ramecek: z.enum(MOMENT_FRAMES),
+            draft,
+          })
+          .strict(),
+      )
+      .max(6)
       .optional(),
   })
   .strict();

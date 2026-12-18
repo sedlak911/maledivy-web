@@ -144,12 +144,20 @@ Vybíráš ty, nic jiného se na web nedostane. Originál zůstává jen u tebe:
 1. **Nejdřív album** v `frontend/src/content/gallery.json`. Klíč je `<typ>-<rok>` (`tabor-2026`, `vikendovka-2025`) a album má `nazev`, `typ`, `rok` a případně `externi` (odkaz na Rajče). Špatný klíč nebo článek s neznámým albem zastaví sestavení.
 2. **Fotku dej do `media/<album>/`**, u týmu do `media/tym/`. Složka `media/` je vedle `frontend/` a není v gitu, takže **si ji zálohuj**.
 3. **Řádek do `fotky`** u alba: `soubor` (`tabor-2026/nazev.jpg`) a `alt` (popis pro nevidomé), případně `ramecek` (`instax` nebo `classic`) a `filtr` (`zadny`, `teply`, `vybledly`, `cb`; instax se nefiltruje). Bez nich rozhodne web sám. Novou fotku je dobré zapsat s `draft: true`; na web jde, až ji potvrdíš (smažeš `draft`). Fotka na výšku v rozložení `ctyri` (čtyři fotky na stránce) se jinak vloží do čtverce a třetina se ořízne; chceš-li ji celou, zapiš u ní `ramecek: classic`.
-4. Adresa fotky je podle jména souboru (`/galerie/tabor-2026/nazev/`), takže přejmenování souboru adresu změní. Jméno souboru je veřejná adresa, proto do něj nepiš jméno dítěte. Kde ho soubor už má, zapiš u fotky vlastní `id`. Jména `prohlizec`, `kino` a `stahnout` jsou vyhrazená.
+4. Adresa fotky je podle jména souboru (`/galerie/tabor-2026/nazev/`), takže přejmenování souboru adresu změní. Jméno souboru je veřejná adresa, proto do něj nepiš jméno dítěte. Kde ho soubor už má, zapiš u fotky vlastní `id`. Jména `kino` a `stahnout` jsou vyhrazená.
 5. Pořadí určuje JSON.
 
 **Dnes** má `tabor-2026` jen koncepty. Dokud nepotvrdíš aspoň jednu fotku, produkce nemá stránku alba: na polici je album jen s odkazem na Rajče.
 
 Formáty: `.jpg`, `.jpeg`, `.png`, `.webp`, i velkými písmeny. HEIC z iPhonu převeď na `.jpg`, sestavení ti to řekne. Zapsaná fotka, která ve složce není, sestavení zastaví a zpráva řekne, kam patří.
+
+## Film na stránce ročníku 2027
+
+Osm vět filmu je v `frontend/src/theme/2027/story.ts`. Napsal je Claude podle tvého Dopisu od Jacka a končí náborem v Tortuze; z tábora samotného neprozrazují nic. **Potřebuju od tebe:** potvrdit je, nebo přepsat. Film se na webu ukáže, až téma přestane být `draft` (`frontend/src/theme/2027/index.ts`).
+
+## Momentky na O nás
+
+Mezi textem o táboře a týmem může ležet až šest fotek, každá v rámečku podle toho, čím vznikla: `instax`, `classic` (tisk 10 × 15), `film` (kinofilm), `phone` (telefon, hodí se fotka na výšku), `gopro`, `dslr`, `drone`. Zapisují se do `momentky` v `frontend/src/content/landing.json`: `soubor`, `alt`, případně `popisek` a `ramecek`. Dnes je tam pět ukázek s `draft: true`; produkce je neukáže. **Potřebuju od tebe:** vybrat skutečné fotky (do `media/momentky/`) a napsat k nim popisky, nebo říct, že sekci nechceš.
 
 ## Články a galerie
 

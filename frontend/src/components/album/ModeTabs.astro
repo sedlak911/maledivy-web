@@ -1,12 +1,11 @@
 ---
 /**
- * The ways to look at an album, over it on the big sheet (plan 5A, Task 6): the paper tags of the
- * camp board's filter (components/paper-tag.css), but links, since each way is a page of its own.
- * The one shown is `aria-current="page"`, told by bold and a coral line as the chosen tag of the
- * board is, never by a colour alone. In this order: Album, Rychlý prohlížeč (plan 5B), Kino (plan
- * 5C), and Stáhnout, which leads to the whole album on Rajče, so only an album that has one gets
- * it. Only an album with a page of its own has tabs, so it always has a viewer and a cinema (the
- * names of the ways are lib/photo-id.ts's ALBUM_MODES). A way with nothing to show gets no tag.
+ * The ways to look at an album, over it on the big sheet: the paper tags of the camp board's
+ * filter (components/paper-tag.css), but links, since each way is a page of its own. The one shown
+ * is `aria-current="page"`, told by bold and a coral line as the chosen tag of the board is, never
+ * by a colour alone. Two ways and no more (owner, 2026-12-18): Soubory, the album's own page, where
+ * a photo is looked at and downloaded, and Kino (lib/photo-id.ts's ALBUM_MODES). Only an album with
+ * a page of its own has tabs.
  */
 import { cutPolygon } from '../../../tools/lib/cut';
 import cs from '../../i18n/cs.json';
@@ -17,29 +16,15 @@ import '../paper-tag.css';
 interface Props {
   /** the album's key in gallery.json */
   album: string;
-  /** the whole album on Rajče */
-  externi?: string | undefined;
   /** the way this page is */
-  active: 'album' | 'prohlizec' | 'kino';
+  active: 'soubory' | 'kino';
 }
 
-const { album, externi, active } = Astro.props;
+const { album, active } = Astro.props;
 
 const tabs = [
-  { mode: 'album', href: routes.album(album), text: cs.gallery.rezim.album },
-  { mode: 'prohlizec', href: routes.mode(album, 'prohlizec'), text: cs.gallery.rezim.prohlizec },
+  { mode: 'soubory', href: routes.album(album), text: cs.gallery.rezim.soubory },
   { mode: 'kino', href: routes.mode(album, 'kino'), text: cs.gallery.rezim.kino },
-  ...(externi
-    ? [
-        {
-          mode: 'stahnout',
-          href: externi,
-          text: cs.gallery.rezim.stahnout,
-          // where it leads, for the ears; the eyes have the Rajče line under the album too
-          where: cs.gallery.rezim.stahnoutOdkud,
-        },
-      ]
-    : []),
 ];
 const seed = hash32(`mode-tabs-${album}`);
 ---
@@ -52,16 +37,12 @@ const seed = hash32(`mode-tabs-${album}`);
           class="paper-tag"
           href={tab.href}
           aria-current={tab.mode === active ? 'page' : undefined}
-          rel={tab.mode === 'stahnout' ? 'noopener' : undefined}
           style={`--tilt-sign: ${k % 2 ? -1 : 1}; ${texOffset(seed + k)}; --paper-tag-cut: ${cutPolygon(seed + k)}`}
         >
           <span class="paper-tag__lift" aria-hidden="true">
             <span class="paper-tag__paper" />
           </span>
-          <span class="paper-tag__text">
-            {tab.text}
-            {tab.where && <span class="visually-hidden">{` ${tab.where}`}</span>}
-          </span>
+          <span class="paper-tag__text">{tab.text}</span>
         </a>
       </li>
     ))}
@@ -71,15 +52,6 @@ const seed = hash32(`mode-tabs-${album}`);
   @layer components {
     .mode-tabs .paper-tags {
       align-items: center;
-    }
-    .mode-tabs li:last-child:has([rel='noopener']) {
-      margin-inline-start: auto;
-    }
-    .mode-tabs [rel='noopener'] .paper-tag__lift {
-      display: none;
-    }
-    .mode-tabs [rel='noopener'] .paper-tag__text {
-      text-decoration: underline;
     }
 
     @media (max-width: 34rem) {

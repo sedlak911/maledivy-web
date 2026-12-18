@@ -21,7 +21,7 @@ const photos = album.photos.map((foto) => ({ foto, image: photoFor(foto.soubor) 
 <Layout title="lab / kino — Maledivy" lab chrome>
   <Sheet>
     <h1 class="display-lg">{album.nazev}</h1>
-    <ModeTabs album={album.key} externi={album.externi} active="kino" />
+    <ModeTabs album={album.key} active="kino" />
     <Cinema album={album.key} photos={photos} />
   </Sheet>
 </Layout>

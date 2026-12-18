@@ -3,7 +3,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from './base';
-import { ALBUM_MODES, photoId } from '../../src/lib/photo-id';
+import { photoId } from '../../src/lib/photo-id';
 import { routes } from '../../src/lib/routes';
 import { productionDir } from './helpers';
 import { type Album, albumOf, content, cs, draftPhotos, open } from './site-fixtures';
@@ -39,41 +39,22 @@ test.describe('the gallery', () => {
     }
   });
 
-  test('a quick viewer exists for an album with a page and carries noindex', async ({ page }) => {
-    // plan 5B: /galerie/<album>/prohlizec/ is there for every album with a page of its own, and
-    // only for those; the lab build served here shows the drafts, so tabor-2026 has one
-    const albums = Object.entries(content('gallery') as Record<string, Album>);
-    for (const [id, album] of albums) {
-      const status = (await page.request.get(routes.mode(id, 'prohlizec'))).status();
-      expect(status, id).toBe(album.fotky.length > 0 ? 200 : 404);
-    }
-    const viewer = routes.mode('tabor-2026', 'prohlizec');
-    await open(page, viewer);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /\bnoindex\b/);
-    await expect(page.locator('main h1')).toHaveText(albumOf('tabor-2026').nazev);
-    await expect(page.locator('main .quick-viewer li')).toHaveCount(
-      albumOf('tabor-2026').fotky.length,
-    );
-    // all the albums under it, as under an album
+  test('the quick viewer is gone: an album is its files and its cinema', async ({ page }) => {
+    // owner, 2026-12-18: two ways to look at an album and no more
+    expect((await page.request.get('/galerie/tabor-2026/prohlizec/')).status()).toBe(404);
+    await open(page, routes.album('tabor-2026'));
+    await expect(page.locator('main .files__file')).toHaveCount(albumOf('tabor-2026').fotky.length);
+    // all the albums under it
     await expect(page.locator(`main a[href="${routes.gallery}"]`)).toHaveText(
       cs.gallery.vsechnaAlba,
     );
     // CSS only (ADR 0009): no script but the head one
     const scripts = await page.evaluate(() =>
-      [...document.scripts].map((script) => script.getAttribute('src')),
+      [...document.querySelectorAll('script:not([type="application/ld+json"])')].map((script) =>
+        script.getAttribute('src'),
+      ),
     );
     expect(scripts).toEqual([null]);
-
-    // production leaves the drafts out: an album has a viewer there only with a published photo,
-    // and today none has one, so none is built; and the sitemap never lists a viewer
-    const DIST = productionDir();
-    for (const [id, album] of albums) {
-      const own = album.fotky.some((foto) => !foto.draft);
-      expect(existsSync(`${DIST}/galerie/${id}/prohlizec/index.html`), id).toBe(own);
-    }
-    const sitemap = readFileSync(`${DIST}/sitemap.xml`, 'utf8');
-    expect(sitemap).toContain(`${routes.gallery}<`);
-    for (const mode of ALBUM_MODES) expect(sitemap, mode).not.toContain(`/${mode}/`);
   });
 
   test('a cinema exists for an album with a page and carries noindex', async ({ page }) => {
@@ -170,17 +151,14 @@ test.describe('the gallery', () => {
     for (const name of drafts) expect(html, name).not.toContain(`/${name}.`);
   });
 
-  test('an album with photos lays them in the album and still leads to Rajče', async ({ page }) => {
+  test('an album with photos lists them as files and still leads to Rajče', async ({ page }) => {
     await open(page, '/galerie/tabor-2026/');
-    await expect(page.locator('.album .m-instax')).toHaveCount(albumOf('tabor-2026').fotky.length);
+    await expect(page.locator('.files .m-instax')).toHaveCount(albumOf('tabor-2026').fotky.length);
     await expect(page.locator('.clothesline')).toHaveCount(0);
-    // Stáhnout over the album, and the whole album on Rajče under it, both leaving the same way
-    await expect(page.locator('main .mode-tabs a[href*="rajce"]')).toHaveCount(1);
-    await expect(page.locator('main a[href*="rajce"]')).toHaveCount(2);
-    await expect(page.locator('main a[href*="rajce"][rel="noopener"]')).toHaveCount(2);
-    // a draft says so once, on the sheet above the pages; its own page names it
+    // the whole album on Rajče, once
+    await expect(page.locator('main a[href*="rajce"][rel="noopener"]')).toHaveCount(1);
+    // a draft says so once, on the sheet above the files; its own page names it
     await expect(page.locator('main .draft-note')).toHaveCount(draftPhotos('tabor-2026') ? 1 : 0);
-    await expect(page.locator('.album-page .draft-note')).toHaveCount(0);
   });
 
   test('one page per photo: shareable, with back and neighbours', async ({ page }) => {
@@ -279,7 +257,7 @@ test.describe('the gallery', () => {
       });
     });
     await open(page, '/galerie/tabor-2026/');
-    await page.locator('.album .m__link').nth(1).click();
+    await page.locator('.files .m__link').nth(1).click();
     await page.waitForURL('**/galerie/tabor-2026/sample-drone/');
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { ran?: boolean }).ran))
@@ -295,7 +273,7 @@ test.describe('the gallery', () => {
       });
     });
     await open(page, '/galerie/tabor-2026/');
-    await page.locator('.album .m__link').nth(1).click();
+    await page.locator('.files .m__link').nth(1).click();
     await page.waitForURL('**/galerie/tabor-2026/sample-drone/');
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { ran?: boolean }).ran))

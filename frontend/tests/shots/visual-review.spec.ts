@@ -19,7 +19,8 @@ test('photo articles have a readable album link on small screens', async ({ page
 
 test('the previous price is secondary and carries its year', async ({ page }) => {
   test.skip(!camp.cena || camp.cena.rok === camp.rok, 'only while the old price is shown');
-  await open(page, routes.year(camp.rok));
+  // the card of the camp: on the landing page (the lab shows the year's page as its film)
+  await open(page, routes.home);
   const price = page.locator('.event-card__fact').filter({ hasText: 'Cena' });
   await expect(price.locator('.display-sm')).toHaveText('Upřesníme');
   await expect(price.locator('.event-card__note')).toContainText(String(camp.cena.rok));
@@ -37,8 +38,10 @@ test('projection has a counter, full width on phones and an opaque slide backing
   expect(await slide.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
     'rgba(0, 0, 0, 0)',
   );
+  // a phone gives the photo the whole window; a wide window has the house, the wall at its sides
+  const { width } = page.viewportSize()!;
   expect((await slide.boundingBox())!.width).toBeGreaterThanOrEqual(
-    page.viewportSize()!.width - 10,
+    width < 48 * 16 ? width - 10 : width * 0.85,
   );
   await page.keyboard.press('Escape');
 });

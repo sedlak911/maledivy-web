@@ -68,10 +68,22 @@
         "nadpis": "Storno",
         "text": ["Když se odhlásíte, vrátíme z ceny:"],
         "radky": [
-          { "kdy": "do konce dubna", "vracime": "100 %" },
-          { "kdy": "do konce května", "vracime": "50 %" },
-          { "kdy": "do konce června", "vracime": "25 %" },
-          { "kdy": "od července", "vracime": "nic" }
+          {
+            "kdy": "do konce dubna",
+            "vracime": "100 %"
+          },
+          {
+            "kdy": "do konce května",
+            "vracime": "50 %"
+          },
+          {
+            "kdy": "do konce června",
+            "vracime": "25 %"
+          },
+          {
+            "kdy": "od července",
+            "vracime": "nic"
+          }
         ],
         "poznamka": "Takhle to platilo v roce 2026.",
         "razitko": true
@@ -119,6 +131,43 @@
         "text": [
           "Adresa na tábor: jméno a příjmení dítěte, Dětský tábor MaléDivy, Borač, 592 61, pošta Doubravník."
         ]
+      }
+    ],
+    "momentky": [
+      {
+        "soubor": "sample-phone.JPG",
+        "alt": "Ukázka: fotka z telefonu",
+        "popisek": "Ukázka: z telefonu vedoucího",
+        "ramecek": "phone",
+        "draft": true
+      },
+      {
+        "soubor": "sample-instax.jpg",
+        "alt": "Ukázka: západ slunce nad mořem",
+        "popisek": "Ukázka",
+        "ramecek": "instax",
+        "draft": true
+      },
+      {
+        "soubor": "sample-classic.jpg",
+        "alt": "Ukázka: fotka na kinofilmu",
+        "popisek": "Ukázka: z kinofilmu",
+        "ramecek": "film",
+        "draft": true
+      },
+      {
+        "soubor": "sample-gopro.jpg",
+        "alt": "Ukázka: akce ve vodě",
+        "popisek": "Ukázka: z kamery u vody",
+        "ramecek": "gopro",
+        "draft": true
+      },
+      {
+        "soubor": "sample-drone.jpg",
+        "alt": "Ukázka: tábořiště z výšky",
+        "popisek": "Ukázka: z dronu",
+        "ramecek": "drone",
+        "draft": true
       }
     ]
   }

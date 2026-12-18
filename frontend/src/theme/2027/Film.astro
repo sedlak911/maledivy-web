@@ -1,0 +1,569 @@
+---
+/**
+ * The film of 2027 (PRODUCT.md § Stránka ročníku, ADR 0033): how a merchant ship became the Black
+ * Pearl, the prologue of the camp's story. The stage stays in the window and the scroll plays it:
+ * a bright day, the brand, the fire, down to the bottom of the sea and up again in the morning,
+ * then the camera rises until the sea is a spot on a map and the ship sets her course for the
+ * port where the crew is hired. The last shot holds the way to the application.
+ *
+ * As it stands here, without the script, it is the first picture and the whole story as plain
+ * text. The film keeps its own time of day and takes none from the page (film-art.ts).
+ */
+import DraftNote from '../../components/DraftNote.astro';
+import Paper from '../../components/materials/Paper.astro';
+import PaperButton from '../../components/PaperButton.astro';
+import cs from '../../i18n/cs.json';
+import { art, ROUTE } from './film-art';
+import { theme } from './index';
+import { story } from './story';
+
+interface Props {
+  /** the page's H1: the camp's name */
+  name: string;
+  /** the way to apply, or to ask while registration is not open */
+  cta: { text: string; href: string };
+  /** where the camp's figures are */
+  factsHref: string;
+}
+
+const { name, cta, factsHref } = Astro.props;
+const t = cs.film;
+const bg = (image: string) => `background-image:url("${image}")`;
+const at = ([x, y]: readonly [number, number]) =>
+  `inset-inline-start:${x}%;inset-block-start:${y}%`;
+const [start] = ROUTE;
+const port = ROUTE[ROUTE.length - 1]!;
+---
+
+<section
+  class="film"
+  aria-labelledby="film-nadpis"
+  data-theme-sample={theme.draft ? '' : undefined}
+>
+  <div class="film__stage">
+    <div class="film__map" aria-hidden="true">
+      <div class="film__on-map film__route" style={bg(art.route(ROUTE))}></div>
+      <div class="film__on-map film__island film__island--a" style={bg(art.island(0))}></div>
+      <div class="film__on-map film__island film__island--b" style={bg(art.island(1))}></div>
+      <div class="film__on-map film__compass" style={bg(art.compass)}></div>
+      <div class="film__spot" style={at(port)}>
+        <div class="film__on-map film__cross" style={bg(art.cross)}></div>
+        <span class="film__port note">{story.pristav}</span>
+      </div>
+      <div class="film__spot" style={at(start)}>
+        <div class="film__on-map film__boat" style={bg(art.shipTop)}></div>
+      </div>
+    </div>
+
+    <div class="film__view" aria-hidden="true">
+      <div class="film__sky" style={bg(art.skyDay)}></div>
+      <div class="film__sky film__sky--dusk" style={bg(art.skyDusk)}></div>
+      <div class="film__sky film__sky--night" style={bg(art.skyNight)}></div>
+      <div class="film__sky film__sky--dawn" style={bg(art.skyDawn)}></div>
+      <div class="film__piece film__sun" style={bg(art.sun)}></div>
+      <div class="film__piece film__moon" style={bg(art.moon)}></div>
+      <div class="film__world">
+        <div class="film__piece film__cloud film__cloud--a" style={bg(art.cloud)}></div>
+        <div class="film__piece film__cloud film__cloud--b" style={bg(art.cloud)}></div>
+        <div class="film__piece film__wave film__wave--back" style={bg(art.waveBack)}></div>
+        <div class="film__piece film__water" style={bg(art.water)}></div>
+        <div class="film__berth">
+          <div class="film__ship">
+            <div class="film__bob">
+              <div class="film__piece film__ship-look" style={bg(art.shipMerchant)}></div>
+              <div
+                class="film__piece film__ship-look film__ship-look--black"
+                style={bg(art.shipBlack)}
+              ></div>
+              <div class="film__piece film__flame film__flame--a" style={bg(art.flame)}></div>
+              <div class="film__piece film__flame film__flame--b" style={bg(art.flame)}></div>
+              <div class="film__piece film__flame film__flame--c" style={bg(art.flame)}></div>
+            </div>
+          </div>
+        </div>
+        <div class="film__piece film__bubbles" style={bg(art.bubbles)}></div>
+        <div class="film__piece film__wave film__wave--front" style={bg(art.waveFront)}></div>
+        <div class="film__piece film__seabed" style={bg(art.seabed)}></div>
+        <div class="film__piece film__arms" style={bg(art.arms)}></div>
+      </div>
+      <div class="film__piece film__brand" style={bg(art.brand)}></div>
+    </div>
+
+    <div class="film__words">
+      <Paper
+        color="parchment"
+        lift={2}
+        tilt="xs"
+        tiltSign={-1}
+        seed={theme.rok * 7}
+        class="film__label"
+      >
+        <div class="film__text">
+          {theme.draft && <DraftNote />}
+          <h1 class="display-sm" id="film-nadpis">
+            {name}
+          </h1>
+          <ol class="film__shots">
+            {story.zabery.map((line) => (
+              <li class="film__shot body">{line}</li>
+            ))}
+          </ol>
+          <div class="film__foot">
+            <p class="film__hint note">{t.napoveda}</p>
+            <p class="film__actions">
+              <PaperButton href={cta.href} variant="primary" tiltSign={-1} seed={theme.rok * 7 + 1}>
+                {cta.text}
+              </PaperButton>
+              <a href={factsHref}>{t.udaje}</a>
+            </p>
+          </div>
+        </div>
+      </Paper>
+    </div>
+    <a class="film__skip body-sm" href="#film-konec">
+      {t.preskocit}
+    </a>
+  </div>
+  <div class="film__end" id="film-konec"></div>
+</section>
+
+<script>
+  // one tag for the page; nothing runs on import (code review K3)
+  import { initFilm } from '../../scripts/film';
+  import { run } from '../../scripts/run';
+  import { film2027 } from './film';
+
+  run([['initFilm', () => initFilm(film2027)]]);
+</script>
+
+<style>
+  @layer components {
+    /* full bleed on the big sheet; live, it is as long as the film takes to scroll through */
+    .film {
+      position: relative;
+      z-index: var(--z-sheet);
+    }
+
+    .film__stage {
+      display: grid;
+      gap: var(--space-l);
+      justify-items: center;
+      padding-block: var(--space-l) var(--space-xl);
+    }
+
+    /* the picture: a window on a world three windows tall, the sea's surface in the first */
+    .film__view {
+      position: relative;
+      inline-size: 100%;
+      aspect-ratio: 16 / 9;
+      max-block-size: 70svh;
+      overflow: clip;
+    }
+
+    .film__sky,
+    .film__world,
+    .film__piece,
+    .film__on-map {
+      position: absolute;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 100% 100%;
+    }
+
+    .film__sky {
+      inset: 0;
+    }
+
+    .film__sky--dusk,
+    .film__sky--night,
+    .film__sky--dawn,
+    .film__moon,
+    .film__ship-look--black {
+      opacity: 0;
+    }
+
+    .film__brand,
+    .film__flame,
+    .film__bubbles {
+      visibility: hidden;
+    }
+
+    .film__world {
+      inset: 0 0 auto;
+      block-size: 300%;
+    }
+
+    .film__sun {
+      inset-block-start: 8%;
+      inset-inline-start: 38%;
+      inline-size: 14vmin;
+      aspect-ratio: 1;
+    }
+
+    .film__moon {
+      inset-block-start: 9%;
+      inset-inline-end: 14%;
+      inline-size: 12vmin;
+      aspect-ratio: 1;
+    }
+
+    .film__cloud {
+      aspect-ratio: 515 / 252;
+    }
+
+    .film__cloud--a {
+      inset-block-start: 2.5%;
+      inset-inline-start: 6%;
+      inline-size: 24%;
+    }
+
+    .film__cloud--b {
+      inset-block-start: 6%;
+      inset-inline-start: 58%;
+      inline-size: 17%;
+    }
+
+    /* the surface lies at 68 % of the first window, 22.67 % of the world */
+    .film__wave {
+      inset-inline: -2%;
+    }
+
+    .film__wave--back {
+      inset-block-start: 21%;
+      block-size: 4%;
+    }
+
+    .film__water {
+      inset: 23.4% -2% 0;
+    }
+
+    .film__wave--front {
+      inset-block-start: 21.9%;
+      block-size: 7%;
+    }
+
+    /* the ship is moored at the surface: 84 % of her height is above her waterline */
+    .film__berth {
+      position: absolute;
+      inset-block-start: 22.67%;
+      inset-inline-start: 50%;
+      inline-size: clamp(10rem, 46vmin, 24rem);
+      translate: -50% -84%;
+    }
+
+    .film__ship,
+    .film__bob {
+      position: relative;
+      aspect-ratio: 200 / 178;
+    }
+
+    .film__ship-look {
+      inset: 0;
+    }
+
+    .film__flame {
+      inline-size: 16%;
+      aspect-ratio: 100 / 120;
+      transform-origin: 50% 100%;
+    }
+
+    .film__flame--a {
+      inset-block-start: 12%;
+      inset-inline-start: 26%;
+    }
+
+    .film__flame--b {
+      inset-block-start: -2%;
+      inset-inline-start: 43%;
+      inline-size: 20%;
+    }
+
+    .film__flame--c {
+      inset-block-start: 8%;
+      inset-inline-start: 62%;
+    }
+
+    .film__bubbles {
+      inset-block-start: 34%;
+      inset-inline-start: 46%;
+      inline-size: 8%;
+      block-size: 30%;
+    }
+
+    .film__seabed {
+      inset: auto -2% 0;
+      block-size: 9%;
+    }
+
+    .film__arms {
+      inset-block-end: 3%;
+      inset-inline-end: 0;
+      inline-size: min(62%, 78vmin);
+      aspect-ratio: 1;
+    }
+
+    .film__brand {
+      inset-block-start: 5%;
+      inset-inline-start: 50%;
+      inline-size: 26vmin;
+      aspect-ratio: 1;
+      margin-inline-start: -13vmin;
+    }
+
+    /* the map of the last shot: it lies under the picture and shows once the picture shrinks */
+    .film__map {
+      display: none;
+    }
+
+    .film__island--a {
+      inset-block-start: 12%;
+      inset-inline-start: 8%;
+      inline-size: clamp(8rem, 26%, 20rem);
+      aspect-ratio: 200 / 140;
+    }
+
+    .film__island--b {
+      inset-block-start: 14%;
+      inset-inline-end: 6%;
+      inline-size: clamp(9rem, 30%, 24rem);
+      aspect-ratio: 200 / 140;
+    }
+
+    .film__route {
+      inset: 0;
+    }
+
+    .film__compass {
+      inset-block-end: 10%;
+      inset-inline-end: 8%;
+      inline-size: clamp(4rem, 12vmin, 8rem);
+      aspect-ratio: 1;
+    }
+
+    /* a point of the route: what marks it is centred on it */
+    .film__spot {
+      position: absolute;
+      inline-size: 0;
+      block-size: 0;
+    }
+
+    .film__cross {
+      inset-block-start: -1.25rem;
+      inset-inline-start: -1.25rem;
+      inline-size: 2.5rem;
+      aspect-ratio: 1;
+    }
+
+    .film__port {
+      position: absolute;
+      inset-block-end: 1.5rem;
+      inset-inline-start: -3rem;
+      inline-size: 6rem;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .film__boat {
+      inset-block-start: -3rem;
+      inset-inline-start: -1.5rem;
+      inline-size: 3rem;
+      aspect-ratio: 60 / 120;
+      visibility: hidden;
+    }
+
+    .film__words {
+      inline-size: min(100% - 2 * var(--sheet-pad-inline), 40rem);
+    }
+
+    .film :global(.film__label) {
+      --paper-pad: var(--space-s) var(--space-m);
+    }
+
+    .film__text {
+      display: grid;
+      gap: var(--space-s);
+    }
+
+    .film__shots {
+      display: grid;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .film__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-m);
+      align-items: center;
+    }
+
+    /* the hint and the skip belong to the running film alone */
+    .film__hint,
+    .film__skip {
+      display: none;
+    }
+
+    /* ——— live: the script found a browser that can play it (scripts/film.ts) ——— */
+
+    .film--live {
+      block-size: 820svh;
+    }
+
+    .film--live .film__stage {
+      position: sticky;
+      inset-block-start: calc(var(--sheet-stop) - var(--space-m));
+      display: block;
+      block-size: calc(100svh - var(--sheet-stop) + var(--space-m));
+      padding: 0;
+      overflow: clip;
+    }
+
+    .film--live .film__view {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+      max-block-size: none;
+    }
+
+    .film--live .film__map {
+      position: absolute;
+      inset: 0;
+      display: block;
+      visibility: hidden;
+      background-color: var(--paper-parchment);
+      background-image: var(--sheet-paper);
+      background-size: auto, var(--tex-size);
+      background-blend-mode: normal, var(--tex-blend);
+    }
+
+    /* one line at a time, each in the place of the last */
+    .film--live .film__words {
+      position: absolute;
+      inset-block-end: var(--space-l);
+      inset-inline-start: max(var(--sheet-pad-inline), calc(50% - 36rem));
+      inline-size: min(100% - 2 * var(--sheet-pad-inline), 24rem);
+    }
+
+    /* on a wide window the ship keeps clear of the words */
+    @media (min-width: 48rem) {
+      .film--live .film__berth {
+        inset-inline-start: 62%;
+      }
+    }
+
+    .film--live .film__shot,
+    .film--live .film__hint,
+    .film--live .film__actions {
+      grid-area: 1 / 1;
+    }
+
+    .film--live .film__shot {
+      visibility: hidden;
+    }
+
+    .film--live .film__shot:first-child {
+      visibility: visible;
+    }
+
+    .film--live .film__foot {
+      display: grid;
+      align-items: center;
+      min-block-size: 3rem;
+    }
+
+    .film--live .film__hint {
+      display: block;
+    }
+
+    .film--live .film__actions {
+      visibility: hidden;
+    }
+
+    .film--live .film__skip {
+      position: absolute;
+      inset-block-start: var(--space-m);
+      inset-inline-end: var(--sheet-pad-inline);
+      display: block;
+      padding: var(--space-2xs) var(--space-xs);
+      background-color: var(--paper-cream);
+      color: var(--color-text);
+    }
+
+    /* a jump here lands on the film's last picture: one window before the film lets go */
+    .film__end {
+      position: absolute;
+      inset-block-end: 0;
+      block-size: 100svh;
+      inline-size: 1px;
+      pointer-events: none;
+    }
+
+    /* the ship rides the swell and the fire flickers; Animace off turns the whole film off */
+    @keyframes film-bob {
+      from {
+        translate: 0 0;
+        rotate: -1.2deg;
+      }
+
+      to {
+        translate: 0 -4px;
+        rotate: 1.2deg;
+      }
+    }
+
+    @keyframes film-flicker {
+      from {
+        rotate: -3deg;
+        scale: 0.96 1;
+      }
+
+      to {
+        rotate: 3deg;
+        scale: 1.04 1.08;
+      }
+    }
+
+    .film--live .film__bob {
+      animation: film-bob var(--loop-ride) var(--ease-sway) infinite alternate;
+    }
+
+    .film--live .film__flame {
+      animation: film-flicker calc(var(--loop-flame) / 3) var(--ease-sway) infinite alternate;
+    }
+
+    /* a phone has no room for words over the picture: the picture ends above them and the words
+       lie under it on the big sheet, as subtitles do */
+    @media (max-width: 48rem) {
+      .film--live .film__view,
+      .film--live .film__map {
+        inset-block-end: 15.5rem;
+      }
+
+      .film--live .film__words {
+        inset-block: auto var(--space-xs);
+        inset-inline: var(--space-s);
+        inline-size: auto;
+      }
+
+      .film--live .film__text {
+        min-block-size: 10.5rem;
+        align-content: start;
+        gap: var(--space-2xs);
+      }
+
+      .film :global(.film__label) {
+        --paper-pad: var(--space-xs) var(--space-s);
+      }
+
+      .film--live .film__foot {
+        min-block-size: 0;
+      }
+
+      .film--live .film__hint {
+        display: none;
+      }
+    }
+  }
+</style>

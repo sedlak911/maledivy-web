@@ -4,13 +4,13 @@
  */
 
 /**
- * The ways to view an album, each a page next to its photos at /galerie/<album>/<mode>/ (plans 5B
- * and 5C), so no photo may go by one of these names: lib/schemas.ts stops the build on it, the
- * addresses are routes.mode and the sitemap leaves them out (tools/sitemap.ts). Stáhnout leads to
- * Rajče and has no page, but its name is kept for one. The one place these names are written
- * (code review Z37).
+ * The ways to view an album besides its own page of files, each a page next to its photos at
+ * /galerie/<album>/<mode>/ (plan 5C), so no photo may go by one of these names: lib/schemas.ts
+ * stops the build on it, the addresses are routes.mode and the sitemap leaves them out
+ * (tools/sitemap.ts). The cinema is the only one (owner, 2026-12-18); `stahnout` has no page, but
+ * its name is kept for one. The one place these names are written (code review Z37).
  */
-export const ALBUM_MODES = ['prohlizec', 'kino', 'stahnout'] as const;
+export const ALBUM_MODES = ['kino', 'stahnout'] as const;
 export type AlbumMode = (typeof ALBUM_MODES)[number];
 
 /**

@@ -195,7 +195,7 @@ test('every photo leads to its own page and back', async ({ page }) => {
     id?: string;
   }[];
   await open(page, routes.album(album));
-  const first = page.locator('.album .m__link').first();
+  const first = page.locator('.files .m__link').first();
   await expect(first).toHaveAttribute('href', routes.photo(album, photoId(fotky[0]!)));
   await first.click();
   await page.waitForURL(`**${routes.photo(album, photoId(fotky[0]!))}`);
@@ -203,13 +203,15 @@ test('every photo leads to its own page and back', async ({ page }) => {
   await expect(back).toHaveCount(1);
   await back.click();
   await page.waitForURL(`**${routes.album(album)}`);
-  await expect(page.locator('.album .m__link')).toHaveCount(fotky.length);
+  await expect(page.locator('.files .m__link')).toHaveCount(fotky.length);
 });
 
-test('the photo page shows the print the album chose', async ({ page }) => {
+test('the photo page shows the print its file has: its own shape and no filter', async ({
+  page,
+}) => {
   const album = 'tabor-2026';
   await open(page, routes.album(album));
-  const chosen = await page.locator('.album .m-instax').evaluateAll((prints) =>
+  const chosen = await page.locator('.files .m-instax').evaluateAll((prints) =>
     prints.map((print) => ({
       href: print.querySelector('.m__link')!.getAttribute('href')!,
       classic: print.classList.contains('m-instax--classic'),
@@ -817,380 +819,114 @@ test('on a phone a title fits its cover beside the print, which covers none of i
   }
 });
 
-test('the tabs over an album: Album is current, Stáhnout leaves for Rajče', async ({ page }) => {
-  const album = realAlbums().find((a) => a.id === 'tabor-2026')!;
-  expect(album.externi).toBeTruthy();
-  await open(page, routes.album(album.id));
-  const tabs = page.locator('main .mode-tabs a');
-  await expect(tabs).toHaveCount(4);
-  const current = tabs.nth(0);
-  await expect(current).toHaveText('Album');
-  await expect(current).toHaveAttribute('href', routes.album(album.id));
-  await expect(current).toHaveAttribute('aria-current', 'page');
-  const download = tabs.nth(3);
-  await expect(download).toHaveText(/^Stáhnout/);
-  await expect(download).toHaveAttribute('href', album.externi!);
-  await expect(download).toHaveAttribute('rel', /\bnoopener\b/);
-  expect(await download.getAttribute('aria-current')).toBeNull();
-  // the current one is told by more than a colour, as on the board's filter
-  const weights = await tabs.evaluateAll((links) =>
-    links.map((a) => Number(getComputedStyle(a.querySelector('.paper-tag__text')!).fontWeight)),
-  );
-  expect(weights[0]).toBeGreaterThan(weights[1]!);
-  // over the album, on the big sheet
-  const tabsBox = (await page.locator('main .mode-tabs').boundingBox())!;
-  const albumBox = (await page.locator('main .album').boundingBox())!;
-  expect(tabsBox.y + tabsBox.height).toBeLessThan(albumBox.y);
-  await expect(page.locator('.album .mode-tabs')).toHaveCount(0);
-
-  // an album with no Rajče has nothing to download (lab/album)
-  await open(page);
-  await expect(page.locator('#album-jedna .mode-tabs a')).toHaveText([
-    'Album',
-    'Rychlý prohlížeč',
-    'Kino',
-  ]);
-});
-
 /**
- * The quick viewer (plan 5B, Task 2): every photo of an album one under another, each a classic
- * print in its own shape that lies still and leads nowhere, so nothing has to be opened or leafed
- * through. First on the lab's album of 48 photos (lab/prohlizec), then on the real album as the
- * lab build shows it, its drafts included.
+ * The files of an album (owner, 2026-12-18): every photo a small print with the name of its file
+ * and an arrow that downloads it, under two tabs and no more, Soubory and Kino. On the real album
+ * as the lab build shows it, its drafts included.
  */
-const VIEWER_LAB = '/lab/prohlizec/';
 const LONG = labAlbums[0];
 const REAL = 'tabor-2026';
-const realViewer = () => routes.mode(REAL, 'prohlizec');
 const realPhotos = () =>
   realAlbums()
     .find((a) => a.id === REAL)!
     .fotky.map((foto) => ({ ...foto, id: photoId(foto) }));
 
-const viewerPrints = (page: Page) =>
-  page.locator('main .quick-viewer li').evaluateAll((items) =>
-    items.map((li) => {
-      const print = li.querySelector('.m-instax')!;
-      return {
-        id: li.id,
-        alt: li.querySelector('img')?.getAttribute('alt') ?? null,
-        caption:
-          li
-            .querySelector('figcaption')
-            ?.textContent?.replace(/\u00a0/g, ' ')
-            .trim() ?? null,
-        classes: print.className,
-        links: li.querySelectorAll('a').length + (li.closest('a') ? 1 : 0),
-        filtered: [...li.querySelector('.m__photo')!.classList].some((c) =>
-          c.startsWith('m__photo--'),
-        ),
-        imgFilter: getComputedStyle(li.querySelector('img')!).filter,
-        fasteners: li.querySelectorAll('.m__fastener').length,
-        prints: li.querySelectorAll('.m-instax').length,
-      };
-    }),
-  );
-
-/** the column of the sheet, inside its padding: what no print may be wider than */
-const columnWidth = (page: Page) =>
-  page.locator('main .sheet').evaluate((sheet) => {
-    const css = getComputedStyle(sheet);
-    return sheet.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
-  });
-
-test('the quick viewer shows every photo of the album, in its order, once', async ({ page }) => {
-  for (const [path, photos] of [
-    [VIEWER_LAB, LONG.photos],
-    [realViewer(), realPhotos()],
-  ] as const) {
-    await open(page, path);
-    const prints = await viewerPrints(page);
-    expect(
-      prints.map((p) => p.id),
-      path,
-    ).toEqual(photos.map((p) => p.id));
-    expect(new Set(prints.map((p) => p.id)).size, path).toBe(photos.length);
-    prints.forEach((print, i) => {
-      const photo = photos[i]!;
-      const name = `${path}#${print.id}`;
-      expect(print.prints, name).toBe(1);
-      expect(print.alt, name).toBe(photo.alt);
-      // its caption is the photo's own, or none
-      expect(print.caption, name).toBe(photo.popisek ?? null);
-      // a classic print in its own shape, lying still on the sheet: no filter, no lean, no tape
-      expect(print.classes, name).toMatch(/\bm-instax--classic\b/);
-      expect(print.classes, name).toMatch(/\blift-1\b/);
-      expect(print.classes, name).toMatch(/\bcast-1\b/);
-      expect(print.classes, name).toMatch(/\bstatic\b/);
-      expect(print.classes, name).toMatch(/\btilt-none\b/);
-      expect(print.classes, name).toMatch(/\bfastener-none\b/);
-      expect(print.fasteners, name).toBe(0);
-      expect(print.filtered, name).toBe(false);
-      expect(print.imgFilter, name).toBe('none');
-      // and no link: its own page stays for sharing
-      expect(print.classes, name).not.toMatch(/\bis-link\b/);
-      expect(print.links, name).toBe(0);
-    });
-    // a draft is said once, over the strip, never at a print
-    const drafts = photos.some((p) => 'draft' in p && p.draft);
-    await expect(page.locator('main .draft-note'), path).toHaveCount(drafts ? 1 : 0);
-    await expect(page.locator('.quick-viewer li .draft-note'), path).toHaveCount(0);
-    if (drafts) {
-      const note = (await page.locator('main .draft-note').boundingBox())!;
-      const strip = (await page.locator('.quick-viewer ol').boundingBox())!;
-      expect(note.y + note.height, path).toBeLessThanOrEqual(strip.y);
-    }
-  }
-});
-
-test('the quick viewer asks for the width its photos show at on a small tablet (640 px)', async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name !== 'mobile-390',
-    'one project is enough: sizes reads the viewport',
-  );
-  await page.setViewportSize({ width: 640, height: 900 });
-  await open(page, VIEWER_LAB);
-  const pictures = await page.locator('main .quick-viewer img').evaluateAll((imgs) =>
-    imgs.map((img) => ({
-      sizes: img.getAttribute('sizes'),
-      shown: (img as HTMLImageElement).offsetWidth,
-    })),
-  );
-  expect(pictures).toHaveLength(LONG.photos.length);
-  for (const [i, p] of pictures.entries()) {
-    const said = (await sizesInPx(page, p.sizes!))!;
-    expect(said / p.shown, `photo ${i + 1}: sizes ${said} for ${p.shown} px`).toBeGreaterThan(0.95);
-    expect(said / p.shown, `photo ${i + 1}: sizes ${said} for ${p.shown} px`).toBeLessThan(1.25);
-  }
-});
-
-test('only the first photo of the quick viewer loads at once', async ({ page }) => {
-  // 48 photos: opening the viewer fetches the first one, the others as they come near
-  await open(page, VIEWER_LAB);
-  const pictures = await page.locator('main .quick-viewer img').evaluateAll((imgs) =>
-    imgs.map((img) => ({
-      loading: img.getAttribute('loading'),
-      sizes: img.getAttribute('sizes'),
-      widths: (img.getAttribute('srcset') ?? '')
-        .split(',')
-        .filter(Boolean)
-        .map((candidate) => Number(candidate.trim().split(/\s+/)[1]!.replace('w', ''))),
-      shown: (img as HTMLImageElement).offsetWidth,
-    })),
-  );
-  expect(pictures).toHaveLength(LONG.photos.length);
-  await expect(page.locator('main .quick-viewer img[loading="eager"]')).toHaveCount(1);
-  expect(pictures[0]!.loading).toBe('eager');
-  for (const [i, p] of pictures.entries()) {
-    if (i > 0) expect(p.loading, `photo ${i + 1}`).toBe('lazy');
-    expect(p.sizes, `photo ${i + 1}`).toBeTruthy();
-    // pictures for a big print: 480, 800, 1200 and 1600, and a file narrower than one of them
-    // gives its own width in place of the ones it cannot fill
-    const largest = p.widths.at(-1)!;
-    expect(p.widths.slice(0, -1), `photo ${i + 1}`).toEqual(
-      [480, 800, 1200, 1600].filter((w) => w < largest),
-    );
-    expect(largest, `photo ${i + 1}`).toBeLessThanOrEqual(1600);
-  }
-  // `sizes` is close to the width the picture really shows at, so a phone fetches no picture
-  // made for a desktop, and a picture is never chosen too small to be sharp
-  for (const [i, p] of pictures.entries()) {
-    const said = (await sizesInPx(page, p.sizes!))!;
-    expect(said / p.shown, `photo ${i + 1}: sizes ${said} for ${p.shown} px`).toBeGreaterThan(0.95);
-    expect(said / p.shown, `photo ${i + 1}: sizes ${said} for ${p.shown} px`).toBeLessThan(1.25);
-  }
-});
-
-for (const viewport of [
-  { width: 1440, height: 900 },
-  { width: 390, height: 844 },
-  // so tall that the 1 500 px ceiling is measured, not the window
-  { width: 1024, height: 2400 },
-]) {
-  test(`a photo in the quick viewer keeps its shape and fits the window at ${viewport.width} × ${viewport.height}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await open(page, VIEWER_LAB);
-    await loadAll(page);
-    const column = await columnWidth(page);
-    const bar = await page
-      .locator('.site-nav')
-      .evaluate((nav) => nav.getBoundingClientRect().height);
-    const prints = await page.locator('main .quick-viewer li').evaluateAll((items) =>
-      items.map((li) => {
-        const img = li.querySelector('img')!;
-        const frame = li.querySelector('.m__frame')!.getBoundingClientRect();
-        return {
-          id: li.id,
-          shown: img.offsetWidth / img.offsetHeight,
-          own: img.naturalWidth / img.naturalHeight,
-          width: frame.width,
-          height: frame.height,
-          whole: li.querySelector('.m-instax')!.getBoundingClientRect().height,
-        };
-      }),
-    );
-    expect(
-      prints.some((p) => p.own < 1),
-      'standing prints',
-    ).toBe(true);
-    expect(
-      prints.some((p) => p.own > 1),
-      'prints on their side',
-    ).toBe(true);
-    for (const p of prints) {
-      // nothing cut or squeezed: the picture is shown in its own shape
-      expect(Math.abs(p.shown / p.own - 1), `${p.id}: ${p.shown} for ${p.own}`).toBeLessThanOrEqual(
-        0.02,
-      );
-      // never wider than the column, nor wider than 48 rem
-      expect(p.width, p.id).toBeLessThanOrEqual(Math.min(column, 48 * 16) + 0.5);
-      // a print with its caption fits the window under the bar, a standing one too
-      expect(p.whole, p.id).toBeLessThanOrEqual(viewport.height - bar);
-      // nothing tall under a filter: Safari (Sheet.astro)
-      expect(p.height, p.id).toBeLessThanOrEqual(1500);
-    }
-    // a print on its side runs across the column, up to 48 rem
-    const wide = prints.filter((p) => p.own > 1);
-    for (const p of wide) {
-      expect(p.width, p.id).toBeGreaterThan(Math.min(column, 48 * 16) - 1);
-    }
-  });
-}
-
-test('a link to a photo in the quick viewer opens on it', async ({ page }) => {
-  // deep in the album, a standing print, the tallest there is; and the last of the real album
-  const standing = LONG.photos.filter((p) => p.id.startsWith('stan-')).at(-1)!;
-  for (const [path, id] of [
-    [VIEWER_LAB, standing.id],
-    [realViewer(), realPhotos().at(-1)!.id],
-  ] as const) {
-    await page.goto(`${path}#${id}`, { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
-    const s = await page.evaluate((id) => {
-      // the bar, with its torn edge once the page has scrolled
-      const bar = [...document.querySelectorAll('.site-nav, .site-nav__strip, .notice-bar')].map(
-        (el) => el.getBoundingClientRect().bottom,
-      );
-      const li = document.getElementById(id)!;
-      return {
-        bar: Math.max(...bar),
-        top: li.querySelector('.m__frame')!.getBoundingClientRect().top,
-        bottom: li.querySelector('.m-instax')!.getBoundingClientRect().bottom,
-        scrolled: scrollY,
-        window: innerHeight,
-      };
-    }, id);
-    const name = `${path}#${id}`;
-    expect(s.top, `${name}: under the bar`).toBeGreaterThanOrEqual(s.bar);
-    expect(s.bottom, `${name}: the whole print in the window`).toBeLessThanOrEqual(s.window);
-    if (path === VIEWER_LAB) expect(s.scrolled, `${name}: far down`).toBeGreaterThan(5000);
-  }
-});
-
-/**
- * The bar's bottom edge is torn: its strip is 16 px taller than the plate and, once the page has
- * scrolled, hangs below it. The stop of a jump (--sheet-stop) is 72 px plus --space-m, 3.5 rem more
- * while the notice is open, so the print has to stop under the teeth too, with the notice open and
- * after it was closed (the stored list of closed notices, as the head script reads it).
- * Note: `sizes` of the viewer counts with vh and the CSS with svh; that only overestimates the
- * width a print shows at (the address bar of a phone shrinks svh below vh), so it stays.
- */
-for (const notice of ['open', 'closed'] as const) {
-  test(`a jump to a photo stops under the torn edge of the bar, with the notice ${notice}`, async ({
-    page,
-  }) => {
-    if (notice === 'closed') {
-      await page.addInitScript(() => {
-        try {
-          localStorage.setItem('notice-closed', 'prihlasky-2027');
-        } catch {
-          // a page without storage keeps the notice open
-        }
-      });
-    }
-    const standing = LONG.photos.filter((p) => p.id.startsWith('stan-')).at(-1)!;
-    await page.goto(`${VIEWER_LAB}#${standing.id}`, { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(
-      () =>
-        new Promise<void>((done) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => done())),
-        ),
-    );
-    const s = await page.evaluate((id) => {
-      const bottom = (selector: string) => {
-        const el = document.querySelector(selector);
-        const box =
-          el && getComputedStyle(el).display !== 'none' ? el.getBoundingClientRect() : null;
-        return box && box.height > 0 ? box.bottom : null;
-      };
-      const li = document.getElementById(id)!;
-      return {
-        // the torn strip with its teeth, as the scroll-driven animation has left it
-        tear: bottom('.site-nav__tear'),
-        notice: bottom('.notice-bar'),
-        top: li.querySelector('.m__frame')!.getBoundingClientRect().top,
-        scrolled: scrollY,
-      };
-    }, standing.id);
-    expect(s.scrolled, 'far down').toBeGreaterThan(5000);
-    expect(s.tear, 'the torn strip is measured').not.toBeNull();
-    if (notice === 'open') expect(s.notice, 'the notice is open').not.toBeNull();
-    else expect(s.notice, 'the notice is closed').toBeNull();
-    const edge = Math.max(s.tear!, s.notice ?? 0);
-    expect(s.top, `the print under the torn edge (${edge} px)`).toBeGreaterThanOrEqual(edge);
-  });
-}
-
-test('the tabs over the quick viewer: Rychlý prohlížeč is current', async ({ page }) => {
-  const album = realAlbums().find((a) => a.id === REAL)!;
-  await open(page, realViewer());
-  await expect(page.locator('main h1')).toHaveText(album.nazev);
+test('the tabs over an album: Soubory is current, Kino is the only other way', async ({ page }) => {
+  await open(page, routes.album(REAL));
   const tabs = page.locator('main .mode-tabs a');
-  await expect(tabs).toHaveText(['Album', 'Rychlý prohlížeč', 'Kino', /^Stáhnout/]);
-  await expect(tabs.nth(0)).toHaveAttribute('href', routes.album(album.id));
-  await expect(tabs.nth(1)).toHaveAttribute('href', realViewer());
-  await expect(tabs.nth(2)).toHaveAttribute('href', routes.mode(REAL, 'kino'));
-  await expect(tabs.nth(3)).toHaveAttribute('href', album.externi!);
-  const current = await tabs.evaluateAll((links) =>
-    links.map((a) => a.getAttribute('aria-current')),
-  );
-  expect(current).toEqual([null, 'page', null, null]);
-  // the current one is told by more than a colour
+  await expect(tabs).toHaveText(['Soubory', 'Kino']);
+  await expect(tabs.nth(0)).toHaveAttribute('href', routes.album(REAL));
+  await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page');
+  await expect(tabs.nth(1)).toHaveAttribute('href', routes.mode(REAL, 'kino'));
+  expect(await tabs.nth(1).getAttribute('aria-current')).toBeNull();
+  // the current one is told by more than a colour, as on the board's filter
   const weights = await tabs.evaluateAll((links) =>
     links.map((a) => Number(getComputedStyle(a.querySelector('.paper-tag__text')!).fontWeight)),
   );
-  expect(weights[1]).toBeGreaterThan(weights[0]!);
-  // under the heading, over the photos, on the big sheet
-  const heading = (await page.locator('main h1').boundingBox())!;
+  expect(weights[0]).toBeGreaterThan(weights[1]!);
+  // over the files, on the big sheet
   const tabsBox = (await page.locator('main .mode-tabs').boundingBox())!;
-  const viewer = (await page.locator('main .quick-viewer').boundingBox())!;
-  expect(heading.y + heading.height).toBeLessThanOrEqual(tabsBox.y);
-  expect(tabsBox.y + tabsBox.height).toBeLessThan(viewer.y);
-  // and Album leads back to the album
-  await tabs.nth(0).click();
-  await page.waitForURL(`**${routes.album(album.id)}`);
-  await expect(page.locator('main .album')).toHaveCount(1);
+  const filesBox = (await page.locator('main .files').boundingBox())!;
+  expect(tabsBox.y + tabsBox.height).toBeLessThan(filesBox.y);
 });
 
-test('the tabs over an album lead to its quick viewer', async ({ page }) => {
+test("the files: every photo once, in the album's order, each to open and to download", async ({
+  page,
+}) => {
+  const album = realAlbums().find((a) => a.id === REAL)!;
+  const photos = realPhotos();
   await open(page, routes.album(REAL));
-  const viewer = page.locator('main .mode-tabs a').nth(1);
-  await expect(viewer).toHaveText('Rychlý prohlížeč');
-  await expect(viewer).toHaveAttribute('href', realViewer());
-  expect(await viewer.getAttribute('aria-current')).toBeNull();
-  await viewer.click();
-  await page.waitForURL(`**${realViewer()}`);
-  await expect(page.locator('main .quick-viewer li')).toHaveCount(realPhotos().length);
-  // every album with a page has one: the lab's too
-  await open(page);
-  for (const { id } of labAlbums) {
-    await expect(page.locator(`#${id} .mode-tabs a`).nth(1), id).toHaveText('Rychlý prohlížeč');
+  const files = await page.locator('main .files__file').evaluateAll((items) =>
+    items.map((li) => {
+      const open = li.querySelector<HTMLAnchorElement>('.m__link')!;
+      const get = li.querySelector<HTMLAnchorElement>('.files__get')!;
+      const box = get.getBoundingClientRect();
+      return {
+        open: open.getAttribute('href'),
+        alt: li.querySelector('img')!.getAttribute('alt'),
+        name: li.querySelector('.files__title')!.textContent!.trim(),
+        size: li
+          .querySelector('.files__size')!
+          .textContent!.replace(/\u00a0/g, ' ')
+          .trim(),
+        get: get.getAttribute('href'),
+        download: get.getAttribute('download'),
+        label: get.getAttribute('aria-label'),
+        target: Math.min(box.width, box.height),
+        fasteners: li.querySelectorAll('.m__fastener').length,
+      };
+    }),
+  );
+  expect(files.map((f) => f.open)).toEqual(photos.map((p) => routes.photo(REAL, p.id)));
+  expect(files.map((f) => f.alt)).toEqual(photos.map((p) => p.alt));
+  for (const [i, file] of files.entries()) {
+    const name = photos[i]!.soubor.replace(/^.*\//, '').replace(/\.[^.]*$/, '') + '.jpg';
+    expect(file.name).toBe(name);
+    expect(file.download).toBe(name);
+    expect(file.label).toContain(name);
+    expect(file.size).toMatch(/^\d+ × \d+$/);
+    expect(file.get, name).toMatch(/\.jpe?g$/);
+    expect(file.target, `${name}: a target of 44 px`).toBeGreaterThanOrEqual(44);
+    expect(file.fasteners).toBe(0);
+    // the file is there, and it is a JPEG
+    const response = await page.request.get(file.get!);
+    expect(response.status(), file.get!).toBe(200);
+    expect(response.headers()['content-type']).toContain('image/jpeg');
   }
+  // the whole album on Rajče, once, leaving the site
+  const rajce = page.locator('main .files a[rel="noopener"]');
+  await expect(rajce).toHaveCount(1);
+  await expect(rajce).toHaveAttribute('href', album.externi!);
+  // a draft among the photos is said once
+  await expect(page.locator('main .draft-note')).toHaveCount(1);
+});
+
+test('a file opens on its own page, which downloads it too and leads back', async ({ page }) => {
+  const [first] = realPhotos();
+  await open(page, routes.album(REAL));
+  await page.locator('main .files__file .m__link').first().click();
+  await page.waitForURL(`**${routes.photo(REAL, first!.id)}`);
+  const get = page.locator('main .photo-download');
+  await expect(get).toHaveAttribute('download', /\.jpg$/);
+  expect((await page.request.get((await get.getAttribute('href'))!)).status()).toBe(200);
+  await page.locator('main .photo-back').click();
+  await page.waitForURL(`**${routes.album(REAL)}`);
+  await expect(page.locator('main .files')).toHaveCount(1);
+});
+
+test('the files fit two in a row on a phone and nothing is cut', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, routes.album(REAL));
+  const boxes = await page
+    .locator('main .files__file')
+    .evaluateAll((items) => items.map((li) => li.getBoundingClientRect().toJSON() as DOMRect));
+  expect(boxes.length).toBeGreaterThanOrEqual(2);
+  expect(Math.abs(boxes[0]!.bottom - boxes[1]!.bottom)).toBeLessThan(2);
+  for (const box of boxes) {
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(390);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 /**
@@ -1494,12 +1230,12 @@ test('the tabs over the cinema: Kino is current', async ({ page }) => {
   await open(page, realCinema());
   await expect(page.locator('main h1')).toHaveText(album.nazev);
   const tabs = page.locator('main .mode-tabs a');
-  await expect(tabs).toHaveText(['Album', 'Rychlý prohlížeč', 'Kino', /^Stáhnout/]);
-  await expect(tabs.nth(2)).toHaveAttribute('href', realCinema());
+  await expect(tabs).toHaveText(['Soubory', 'Kino']);
+  await expect(tabs.nth(1)).toHaveAttribute('href', realCinema());
   const current = await tabs.evaluateAll((links) =>
     links.map((a) => a.getAttribute('aria-current')),
   );
-  expect(current).toEqual([null, null, 'page', null]);
+  expect(current).toEqual([null, 'page']);
   // under the heading, over the hall
   const tabsBox = (await page.locator('main .mode-tabs').boundingBox())!;
   const hall = (await page.locator('main .cinema').boundingBox())!;
@@ -1510,7 +1246,7 @@ test('the tabs over the cinema: Kino is current', async ({ page }) => {
   expect(note.y + note.height).toBeLessThanOrEqual(hall.y);
   // and the album leads here
   await open(page, routes.album(REAL));
-  await page.locator('main .mode-tabs a').nth(2).click();
+  await page.locator('main .mode-tabs a').nth(1).click();
   await page.waitForURL(`**${realCinema()}`);
   await expect(page.locator('main .cinema__reel li')).toHaveCount(realPhotos().length);
 });
@@ -1954,6 +1690,121 @@ test.describe('the projection', () => {
     expect(await onScreen(page)).toBe(IDS[6]);
   });
 
+  // owner, 2026-12-18: a real cinema, with rows of seats, people coming in and the projector's light
+  test('on a wide window the show has a house: three rows, guests who come and sit, the beam', async ({
+    page,
+  }) => {
+    const wide = page.viewportSize()!.width >= 48 * 16;
+    const play = await openHall(page);
+    // at rest there is no house
+    await expect(page.locator('main .cinema__house')).toBeHidden();
+    await play.click();
+    await expect(hall(page)).toHaveAttribute('data-show', 'opening');
+    if (!wide) {
+      // a phone keeps the plain hall
+      await expect(page.locator('main .cinema__house')).toBeHidden();
+      return;
+    }
+    const house = () =>
+      page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const rows = [...document.querySelectorAll('main .cinema__row')].map(box);
+        const screen = box(document.querySelector('main .cinema__screen')!);
+        return {
+          rows: rows.map((r) => ({ height: r.height, bottom: r.bottom })),
+          screenBottom: screen.bottom,
+          window: { width: innerWidth, height: innerHeight },
+          guests: [...document.querySelectorAll('main .cinema__guest')].map((g) => {
+            const r = box(g);
+            return { left: r.left, right: r.right, top: r.top };
+          }),
+          beam: Number(getComputedStyle(document.querySelector('main .cinema__beam')!).opacity),
+          hidden: document.querySelector('main .cinema__house')!.getAttribute('aria-hidden'),
+          reach: document.querySelectorAll('main .cinema__house :is(a, button, [tabindex])').length,
+        };
+      });
+    // they are on their way: out of the window, or not yet in their seats
+    const coming = await house();
+    expect(coming.guests.length).toBeGreaterThanOrEqual(8);
+    expect(
+      coming.guests.some((g) => g.right < 0 || g.left > coming.window.width),
+      'somebody is still outside',
+    ).toBe(true);
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    await settled(page, 'main .cinema');
+    const s = await house();
+    // three rows under the screen, the far one small and the near one big
+    expect(s.rows).toHaveLength(3);
+    expect(s.rows[0]!.height).toBeLessThan(s.rows[1]!.height);
+    expect(s.rows[1]!.height).toBeLessThan(s.rows[2]!.height);
+    for (const row of s.rows) expect(row.bottom).toBeGreaterThan(s.screenBottom);
+    // everybody sits inside the window, and the light is on
+    for (const g of s.guests) {
+      expect(g.left).toBeGreaterThanOrEqual(0);
+      expect(g.right).toBeLessThanOrEqual(s.window.width);
+    }
+    expect(s.beam).toBe(1);
+    // drawn shapes only: nothing to read out and nothing to reach
+    expect(s.hidden).toBe('true');
+    expect(s.reach).toBe(0);
+  });
+
+  test('Zvuk is off until asked for, and hums only while the show plays', async ({ page }) => {
+    await page.addInitScript(() => {
+      const made: { gain: number[] }[] = [];
+      (window as unknown as { hums: typeof made }).hums = made;
+      const Real = window.AudioContext;
+      window.AudioContext = class extends Real {
+        constructor() {
+          super();
+          const hum = { gain: [] as number[] };
+          made.push(hum);
+          const create = this.createGain.bind(this);
+          this.createGain = () => {
+            const node = create();
+            const set = node.gain.setTargetAtTime.bind(node.gain);
+            node.gain.setTargetAtTime = (value: number, at: number, constant: number) => {
+              hum.gain.push(value);
+              return set(value, at, constant);
+            };
+            return node;
+          };
+        }
+      };
+    });
+    const hums = () =>
+      page.evaluate(() => (window as unknown as { hums: { gain: number[] }[] }).hums);
+    const play = await openHall(page);
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    // nothing is built before the visitor asks
+    expect(await hums()).toEqual([]);
+    await page.mouse.move(40, 40);
+    await page.mouse.move(60, 60);
+    const sound = control(page, 'Zvuk projektoru');
+    await expect(sound).toHaveAttribute('aria-pressed', 'false');
+    await sound.click();
+    await expect(sound).toHaveAttribute('aria-pressed', 'true');
+    let [hum] = await hums();
+    expect(hum!.gain.at(-1)).toBeGreaterThan(0);
+    // a pause is silent
+    await control(page, 'Pozastavit').click();
+    await expect(hall(page)).toHaveAttribute('data-show', 'paused');
+    [hum] = await hums();
+    expect(hum!.gain.at(-1)).toBe(0);
+    await control(page, 'Pokračovat').click();
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    [hum] = await hums();
+    expect(hum!.gain.at(-1)).toBeGreaterThan(0);
+    await sound.click();
+    await expect(sound).toHaveAttribute('aria-pressed', 'false');
+    [hum] = await hums();
+    expect(hum!.gain.at(-1)).toBe(0);
+    expect(await hums()).toHaveLength(1);
+  });
+
   test('space pauses, the arrows step, escape leaves', async ({ page }) => {
     const play = await openHall(page);
     await play.focus();
@@ -2117,17 +1968,24 @@ test.describe('the projection', () => {
     expect(first.inControls).toBe(true);
     expect(first.visible).toBe(true);
     const names = [first.name];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab');
       const now = await focused();
       expect(now.inControls, `Tab ${i + 2}: ${now.name}`).toBe(true);
       names.push(now.name);
     }
-    // five controls, and the sixth Tab is the first one again
-    expect(names.slice(0, 5)).toEqual(['Pozastavit', 'Předchozí', 'Další', 'Odejít', 'Rychlost']);
-    expect(names[5]).toBe(names[0]);
+    // six controls, and the seventh Tab is the first one again
+    expect(names.slice(0, 6)).toEqual([
+      'Pozastavit',
+      'Předchozí',
+      'Další',
+      'Odejít',
+      'Rychlost',
+      'Zvuk projektoru',
+    ]);
+    expect(names[6]).toBe(names[0]);
     await page.keyboard.press('Shift+Tab');
-    expect((await focused()).name).toBe('Rychlost');
+    expect((await focused()).name).toBe('Zvuk projektoru');
     await nextPhotoLoaded(page);
     await page.clock.runFor(10_000);
     expect(await controlsShown(page), 'focus from the keyboard holds them').toBe(1);

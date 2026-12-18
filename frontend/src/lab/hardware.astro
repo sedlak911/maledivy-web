@@ -11,6 +11,8 @@ import DroneShot from '../components/materials/DroneShot.astro';
 import DslrShot from '../components/materials/DslrShot.astro';
 import FilmStrip from '../components/materials/FilmStrip.astro';
 import GoProShot from '../components/materials/GoProShot.astro';
+import PhoneShot from '../components/materials/PhoneShot.astro';
+import { photoFor } from '../lib/photos';
 import Instax from '../components/materials/Instax.astro';
 import Paper from '../components/materials/Paper.astro';
 import droneSample from '../assets/lab/sample-drone.jpg';
@@ -35,6 +37,14 @@ import './lab.css';
       <div class="lab-hardware__device">
         <GoProShot src={goproSample} alt="Ukázková fotka: akce ve vodě" tilt="none" />
         <p class="note">GoProShot zezadu</p>
+      </div>
+      <div class="lab-hardware__device">
+        <PhoneShot
+          src={photoFor('sample-phone.JPG')}
+          alt="Ukázková fotka: z telefonu"
+          tilt="none"
+        />
+        <p class="note">PhoneShot, na výšku</p>
       </div>
       <div class="lab-hardware__device">
         <DslrShot src={instaxSample} alt="Ukázková fotka: západ slunce nad mořem" tilt="none" />

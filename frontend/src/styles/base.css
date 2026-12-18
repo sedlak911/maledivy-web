@@ -12,7 +12,7 @@
     -webkit-text-size-adjust: 100%;
     /* an anchor lands under the sticky navigation, not behind it; an open notice moves the stop
        under itself (NoticeBar.astro), and what is fitted to the window below it reads it too
-       (quick-viewer.css) */
+       (the year's film, theme/2027/Film.astro) */
     --sheet-stop: calc(72px + var(--space-m));
 
     scroll-padding-block-start: var(--sheet-stop);
