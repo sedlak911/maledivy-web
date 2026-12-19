@@ -30,6 +30,11 @@ describe('the build integrations', () => {
     expect(late, names.join(', ')).toEqual([]);
   });
 
+  it('the preview moves the addresses last, after site-check has read the site as it is', () => {
+    // integrations/preview.ts: whatever ran after it would read the preview, not the site
+    expect(names.at(-1), names.join(', ')).toBe('preview');
+  });
+
   it('one way from an address to its file', () => {
     // as astro:build:done hands the pages over ('', 'o-nas/', '404/') and as they are linked
     const dir = '/dist';

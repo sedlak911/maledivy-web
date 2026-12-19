@@ -2,11 +2,13 @@ import type { AstroUserConfig } from 'astro';
 import { defineConfig, fontProviders } from 'astro/config';
 import czechTypography from './integrations/czech-typography';
 import devPanel from './integrations/dev-panel';
+import preview from './integrations/preview';
 import pruneImages from './integrations/prune-images';
 import siteCheck from './integrations/site-check';
 import sitemap from './integrations/sitemap';
 import { isLabEnabled } from './src/lib/lab-flag';
 import { theme, themeShown } from './src/theme/year';
+import { previewOf } from './tools/preview';
 
 const czech = ['latin', 'latin-ext'] as const;
 // Astro copies every registered font into the build, used or not: a theme in draft has none.
@@ -27,15 +29,27 @@ const themeFonts: NonNullable<AstroUserConfig['fonts']> = themeFont
     ]
   : [];
 
+// The preview on GitHub Pages, under a path of its own (docs/ops/preview.md): unset, nothing changes.
+const previewAt = previewOf(process.env.PREVIEW_SITE);
+
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
-  integrations: [devPanel(), czechTypography(), pruneImages(), sitemap(), siteCheck()],
+  integrations: [
+    devPanel(),
+    czechTypography(),
+    pruneImages(),
+    sitemap(),
+    siteCheck(),
+    preview(previewAt),
+  ],
   site: 'https://dt-maledivy.cz',
   trailingSlash: 'always',
   build: {
     format: 'directory',
     inlineStylesheets: 'auto',
+    // what Vite bundles (/_astro/…) it writes under the preview's path itself, its scripts included
+    ...(previewAt?.base ? { assetsPrefix: previewAt.base } : {}),
   },
   vite: {
     css: { transformer: 'lightningcss' },
