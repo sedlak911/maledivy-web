@@ -153,7 +153,7 @@ Formáty: `.jpg`, `.jpeg`, `.png`, `.webp`, i velkými písmeny. HEIC z iPhonu p
 
 ## Film na stránce ročníku 2027
 
-Osm vět filmu je v `frontend/src/theme/2027/story.ts`. Napsal je Claude podle tvého Dopisu od Jacka a končí náborem v Tortuze; z tábora samotného neprozrazují nic. **Potřebuju od tebe:** potvrdit je, nebo přepsat. Film se na webu ukáže, až téma přestane být `draft` (`frontend/src/theme/2027/index.ts`).
+Třináct vět filmu je v `frontend/src/theme/2027/story.ts`. Napsal je Claude podle tvého Dopisu od Jacka a končí náborem v Tortuze; z tábora samotného neprozrazují nic. **Potřebuju od tebe:** potvrdit je, nebo přepsat. Film se na webu ukáže, až téma přestane být `draft` (`frontend/src/theme/2027/index.ts`).
 
 ## Momentky na O nás
 

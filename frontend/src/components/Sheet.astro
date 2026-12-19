@@ -32,7 +32,8 @@ const { as: Tag = 'div', class: className } = Astro.props;
       /* what lies on the sheet keeps its distance */
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-l);
+      /* owner, 2026-12-18: the parts of a page were crowded; they lie further apart now */
+      gap: var(--space-xl);
       align-content: start;
     }
 

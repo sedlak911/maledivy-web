@@ -35,3 +35,9 @@ export function photoId(foto: { soubor: string; id?: string | undefined }): stri
 export function photoTransitionName(album: string, id: string): string {
   return `foto-${album}-${id}`;
 }
+
+/**
+ * The anchor of the cinema's hall. An address that ends with it starts the show at once (owner,
+ * 2026-12-18: the tab Kino leads into the show, with no page to press Přehrát on in between).
+ */
+export const SHOW_ANCHOR = 'promitani';

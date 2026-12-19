@@ -40,6 +40,8 @@ import { Picture } from 'astro:assets';
 import { cutPolygon } from '../../../tools/lib/cut';
 import cs from '../../i18n/cs.json';
 import { SPEED, SPEEDS } from '../../lib/kino';
+import { SHOW_ANCHOR } from '../../lib/photo-id';
+import { routes } from '../../lib/routes';
 import type { PhotoData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
@@ -157,7 +159,7 @@ const reel = photos.map(({ foto, image }) => ({
 {reel.length > 0 && (
   <>
     {photos.some(({ foto }) => foto.draft) && <DraftNote />}
-    <div class="cinema">
+    <div class="cinema" id={SHOW_ANCHOR} data-album={routes.album(album)}>
       <svg
         class="cinema__valance"
         aria-hidden="true"

@@ -789,4 +789,16 @@
   .cinema__speed legend {
     padding: 0;
   }
+
+  /* the tab Kino leads to the hall's anchor and the show starts by itself (scripts/kino.ts): until
+     the script is there the window is already dark, so the hall at rest is never seen on the way */
+  @media (scripting: enabled) {
+    .cinema:target:not([data-show])::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-dialog);
+      background-color: var(--color-film-base);
+    }
+  }
 }

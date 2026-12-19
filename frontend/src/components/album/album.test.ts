@@ -234,7 +234,7 @@ describe('ModeTabs', () => {
     expect(tabs.map((t) => t.text)).toEqual(['Soubory', 'Kino']);
     expect(tabs[0]!.attrs).toContain(`href="${routes.album(KEY)}"`);
     expect(tabs[0]!.attrs).toContain('aria-current="page"');
-    expect(tabs[1]!.attrs).toContain(`href="${routes.mode(KEY, 'kino')}"`);
+    expect(tabs[1]!.attrs).toContain(`href="${routes.show(KEY)}"`);
     expect(tabs[1]!.attrs).not.toContain('aria-current');
   });
 

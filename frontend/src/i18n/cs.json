@@ -101,7 +101,9 @@
   "film": {
     "napoveda": "Scrollujte, příběh se rozjede.",
     "preskocit": "Přeskočit příběh",
-    "udaje": "Termín, cena a místo"
+    "dalsi": "Dál",
+    "zacatek": "Na začátek",
+    "prihlasit": "Přihlásit se na tábor"
   },
   "workshop": {
     "tema": "Téma ještě stříháme",
@@ -126,7 +128,10 @@
       "nazev": "Soubory alba",
       "navod": "Klepnutím fotku otevřete, šipkou stáhnete.",
       "stahnout": "Stáhnout {soubor}",
-      "stahnoutFotku": "Stáhnout fotku"
+      "stahnoutFotku": "Stáhnout fotku",
+      "stahnoutVse": "Stáhnout celé album",
+      "balicek": "ZIP, {velikost}",
+      "klavesy": "Šipkami ← → listujete, Esc vás vrátí do alba."
     },
     "kino": {
       "platno": "Plátno, fotky alba v řadě",
@@ -185,6 +190,13 @@
     "sirka": "šířka {sirka} px",
     "rozmery": "{sirka} × {vyska} px",
     "barvy": "Barvy"
+  },
+  "wallpapers": {
+    "nadpis": "Tapety",
+    "uvod": "Papírový ostrov z úvodní stránky na plochu počítače nebo na telefon.",
+    "pocitac": "Tapeta na počítač",
+    "telefon": "Tapeta na telefon",
+    "alt": "Papírová koláž: slunce, mraky, moře, pláž s palmami a stanem"
   },
   "logo": {
     "nav": "Maledivy",

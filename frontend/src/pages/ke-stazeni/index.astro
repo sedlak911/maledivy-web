@@ -1,4 +1,6 @@
 ---
+import Wallpapers from '../../components/sections/Wallpapers.astro';
+import PropRow from '../../components/props/PropRow.astro';
 import FieldBadge from '../../components/drawings/FieldBadge.astro';
 import DocumentEnvelope from '../../components/DocumentEnvelope.astro';
 import BrandKit from '../../components/sections/BrandKit.astro';
@@ -46,7 +48,10 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
           </a>
         </section>
       )}
+      <PropRow align="end" seed={421} kinds={['scissors', 'glue', 'ruler']} />
       <BrandKit />
+      <Wallpapers />
+      <PropRow align="start" seed={422} kinds={['crayon', 'pencil', 'sharpener']} />
     </div>
   </Sheet>
 </Layout>

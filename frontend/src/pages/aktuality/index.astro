@@ -1,4 +1,5 @@
 ---
+import PropRow from '../../components/props/PropRow.astro';
 import Sheet from '../../components/Sheet.astro';
 import Board from '../../components/board/Board.astro';
 import cs from '../../i18n/cs.json';
@@ -24,5 +25,6 @@ const items = boardItems(await loadArticles(), await loadGallery());
   <Sheet>
     <h1 class="display-lg">{cs.nav.nastenka}</h1>
     <Board items={items} />
+    <PropRow align="end" seed={481} kinds={['button', 'star', 'crayon']} />
   </Sheet>
 </Layout>

@@ -905,51 +905,169 @@ test.describe('pages of their own', () => {
         selector,
       );
 
-    test('plays one line at a time on a stage that stays under the bar', async ({ page }) => {
+    const to = (page: Page, part: number) =>
+      page.evaluate((f) => {
+        const film = document.querySelector<HTMLElement>('.film')!;
+        window.scrollTo(0, film.offsetTop + (film.offsetHeight - window.innerHeight) * f);
+      }, part);
+
+    test('plays one line at a time on a stage that fills the window', async ({ page }) => {
       await open(page, YEAR);
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.locator('.film h1')).toHaveText(camp.nazev);
       await expect(page.locator('.film.film--live')).toHaveCount(1);
       const lines = await page.locator('.film__shot').count();
-      expect(lines).toBeGreaterThanOrEqual(6);
+      expect(lines).toBeGreaterThanOrEqual(10);
       expect(await shown(page, '.film__shot')).toBe(1);
       expect(await shown(page, '.film__actions')).toBe(0);
       // the picture is for the eye: nothing in it is read out or focused
       await expect(page.locator('.film__view')).toHaveAttribute('aria-hidden', 'true');
       await expect(page.locator('.film__view :is(a, button, [tabindex])')).toHaveCount(0);
-      // half way through, the stage has not moved from under the bar
+      // half way through, the stage has not moved from the top of the window
       const top = () =>
         page.evaluate(() =>
           Math.round(document.querySelector('.film__stage')!.getBoundingClientRect().top),
         );
-      await page.evaluate(() => {
-        const film = document.querySelector<HTMLElement>('.film')!;
-        window.scrollTo(0, film.offsetTop + film.offsetHeight / 2);
-      });
-      const pinned = await top();
+      await to(page, 0.5);
+      expect(await top()).toBe(0);
       await page.evaluate(() => window.scrollBy(0, 300));
-      expect(await top()).toBe(pinned);
+      expect(await top()).toBe(0);
       await expect.poll(() => shown(page, '.film__shot'), { timeout: 5000 }).toBe(1);
+    });
+
+    // owner, 2026-12-18: the words are no label, they lie in the picture and come and go
+    test('the words lie in the picture, on no paper, each in an ink its shot can carry', async ({
+      page,
+    }) => {
+      await open(page, YEAR);
+      // the only paper among the words is the camp's logo, the way home while the bar is away
+      await expect(page.locator('.film__words .m:not(.film__home .m)')).toHaveCount(0);
+      const inks = await page
+        .locator('.film__shot')
+        .evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
+      expect(new Set(inks).size).toBe(2);
+      // the film keeps its own light: the page's night changes no ink of it
+      await page.evaluate(() => (document.documentElement.dataset.lighting = 'night'));
+      expect(
+        await page
+          .locator('.film__shot')
+          .evaluateAll((els) => els.map((el) => getComputedStyle(el).color)),
+      ).toEqual(inks);
+      const stage = (await page.locator('.film__stage').boundingBox())!;
+      for (const part of [0.1, 0.4, 0.63, 0.78, 0.93]) {
+        await to(page, part);
+        await expect.poll(() => shown(page, '.film__shot'), { timeout: 5000 }).toBe(1);
+        const box = await page.evaluate(() => {
+          const line = [...document.querySelectorAll('.film__shot')].find(
+            (el) => Number(getComputedStyle(el).opacity) > 0.5,
+          )!;
+          return line.getBoundingClientRect().toJSON() as DOMRect;
+        });
+        expect(box.left, `line at ${part}`).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(stage.width);
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.bottom).toBeLessThanOrEqual(stage.height);
+      }
+    });
+
+    test('the bar leaves while the film plays and is back for its last picture', async ({
+      page,
+    }) => {
+      await open(page, YEAR);
+      const bar = page.locator('.site-nav');
+      await expect(bar).toHaveCSS('opacity', '1');
+      await to(page, 0.3);
+      await expect(page.locator('html')).toHaveAttribute('data-film', 'playing');
+      await expect(bar).toHaveCSS('opacity', '0');
+      // the keyboard brings it back wherever the film is
+      await bar.locator('a').first().focus();
+      await expect(bar).toHaveCSS('opacity', '1');
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await to(page, 1);
+      await expect(page.locator('html')).toHaveAttribute('data-film', 'still');
+      await expect(bar).toHaveCSS('opacity', '1');
+    });
+
+    test('the page ends with the film: no footer, only the way to the application', async ({
+      page,
+    }) => {
+      await open(page, YEAR);
+      await expect(page.locator('.site-footer')).toHaveCount(0);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect.poll(() => shown(page, '.film__actions'), { timeout: 8000 }).toBe(1);
+      const stage = (await page.locator('.film__stage').boundingBox())!;
+      expect(Math.round(stage.y)).toBe(0);
+      const button = page.locator('.film__actions .paper-button');
+      await expect(button).toHaveAttribute('href', routes.registration);
+      await expect(page.locator('.film__words a:not(.film__home)')).toHaveCount(1);
+      await expect(page.locator('.film__home')).toHaveAttribute('href', routes.home);
+      // every other page keeps its footer
+      await open(page, routes.home);
+      await expect(page.locator('.site-footer')).toHaveCount(1);
+    });
+
+    // the ride is a tween on the page's own clock, which the suite otherwise holds still
+    test.describe('with the clock running', () => {
+      test.use({ fixedClock: false });
+
+      test('one push of the wheel plays one line and stops, however hard the push', async ({
+        page,
+      }, testInfo) => {
+        test.skip(testInfo.project.name === 'mobile-390', 'a wheel');
+        await open(page, YEAR);
+        const line = () =>
+          page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>('.film__shot')].findIndex(
+              (shot) => +getComputedStyle(shot).opacity > 0.9,
+            ),
+          );
+        const top = () => page.evaluate(() => Math.round(window.scrollY));
+        expect(await top(), 'the film begins at the top of the page: nothing to scroll to it').toBe(
+          0,
+        );
+        expect(await line()).toBe(0);
+        await page.mouse.move(600, 400);
+        // a hard push with its coasting: a burst of wheel events
+        for (let i = 0; i < 25; i++) {
+          await page.mouse.wheel(0, 400);
+          await page.waitForTimeout(20);
+        }
+        await page.waitForTimeout(3200);
+        const first = await top();
+        expect(first, 'it moved').toBeGreaterThan(0);
+        expect(await line(), 'still the first line: the ship has come, the line has not left').toBe(
+          0,
+        );
+        await page.waitForTimeout(600);
+        expect(await top(), 'and it stays there').toBe(first);
+        await page.mouse.wheel(0, 100);
+        await page.waitForTimeout(3200);
+        expect(await line(), 'the next push brings the second line').toBe(1);
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(3200);
+        expect(await line(), 'a key steps too').toBe(2);
+        await page.mouse.wheel(0, -100);
+        await page.waitForTimeout(3200);
+        expect(await line(), 'and a push up goes back one').toBe(1);
+      });
     });
 
     test('Přeskočit příběh lands on the last picture, which holds the way to the application', async ({
       page,
     }) => {
       await open(page, YEAR);
-      await page.locator('.film__skip').click();
+      // it shows only to the keyboard
+      await expect(page.locator('.film__skip')).toHaveCSS('opacity', '0');
+      await page.locator('.film__skip').focus();
+      await page.keyboard.press('Enter');
       await expect.poll(() => shown(page, '.film__actions'), { timeout: 8000 }).toBe(1);
       await expect(page.locator('.film__actions .paper-button')).toBeVisible();
-      if (preparing) {
-        await expect(page.locator('.film__actions .paper-button')).toHaveAttribute(
-          'href',
-          routes.contacts,
-        );
-      }
       await expect(page.locator('.film__shot').last()).toBeVisible();
       expect(await shown(page, '.film__shot')).toBe(1);
-      // the sea has become a spot on the map
+      // the sea has become a map, seen from above
       expect(await shown(page, '.film__map')).toBe(1);
       expect(await shown(page, '.film__view')).toBe(0);
+      expect(await shown(page, '.film__veil')).toBe(0);
     });
 
     test('under reduced motion and with Animace off it is a picture and the whole story as text', async ({

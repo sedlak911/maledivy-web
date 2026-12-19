@@ -1,4 +1,5 @@
 ---
+import PropRow from '../components/props/PropRow.astro';
 import Woodland from '../components/drawings/Woodland.astro';
 /**
  * The landing page, whole (the underscore keeps it out of the routes; components may not load content): lab/behem-tabora renders it too, with sample data for the block of camp
@@ -133,6 +134,7 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
       <GalleryPreview albums={gallery} seed={SEED + 20} />
       <NewsNote article={newest} seed={SEED + 30} />
     </div>
+    <PropRow count={4} align="center" seed={471} />
   </Sheet>
 </Layout>
 

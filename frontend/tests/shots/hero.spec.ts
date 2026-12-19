@@ -1,3 +1,4 @@
+import { INTRO_MS } from '../../src/scripts/bar-arrived';
 import { readFileSync } from 'node:fs';
 import { type Browser, expect, type Page, test, type TestInfo } from './base';
 import sharp from 'sharp';
@@ -36,6 +37,15 @@ const SCREENS = [
 
 async function open(page: Page, path = '/') {
   await page.goto(path, { waitUntil: 'networkidle' });
+}
+
+/** the intro of a first opening (ADR 0035) has played: the page scrolls, the name is all there */
+async function introOver(page: Page) {
+  await expect(page.locator('html')).not.toHaveAttribute('data-intro', {
+    timeout: INTRO_MS + 3000,
+  });
+  // the bar and the cookie note the intro ends with have come in
+  await page.waitForTimeout(1200);
 }
 
 const rgb = (color: string) =>
@@ -783,7 +793,11 @@ test.describe('the idle loops', () => {
   for (const track of ['front', 'back']) {
     test(`the ${track} sea has no seam`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
+      // the cookie note lies over the sea and comes and goes with the bar: it is no part of this
+      await cookieNoteClosed(page);
       await open(page);
+      // the label fading in over the sea would be the difference
+      await introOver(page);
       const selector = `.hero-sea__track--${track}`;
       const pixels = async () => {
         const box = (await page.locator('.hero-sea').boundingBox())!;
@@ -970,6 +984,7 @@ test.describe('the palm', () => {
 
   test('a wheel over a palm still scrolls', async ({ page }) => {
     await open(page);
+    await introOver(page);
     const { x, y } = await onTrunk(page);
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, 300);
@@ -1220,11 +1235,17 @@ test.describe('the bar comes and goes as the controls of a player', () => {
 
   /** the cookie note, which comes with the bar, is closed: the mouse rests where it would lie (it
       has a test of its own below) */
-  async function openPaused(page: Page, { cookieNote = false } = {}) {
+  async function openPaused(page: Page, { cookieNote = false, intro = false } = {}) {
     if (!cookieNote) await cookieNoteClosed(page);
     await stopClock(page, START);
     await open(page);
     await page.waitForTimeout(300);
+    if (intro) return;
+    // the intro of a first opening (ADR 0035) is over, and the bar it brought has left again
+    await page.clock.runFor(INTRO_MS + 100);
+    await page.waitForTimeout(300);
+    await page.clock.runFor(3100);
+    await page.waitForTimeout(900);
   }
   /** the fades are CSS, which the fake clock does not drive: the way out takes 600 ms */
   const settle = (page: Page) => page.waitForTimeout(900);
@@ -1262,14 +1283,53 @@ test.describe('the bar comes and goes as the controls of a player', () => {
       () => document.querySelector('.site-nav:hover, .first-screen__notice:hover') !== null,
     );
 
-  test('the landing opens on the bare scene and stays bare without input', async ({ page }) => {
-    await openPaused(page);
-    await page.clock.runFor(10_000);
+  test('a first opening plays the intro: locked, then the bar comes by itself and leaves again', async ({
+    page,
+  }) => {
+    await openPaused(page, { intro: true });
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-intro', '');
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe(
+      'hidden',
+    );
+    // the mouse and a tap do not bring the bar yet
+    await moveMouse(page);
+    await page.clock.runFor(INTRO_MS - 1500);
     await settle(page);
-    const { bar, notice } = await barLook(page);
-    expect(bar.bottom, 'the bar out of the window').toBeLessThanOrEqual(0);
-    if (notice) expect(notice.bottom, 'the notice out of the window').toBeLessThanOrEqual(0);
-    await expect(page.locator('html')).not.toHaveAttribute('data-bar-shown');
+    const early = await barLook(page);
+    expect(early.bar.bottom, 'the bar out of the window in the intro').toBeLessThanOrEqual(0);
+    await page.clock.runFor(1600);
+    await settle(page);
+    await expect(html).not.toHaveAttribute('data-intro');
+    await expectBarShown(page, 'at the end of the intro');
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).overflowY),
+    ).not.toBe('hidden');
+    // the mouse rests on the scene, not on the bar: three calm seconds take it away
+    await calmDown(page);
+    await expectBarGone(page, 'three calm seconds after the intro');
+  });
+
+  test('the name and the label of the intro fade in, nothing else of it moves', async ({
+    page,
+  }) => {
+    await openPaused(page, { intro: true });
+    const fading = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => (a as CSSAnimation).animationName === 'hero-intro')
+        .map((a) => ({
+          on: ((a.effect as KeyframeEffect).target as Element).className,
+          keys: (a.effect as KeyframeEffect)
+            .getKeyframes()
+            .flatMap((frame) => Object.keys(frame))
+            .filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)),
+        })),
+    );
+    // the name, and the three things of the label: the theme's word, the slogan and the buttons
+    expect(fading.length).toBeGreaterThanOrEqual(3);
+    for (const f of fading) expect(f.on).toMatch(/hero__(title|over)/);
+    for (const f of fading) expect(new Set(f.keys)).toEqual(new Set(['opacity']));
   });
 
   test('moving the mouse brings the bar and the notice, three seconds of calm take them away', async ({
@@ -1529,7 +1589,10 @@ test.describe('the bar comes and goes as the controls of a player', () => {
   });
 
   test('a bar half in view does not blink when the mouse moves', async ({ page }) => {
-    await openPaused(page);
+    // with Animace off there is no intro (ADR 0035): the bar still waits for the scroll
+    await page.addInitScript(() => localStorage.setItem('motion-paused', '1'));
+    await openPaused(page, { intro: true });
+    await expect(page.locator('html')).not.toHaveAttribute('data-intro');
     // a wheel brings no pointer: the bar rides half in with the scroll
     await page.evaluate(() => window.scrollTo({ top: 25, behavior: 'instant' }));
     await page.waitForTimeout(300);
@@ -2149,6 +2212,8 @@ test.describe('the landing catches up with what happened meanwhile', () => {
       );
       try {
         await open(page);
+        // the intro is over: the mouse counts again
+        await page.clock.runFor(INTRO_MS + 100);
         const { width, height } = page.viewportSize()!;
         await page.mouse.move(width / 2, height * 0.3);
         await page.mouse.move(width / 2 + 40, height * 0.3 + 20, { steps: 4 });

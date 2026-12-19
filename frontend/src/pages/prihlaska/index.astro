@@ -1,4 +1,6 @@
 ---
+import Scene from '../../components/props/Scene.astro';
+import PropRow from '../../components/props/PropRow.astro';
 import DraftNote from '../../components/DraftNote.astro';
 import Woodland from '../../components/drawings/Woodland.astro';
 import { pageSeed } from '../../components/materials/types';
@@ -92,6 +94,8 @@ const seed = pageSeed(Astro);
         )}
       </div>
     )}
+    <PropRow align="end" seed={451} kinds={['pencil', 'eraser', 'sharpener']} />
+    <Scene scene="beach" seed={452} />
   </Sheet>
 </Layout>
 

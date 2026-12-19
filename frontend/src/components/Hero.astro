@@ -163,6 +163,36 @@ const scene = heroScene(seed);
 
 <style>
   @layer components {
+    /* the intro of a first opening and a reload (owner, 2026-12-18; scripts/bar-arrived.ts): the
+       scene alone, then the name fades in, then the label with the way on; the bar comes last, by
+       the script, which also keeps the page from scrolling until then. A visitor who came from
+       another page of the site has it all at once (the head script marks that), and so has one
+       without motion or without a script */
+    @keyframes hero-intro {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+      :global(html:not([data-arrived-inside], [data-motion='paused'], [data-intro-cut]))
+        .hero__title {
+        animation: hero-intro 1.4s var(--ease-out) 1.2s backwards;
+      }
+
+      /* global: the label with the words is a Paper, whose root this file's scope does not reach;
+         cut short by a key (scripts/bar-arrived.ts), everything is there at once */
+      :global(
+        html:not([data-arrived-inside], [data-motion='paused'], [data-intro-cut]) .hero__over
+      ) {
+        animation: hero-intro 1.2s var(--ease-out) 3s backwards;
+      }
+
+      :global(html[data-intro]) {
+        overflow: hidden;
+      }
+    }
+
     :global(html:has(.site-nav)) {
       --hero-nav-block: 72px;
     }

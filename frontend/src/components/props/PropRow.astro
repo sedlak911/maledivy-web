@@ -1,0 +1,83 @@
+---
+/**
+ * A handful of things left lying between two parts of a page (owner, 2026-12-18): it fills the
+ * empty place and gives the page room to breathe. Which things, their colours and how they lie come
+ * from the seed (lib/props.ts handful), so a page looks the same at every build. Decoration only:
+ * hidden from a screen reader, never in the way of a pointer.
+ */
+import { handful, type PropName } from '../../lib/props';
+import { pageSeed } from '../materials/types';
+import Prop from './Prop.astro';
+
+interface Props {
+  /** how many things; a phone shows the first three */
+  count?: number;
+  /** where the handful lies in the column */
+  align?: 'start' | 'center' | 'end';
+  kinds?: readonly PropName[];
+  seed?: number;
+}
+
+const { count = 3, align = 'end', kinds, seed = pageSeed(Astro) } = Astro.props;
+const laid = handful(seed, count, kinds);
+---
+
+<div class:list={['prop-row', `prop-row--${align}`]} aria-hidden="true">
+  {laid.map((prop) => (
+    <div class="prop-row__place" style={`--space-prop-drop: ${prop.drop}rem`}>
+      <Prop kind={prop.kind} tone={prop.tone} turn={prop.turn} seed={prop.seed} />
+    </div>
+  ))}
+</div>
+
+<style>
+  @layer components {
+    /* a pile a hand left, not a row of icons: the things lie close, some over each other */
+    .prop-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-block: var(--space-l);
+      pointer-events: none;
+    }
+
+    .prop-row--start {
+      justify-content: flex-start;
+      padding-inline-start: var(--space-xl);
+    }
+
+    .prop-row--center {
+      justify-content: center;
+    }
+
+    .prop-row--end {
+      justify-content: flex-end;
+      padding-inline-end: var(--space-xl);
+    }
+
+    /* a long thing turned needs the room of its length, not of its box */
+    .prop-row__place {
+      display: grid;
+      place-items: center;
+      min-block-size: 6rem;
+      margin-inline: calc(-1 * var(--space-2xs));
+      translate: 0 var(--space-prop-drop);
+    }
+
+    .prop-row__place:nth-child(even) {
+      translate: 0 calc(-1 * var(--space-prop-drop));
+    }
+
+    @media (max-width: 40rem) {
+      .prop-row {
+        justify-content: center;
+        padding-block: var(--space-m);
+        padding-inline: 0;
+      }
+
+      .prop-row__place:nth-child(n + 4) {
+        display: none;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,54 @@
+---
+/**
+ * One thing lying on the big sheet (lib/props.ts): a crayon, scissors, a glue stick. Its pieces are
+ * Paper cut-outs laid on each other, so it has the paper's grain, the light's shadow and the
+ * night's colours like everything else. It does not move and says nothing.
+ */
+import { propCut, PROPS, type PropKind, type PropName } from '../../lib/props';
+import Paper from '../materials/Paper.astro';
+import type { PaperColor } from '../materials/types';
+
+interface Props {
+  kind: PropName;
+  /** the colour of the pieces marked `tone`; the kind's first tone when left out */
+  tone?: PaperColor | undefined;
+  /** degrees */
+  turn?: number;
+  seed: number;
+}
+
+const { kind, tone, turn = 0, seed } = Astro.props;
+const prop: PropKind = PROPS[kind];
+const colour = tone ?? prop.tones?.[0] ?? 'cream';
+---
+
+<div
+  class="prop"
+  data-prop={kind}
+  style={`--tilt-prop: ${turn}deg; inline-size: ${prop.size}rem; aspect-ratio: ${prop.width} / ${prop.height}`}
+>
+  {prop.pieces.map((piece, i) => (
+    <Paper
+      cutout={propCut(prop, piece)}
+      color={piece.color === 'tone' ? colour : piece.color}
+      lift={i === 0 ? 2 : 3}
+      onLift={i === 0 ? 0 : 2}
+      seed={seed + i}
+    />
+  ))}
+</div>
+
+<style>
+  @layer components {
+    .prop {
+      position: relative;
+      flex: none;
+      rotate: var(--tilt-prop);
+    }
+
+    .prop :global(.m) {
+      position: absolute;
+      inset: 0;
+    }
+  }
+</style>

@@ -11,12 +11,14 @@
 import type { ImageMetadata } from 'astro';
 import cs from '../../i18n/cs.json';
 import { fill, formatFotky } from '../../lib/format';
+import { albumZip, megabytes } from '../../lib/album-zip';
 import { downloadOf } from '../../lib/download';
 import { photoTransitionName } from '../../lib/photo-id';
 import { routes } from '../../lib/routes';
 import type { PhotoData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
+import PaperButton from '../PaperButton.astro';
 import '../../styles/view-transitions.css';
 import { hash32 } from '../materials/types';
 
@@ -34,6 +36,17 @@ const WIDTHS = [240, 360, 480, 720];
 const files = await Promise.all(
   photos.map(async ({ foto, image }) => ({ foto, image, file: await downloadOf(foto, image) })),
 );
+/** the lot in one file; the dev server does not weigh it, a build does */
+const packed = import.meta.env.DEV
+  ? undefined
+  : megabytes(
+      (
+        await albumZip(
+          album,
+          photos.map(({ foto }) => foto),
+        )
+      ).length,
+    );
 ---
 
 {files.length > 0 && (
@@ -42,11 +55,23 @@ const files = await Promise.all(
       <p class="files__count body-sm">
         <strong>{formatFotky(files.length)}</strong> <span>{t.navod}</span>
       </p>
-      {externi && (
-        <a class="tap-link" href={externi} rel="noopener">
-          {cs.gallery.album}
-        </a>
-      )}
+      <p class="files__all">
+        <PaperButton
+          class="files__zip"
+          href={routes.albumZip(album)}
+          download={`${album}.zip`}
+          variant="secondary"
+          tiltSign={1}
+        >
+          {t.stahnoutVse}
+        </PaperButton>{' '}
+        {packed && <span class="body-sm">{fill(t.balicek, { velikost: packed })}</span>}{' '}
+        {externi && (
+          <a class="tap-link" href={externi} rel="noopener">
+            {cs.gallery.album}
+          </a>
+        )}
+      </p>
     </div>
     {photos.some(({ foto }) => foto.draft) && <DraftNote />}
     <ul class="files__grid">

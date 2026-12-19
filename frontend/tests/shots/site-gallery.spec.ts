@@ -280,12 +280,16 @@ test.describe('the gallery', () => {
       .toBe(false);
   });
 
-  test('it is CSS only', async ({ page }) => {
+  test('its only script is the arrow keys, and the page is whole without it', async ({ page }) => {
     await open(page, '/galerie/tabor-2026/sample-drone/');
     const scripts = await page.evaluate(() =>
       [...document.scripts].map((script) => script.getAttribute('src')),
     );
-    expect(scripts).toEqual([null]);
+    // the head script and the keys (ADR 0034): the arrows only press the page's own links
+    expect(scripts).toHaveLength(2);
+    expect(scripts[0]).toBeNull();
+    expect(scripts[1]).toMatch(/PhotoPage/);
+    await expect(page.locator('.photo-next, .photo-prev').first()).toHaveAttribute('href', /.+/);
   });
 
   test('alt is there and the shadow is static', async ({ page }) => {

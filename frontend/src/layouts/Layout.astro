@@ -26,6 +26,8 @@ interface Props {
   lab?: boolean;
   /** the navigation and the footer; lab pages and the 404 go without */
   chrome?: boolean;
+  /** a page that ends with its own last picture goes without the footer (the year's film) */
+  footer?: boolean;
   /** a page search engines should leave alone; the lab and the 404 are that anyway */
   noindex?: boolean;
   /** what the page tells a search engine of the camp (lib/structured-data.ts) */
@@ -39,6 +41,7 @@ const {
   description,
   lab = false,
   chrome = !lab,
+  footer = true,
   noindex = false,
   structured = [],
   crumbs = [],
@@ -124,9 +127,9 @@ const notice = frame?.notice;
         <slot />
       </div>
     </main>
-    {frame && <SiteFooter site={frame.site} privacy={frame.privacy} />}
+    {frame && footer && <SiteFooter site={frame.site} privacy={frame.privacy} />}
     {/* once, on a first visit: the site keeps no cookies (ADR 0011). It goes with the bar and the
         footer, so the lab's bare pieces and the bare 404 have none */}
-    {frame && <CookieNote privacy={frame.privacy} />}
+    {frame && footer && <CookieNote privacy={frame.privacy} />}
   </body>
 </html>

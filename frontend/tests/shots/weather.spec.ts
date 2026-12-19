@@ -664,6 +664,8 @@ function movingLayers(page: Page) {
     const moving = new Set<Element>();
     const first = document.querySelector('.first-screen')!;
     for (const a of first.getAnimations({ subtree: true })) {
+      // the two fades of the intro (ADR 0035) run once in the first five seconds and are gone
+      if ((a as CSSAnimation).animationName === 'hero-intro') continue;
       moving.add((a.effect as KeyframeEffect).target as Element);
     }
     for (const el of first.querySelectorAll('*')) {

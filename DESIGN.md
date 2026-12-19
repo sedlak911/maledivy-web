@@ -545,6 +545,15 @@ Pravidla:
 - **Ručně kreslené anotace** (podtržení, kroužek kolem ceny, šipka): SVG cesty s mírným chvěním, barva ink-navy nebo coral-text, tloušťka 2–3 px. Používáme nejvýš jednu na obrazovku.
 - **Ikony** (délka, místo, kapacita, cena na kartě turnusu): papírové výřezy ve dvou tónech, ne lineární ikonová sada.
 
+## Rekvizity
+
+Věci, které leží na listu mezi částmi stránky (ADR 0035): pastelka, tužka, nůžky, lepidlo, guma, pravítko, papírová loďka, mušle, knoflík, ořezávátko, hvězda. Seznam a tvary jsou v `lib/props.ts`, komponenty v `components/props/` (`Prop`, `PropRow`), katalog v `lab/rekvizity`.
+
+- **Jsou z papíru.** Každá rekvizita je dva až pět výstřižků `Paper` (spodní lift 2, další lift 3 na něm), takže má zrno, stín ze světla a noční barvy. Barvy jen z palety; druh, který má víc barev (pastelka, nůžky, knoflík), si barvu bere ze seznamu `tones`.
+- **Hrst** (`PropRow`) má tři až pět kusů v řadě, zarovnaných vlevo, na střed nebo vpravo. Dlouhé věci leží v úhlu do 35°, ostatní se jen nakloní do 18°. Druh se v hrsti neopakuje, jen pastelky, a ty nikdy ve stejné barvě. Nad hrstí i pod ní je `space-xl`: je to místo, kde stránka dýchá.
+- **Nic nedělají.** Nehýbou se, nejsou odkaz, nečte je čtečka (`aria-hidden`) a ukazatel jimi prochází. Text na nich nikdy neleží a ony neleží na textu.
+- **Nejsou hardware.** Nic nedrží, do rozpočtu hardwaru se nepočítají. Na stránce jsou nejvýš tři hrsti; telefon ukáže z každé první tři kusy.
+
 ## Hardware
 
 Na skutečném papíře neleží jen papír. Hardware **není materiál**, je to třída drobných doplňků s vlastním stropem: **nejvýš 2 druhy a 6 kusů na obrazovku**. Do druhů se počítají všechna upevnění: `tape` a `washi` jsou jeden druh (páska), kolíček je druh. Test labu (`tests/shots/hardware.spec.ts`) počítá kusy v každé sekci. Galerie na šňůře má jeden druh (kolíčky), takže vedle ní zbývá místo pro jednu přilepenou fotku nebo špendlík.

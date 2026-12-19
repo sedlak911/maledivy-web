@@ -1,0 +1,84 @@
+---
+/**
+ * A paper scene between two parts of a page (lib/scenes.ts): a strip of sky paper glued on the
+ * big sheet, and on it a sea with a paper boat or a beach with a palm, a tent and a fire. Every
+ * piece is a Paper cut-out, so it has the grain, the light's shadow and the night's colours of the
+ * rest. On a narrow window the strip shows the middle of the scene at the same size. Nothing moves
+ * and nothing is said: decoration.
+ */
+import { SCENE, sceneCut, SCENES, type SceneName } from '../../lib/scenes';
+import Paper from '../materials/Paper.astro';
+import { pageSeed } from '../materials/types';
+
+interface Props {
+  scene: SceneName;
+  seed?: number;
+}
+
+const { scene, seed = pageSeed(Astro) } = Astro.props;
+const pieces = SCENES[scene](seed);
+const percent = (value: number, of: number) => `${Number(((value / of) * 100).toFixed(2))}%`;
+---
+
+<div class="scene" data-scene={scene} aria-hidden="true">
+  <Paper color="sky" edge="torn" lift={1} tilt="xs" seed={seed} class="scene__sky" />
+  <div class="scene__window">
+    <div class="scene__ruler">
+      {pieces.map((piece, i) => (
+        <div
+          class="scene__piece"
+          style={`left:${percent(piece.x, SCENE.width)};bottom:${percent(piece.y, SCENE.height)};width:${percent(piece.width, SCENE.width)};aspect-ratio:${piece.box[0]}/${piece.box[1]}${piece.turn ? `;rotate:${piece.turn}deg` : ''}`}
+        >
+          <Paper
+            cutout={sceneCut(piece)}
+            color={piece.color}
+            lift={piece.lift ?? 1}
+            onLift={1}
+            static
+            seed={seed + i + 1}
+          />
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .scene {
+      position: relative;
+      margin-block: var(--space-l);
+    }
+
+    /* the sky is the strip itself; what stands on it may reach over its torn edges */
+    .scene :global(.scene__sky) {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* the sides are cut by the strip, the top is free: a palm may stand taller than the sky */
+    .scene__window {
+      position: relative;
+      overflow-x: clip;
+      padding-block-start: var(--space-m);
+    }
+
+    /* never smaller than this: a phone sees the middle of the scene, not a miniature of it */
+    .scene__ruler {
+      position: relative;
+      inline-size: max(100%, 46rem);
+      aspect-ratio: 1000 / 320;
+      margin-inline-start: min(0px, (100% - 46rem) / 2);
+    }
+
+    .scene__piece {
+      position: absolute;
+    }
+
+    .scene__piece :global(.m) {
+      position: absolute;
+      inset: 0;
+      --mask-fit: 100% 100%;
+    }
+  }
+</style>

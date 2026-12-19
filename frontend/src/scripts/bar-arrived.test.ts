@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initBar } from './bar-arrived';
+import { initBar, INTRO_MS } from './bar-arrived';
 
 /** an element of the fake page: it is in the bar, or in nothing */
 class FakeElement extends EventTarget {
@@ -21,12 +21,15 @@ const OUTSIDE = new FakeElement(false);
  * does not bubble, so the target is set on the event) and what the browser would answer about
  * :hover, a focus ring and an open popover is set by the test.
  */
-function barPage({ scrollY = 0, arrivedInside = false } = {}) {
+function barPage({ scrollY = 0, arrivedInside = false, intro = false } = {}) {
   vi.stubGlobal('Element', FakeElement);
   const state = { hover: false, ring: false, popover: false, opacity: '1' };
   const win = Object.assign(new EventTarget(), {
     scrollY,
     getComputedStyle: () => ({ opacity: state.opacity }),
+    // the tests of the bar itself run without the intro, as a visitor without motion does
+    matchMedia: () => ({ matches: !intro }),
+    performance: { now: () => 600 },
     setTimeout: (...args: Parameters<typeof setTimeout>) => setTimeout(...args),
     clearTimeout: (id?: Parameters<typeof clearTimeout>[0]) => clearTimeout(id),
   });
@@ -166,5 +169,42 @@ describe('the bar of the landing page', () => {
     vi.runAllTimers();
     p.back(true);
     expect(p.data.barShown).toBe('');
+  });
+});
+
+describe('the intro of a first opening (owner, 2026-12-18)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('locks the page, lets the mouse bring nothing, and ends with the bar', () => {
+    const page = barPage({ intro: true });
+    expect('intro' in page.data).toBe(true);
+    page.move(40, 40);
+    page.move(140, 140);
+    expect('barShown' in page.data).toBe(false);
+    // the clock is the page's own: 600 ms of it had passed when the script came
+    vi.advanceTimersByTime(INTRO_MS - 601);
+    expect('intro' in page.data).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect('intro' in page.data).toBe(false);
+    expect(page.data.barShown).toBe('fade');
+  });
+
+  it('a key ends it at once, and so does a reload below the top', () => {
+    const page = barPage({ intro: true });
+    page.key();
+    expect('intro' in page.data).toBe(false);
+    expect(page.data.barShown).toBe('');
+    vi.advanceTimersByTime(INTRO_MS + 1000);
+    expect(vi.getTimerCount()).toBeLessThanOrEqual(1);
+    expect('intro' in barPage({ intro: true, scrollY: 400 }).data).toBe(false);
+  });
+
+  it('a visitor from another page of the site, or without motion, has none', () => {
+    expect('intro' in barPage({ intro: true, arrivedInside: true }).data).toBe(false);
+    expect('intro' in barPage({ intro: false }).data).toBe(false);
   });
 });

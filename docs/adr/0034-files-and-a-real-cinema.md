@@ -23,3 +23,10 @@ Album šlo prohlížet čtyřmi způsoby: jako kniha, v rychlém prohlížeči, 
 - Album jako kniha (`Album.astro`, `AlbumPage.astro`, `lib/album.ts`) web už neukazuje; zůstalo jako prototyp v `lab/album`, kde ho drží testy. Majitel rozhodne, jestli ho smazat úplně.
 - Staré odkazy na `/galerie/<album>/prohlizec/` vrátí 404; stránka měla `noindex` a v mapě webu nebyla.
 - Zbývá: stažení celého alba, ověření zvuku a celé obrazovky na skutečném iPhonu.
+
+## Doplněk 2026-12-18 večer
+
+- **Kino bez mezikroku.** Štítek Kino vede na `/galerie/<album>/kino/#promitani` a promítání začne samo: okno je tmavé už před skriptem, pak se otevřou závěsy a přijdou diváci. Celá obrazovka potřebuje stisk, takže takové promítání běží v okně. Po odchodu se návštěvník vrátí do alba. Sál na adrese bez kotvy zůstal s tlačítkem Spustit promítání; bez skriptu je to řada fotek.
+- **Šipky na stránce fotky** (`frontend/src/scripts/photo-keys.ts`): ← a → listují, Esc vrací do alba. Klávesa jen stiskne odkaz stránky, takže bez skriptu funguje všechno jako dřív. Je to druhá stránka galerie se skriptem (ADR 0009). Tisk je větší, do 68 rem.
+- **Celé album najednou** (`frontend/src/lib/album-zip.ts`, `frontend/src/lib/zip.ts`): sestavení udělá ZIP ze stejných JPEGů, jaké dává stažení po jedné (nejvýš 2400 px, bez EXIF), na adrese `/galerie/<album>/stahnout.zip`. Soubory se jen ukládají, nekomprimují. Originály na server dál nejdou (ADR 0010).
+

@@ -44,11 +44,11 @@ const crumbs = [{ name: event?.nazev ?? name, path: routes.year(rok) }];
 const stage = yearStage(rok, event, theme, themeShown());
 ---
 
-<Layout title={pageTitle(title)} {description} {structured} {crumbs}>
+<Layout title={pageTitle(title)} {description} {structured} {crumbs} footer={stage !== 'story'}>
   {/* the year's film is a teaser and nothing else (owner, 2026-12-18): the camp's figures are on
-      the landing page, where its last shot leads */}
+      the landing page. It ends with the way to the application and has no footer under it */}
   {stage === 'story' ? (
-    <Film name={event?.nazev ?? name} cta={ctaFor(event)} factsHref={`${routes.home}#termin`} />
+    <Film name={event?.nazev ?? name} applyHref={routes.registration} />
   ) : (
     <Sheet>
       {stage === 'workshop' && (

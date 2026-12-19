@@ -1,4 +1,6 @@
 ---
+import Scene from '../../components/props/Scene.astro';
+import PropRow from '../../components/props/PropRow.astro';
 import FieldBadge from '../../components/drawings/FieldBadge.astro';
 import Paper from '../../components/materials/Paper.astro';
 import Organizer from '../../components/Organizer.astro';
@@ -83,6 +85,8 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
         )}
       </div>
     </div>
+    <PropRow align="end" seed={411} kinds={['pencil', 'eraser', 'sharpener']} />
+    <Scene scene="sea" seed={412} />
   </Sheet>
 </Layout>
 

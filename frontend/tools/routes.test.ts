@@ -85,7 +85,8 @@ describe('the addresses of the site', () => {
     for (const route of Object.values(routes)) {
       const address =
         typeof route === 'function' ? (route as (...a: unknown[]) => string)('x', 1) : route;
-      if (address.endsWith('.xml')) continue;
+      // a feed and an archive are files, not pages
+      if (/\.(xml|zip)$/.test(address)) continue;
       expect(address.replace(/#.*$/, ''), address).toMatch(/\/$/);
     }
   });
@@ -94,6 +95,8 @@ describe('the addresses of the site', () => {
 describe('routes.mode', () => {
   it('a way to view an album lies next to its photos, and has its page', () => {
     expect(routes.mode('tabor-2026', 'kino')).toBe('/galerie/tabor-2026/kino/');
+    // the tab Kino leads into the show itself
+    expect(routes.show('tabor-2026')).toBe('/galerie/tabor-2026/kino/#promitani');
     expect(existsSync(join(PAGES, 'galerie', '[album]', 'kino.astro'))).toBe(true);
   });
 });

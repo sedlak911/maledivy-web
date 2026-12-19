@@ -122,34 +122,9 @@ const { entries, cta } = Astro.props;
       block-size: 72px;
     }
 
-    /* without this, or under reduced motion, the bar simply stays torn; bound to the scroll, so a
-       script is not needed */
-    @media (prefers-reduced-motion: no-preference) {
-      @supports (animation-timeline: scroll()) {
-        @keyframes site-nav-tear {
-          from {
-            translate: 0 var(--z-nav-rest, calc(-1 * var(--edge-torn-depth)));
-          }
-
-          to {
-            translate: 0 0;
-          }
-        }
-
-        /* longhands on purpose: the minifier folds a shorthand and a timeline into one declaration,
-           and the shorthand cannot carry a timeline, so the browser would drop all of it */
-        .site-nav__tear {
-          /* a page too short to scroll has no timeline, and stays as neat as the top of any page */
-          translate: 0 var(--z-nav-rest, calc(-1 * var(--edge-torn-depth)));
-          animation-name: site-nav-tear;
-          animation-timing-function: linear;
-          animation-fill-mode: both;
-          animation-timeline: scroll(root);
-          /* one pixel: torn or not, nothing in between */
-          animation-range: 0 1px;
-        }
-      }
-    }
+    /* the edge is torn everywhere, at the top of a page and on a page too short to scroll too
+       (owner, 2026-12-18: the bar is never a straight line). Only an open notice keeps it in
+       behind the plate, because the notice carries the torn edge then (NoticeBar.astro) */
 
     /* the landing page opens on the scene and the logo, as the old page did, and its bar and
        notice (Hero.astro) then come and go as the controls of a video player (review P30, the

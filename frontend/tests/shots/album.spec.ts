@@ -837,7 +837,7 @@ test('the tabs over an album: Soubory is current, Kino is the only other way', a
   await expect(tabs).toHaveText(['Soubory', 'Kino']);
   await expect(tabs.nth(0)).toHaveAttribute('href', routes.album(REAL));
   await expect(tabs.nth(0)).toHaveAttribute('aria-current', 'page');
-  await expect(tabs.nth(1)).toHaveAttribute('href', routes.mode(REAL, 'kino'));
+  await expect(tabs.nth(1)).toHaveAttribute('href', routes.show(REAL));
   expect(await tabs.nth(1).getAttribute('aria-current')).toBeNull();
   // the current one is told by more than a colour, as on the board's filter
   const weights = await tabs.evaluateAll((links) =>
@@ -1231,7 +1231,7 @@ test('the tabs over the cinema: Kino is current', async ({ page }) => {
   await expect(page.locator('main h1')).toHaveText(album.nazev);
   const tabs = page.locator('main .mode-tabs a');
   await expect(tabs).toHaveText(['Soubory', 'Kino']);
-  await expect(tabs.nth(1)).toHaveAttribute('href', realCinema());
+  await expect(tabs.nth(1)).toHaveAttribute('href', routes.show(REAL));
   const current = await tabs.evaluateAll((links) =>
     links.map((a) => a.getAttribute('aria-current')),
   );
@@ -1247,7 +1247,7 @@ test('the tabs over the cinema: Kino is current', async ({ page }) => {
   // and the album leads here
   await open(page, routes.album(REAL));
   await page.locator('main .mode-tabs a').nth(1).click();
-  await page.waitForURL(`**${realCinema()}`);
+  await page.waitForURL(`**${routes.show(REAL)}`);
   await expect(page.locator('main .cinema__reel li')).toHaveCount(realPhotos().length);
 });
 
@@ -2259,5 +2259,64 @@ test.describe('the projection', () => {
     const s = await look(page);
     expect(s.reel.height).toBeGreaterThan(1400);
     expect(s.shown).toBe(IDS[0]);
+  });
+});
+
+// owner, 2026-12-18: no page in between; the tab Kino is the show
+test.describe('the tab Kino leads straight into the show', () => {
+  test('the show plays as soon as the page is there, and leaving it is the album again', async ({
+    page,
+  }) => {
+    await open(page, routes.album(REAL));
+    await page.locator('.mode-tabs a', { hasText: 'Kino' }).click();
+    await expect(page).toHaveURL(new RegExp(`${routes.mode(REAL, 'kino')}#promitani$`));
+    const hall = page.locator('.cinema');
+    await expect(hall).toHaveAttribute('data-show', /opening|playing/);
+    await expect(hall).toHaveAttribute('data-show', 'playing', { timeout: 10_000 });
+    await expect(page.locator('.cinema__play')).toBeHidden();
+    await expect(page.locator('.cinema__reel [data-shown="now"]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(new RegExp(`${routes.album(REAL)}$`), { timeout: 10_000 });
+    await expect(page.locator('.files')).toBeVisible();
+  });
+
+  test('the hall by its plain address still waits for Přehrát', async ({ page }) => {
+    await open(page, routes.mode(REAL, 'kino'));
+    await expect(page.locator('.cinema')).toHaveAttribute('data-show', 'idle');
+    await expect(page.locator('.cinema__play')).toBeVisible();
+  });
+});
+
+// owner, 2026-12-18: arrows turn the photos, and the album can be taken home whole
+test.describe('a photo page has keys, and the album a package', () => {
+  test('the arrows turn to the neighbours and Escape goes back to the album', async ({ page }) => {
+    const photos = realPhotos();
+    test.skip(photos.length < 2, 'one photo has no neighbour');
+    await open(page, routes.photo(REAL, photoId(photos[0]!)));
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(new RegExp(`${routes.photo(REAL, photoId(photos[1]!))}$`));
+    await page.keyboard.press('ArrowLeft');
+    await expect(page).toHaveURL(new RegExp(`${routes.photo(REAL, photoId(photos[0]!))}$`));
+    // the first photo has nothing before it: the key does nothing
+    await page.keyboard.press('ArrowLeft');
+    await expect(page).toHaveURL(new RegExp(`${routes.photo(REAL, photoId(photos[0]!))}$`));
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(new RegExp(`${routes.album(REAL)}$`));
+  });
+
+  test('Stáhnout celé album gives a ZIP with every photo of the album', async ({ page }) => {
+    await open(page, routes.album(REAL));
+    const button = page.locator('.files__zip');
+    await expect(button).toHaveAttribute('href', routes.albumZip(REAL));
+    await expect(button).toHaveAttribute('download', `${REAL}.zip`);
+    const response = await page.request.get(routes.albumZip(REAL));
+    expect(response.status()).toBe(200);
+    const body = await response.body();
+    // a ZIP: its first record, and an end record that counts the album's photos
+    expect(body.readUInt32LE(0)).toBe(0x04034b50);
+    expect(body.readUInt32LE(body.length - 22)).toBe(0x06054b50);
+    expect(body.readUInt16LE(body.length - 12)).toBe(realPhotos().length);
+    // nothing of the camera is left in it
+    expect(body.includes(Buffer.from('Exif'))).toBe(false);
   });
 });

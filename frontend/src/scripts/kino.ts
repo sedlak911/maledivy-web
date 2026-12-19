@@ -36,6 +36,7 @@ import {
   type Show,
   type ShowEvent,
 } from '../lib/kino';
+import { SHOW_ANCHOR } from '../lib/photo-id';
 import { debugging } from './diag';
 import { projector } from './kino-sound';
 import { SETTINGS_MOTION_EVENT } from './motion-toggle';
@@ -227,6 +228,12 @@ export function initCinema(doc: Document): void {
     const done = () => {
       // the full screen may have been left already for a show that has started again since
       if (show.phase !== 'idle') return;
+      // a show the tab started has no hall to go back to: the album it came from (the hall stays
+      // dark meanwhile); a page being left anyway is simply put to rest
+      if (straight && !atOnce && hall.dataset.album) {
+        win.location.replace(hall.dataset.album);
+        return;
+      }
       shut(false);
       hall.dataset.show = 'idle';
       delete hall.dataset.controls;
@@ -261,11 +268,15 @@ export function initCinema(doc: Document): void {
     else draw(before);
   };
 
+  /** a show that began with the page (the tab Kino) ends in the album, not in the hall at rest */
+  let straight = false;
+
   /** Přehrát: the whole screen, then the show; the request needs the press itself, so it is first */
   const start = () => {
     if (show.phase !== 'idle') return;
     scroll = win.scrollY;
-    if (typeof hall.requestFullscreen === 'function') {
+    // a show that starts with the page has no press behind it: the browser would only refuse
+    if (!straight && typeof hall.requestFullscreen === 'function') {
       hall.requestFullscreen().catch(() => undefined);
     }
     show = { ...show, still: still() };
@@ -428,4 +439,10 @@ export function initCinema(doc: Document): void {
 
   hall.dataset.show = 'idle';
   play.hidden = false;
+  // the tab Kino leads here with the hall's anchor: the show starts by itself. The whole screen
+  // needs a press, so this show plays in the window
+  if (win.location.hash === `#${SHOW_ANCHOR}`) {
+    straight = true;
+    start();
+  }
 }

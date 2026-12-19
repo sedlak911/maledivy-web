@@ -6,6 +6,9 @@
  * lift 5 only here: the transition morphs a bitmap, so the 22 px blur is never redrawn while it
  * moves. The whole print fits on a laptop screen, the tallest one too (a standing classic print
  * with its caption under it), so its width follows its shape. lab/fotka shows that print.
+ *
+ * The arrows on the keyboard turn the pages and Escape goes back (scripts/photo-keys.ts): they
+ * press the links below, which work without them.
  */
 import cs from '../../i18n/cs.json';
 import type { Filtr, Frame } from '../../lib/album';
@@ -52,7 +55,7 @@ const file = await downloadOf(foto, src);
 
 <Layout title={pageTitle(name)} description={foto.alt} noindex lab={lab} chrome>
   <Sheet>
-    <h1 class="display-md">{name}</h1>
+    <h1 class="display-sm">{name}</h1>
     <div
       class="photo-page__frame"
       style={`--print-page-ratio: ${ratio.toFixed(4)}; --print-page-foot: ${foot}`}
@@ -87,8 +90,17 @@ const file = await downloadOf(foto, src);
         </PaperButton>
       )}
     </nav>
+    {(prev || next) && <p class="photo-page__keys body-sm">{cs.gallery.soubory.klavesy}</p>}
   </Sheet>
 </Layout>
+
+<script>
+  // one tag for the page; nothing runs on import (code review K3)
+  import { initPhotoKeys } from '../../scripts/photo-keys';
+  import { run } from '../../scripts/run';
+
+  run([['initPhotoKeys', () => initPhotoKeys(document)]]);
+</script>
 
 <style>
   @layer components {
@@ -97,8 +109,8 @@ const file = await downloadOf(foto, src);
       /* the page takes about 20.5rem above and around the print, and the caption of a classic print
            its line under it: the print is as wide as its shape lets it be in what is left */
       max-inline-size: min(
-        40rem,
-        max(18rem, (100svh - 20.5rem - var(--print-page-foot)) * var(--print-page-ratio))
+        68rem,
+        max(18rem, (100svh - 20rem - var(--print-page-foot)) * var(--print-page-ratio))
       );
       margin-inline: auto;
     }
@@ -110,6 +122,19 @@ const file = await downloadOf(foto, src);
       align-items: center;
       justify-content: center;
       color: var(--color-text-muted);
+    }
+
+    /* said only where there are keys to press */
+    .photo-page__keys {
+      display: none;
+      color: var(--color-text-muted);
+      text-align: center;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .photo-page__keys {
+        display: block;
+      }
     }
 
     .photo-page__nav {

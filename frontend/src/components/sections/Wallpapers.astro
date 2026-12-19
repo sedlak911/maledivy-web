@@ -1,0 +1,128 @@
+---
+/**
+ * Wallpapers on /ke-stazeni/ (owner, 2026-12-18): the paper scene of the landing page on a summer
+ * day, without a word on it, lying for a computer and standing for a phone. The pictures are
+ * photographs of the hero (tools/shoot-wallpapers.mjs, `make wallpapers`). Each shows as a print on photo paper (a phone's frame would bring its textures into the first
+ * view of a phone, over the budget of images). A link saves the file under
+ * the camp's name.
+ */
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+import desktop from '../../assets/wallpapers/tapeta-pocitac-2560x1440.jpg';
+import desktopUrl from '../../assets/wallpapers/tapeta-pocitac-2560x1440.jpg?url';
+import phone from '../../assets/wallpapers/tapeta-telefon-1290x2796.jpg';
+import phoneUrl from '../../assets/wallpapers/tapeta-telefon-1290x2796.jpg?url';
+import cs from '../../i18n/cs.json';
+import { fill } from '../../lib/format';
+
+const t = cs.wallpapers;
+const pixels = (image: ImageMetadata) =>
+  fill(cs.brandKit.rozmery, { sirka: image.width, vyska: image.height });
+---
+
+<section class="wallpapers" aria-labelledby="tapety">
+  <h2 class="display-md" id="tapety">
+    {t.nadpis}
+  </h2>
+  <p class="body">{t.uvod}</p>
+  <ul class="wallpapers__list">
+    <li class="wallpapers__item wallpapers__item--desktop">
+      <div class="wallpapers__print">
+        <Picture
+          src={desktop}
+          alt={t.alt}
+          widths={[480, 960]}
+          sizes="(min-width: 48rem) 30rem, 90vw"
+          formats={['avif', 'webp']}
+          loading="lazy"
+        />
+      </div>
+      <p class="body">
+        <a
+          class="tap-link wallpapers__link"
+          href={desktopUrl}
+          download="dt-maledivy-tapeta-pocitac.jpg"
+        >
+          {t.pocitac}
+        </a>
+        <span class="body-sm wallpapers__pixels">{pixels(desktop)}</span>
+      </p>
+    </li>
+    <li class="wallpapers__item wallpapers__item--phone">
+      <div class="wallpapers__print wallpapers__print--standing">
+        <Picture
+          src={phone}
+          alt={t.alt}
+          widths={[240, 480]}
+          sizes="10rem"
+          formats={['avif', 'webp']}
+          loading="lazy"
+        />
+      </div>
+      <p class="body">
+        <a
+          class="tap-link wallpapers__link"
+          href={phoneUrl}
+          download="dt-maledivy-tapeta-telefon.jpg"
+        >
+          {t.telefon}
+        </a>
+        <span class="body-sm wallpapers__pixels">{pixels(phone)}</span>
+      </p>
+    </li>
+  </ul>
+</section>
+
+<style>
+  @layer components {
+    .wallpapers {
+      display: grid;
+      gap: var(--space-m);
+    }
+
+    .wallpapers__list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xl) var(--space-2xl);
+      align-items: end;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .wallpapers__item {
+      display: grid;
+      gap: var(--space-m);
+      justify-items: start;
+    }
+
+    /* a print on photo paper: the picture with a white rim, lying a little askew */
+    .wallpapers__print {
+      inline-size: min(100%, 30rem);
+      padding: var(--space-xs);
+      background-color: var(--paper-gloss);
+      box-shadow: var(--sheet-lift-2);
+      rotate: var(--tilt-xs);
+    }
+
+    .wallpapers__print :global(img) {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+    }
+
+    .wallpapers__print--standing {
+      inline-size: 10rem;
+      rotate: calc(-1 * var(--tilt-sm));
+    }
+
+    .wallpapers__link {
+      font-weight: 700;
+    }
+
+    .wallpapers__pixels {
+      display: block;
+      white-space: nowrap;
+    }
+  }
+</style>

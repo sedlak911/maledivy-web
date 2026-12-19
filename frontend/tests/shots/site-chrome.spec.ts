@@ -465,38 +465,24 @@ test.describe('the bar on top', () => {
       strip: document.querySelector('.site-nav__strip')!.getBoundingClientRect().bottom,
     }));
 
-  test('a page too short to scroll keeps the straight edge', async ({ page }) => {
+  test('the bar is never a straight line: torn at the top, down the page and on a short page', async ({
+    page,
+  }) => {
+    // owner, 2026-12-18: the edge used to hide at the top of a page and on one too short to scroll
     await page.setViewportSize({ width: 1024, height: 3000 });
-    await open(page, '/kontakty/');
-    const top = await edges(page);
-    expect(top.strip).toBeLessThanOrEqual(top.plate);
-  });
-
-  test('the top of the page has a straight edge, a scrolled page a torn one', async ({ page }) => {
-    await openClosed(page, '/pro-rodice/');
-    const top = await edges(page);
-    await expect
-      .poll(async () => (await edges(page)).strip, 'the torn edge is pulled in behind the plate')
-      .toBeLessThanOrEqual(top.plate);
-    await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }));
-    await expect.poll(async () => (await edges(page)).strip).toBeGreaterThan(top.plate + 2);
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await expect.poll(async () => (await edges(page)).strip).toBeLessThanOrEqual(top.plate);
-  });
-
-  test('a little scroll tears the whole edge out, never half of it', async ({ page }) => {
-    // half out, the plate's straight edge showed with only a few teeth under it (owner's review P1)
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await openClosed(page, '/pro-rodice/');
+    await openClosed(page, '/kontakty/');
     const depth = await page.evaluate(() =>
       parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--edge-torn-depth')),
     );
-    const top = await edges(page);
-    for (const y of [4, 30, 60]) {
+    const short = await edges(page);
+    expect(short.strip - short.plate, 'a page too short to scroll').toBeCloseTo(depth, 0);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    // the notice stays closed from the page before
+    await open(page, '/pro-rodice/');
+    for (const y of [0, 4, 400, 0]) {
       await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), y);
-      await expect
-        .poll(async () => (await edges(page)).strip - top.plate, `at ${y} px of scroll`)
-        .toBeCloseTo(depth, 0);
+      const now = await edges(page);
+      expect(now.strip - now.plate, `at ${y} px of scroll`).toBeCloseTo(depth, 0);
     }
   });
 
@@ -526,18 +512,6 @@ test.describe('the bar on top', () => {
       return sum / info.width;
     });
     expect(Math.max(...rows) - Math.min(...rows)).toBeLessThan(6);
-  });
-
-  test('tearing moves only what the compositor can', async ({ page }) => {
-    await openClosed(page, '/pro-rodice/');
-    const properties = await page.locator('.site-nav__tear').evaluate((strip) =>
-      strip
-        .getAnimations()
-        .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes())
-        .flatMap((frame) => Object.keys(frame))
-        .filter((key) => !['offset', 'computedOffset', 'easing', 'composite'].includes(key)),
-    );
-    expect(new Set(properties)).toEqual(new Set(['translate']));
   });
 
   test('the notice continues the bar: no board, the same paper, no gap', async ({ page }) => {

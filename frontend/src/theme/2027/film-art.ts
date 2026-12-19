@@ -30,6 +30,11 @@ const C = {
   ink: '#2B1D14',
   kelp: '#1F4A3C',
   arm: '#143A33',
+  weed: '#2A6A55',
+  haze: '#86BFCB',
+  skin: '#E2B58E',
+  navy: '#12304A',
+  stone: '#B9A98C',
 } as const;
 const SHADOW = 'rgb(60 38 20)';
 
@@ -51,6 +56,51 @@ function cut(viewBox: string, pieces: Piece[], { stretch = false, shadow = 1.6 }
   return svgUri(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"${stretch ? ' preserveAspectRatio="none"' : ''}>${body}</svg>`,
   );
+}
+
+const n = (value: number) => Number(value.toFixed(1));
+/** a round piece: a head, a seal, a barnacle */
+const dot = (cx: number, cy: number, r: number) =>
+  `M${n(cx - r)} ${n(cy)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0Z`;
+
+type Figure = { coat: string; hat?: string; hair?: string; wave?: boolean; skin?: string };
+
+/** a little paper figure standing at (cx, ground), `s` a tenth of its height or so */
+function figure(cx: number, ground: number, s: number, look: Figure): Piece[] {
+  const at = (dx: number, dy: number) => `${n(cx + dx * s)} ${n(ground - dy * s)}`;
+  const pieces: Piece[] = [
+    { fill: look.coat, d: `M${at(-3.2, 0)} ${at(-2.4, 9)} ${at(2.4, 9)} ${at(3.2, 0)}Z` },
+  ];
+  if (look.wave) {
+    pieces.push({
+      fill: look.coat,
+      d: `M${at(2, 8.6)} ${at(5.6, 13.2)} ${at(6.6, 12.4)} ${at(3.2, 7)}Z`,
+    });
+  }
+  if (look.hair) {
+    pieces.push({
+      fill: look.hair,
+      d: `M${at(-3.6, 9.4)} ${at(-3.4, 13.4)} ${at(0, 14.8)} ${at(3.4, 13.4)} ${at(3.6, 9.4)} ${at(2.2, 10.6)} ${at(-2.2, 10.6)}Z`,
+    });
+  }
+  pieces.push({ fill: look.skin ?? C.skin, d: dot(cx, ground - 11.4 * s, 2.5 * s) });
+  if (look.hat) {
+    pieces.push({
+      fill: look.hat,
+      d: `M${at(-4.6, 12.8)} ${at(4.6, 12.8)} ${at(2.2, 15.4)} ${at(-2.2, 15.4)}Z`,
+    });
+  }
+  return pieces;
+}
+
+/** deterministic scatter: the same stars and marks at every build */
+function scatter(count: number, seed: number): [x: number, y: number, r: number][] {
+  let state = seed;
+  const next = () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
+  return Array.from({ length: count }, () => [next(), next(), next()]);
 }
 
 const flat = (fill: string) =>
@@ -127,6 +177,7 @@ export const art = {
     { fill: C.wood, d: HULL },
     { fill: C.kraft, d: GUNS, evenodd: true },
     { fill: C.coral, d: FLAG },
+    ...figure(165, 107, 1.5, { coat: C.navy, hat: C.black }),
   ]),
   shipBlack: cut(SHIP_BOX, [
     { fill: C.char, d: SAILS_TORN, evenodd: true },
@@ -134,6 +185,7 @@ export const art = {
     { fill: C.black, d: HULL },
     { fill: C.woodDark, d: GUNS, evenodd: true },
     { fill: C.black, d: FLAG },
+    ...figure(165, 107, 1.5, { coat: C.wine, hat: C.black }),
   ]),
   flame: cut(
     '0 0 100 120',
@@ -168,6 +220,150 @@ export const art = {
   /** who waits on the bottom: arms out of the dark and two lights, no face and nobody's likeness */
   arms: svgUri(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none" stroke="${C.arm}" stroke-linecap="round"><path stroke-width="26" d="M310 70C230 60 210 120 150 110S84 56 52 84 60 124 82 108"/><path stroke-width="20" d="M310 170C240 180 200 140 150 170S92 232 44 204 40 160 66 172"/><path stroke-width="16" d="M310 262C250 250 222 286 170 262S118 240 98 262 106 290 122 278"/><g fill="${C.sun}" stroke="none"><ellipse cx="262" cy="118" rx="9" ry="6"/><ellipse cx="288" cy="124" rx="7" ry="5"/></g></svg>`,
+  ),
+  /** hills far off on the horizon */
+  horizon: cut(
+    '0 0 300 60',
+    [{ fill: C.haze, d: 'M0 60C30 22 70 12 112 60ZM150 60C178 36 222 30 262 60Z' }],
+    { shadow: 0 },
+  ),
+  gulls: svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" fill="none" stroke="${C.ink}" stroke-width="2.6" stroke-linecap="round"><path d="M8 34Q18 20 28 32Q38 20 48 34"/><path d="M70 16Q78 6 85 15Q92 6 100 16"/><path d="M58 50Q64 42 70 49Q76 42 82 50"/></svg>`,
+  ),
+  stars: svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" fill="${C.moon}">${scatter(
+      46,
+      2027,
+    )
+      .map(
+        ([x, y, r]) =>
+          `<circle cx="${n(x * 400)}" cy="${n(y * 200)}" r="${n(0.7 + r * 1.5)}" opacity="${n(0.5 + r * 0.5)}"/>`,
+      )
+      .join('')}</svg>`,
+  ),
+  /** the Company's quay: stone, posts, crates, its flag, and the lord who keeps the books */
+  dock: cut('0 0 240 200', [
+    { fill: C.woodDark, d: 'M222 18H227V122H222Z' },
+    { fill: C.wine, d: 'M222 22 182 30 222 44Z' },
+    { fill: C.stone, d: 'M36 120H240V200H36Z' },
+    { fill: C.woodDark, d: 'M48 108H60V200H48ZM108 112H118V200H108Z' },
+    { fill: C.wood, d: 'M150 88H182V120H150ZM186 96H208V120H186Z' },
+    { fill: C.kraft, d: 'M160 62H186V88H160Z' },
+    { fill: C.woodDark, d: 'M150 102H182V105H150ZM160 74H186V77H160ZM186 107H208V110H186Z' },
+    ...figure(88, 120, 3.4, { coat: C.wine, hat: C.black, hair: C.moon }),
+    { fill: C.wine, d: 'M95 92 118 84 120 90 97 100Z' },
+  ]),
+  /** the new cargo: people, in a row by the crates */
+  cargo: cut('0 0 240 200', [
+    ...figure(124, 120, 2.2, { coat: C.kraft, skin: C.wood }),
+    ...figure(136, 120, 2.5, { coat: C.sand, skin: C.woodDark }),
+    ...figure(147, 120, 2, { coat: C.stone, skin: C.wood }),
+    { fill: C.ink, d: 'M120 110H151V112H120Z' },
+  ]),
+  /** their island, and them on it: free */
+  isle: cut('0 0 260 200', [
+    { fill: C.wood, d: 'M96 128C98 100 104 82 112 62L118 64C110 86 106 104 105 128Z' },
+    {
+      fill: C.palm,
+      d: 'M114 62C96 46 74 48 62 60 80 56 98 60 114 64ZM114 62C132 42 156 44 168 58 150 54 132 58 114 64Z',
+    },
+    {
+      fill: C.palmDark,
+      d: 'M114 62C108 42 92 32 78 34 94 40 104 50 112 64ZM114 62C122 42 140 34 152 36 138 42 124 52 116 64Z',
+    },
+    { fill: C.wood, d: 'M204 140C205 122 208 112 213 100L217 101C212 114 210 124 210 140Z' },
+    {
+      fill: C.palm,
+      d: 'M214 100C203 90 190 92 183 99 194 97 205 99 214 102ZM214 100C225 88 240 90 247 98 236 96 225 98 214 102Z',
+    },
+    { fill: C.sand, d: 'M0 176C40 124 110 112 160 124S240 152 260 176V200H0Z' },
+    ...figure(146, 128, 2.2, { coat: C.kraft, skin: C.wood, wave: true }),
+    ...figure(162, 131, 2.5, { coat: C.coral, skin: C.woodDark, wave: true }),
+    ...figure(178, 136, 2, { coat: C.sun, skin: C.wood, wave: true }),
+  ]),
+  fish: svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" fill="${C.sea}" opacity=".85">${[
+      [10, 12, 1],
+      [58, 30, 1.3],
+      [110, 8, 0.9],
+      [140, 46, 1.1],
+      [36, 58, 0.8],
+      [92, 62, 1],
+    ]
+      .map(
+        ([x, y, k]) =>
+          `<path transform="translate(${x} ${y}) scale(${k})" d="M0 8 6 2 22 0 34 8 22 16 6 14ZM0 8-8 1V15Z"/>`,
+      )
+      .join('')}</svg>`,
+  ),
+  /** what the bottom keeps: a chest, an anchor, the ribs of an older wreck */
+  wreck: svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 160"><g fill="none" stroke="${C.kelp}" stroke-width="7" stroke-linecap="round"><path d="M150 150C150 96 170 60 204 40"/><path d="M186 150C188 104 206 76 236 60"/><path d="M222 150C224 116 240 96 264 84"/><path d="M130 150H290"/></g><g fill="none" stroke="${C.haze}" stroke-width="6" stroke-linecap="round" opacity=".7"><path d="M92 70V140M68 120C72 146 112 146 116 120M80 84H104"/></g><path fill="${C.wood}" d="M14 122H60V152H14Z"/><path fill="${C.woodDark}" d="M12 122C12 104 62 104 62 122Z"/><path fill="${C.sun}" d="M33 116H41V130H33Z"/></svg>`,
+  ),
+  /** the captain of the bottom of the sea: a hat, a coat grown over, a beard of weed, two lights */
+  jones: cut(
+    '0 0 200 260',
+    [
+      { fill: C.arm, d: 'M52 124 20 196 36 204 66 152Z' },
+      { fill: C.arm, d: 'M148 124 182 190 166 200 136 152Z' },
+      { fill: C.arm, d: 'M54 116H146L174 260H26Z' },
+      { fill: C.kelp, d: 'M100 118 82 176 100 260 118 176Z' },
+      { fill: C.kelp, d: 'M68 64H132V102C132 122 68 122 68 102Z' },
+      {
+        fill: C.weed,
+        d: 'M70 100C64 124 78 138 70 162 86 142 78 122 84 102ZM84 104C80 132 94 148 88 178 102 152 94 130 98 104ZM100 104C98 136 112 152 108 184 120 156 112 132 114 104ZM116 102C116 126 130 140 126 166 138 142 130 122 130 100Z',
+      },
+      { fill: C.black, d: 'M40 64 160 64 138 34 100 24 62 34Z' },
+      { fill: C.black, d: 'M28 64C60 54 140 54 172 64 140 74 60 74 28 64Z' },
+      { fill: C.sun, d: dot(86, 84, 5.5) + dot(114, 84, 5.5) },
+      {
+        fill: C.haze,
+        d: dot(64, 150, 3) + dot(138, 196, 4) + dot(76, 222, 2.5) + dot(124, 140, 2.5),
+      },
+    ],
+    { shadow: 2.4 },
+  ),
+  /** the bargain: a paper with lines nobody else may read, and a seal */
+  pact: cut(
+    '0 0 160 120',
+    [
+      { fill: C.sand, d: 'M18 20H142V100H18Z' },
+      { fill: C.kraft, d: 'M10 16H150V26H10ZM10 94H150V104H10Z' },
+      { fill: C.ink, d: 'M32 40H128V43H32ZM32 52H120V55H32ZM32 64H126V67H32ZM32 76H92V79H32Z' },
+      { fill: C.coral, d: dot(118, 82, 10) },
+    ],
+    { shadow: 2 },
+  ),
+  /** marks of the sea on the map, and what swims in the white places */
+  mapSea: svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" fill="none" stroke="${C.lagoon}" stroke-width="1.6" stroke-linecap="round" opacity=".7">${scatter(
+      26,
+      77,
+    )
+      .map(([x, y]) => {
+        const [cx, cy] = [n(10 + x * 370), n(14 + y * 212)];
+        return `<path d="M${cx} ${cy}q4-5 8 0t8 0"/>`;
+      })
+      .join('')}</svg>`,
+  ),
+  serpent: cut(
+    '0 0 200 80',
+    [
+      {
+        fill: C.lagoon,
+        d: 'M8 70C12 36 44 36 48 70ZM62 70C66 28 104 28 108 70ZM122 70C126 40 154 40 158 70ZM166 70C168 40 176 22 192 18L196 28 186 30C180 40 180 54 180 70Z',
+      },
+      { fill: C.ink, d: dot(188, 24, 1.6) },
+    ],
+    { shadow: 1.6 },
+  ),
+  needle: cut(
+    '0 0 100 100',
+    [
+      { fill: C.coral, d: 'M50 12 57 50H43Z' },
+      { fill: C.ink, d: 'M50 88 57 50H43Z' },
+    ],
+    { shadow: 1 },
   ),
   island: (seed: 0 | 1) =>
     cut(

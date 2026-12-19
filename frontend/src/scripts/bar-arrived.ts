@@ -27,6 +27,8 @@ import { onShownAgain } from './shown-again';
 /** the top of the hero, where calm takes the bar away; below it the bar stays */
 const ARRIVED_PX = 50;
 const CALM_MS = 3000;
+/** how long after the page's first paint the intro ends: the styles of Hero.astro count the same */
+export const INTRO_MS = 5000;
 /** a mouse that only trembles has not moved */
 const TREMOR_PX = 4;
 /** the bar, its notice and the cookie note, which comes and goes with them (CookieNote.astro) */
@@ -36,7 +38,7 @@ const BAR = '.site-nav, .first-screen__notice, .cookie-note';
 type Coming = 'pointer' | 'scroll' | 'at once';
 
 /** Shows and hides the bar of the landing page; importing this module does nothing by itself. */
-export function initBar(doc: Document = document, calmMs = CALM_MS): void {
+export function initBar(doc: Document = document, calmMs = CALM_MS, introMs = INTRO_MS): void {
   const win = doc.defaultView;
   if (!win || !doc.querySelector('.site-nav')) return;
   const data = doc.documentElement.dataset;
@@ -85,7 +87,24 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
     win.clearTimeout(timer);
     timer = 'barShown' in data && !below ? win.setTimeout(hide, calmMs) : 0;
   };
+  let introTimer = 0;
+  let introOver = false;
+  const endIntro = () => {
+    win.clearTimeout(introTimer);
+    delete data.intro;
+  };
+  /** the intro is motion: not under reduced motion, nor with Animace off */
+  const moving = () =>
+    !win.matchMedia('(prefers-reduced-motion: reduce)').matches && data.motion !== 'paused';
+
   const show = (coming: Coming) => {
+    // the intro is locked against the mouse and a tap; a key, focus and the scroll end it
+    if ('intro' in data) {
+      if (coming === 'pointer' && !introOver) return;
+      // cut short: the name and the label do not wait for their fade (Hero.astro)
+      if (!introOver) data.introCut = '';
+      endIntro();
+    }
     if (!('barShown' in data)) {
       // the first time without a scroll they come out of nowhere, unless a wheel has brought the
       // bar half in already; afterwards they fade in from wherever the fade out has got to
@@ -197,4 +216,17 @@ export function initBar(doc: Document = document, calmMs = CALM_MS): void {
   // a reload in the middle of the page starts there
   if (below) show('scroll');
   else if ('arrivedInside' in data) show('at once');
+  // a first opening and a reload play the intro (owner, 2026-12-18): the scene alone, then the
+  // name and the label fade in (Hero.astro, by the clock of the page's own first paint), and at
+  // the end the bar comes by itself; until then the page does not scroll
+  else if (moving()) {
+    data.intro = '';
+    introTimer = win.setTimeout(
+      () => {
+        introOver = true;
+        show('pointer');
+      },
+      Math.max(0, introMs - win.performance.now()),
+    );
+  }
 }

@@ -24,7 +24,8 @@ const { album, active } = Astro.props;
 
 const tabs = [
   { mode: 'soubory', href: routes.album(album), text: cs.gallery.rezim.soubory },
-  { mode: 'kino', href: routes.mode(album, 'kino'), text: cs.gallery.rezim.kino },
+  // straight into the show: the hall's own page has nothing more to say than its Přehrát
+  { mode: 'kino', href: routes.show(album), text: cs.gallery.rezim.kino },
 ];
 const seed = hash32(`mode-tabs-${album}`);
 ---

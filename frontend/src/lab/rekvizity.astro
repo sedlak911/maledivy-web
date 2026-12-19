@@ -1,0 +1,36 @@
+---
+/** every thing of lib/props.ts in each of its colours, and three handfuls as pages lay them */
+import Prop from '../components/props/Prop.astro';
+import PropRow from '../components/props/PropRow.astro';
+import Sheet from '../components/Sheet.astro';
+import Layout from '../layouts/Layout.astro';
+import { PROP_NAMES, PROPS, type PropKind } from '../lib/props';
+---
+
+<Layout title="Lab: rekvizity" lab>
+  <Sheet>
+    <h1 class="display-lg">Rekvizity</h1>
+    <div class="lab-props">
+      {PROP_NAMES.flatMap((kind, k) =>
+        ((PROPS[kind] as PropKind).tones ?? [undefined]).map((tone, t) => (
+          <Prop {kind} {tone} seed={k * 10 + t} />
+        )),
+      )}
+    </div>
+    <h2 class="display-md">Hrsti</h2>
+    <PropRow seed={1} align="start" />
+    <PropRow seed={2} count={5} align="center" />
+    <PropRow seed={3} count={3} align="end" />
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .lab-props {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xl);
+      align-items: center;
+    }
+  }
+</style>

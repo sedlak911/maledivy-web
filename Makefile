@@ -2,7 +2,7 @@
 FRONTEND := npm --prefix frontend run
 COMPOSE  := docker compose
 
-.PHONY: help install dev build preview lint format test shots check perf merge hooks tokens textures edges motion weather brand head og assets up down logs
+.PHONY: help install dev build preview lint format test shots check perf merge hooks tokens textures edges motion weather brand head og wallpapers assets up down logs
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -75,6 +75,9 @@ head: ## the head script from head.source.ts, with its hash in the CSP (ADR 0020
 
 og: ## the picture of a shared link, a photo of the production page: not in assets, run by hand
 	cd frontend && node tools/generate-og.mjs
+
+wallpapers: ## the wallpapers of /ke-stazeni/, photos of the hero: not in assets, needs a lab build on 4398
+	cd frontend && node tools/shoot-wallpapers.mjs
 
 assets: tokens textures edges motion brand head ## regenerate every build-time asset
 
