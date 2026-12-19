@@ -9,7 +9,7 @@ Nový web dětského tábora DT Maledivy. Papírová koláž, Astro, statika. Te
 | `DESIGN.md` | Designový jazyk. YAML front matter = **zdroj tokenů** (barvy, typografie, rounded, spacing, komponenty). Próza = pravidla. Formát google-labs `design.md`, lint: `npx @google/design.md lint DESIGN.md`. |
 | `PRODUCT.md` | Pro koho web je, co má udělat, struktura stránky, fáze, obsah, provoz. |
 | `docs/adr/` | Rozhodnutí (Kontext / Rozhodnutí / Důsledky). Nové rozhodnutí = nový ADR, staré se neupravují. |
-| `docs/ops/` | Nasazení, bezpečnost, telemetrie, zálohy. |
+| `docs/ops/` | Nasazení, bezpečnost, telemetrie, zálohy. Náhled na GitHub Pages: `docs/ops/preview.md` (laboratorní sestavení s noindex pod `/maledivy-web/`, jen s `PREVIEW_SITE`; `frontend/integrations/preview.ts`, `.github/workflows/preview.yml`, ADR 0036). |
 | `docs/api/registration.yaml` | Kontrakt registrace pro backend (verze 0.2). |
 | `docs/superpowers/plans/` | Implementační plány. |
 | `docs/review/` | Code review a připomínky majitele (uživatelské review), navázané na kroky v `PRODUCT.md` § Pořadí prací; před krokem se podívej, co k němu patří, a hotové odškrtni. |

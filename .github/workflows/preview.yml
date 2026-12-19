@@ -1,0 +1,60 @@
+# The lab preview on GitHub Pages (docs/ops/preview.md): every push to feat/foundation builds the
+# site with drafts and /lab/ pages under https://sedlak911.github.io/maledivy-web/, noindex on every
+# page. The production build for dt-maledivy.cz is not this one (make build, frontend/Dockerfile).
+name: Preview
+
+on:
+  push:
+    branches: [feat/foundation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# only the latest push deploys; a run already deploying is not cut off halfway
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # The hero asks for /weather.json, which production's timer writes (ADR 0007) and git does not
+      # hold. Pages has no 204 for a missing file as nginx does, so a failed fetch leaves `{}`, which
+      # the page reads as no weather; a fetched one goes stale after 3 hours and is ignored the same.
+      - name: Weather at Borač
+        run: node tools/fetch-weather.mjs public/weather.json || echo '{}' > public/weather.json
+      - name: Build the preview
+        run: npm run build
+        env:
+          LAB_ENABLED: '1'
+          PREVIEW_SITE: https://sedlak911.github.io/maledivy-web/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
