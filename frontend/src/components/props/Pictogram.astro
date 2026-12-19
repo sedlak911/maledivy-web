@@ -1,0 +1,47 @@
+---
+/**
+ * A small paper picture (lib/pictograms.ts) beside a heading: a few Paper cut-outs on a card. It
+ * says nothing: the heading beside it does.
+ */
+import type { PropKind } from '../../lib/props';
+import { propCut } from '../../lib/props';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  kind: PropKind;
+  seed: number;
+}
+
+const { kind, seed } = Astro.props;
+---
+
+<span
+  class="pictogram"
+  aria-hidden="true"
+  style={`inline-size: ${kind.size}rem; aspect-ratio: ${kind.width} / ${kind.height}`}
+>
+  {kind.pieces.map((piece, i) => (
+    <Paper
+      cutout={propCut(kind, piece)}
+      color={piece.color === 'tone' ? 'cream' : piece.color}
+      lift={3}
+      onLift={2}
+      seed={seed + i}
+    />
+  ))}
+</span>
+
+<style>
+  @layer components {
+    .pictogram {
+      position: relative;
+      display: block;
+      flex: none;
+    }
+
+    .pictogram :global(.m) {
+      position: absolute;
+      inset: 0;
+    }
+  }
+</style>

@@ -2,13 +2,15 @@
 /**
  * What a parent needs to know (DESIGN.md § Pro rodiče): the calmest part of the site, cream cards
  * with a scissor cut and no lean, on a parchment backing so they do not melt into the cream sheet.
- * The stamp belongs to the storno alone. Only what repeats every year: the organiser is on
+ * The stamp belongs to the storno alone, and each card has a small paper picture by its name. Only what repeats every year: the organiser is on
  * /kontakty/, the documents on /ke-stazeni/ and the price on the camp's card (PRODUCT.md).
  */
 import cs from '../../i18n/cs.json';
+import { PICTOGRAMS } from '../../lib/pictograms';
 import type { LandingData, SiteData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
+import Pictogram from '../props/Pictogram.astro';
 import Stamp from '../Stamp.astro';
 import TextWithPhone from '../TextWithPhone.astro';
 
@@ -22,6 +24,7 @@ interface Props {
 const { bloky, kontakt, heading: Heading = 'h2' } = Astro.props;
 /** one level under the section's name, whichever level that has */
 const Sub = Heading === 'h1' ? 'h2' : 'h3';
+const pictogramSeed = 611;
 ---
 
 <section class="parents" id="pro-rodice">
@@ -39,7 +42,7 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
   )}
   <Paper color="parchment" lift={1} class="parents__backing">
     <div class="parents__blocks">
-      {bloky.map(({ id, nadpis, text, radky, poznamka, razitko, draft }) => (
+      {bloky.map(({ id, nadpis, text, radky, poznamka, razitko, draft }, i) => (
         <div class="parents__block" id={`pro-rodice-${id}`} data-block={id}>
           <Paper color="cream" lift={2} onLift={1}>
             {draft && <DraftNote />}
@@ -48,7 +51,10 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
                 <Stamp text={cs.parents.razitko} />
               </span>
             )}
-            <Sub class="body parents__title">{nadpis}</Sub>
+            <div class="parents__head">
+              {PICTOGRAMS[id] && <Pictogram kind={PICTOGRAMS[id]} seed={pictogramSeed + i * 7} />}
+              <Sub class="body parents__title">{nadpis}</Sub>
+            </div>
             {text.map((paragraph) => (
               <p class="body">
                 <TextWithPhone text={paragraph} telefon={kontakt.telefon} />
@@ -97,8 +103,14 @@ const Sub = Heading === 'h1' ? 'h2' : 'h3';
       break-inside: avoid;
     }
 
+    .parents__head {
+      display: flex;
+      gap: var(--space-xs);
+      align-items: center;
+      margin-block-end: var(--space-xs);
+    }
+
     .parents__title {
-      margin-block-end: var(--space-2xs);
       font-size: var(--text-note);
       font-weight: 700;
       line-height: 1.2;

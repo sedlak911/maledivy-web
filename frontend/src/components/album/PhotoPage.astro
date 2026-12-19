@@ -55,42 +55,48 @@ const file = await downloadOf(foto, src);
 
 <Layout title={pageTitle(name)} description={foto.alt} noindex lab={lab} chrome>
   <Sheet>
-    <h1 class="display-sm">{name}</h1>
-    <div
-      class="photo-page__frame"
-      style={`--print-page-ratio: ${ratio.toFixed(4)}; --print-page-foot: ${foot}`}
-    >
-      <PhotoFrame
-        foto={{ ...foto, ramecek: frame, filtr }}
-        transitionName={photoTransitionName(album.id, foto.id)}
-        lift={5}
-      />
+    <div class="photo-page">
+      <h1 class="display-sm photo-page__title">{name}</h1>
+      <div
+        class="photo-page__frame"
+        style={`--print-page-ratio: ${ratio.toFixed(4)}; --print-page-foot: ${foot}`}
+      >
+        <PhotoFrame
+          foto={{ ...foto, ramecek: frame, filtr }}
+          transitionName={photoTransitionName(album.id, foto.id)}
+          lift={5}
+        />
+      </div>
+      {foto.draft && (
+        <div class="photo-page__draft">
+          <DraftNote />
+        </div>
+      )}
+      <p class="photo-page__file">
+        <PaperButton class="photo-download" href={file.href} download={file.name} tiltSign={1}>
+          {cs.gallery.soubory.stahnoutFotku}
+        </PaperButton>
+        <span class="body-sm">
+          {file.name}, {file.size}
+        </span>
+      </p>
+      <nav class="photo-page__nav" aria-label={t.dalsiFotky}>
+        {prev && (
+          <PaperButton class="photo-prev" href={prev} variant="secondary" tiltSign={-1}>
+            {t.predchozi}
+          </PaperButton>
+        )}
+        <PaperButton class="photo-back" href={back} variant="secondary" tiltSign={1}>
+          {t.zpet}
+        </PaperButton>
+        {next && (
+          <PaperButton class="photo-next" href={next} variant="secondary" tiltSign={-1}>
+            {t.dalsi}
+          </PaperButton>
+        )}
+      </nav>
+      {(prev || next) && <p class="photo-page__keys body-sm">{cs.gallery.soubory.klavesy}</p>}
     </div>
-    {foto.draft && <DraftNote />}
-    <p class="photo-page__file">
-      <PaperButton class="photo-download" href={file.href} download={file.name} tiltSign={1}>
-        {cs.gallery.soubory.stahnoutFotku}
-      </PaperButton>
-      <span class="body-sm">
-        {file.name}, {file.size}
-      </span>
-    </p>
-    <nav class="photo-page__nav" aria-label={t.dalsiFotky}>
-      {prev && (
-        <PaperButton class="photo-prev" href={prev} variant="secondary" tiltSign={-1}>
-          {t.predchozi}
-        </PaperButton>
-      )}
-      <PaperButton class="photo-back" href={back} variant="secondary" tiltSign={1}>
-        {t.zpet}
-      </PaperButton>
-      {next && (
-        <PaperButton class="photo-next" href={next} variant="secondary" tiltSign={-1}>
-          {t.dalsi}
-        </PaperButton>
-      )}
-    </nav>
-    {(prev || next) && <p class="photo-page__keys body-sm">{cs.gallery.soubory.klavesy}</p>}
   </Sheet>
 </Layout>
 
@@ -104,6 +110,79 @@ const file = await downloadOf(foto, src);
 
 <style>
   @layer components {
+    .photo-page {
+      display: grid;
+      gap: var(--space-m);
+    }
+
+    /* a wide window shows the whole page at once: the photo with the two arrows at its sides,
+       the download beside the heading, nothing to scroll for (review 2026-12-19) */
+    @media (min-width: 64rem) {
+      .photo-page {
+        grid-template:
+          'title file' auto
+          'keys file' auto
+          'frame frame' auto
+          'draft draft' auto / 1fr auto;
+        gap: var(--space-2xs) var(--space-m);
+      }
+
+      .photo-page__title {
+        grid-area: title;
+      }
+
+      .photo-page .photo-page__keys {
+        grid-area: keys;
+        text-align: start;
+      }
+
+      .photo-page .photo-page__file {
+        grid-area: file;
+        align-self: center;
+        justify-content: flex-end;
+      }
+
+      .photo-page__draft {
+        grid-area: draft;
+      }
+
+      .photo-page .photo-page__frame {
+        grid-area: frame;
+        margin-block-start: var(--space-m);
+        max-inline-size: min(
+          100% - 24rem,
+          max(18rem, (100svh - 20.5rem - var(--print-page-foot)) * var(--print-page-ratio))
+        );
+      }
+
+      /* the arrows lie over the photo's row and take no click but their own */
+      .photo-page .photo-page__nav {
+        grid-area: frame;
+        grid-template: 1fr auto 1fr / auto 1fr auto;
+        margin-block-start: var(--space-m);
+        pointer-events: none;
+      }
+
+      .photo-page__nav :global(.paper-button) {
+        pointer-events: auto;
+      }
+
+      .photo-page .photo-page__nav :global(.photo-prev) {
+        grid-area: 2 / 1;
+        justify-self: start;
+      }
+
+      .photo-page .photo-page__nav :global(.photo-next) {
+        grid-area: 2 / 3;
+        justify-self: end;
+      }
+
+      .photo-page .photo-page__nav :global(.photo-back) {
+        grid-area: 3 / 1;
+        place-self: end start;
+      }
+    }
+
     .photo-page__frame {
       inline-size: 100%;
       /* the page takes about 20.5rem above and around the print, and the caption of a classic print

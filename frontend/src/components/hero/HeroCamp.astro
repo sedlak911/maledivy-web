@@ -1,7 +1,7 @@
 ---
 /**
  * The camp on the beach: a tent on its wooden base, as the camp really sleeps, and a fire. It rides
- * with the beach. Only the flame moves, and it only rocks and breathes. A phone has no room for it.
+ * with the beach. Only the flame moves, and it only rocks and breathes. On a phone it stands small at the left.
  */
 import door from '../../assets/hero/tent-door.svg?raw';
 import base from '../../assets/hero/tent-base.svg?raw';
@@ -102,9 +102,27 @@ const { seed } = Astro.props;
       animation-play-state: var(--hero-play, running);
     }
 
+    /* a phone has the palm on its right: the camp stands small on the sand at the left, or the
+       first screen of most visitors is stripes and one palm (review 2026-12-19) */
     @media (max-width: 48rem) {
       .hero-camp {
-        display: none;
+        --hero-camp-tent: 5rem;
+        --hero-camp-left: 5%;
+      }
+
+      .hero-camp__tent {
+        inset-block-end: 9.5%;
+      }
+
+      .hero-camp__fire {
+        inset-block-end: 8.5%;
+        inset-inline-start: calc(var(--hero-camp-left) + var(--hero-camp-tent) + 0.5rem);
+        inline-size: 2.4rem;
+      }
+
+      /* a phone has 25 moving layers at most (DESIGN.md § Rozpočet): its fire stands still */
+      :global(html.hero-anim) .hero-camp .hero-camp__flame {
+        animation: none;
       }
     }
   }

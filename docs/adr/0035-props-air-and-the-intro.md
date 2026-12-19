@@ -38,4 +38,7 @@ Recenze webu (jiný model s prohlížečem) i majitel řekli totéž: řady rekv
 - **Scenérie** (`frontend/src/components/props/Scene.astro`, `frontend/src/lib/scenes.ts`): pruh nebeského papíru nalepený na listu a na něm moře s papírovou loďkou, nebo pláž s palmou, stanem a ohněm, z výstřižků `Paper`. Podle `seed` se mění strana slunce, mraky a místo loďky. Leží na Kontaktech, v Galerii, O nás, Pro rodiče a na Přihlášce. Telefon vidí prostředek scenérie ve stejné velikosti.
 - **Hromádka místo řady:** rekvizity leží těsně u sebe a přes sebe, výchozí počet jsou tři, a každá stránka má svoje (Ke stažení nůžky, lepidlo a pravítko; Přihláška tužku, gumu a ořezávátko).
 - **Tapety mají logo tábora.**
+- **Hero na telefonu má tábor:** stan s ohněm stojí malý vlevo na písku a loďka pluje vlevo na moři. Na telefonu se nehýbou, aby se scenérie vešla do 25 pohyblivých vrstev.
+- **Stránka fotky na širokém okně:** šipky Předchozí a Další leží po stranách fotky, stažení vedle nadpisu a cesta zpět do alba pod levou šipkou; nic není pod ohybem. Telefon má pořadí pod sebou jako dřív.
+- **Pro rodiče:** každá karta má u jména malý papírový obrázek (`frontend/src/lib/pictograms.ts`, `frontend/src/components/props/Pictogram.astro`): mince, list kalendáře, vlak, stan, miska, lékárnička, přeškrtnutý telefon, dopis. Obrázek nic neříká, mluví nadpis vedle něj.
 

@@ -949,14 +949,26 @@ test.describe('the camp', () => {
 });
 
 test.describe('a phone', () => {
-  test('has fewer pieces: three clouds, one palm, no camp and no boat', async ({ page }) => {
+  test('has fewer pieces: three clouds and one palm, with the camp and the boat small at the left', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
     const visible = (selector: string) => page.locator(selector).filter({ visible: true }).count();
     expect(await visible('.hero-cloud')).toBe(3);
     expect(await visible('.hero-palm')).toBe(1);
-    expect(await visible('.hero-camp')).toBe(0);
-    expect(await visible('.hero-boat')).toBe(0);
+    // review 2026-12-19: without them the first screen of a phone was stripes and one palm
+    for (const piece of ['.hero-camp__tent', '.hero-boat']) {
+      const box = (await page.locator(piece).first().boundingBox())!;
+      expect(box.x + box.width, piece).toBeLessThan(390 / 2);
+      expect(box.x, piece).toBeGreaterThanOrEqual(0);
+    }
+    // and neither moves there: a phone keeps to its 25 moving layers
+    expect(
+      await page
+        .locator('.hero-camp__flame, .hero-boat')
+        .evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName)),
+    ).toEqual(['none', 'none']);
   });
 });
 

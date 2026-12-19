@@ -3,7 +3,7 @@
  * A merchant sailing ship out on the water, for every year (review P14): light sails, cargo on
  * deck, no cannons, so it never reads as the year's ship. It lies between the two tones of the
  * sea with its hull below the lowest trough, so a passing wave can hide its keel but it never hangs
- * in the air. A phone has no room for it.
+ * in the air. On a phone it sails small at the left.
  */
 import cargo from '../../assets/hero/boat-cargo.svg?raw';
 import boat from '../../assets/hero/boat.svg?raw';
@@ -60,9 +60,16 @@ const { seed } = Astro.props;
       --paper-color: color-mix(in oklab, var(--paper-moon) 55%, var(--paper-sky));
     }
 
+    /* on a phone the boat sails small at the left, clear of the palm and of the buttons */
     @media (max-width: 48rem) {
       .hero-boat {
-        display: none;
+        inset-inline-start: 12%;
+        inline-size: 4.25rem;
+      }
+
+      /* and does not ride the waves there: a phone has 25 moving layers at most */
+      :global(html.hero-anim .hero-sea__bob > .hero-boat.hero-boat.hero-boat) {
+        animation: none;
       }
     }
   }
