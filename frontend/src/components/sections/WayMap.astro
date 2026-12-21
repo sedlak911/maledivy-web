@@ -1,0 +1,120 @@
+---
+/**
+ * The way to the camp on /kontakty/ (lib/maps.ts): the train from Brno through Tišnov to Borač, and
+ * it goes as the page scrolls (ADR 0040), by CSS alone. On a phone the picture is wider than the
+ * window and moves along with the train; without scroll-driven animation, or with motion off, it
+ * is a picture to push aside with a finger. The drawing is decoration; the way in words stands
+ * beside it on the page.
+ */
+import cs from '../../i18n/cs.json';
+import { WAY_FRAME, WAY_MAP, WAY_TAGS } from '../../lib/maps';
+import Cutting from '../props/Cutting.astro';
+
+interface Props {
+  seed: number;
+}
+
+const { seed } = Astro.props;
+const t = cs.pages.kontakty;
+const place = ([x, y]: readonly [number, number]) =>
+  `left:${((x / WAY_FRAME.width) * 100).toFixed(2)}%;top:${((y / WAY_FRAME.height) * 100).toFixed(2)}%`;
+---
+
+<div class="way">
+  <div class="way__ruler">
+    <Cutting pieces={WAY_MAP.back} frame={WAY_FRAME} {seed} />
+    <Cutting pieces={WAY_MAP.front} frame={WAY_FRAME} seed={seed + 60} />
+    <div class="way__train">
+      <Cutting pieces={WAY_MAP.train} frame={WAY_FRAME} seed={seed + 90} />
+    </div>
+    <ul class="way__tags">
+      {(['brno', 'tisnov', 'borac', 'tabor'] as const).map((name) => (
+        <li class="way__tag" style={place(WAY_TAGS[name])}>
+          {t[name]}
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .way {
+      container-type: inline-size;
+      inline-size: 100vw;
+      margin-inline: calc(50% - 50vw);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .way__ruler {
+      position: relative;
+      inline-size: max(100%, 62rem);
+      max-inline-size: 90rem;
+      margin-inline: auto;
+      aspect-ratio: 1400 / 430;
+    }
+
+    .way__train {
+      position: absolute;
+      inset: 0;
+    }
+
+    .way__tags {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .way__tag {
+      position: absolute;
+      translate: -50% -50%;
+      padding: var(--space-3xs) var(--space-xs);
+      border-radius: var(--rounded-soft);
+      background-color: var(--paper-note-white);
+      box-shadow: var(--sheet-lift-1);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        /* from the platform in Brno to the one in Borač: of the drawing's own width */
+        @keyframes way-ride {
+          to {
+            translate: 58% 0;
+          }
+        }
+
+        @keyframes way-pan {
+          to {
+            translate: calc(100cqi - 100%) 0;
+          }
+        }
+
+        :global(html:not([data-motion='paused'])) .way {
+          overflow: clip;
+          view-timeline: --way block;
+        }
+
+        :global(html:not([data-motion='paused'])) .way__train {
+          animation-name: way-ride;
+          animation-timing-function: linear;
+          animation-fill-mode: both;
+          animation-timeline: --way;
+          animation-range: cover 32% cover 78%;
+        }
+
+        @media (max-width: 62rem) {
+          :global(html:not([data-motion='paused'])) .way__ruler {
+            animation-name: way-pan;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: --way;
+            animation-range: cover 32% cover 78%;
+          }
+        }
+      }
+    }
+  }
+</style>

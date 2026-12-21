@@ -444,17 +444,24 @@
 
   /* ---------- the house: rows of seats, guests and the projector's light ---------- */
 
-  /* at rest and on a phone there is no house: the hall is the screen and one row of seats */
+  /* at rest there is no house, nor in a window too low for it (a phone on its side): the hall is
+     the screen and one row of seats */
   .cinema__house {
     display: none;
   }
 
-  @media (min-width: 48rem) and (min-height: 32rem) {
-    /* the screen stands in front, with the wall round it and the house under it */
+  @media (min-height: 32rem) {
+    /* the screen stands in front, the house under it. On a phone the photo keeps the whole width
+       and the house takes the wall under it, which the photo leaves empty */
     .cinema:where([data-show]:not([data-show='idle'])) {
-      --cinema-side: 6vw;
-      --cinema-top: max(2vh, env(safe-area-inset-top));
-      --cinema-bottom: min(23vh, 22vw);
+      --cinema-bottom: min(23vh, 26vw);
+
+      /* a wide window has the wall round the screen too */
+      @media (min-width: 48rem) {
+        --cinema-side: 6vw;
+        --cinema-top: max(2vh, env(safe-area-inset-top));
+        --cinema-bottom: min(23vh, 22vw);
+      }
 
       & .cinema__seats {
         display: none;
@@ -677,7 +684,7 @@
 
   .cinema__counter {
     font:
-      700 var(--text-ui) var(--font-face-ui, var(--font-ui)),
+      700 var(--text-ui) var(--font-face-body, var(--font-ui)),
       system-ui,
       sans-serif;
     font-variant-numeric: tabular-nums;

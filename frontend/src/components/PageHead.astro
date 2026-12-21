@@ -1,0 +1,138 @@
+---
+/**
+ * How a page begins (spec 2026-12-21, ADR 0037): its name, a sentence, and behind them a strip of
+ * ground across the whole window with what the page is about cut from paper (lib/page-scenes.ts).
+ * On a wide window the words lie over the empty left half of the picture; on a phone the picture is
+ * a low strip under them, so the page's first facts stay on the first screen.
+ */
+import { HEAD, PAGE_SCENES, type PageSceneName } from '../lib/page-scenes';
+import { pageSeed } from './materials/types';
+import Cutting from './props/Cutting.astro';
+
+interface Props {
+  scene: PageSceneName;
+  title: string;
+  lead?: string | undefined;
+}
+
+const { scene, title, lead } = Astro.props;
+const { focus, back, front } = PAGE_SCENES[scene];
+const seed = pageSeed(Astro);
+---
+
+<header class="page-head" data-scene={scene}>
+  <div class="page-head__words">
+    <h1 class="display-lg">{title}</h1>
+    {lead && <p class="page-head__lead">{lead}</p>}
+    <slot />
+  </div>
+  <div class="page-head__scene">
+    <div
+      class="page-head__ruler"
+      style={`--scene-focus:${Number(((focus / HEAD.width) * -100).toFixed(2))}%`}
+    >
+      <div class="page-head__layer page-head__layer--back">
+        <Cutting pieces={back} frame={HEAD} {seed} />
+      </div>
+      <div class="page-head__layer">
+        <Cutting pieces={front} frame={HEAD} seed={seed + 40} />
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  @layer components {
+    .page-head {
+      display: grid;
+      align-items: end;
+    }
+
+    .page-head > * {
+      grid-area: 1 / 1;
+    }
+
+    .page-head__words {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: var(--space-s);
+      align-self: start;
+      justify-items: start;
+      max-inline-size: min(42%, 28rem);
+      padding-block-end: 7rem;
+    }
+
+    .page-head__lead {
+      font-size: var(--text-note);
+      line-height: 1.4;
+    }
+
+    /* the picture reaches from one side of the window to the other */
+    .page-head__scene {
+      --scene-tall: clamp(9.5rem, 25vw, 22.5rem);
+
+      position: relative;
+      inline-size: 100vw;
+      block-size: var(--scene-tall);
+      margin-inline: calc(50% - 50vw);
+      pointer-events: none;
+    }
+
+    .page-head__ruler {
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-start: 50%;
+      inline-size: max(100vw, var(--scene-tall) * 2400 / 360);
+      aspect-ratio: 2400 / 360;
+      translate: -50% 0;
+    }
+
+    .page-head__layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* the wood sinks behind the ground as the page scrolls away: the picture has a depth (ADR 0040) */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: scroll()) {
+        @keyframes page-head-sink {
+          to {
+            translate: 0 11%;
+          }
+        }
+
+        .page-head__layer--back {
+          animation-name: page-head-sink;
+          animation-timing-function: linear;
+          animation-fill-mode: both;
+          animation-timeline: scroll(root);
+          animation-range: 0 60vh;
+        }
+
+        :global(html[data-motion='paused']) .page-head__layer--back {
+          animation-name: none;
+        }
+      }
+    }
+
+    @media (max-width: 48rem) {
+      .page-head {
+        gap: var(--space-s);
+      }
+
+      .page-head > * {
+        grid-area: auto;
+      }
+
+      .page-head__words {
+        max-inline-size: none;
+        padding-block-end: 0;
+      }
+
+      .page-head__ruler {
+        translate: var(--scene-focus) 0;
+      }
+    }
+  }
+</style>

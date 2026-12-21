@@ -52,22 +52,14 @@ const ALLOWED: Record<string, string[]> = {
     '.hero-petals :global(.m-paper--cutout > .m__lift > .m__paper)',
     '.hero-fog :global(.m-paper--cutout > .m__lift > .m__paper)',
   ],
-  'src/components/sections/DayTimeline.astro': [
-    '.day :global(.day__stop > .m > .m__lift > .m__paper)',
-  ],
   'src/components/sections/FaqList.astro': [
     '.faq-list :global(.faq-list__ask > .m__lift > .m__paper)',
   ],
   'src/components/sections/Team.astro': ['.team :global(.team__letter > .m__lift > .m__paper)'],
-  'src/components/sections/TeamCard.astro': [
-    '.team-card :global(.team-card__label > .m__lift > .m__paper)',
-    '.team-card--big :global(.team-card__label > .m__lift > .m__paper)',
-  ],
   'src/pages/404.astro': [
     '.not-found :global(.not-found__base > .m__lift > .m__paper)',
     '.not-found :global(.not-found__sheet > .m__lift > .m__paper)',
   ],
-  'src/pages/kontakty/index.astro': ['.contact :global(.contact__card > .m__lift > .m__paper)'],
   'src/theme/2027/HeroProp.astro': [
     ":global(html[data-lighting='night']) .hero-prop :global(.hero-prop__sail > .m__lift > .m__paper)",
   ],

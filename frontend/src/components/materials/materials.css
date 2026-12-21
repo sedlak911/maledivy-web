@@ -409,6 +409,13 @@
   }
 
   /* ---------- sheets: scissor outline, text-safe grain, optional strips ---------- */
+  /* down to the sheet, so the papers of one row end together */
+  .m-paper--fill,
+  .m-paper--fill > .m__lift,
+  .m-paper--fill > .m__lift > .m__paper {
+    block-size: 100%;
+  }
+
   .m-paper--sheet {
     --tex-strength: var(--tex-strength-text);
   }

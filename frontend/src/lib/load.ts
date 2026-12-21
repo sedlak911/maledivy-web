@@ -9,6 +9,7 @@ import {
   publishedGallery,
   publishedLanding,
   teamProblems,
+  withoutSamples,
 } from './content';
 import type {
   ArticleData,
@@ -16,6 +17,7 @@ import type {
   EventData,
   FaqData,
   GalleryData,
+  PackingData,
   PrivacyData,
   ReferenceData,
   SiteData,
@@ -36,7 +38,14 @@ type Rendered = Awaited<ReturnType<typeof render>>;
 const withId = <T>(entry: { id: string; data: T }): WithId<T> => ({ id: entry.id, ...entry.data });
 
 export async function loadEvents(): Promise<WithId<EventData>[]> {
-  return published((await getCollection('events')).map(withId));
+  return withoutSamples(published((await getCollection('events')).map(withId)));
+}
+
+/** what to pack, while it is out: the page, the links to it and the block that leads there */
+export async function loadPacking(): Promise<PackingData | undefined> {
+  const entry = await getEntry('packing', 'main');
+  if (!entry) throw new Error('src/content/baleni.json needs its "main" entry');
+  return published([entry.data])[0];
 }
 
 /** in the order of `poradi`, with exactly one main leader (teamProblems) */

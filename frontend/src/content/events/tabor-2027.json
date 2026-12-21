@@ -25,5 +25,11 @@
   "nastup": {
     "misto": "nádraží Brno-Královo Pole",
     "rok": 2026
+  },
+  "ukazka": {
+    "od": "2027-07-03",
+    "do": "2027-07-16",
+    "cena": 5400,
+    "kapacita": 60
   }
 }

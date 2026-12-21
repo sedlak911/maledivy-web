@@ -1,13 +1,16 @@
 ---
 /**
  * Deep paper under a wave (DESIGN.md § Patička): the logo, leading home, then who runs the camp, a
- * person to call, the privacy page once it is out, when the page last changed and who made it. One
- * palm, on the right, is its only decoration.
+ * person to call, the privacy page once it is out, when the page last changed and who made it. The
+ * wood of the camp stands on the far shore behind the wave (spec 2026-12-21, ADR 0037), so no page
+ * ends in an empty sheet, and a palm on the right.
  */
 import { mulberry32 } from '../../tools/lib/noise';
 import cs from '../i18n/cs.json';
 import type { NavLink } from '../lib/content';
 import { fill, formatDate, telHref } from '../lib/format';
+import { isLabEnabled } from '../lib/lab-flag';
+import { MOTIFS } from '../lib/motifs';
 import { routes } from '../lib/routes';
 import type { SiteData } from '../lib/schemas';
 import Logo from './brand/Logo.astro';
@@ -39,10 +42,52 @@ function cutWave(seed: number, level: number, swell: number): string {
   }
   return `M0 96L${corners.join('L')}L1200 ${level}L1200 96Z`;
 }
+
+/** the far shore on a ruler of 1600 × 130: trees thicker at the sides, five tents in the clearing */
+const shore = Array.from({ length: 46 }, (_, i) => {
+  const x = 14 + i * 35.2 + ((i * 7) % 5) * 3;
+  const clearing = Math.abs(x - 800) < 230;
+  const size = (clearing ? 0.42 : 0.62) + ((i * 11) % 6) * 0.045;
+  return { x, size, y: 112 - 150 * size, kind: i % 4 === 2 ? 'tree' : 'spruce' } as const;
+});
+const tents = [640, 716, 792, 868, 944].map((x, i) => ({ x, y: 73 + Math.abs(i - 2) * 1.5 }));
+const lab = isLabEnabled(import.meta.env.LAB_ENABLED);
 ---
 
 <!-- The site was built by Dominik Sedlák, co-authored with Claude (Anthropic). -->
 <footer class="site-footer on-dark">
+  <svg
+    class="site-footer__shore"
+    viewBox="0 -22 1600 152"
+    preserveAspectRatio="xMidYMax slice"
+    aria-hidden="true"
+  >
+    <defs>
+      <path id="shore-spruce" d={MOTIFS.spruce.pieces[1].d}></path>
+      <path id="shore-tree" d={MOTIFS.tree.pieces.map(({ d }) => d).join('')}></path>
+      <g id="shore-tent">
+        {MOTIFS.tent.pieces.map(({ d, color }) => (
+          <path d={d} style={`fill:var(--paper-${color})`} />
+        ))}
+      </g>
+    </defs>
+    {(['tree', 'spruce'] as const).map((kind) => (
+      <g class={`site-footer__${kind}s`}>
+        {shore
+          .filter((it) => it.kind === kind)
+          .map(({ x, y, size }) => (
+            <use
+              href={`#shore-${kind}`}
+              transform={`translate(${x.toFixed()} ${y.toFixed()})scale(${size.toFixed(2)})`}
+            />
+          ))}
+      </g>
+    ))}
+    <path class="site-footer__bank" d="M0 108Q400 94 800 104T1600 104V130H0Z"></path>
+    {tents.map(({ x, y }) => (
+      <use href="#shore-tent" transform={`translate(${x - 22} ${y})scale(.32)`} />
+    ))}
+  </svg>
   <div class="site-footer__waves" aria-hidden="true">
     <svg class="site-footer__wave" viewBox="0 0 1200 96" preserveAspectRatio="none">
       <path class="site-footer__wave-sea" d={cutWave(3, 30, 14)}></path>
@@ -115,6 +160,12 @@ function cutWave(seed: number, level: number, swell: number): string {
     {fill(cs.footer.aktualizovano, { datum: formatDate(site.aktualizovano) })} {cs.footer.pocasi}{' '}
     <a href="https://open-meteo.com/">Open-Meteo</a>. {cs.footer.autor}
   </p>
+  {/* the one sentence for every draft on the page (DraftNote, ADR 0038); production has none */}
+  {lab && (
+    <p class="body-sm site-footer__note" data-ukazka>
+      {cs.footer.ukazka}
+    </p>
+  )}
 </footer>
 
 <style>
@@ -122,6 +173,8 @@ function cutWave(seed: number, level: number, swell: number): string {
     /* the air above the footer is the big sheet's: its bottom padding (base.css) */
     .site-footer {
       position: relative;
+      /* its waves reach up over the sheet, also over the one the hero lifts (Hero.astro) */
+      z-index: var(--z-page);
       /* on a narrow page the palm has the foot of the footer to itself, and 24 px of air above it */
       padding: var(--space-xl) var(--sheet-pad-inline) calc(8.5rem + var(--space-m));
       background-color: var(--paper-deep);
@@ -145,6 +198,25 @@ function cutWave(seed: number, level: number, swell: number): string {
       inset: auto 0 calc(100% - 1px);
       block-size: clamp(56px, 7vw, 96px);
       overflow: clip;
+    }
+
+    /* the wood behind the water: it stands on the big sheet, in the air a page leaves for it */
+    .site-footer__shore {
+      position: absolute;
+      inset: auto 0 calc(100% + clamp(56px, 7vw, 96px) * 0.58);
+      inline-size: 100%;
+      max-inline-size: none;
+      block-size: clamp(6rem, 9.6vw, 11rem);
+      pointer-events: none;
+    }
+
+    .site-footer__spruces {
+      fill: var(--paper-palm-dark);
+    }
+
+    .site-footer__trees,
+    .site-footer__bank {
+      fill: var(--paper-palm);
     }
 
     .site-footer__wave {

@@ -1,0 +1,265 @@
+---
+/**
+ * Co sbalit (spec 2026-12-21, ADR 0039): what to pack for the camp, pile by pile, to tick off or to
+ * print for the lid of the case. The list is whole without a script; scripts/packing.ts only
+ * remembers the ticks in this browser and counts them. A draft until the owner confirms it, and
+ * production builds no page before that, the way the privacy page does it: the empty rest
+ * parameter is /pro-rodice/co-sbalit/ itself.
+ */
+import DraftNote from '../../../components/DraftNote.astro';
+import Paper from '../../../components/materials/Paper.astro';
+import NextSteps from '../../../components/NextSteps.astro';
+import PageHead from '../../../components/PageHead.astro';
+import PaperButton from '../../../components/PaperButton.astro';
+import Motif from '../../../components/props/Motif.astro';
+import Sheet from '../../../components/Sheet.astro';
+import cs from '../../../i18n/cs.json';
+import Layout from '../../../layouts/Layout.astro';
+import { fill } from '../../../lib/format';
+import { loadPacking } from '../../../lib/load';
+import { NOTE_PAPER, type NoteTone } from '../../../lib/notes';
+import type { MotifName } from '../../../lib/motifs';
+import { routes } from '../../../lib/routes';
+import { pageTitle } from '../../../lib/title';
+
+export async function getStaticPaths() {
+  return (await loadPacking()) ? [{ params: { page: undefined } }] : [];
+}
+
+// getStaticPaths has seen to it that it is out
+const { uvod, hromadky, doma, znaceni, draft } = (await loadPacking())!;
+const t = cs.packing;
+const total = hromadky.reduce((sum, { veci }) => sum + veci.length, 0);
+/** each pile's picture and paper; a pile the list does not know gets the backpack */
+const LOOK: Record<string, [MotifName, NoteTone]> = {
+  spani: ['sleepingBag', 'sky'],
+  obleceni: ['tshirt', 'white'],
+  boty: ['boots', 'yellow'],
+  hygiena: ['wash', 'white'],
+  jidlo: ['bowl', 'yellow'],
+  program: ['torch', 'sky'],
+  volno: ['teddy', 'white'],
+  'do-ruky': ['papers', 'brown'],
+};
+const SEED = 820;
+---
+
+<Layout
+  title={pageTitle(t.titulek)}
+  description={t.popis}
+  crumbs={[
+    { name: cs.nav.proRodice, path: routes.parents },
+    { name: t.nazev, path: routes.packing },
+  ]}
+>
+  <Sheet class="packing">
+    <PageHead scene="packing" title={t.nazev}>
+      {uvod.map((text) => (
+        <p class="page-head__lead">{text}</p>
+      ))}
+      {draft && <DraftNote />}
+    </PageHead>
+    {/* only the script shows this row: without it there is nothing to count or to print from */}
+    <div class="packing__bar" data-packing-bar hidden>
+      <p class="note packing__state" data-packing-state={t.stav} aria-live="polite">
+        {fill(t.stav, { n: 0, celkem: total })}
+      </p>
+      <PaperButton class="packing__print" type="button">
+        {t.vytisknout}
+      </PaperButton>
+      <PaperButton class="packing__clear" type="button" variant="secondary">
+        {t.smazat}
+      </PaperButton>
+    </div>
+    <div class="packing__piles">
+      {hromadky.map(({ id, nadpis, veci }, i) => {
+        const [motif, tone] = LOOK[id] ?? (['backpack', 'white'] as const);
+        return (
+          <section class="packing__pile" id={id}>
+            <Paper color={NOTE_PAPER[tone]} lift={1} seed={SEED + i}>
+              <div class="packing__head">
+                <h2 class="display-sm">{nadpis}</h2>
+                <Motif name={motif} fit={[5, 3.75]} seed={SEED + 50 + i * 9} onLift={1} />
+              </div>
+              <ul class="packing__list">
+                {veci.map(({ co, kolik }, k) => (
+                  <li>
+                    <label class="packing__thing">
+                      <input type="checkbox" name={`${id}-${k}`} autocomplete="off" />
+                      <span class="body">{co}</span>
+                      {kolik && <span class="packing__count">{kolik}</span>}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </Paper>
+          </section>
+        );
+      })}
+    </div>
+    <div class="packing__rest">
+      <Paper color="note-white" lift={1} tilt="xs" tiltSign={-1} seed={SEED + 20}>
+        <div class="packing__head">
+          <h2 class="display-sm">{t.doma}</h2>
+          <Motif name="phone" size={4} seed={SEED + 140} onLift={1} />
+        </div>
+        <ul class="body packing__home">
+          {doma.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </Paper>
+      <Paper color="note-yellow" lift={1} tilt="xs" tiltSign={1} seed={SEED + 21}>
+        <div class="packing__head">
+          <h2 class="display-sm">{t.znaceni}</h2>
+          <Motif name="form" size={4} seed={SEED + 150} onLift={1} />
+        </div>
+        {znaceni.map((text) => (
+          <p class="body">{text}</p>
+        ))}
+      </Paper>
+    </div>
+    <NextSteps to={['proRodice', 'prihlaska', 'kontakty']} seed={SEED + 30} />
+  </Sheet>
+</Layout>
+
+<script>
+  import '../../../scripts/packing';
+</script>
+
+<style>
+  @layer components {
+    .packing__bar:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-s) var(--space-l);
+      align-items: center;
+    }
+
+    .packing__state {
+      min-inline-size: 11rem;
+      color: var(--color-heading);
+    }
+
+    @media (min-width: 44rem) {
+      .packing__piles {
+        columns: 3 17rem;
+        column-gap: var(--space-l);
+      }
+    }
+
+    .packing__pile {
+      padding-block-end: var(--space-l);
+      break-inside: avoid;
+    }
+
+    .packing__head {
+      display: flex;
+      gap: var(--space-s);
+      align-items: center;
+      justify-content: space-between;
+      margin-block-end: var(--space-xs);
+    }
+
+    .packing__list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .packing__thing {
+      display: grid;
+      grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+      gap: var(--space-xs);
+      align-items: center;
+      min-block-size: 44px;
+      border-block-end: 1px dotted var(--color-text-muted);
+      cursor: pointer;
+    }
+
+    /* a box drawn in ink, a tick of ink in it */
+    .packing__thing input {
+      appearance: none;
+      display: grid;
+      place-content: center;
+      inline-size: 1.4rem;
+      block-size: 1.4rem;
+      margin: 0;
+      border: 2px solid var(--color-heading);
+      border-radius: var(--rounded-sm);
+      rotate: -2deg;
+      cursor: pointer;
+    }
+
+    .packing__thing input::before {
+      content: '';
+      inline-size: 0.5rem;
+      block-size: 0.95rem;
+      border: solid var(--color-heading);
+      border-width: 0 3px 3px 0;
+      rotate: 42deg;
+      translate: 0 -2px;
+      opacity: 0;
+    }
+
+    .packing__thing input:checked::before {
+      opacity: 1;
+    }
+
+    .packing__thing input:checked ~ .body {
+      color: var(--color-text-muted);
+      text-decoration: line-through;
+    }
+
+    .packing__count {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .packing__rest {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: var(--space-l);
+      align-items: start;
+    }
+
+    .packing__home {
+      margin: 0;
+      padding-inline-start: 1.2em;
+    }
+
+    /* for the lid of the case: words and boxes on white paper, nothing of the site round them */
+    @media print {
+      :global(body:has(.packing)) {
+        background: none;
+      }
+
+      :global(body:has(.packing) :is(.site-nav, .site-footer, .notice-bar, .cookie-note)),
+      .packing__bar:not([hidden]),
+      :global(.packing .next),
+      :global(.packing .page-head__scene),
+      :global(.packing .motif) {
+        display: none;
+      }
+
+      :global(.packing .page-head__words) {
+        max-inline-size: none;
+        padding: 0;
+      }
+
+      .packing__piles {
+        columns: 3;
+        font-size: 0.8rem;
+      }
+
+      .packing__pile {
+        padding-block-end: var(--space-2xs);
+      }
+
+      .packing__thing {
+        min-block-size: 0;
+        padding-block: 2px;
+      }
+    }
+  }
+</style>

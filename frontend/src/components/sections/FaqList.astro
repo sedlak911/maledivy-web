@@ -1,15 +1,17 @@
 ---
 /**
- * The questions parents ask, in the order of the data. A list of real <details>, each opening on its
- * own (closing the one above would pull the tapped question off the screen), and none of it needs
- * a script. Without questions, no section.
+ * The questions parents ask, in groups (lib/schemas.ts, FAQ_GROUPS) and in the order of the data. A
+ * list of real <details>, each opening on its own (closing the one above would pull the tapped
+ * question off the screen), and none of it needs a script. Beside them the note with a person to
+ * call. Without questions, no section.
  */
 import cs from '../../i18n/cs.json';
 import { telHref } from '../../lib/format';
-import type { FaqData, SiteData } from '../../lib/schemas';
-import Paper from '../materials/Paper.astro';
+import { FAQ_GROUPS, type FaqData, type SiteData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
 import Faq from '../Faq.astro';
+import Paper from '../materials/Paper.astro';
+import Motif from '../props/Motif.astro';
 import TextWithPhone from '../TextWithPhone.astro';
 
 interface Props {
@@ -19,41 +21,53 @@ interface Props {
 
 const { faq, kontakt } = Astro.props;
 const { telefon } = kontakt;
+const groups = FAQ_GROUPS.map((group) => ({
+  group,
+  questions: faq.filter(({ skupina }) => skupina === group),
+})).filter(({ questions }) => questions.length > 0);
 ---
 
 {faq.length > 0 && (
   <section class="faq-list" id="faq">
     <h2 class="display-md">{cs.faq.nadpis}</h2>
-    <div class="faq-list__items">
-      {faq.map(({ otazka, odpoved, draft }) => (
-        <Faq otazka={otazka}>
-          {draft && <DraftNote />}
-          {odpoved.map((paragraph) => (
-            <p class="body">
-              <TextWithPhone text={paragraph} {telefon} />
-            </p>
+    <div class="faq-list__groups">
+      {groups.map(({ group, questions }) => (
+        <div class="faq-list__group">
+          {groups.length > 1 && <h3 class="display-sm">{cs.faq.skupiny[group]}</h3>}
+          {questions.map(({ otazka, odpoved, draft }) => (
+            <Faq otazka={otazka}>
+              {draft && <DraftNote />}
+              {odpoved.map((paragraph) => (
+                <p class="body">
+                  <TextWithPhone text={paragraph} {telefon} />
+                </p>
+              ))}
+            </Faq>
           ))}
-        </Faq>
+        </div>
       ))}
     </div>
     <Paper color="sky" lift={1} tilt="xs" tiltSign={-1} class="faq-list__ask">
-      <h3 class="body faq-list__ask-title">{cs.faq.nenasli}</h3>
-      <p class="body">
-        {kontakt.jmeno}
-        {kontakt.doba && ` (${kontakt.doba})`}
-      </p>
-      <ul class="body">
-        <li>
-          <a class="tap-link" href={telHref(telefon)}>
-            {telefon}
-          </a>
-        </li>
-        <li>
-          <a class="tap-link" href={`mailto:${kontakt.email}`}>
-            {kontakt.email}
-          </a>
-        </li>
-      </ul>
+      <Motif name="postbox" size={5} seed={733} onLift={1} />
+      <div class="faq-list__ask-words">
+        <h3 class="display-sm">{cs.faq.nenasli}</h3>
+        <p class="body">
+          {kontakt.jmeno}
+          {kontakt.doba && ` (${kontakt.doba})`}
+        </p>
+        <ul class="body">
+          <li>
+            <a class="tap-link faq-list__call" href={telHref(telefon)}>
+              {telefon}
+            </a>
+          </li>
+          <li>
+            <a class="tap-link" href={`mailto:${kontakt.email}`}>
+              {kontakt.email}
+            </a>
+          </li>
+        </ul>
+      </div>
     </Paper>
   </section>
 )}
@@ -62,44 +76,55 @@ const { telefon } = kontakt;
   @layer components {
     .faq-list {
       display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
       gap: var(--space-l) var(--space-xl);
-      align-items: start;
     }
 
-    .faq-list h2 {
-      grid-column: 1 / -1;
+    /* two groups abreast where there is room. Not as columns on a narrow window: Chrome lost the
+       last group of a single column that holds <details> */
+    @media (min-width: 60rem) {
+      .faq-list__groups {
+        columns: 2;
+        column-gap: var(--space-xl);
+      }
     }
 
-    /* the tabs stick out to the left, 14 px: they have the room of the sheet's padding */
-    .faq-list__items {
+    .faq-list__group {
       display: grid;
-      gap: var(--space-m);
-      max-inline-size: 44rem;
+      gap: var(--space-s);
+      padding-block-end: var(--space-l);
+      break-inside: avoid;
+    }
+
+    .faq-list :global(.faq-list__ask) {
+      justify-self: center;
     }
 
     .faq-list :global(.faq-list__ask > .m__lift > .m__paper) {
-      display: grid;
-      gap: var(--space-3xs);
-      padding: var(--space-m);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-m) var(--space-l);
+      align-items: center;
+      padding: var(--space-m) var(--space-l);
     }
 
-    .faq-list__ask-title {
+    .faq-list__ask-words {
+      display: grid;
+      gap: var(--space-3xs);
+    }
+
+    .faq-list__call {
       font-size: var(--text-note);
       font-weight: 700;
-      line-height: 1.2;
     }
 
     .faq-list ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-m);
+      align-items: center;
       margin: 0;
       padding: 0;
       list-style: none;
-    }
-
-    @media (max-width: 48rem) {
-      .faq-list {
-        grid-template-columns: minmax(0, 1fr);
-      }
     }
   }
 </style>

@@ -1,61 +1,131 @@
 ---
-import Scene from '../../components/props/Scene.astro';
-import PropRow from '../../components/props/PropRow.astro';
-import FieldBadge from '../../components/drawings/FieldBadge.astro';
 import Paper from '../../components/materials/Paper.astro';
+import NextSteps from '../../components/NextSteps.astro';
 import Organizer from '../../components/Organizer.astro';
+import PageHead from '../../components/PageHead.astro';
+import Motif from '../../components/props/Motif.astro';
+import DraftNote from '../../components/DraftNote.astro';
+import Letter from '../../components/sections/Letter.astro';
+import WayMap from '../../components/sections/WayMap.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
+import { published } from '../../lib/content';
 import { fill, telHref } from '../../lib/format';
-import { loadSite, loadTeam } from '../../lib/load';
+import { loadLanding, loadSite, loadTeam } from '../../lib/load';
 import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
-/** who to call and who runs the camp (PRODUCT.md § Stránky); joining the team is on /o-nas/ */
-const [{ kontakt, poradatel, socialni }, team] = await Promise.all([loadSite(), loadTeam()]);
-/** everyone else with a number, so the contact on the card is not listed twice */
+/**
+ * Whom to call and why, the way there and who runs the camp (PRODUCT.md § Stránky, spec
+ * 2026-12-21). The second reason, a child at the camp, waits for a number of its own
+ * (site.behemTabora.telefon): until then it is a draft with the leader's, and production leaves
+ * it out.
+ */
+const [{ kontakt, poradatel, socialni, behemTabora }, team, landing] = await Promise.all([
+  loadSite(),
+  loadTeam(),
+  loadLanding(),
+]);
+const t = cs.pages.kontakty;
 const primary = team.find(
   (person) => person.telefon === kontakt.telefon && person.jmeno === kontakt.jmeno,
 );
+/** everyone else with a number, so the contact on the card is not listed twice */
 const lide = team.filter((person) => person.telefon && person.telefon !== kontakt.telefon);
+const [urgent] = published([
+  { telefon: behemTabora?.telefon ?? kontakt.telefon, draft: !behemTabora?.telefon },
+]);
+const posta = landing.proRodice.find(({ id }) => id === 'posta');
+/** the village, not the campsite: its exact place is the owner's to give (docs/obsah-chybi.md) */
+const MAPY = `https://mapy.com/zakladni?q=${encodeURIComponent(t.mapaHledat)}`;
+const SEED = 900;
 ---
 
 <Layout
-  title={pageTitle(cs.pages.kontakty.nazev)}
-  description={fill(cs.pages.kontakty.popis, { jmeno: kontakt.jmeno })}
+  title={pageTitle(t.nazev)}
+  description={fill(t.popis, { jmeno: kontakt.jmeno })}
   crumbs={[{ name: cs.nav.kontakty, path: routes.contacts }]}
 >
-  <Sheet>
-    <h1 class="display-lg">{cs.nav.kontakty}</h1>
-    <div class="contact">
-      <Paper color="parchment" lift={1} tilt="xs" tiltSign={-1} class="contact__card">
-        <div class="contact__name">
-          <span>
-            <FieldBadge motif="post" />
-          </span>
-          <div>
-            <p class="note">{kontakt.jmeno}</p>
-            {primary && <p class="body-sm">{primary.role}</p>}
+  <Sheet class="contact">
+    <PageHead scene="post" title={cs.nav.kontakty} lead={t.uvod} />
+    <div class="contact__reasons">
+      <Paper color="note-yellow" lift={2} tilt="xs" tiltSign={-1} seed={SEED} fill>
+        <div class="contact__card">
+          <div class="contact__why">
+            <Motif name="form" fit={[4.5, 4.5]} seed={SEED + 10} onLift={2} />
+            <h2 class="display-sm">{t.prihlasit}</h2>
           </div>
+          <p class="contact__number">
+            <a class="tap-link" href={telHref(kontakt.telefon)}>
+              {kontakt.telefon}
+            </a>
+          </p>
+          <p class="body">
+            <strong>{kontakt.jmeno}</strong>
+            {primary && `, ${primary.role.toLowerCase()}`}
+            {kontakt.doba && ` (${kontakt.doba})`}
+          </p>
+          <p class="body">
+            <a class="tap-link" href={`mailto:${kontakt.email}`}>
+              {kontakt.email}
+            </a>
+          </p>
         </div>
-        <p class="display-sm flat-ink">
-          <a class="tap-link" href={telHref(kontakt.telefon)}>
-            {kontakt.telefon}
-          </a>
-        </p>
-        {kontakt.doba && <p class="body-sm">{kontakt.doba}</p>}
-        <p class="body">
-          <a class="tap-link" href={`mailto:${kontakt.email}`}>
-            {kontakt.email}
-          </a>
-        </p>
       </Paper>
-      <div class="contact__more">
+      {urgent && (
+        <Paper color="note-sky" lift={2} tilt="xs" tiltSign={1} seed={SEED + 1} fill>
+          <div class="contact__card">
+            {urgent.draft && <DraftNote />}
+            <div class="contact__why">
+              <Motif name="tent" fit={[5, 4.5]} seed={SEED + 20} onLift={2} />
+              <h2 class="display-sm">{t.sehnat}</h2>
+            </div>
+            <p class="contact__number">
+              <a class="tap-link" href={telHref(urgent.telefon)}>
+                {urgent.telefon}
+              </a>
+            </p>
+            <p class="body">{t.sehnatText}</p>
+          </div>
+        </Paper>
+      )}
+    </div>
+    <section class="contact__way" id="cesta">
+      <div class="contact__way-words">
+        <h2 class="display-md">{t.cesta}</h2>
+        <p class="body">{t.cestaText}</p>
+        <p class="body">
+          <a class="tap-link" href={MAPY}>
+            {t.mapa}
+          </a>
+        </p>
+      </div>
+      <WayMap seed={SEED + 100} />
+    </section>
+    <div class="contact__more">
+      {behemTabora?.adresa ? (
+        <Letter adresa={behemTabora.adresa} />
+      ) : (
+        posta && (
+          <Paper color="note-white" lift={1} tilt="xs" tiltSign={-1} seed={SEED + 2}>
+            <div class="contact__post">
+              <Motif name="papers" fit={[6, 5]} seed={SEED + 30} onLift={1} />
+              <div>
+                <h2 class="display-sm">{t.psani}</h2>
+                {posta.text.map((text) => (
+                  <p class="body">{text}</p>
+                ))}
+              </div>
+            </div>
+          </Paper>
+        )
+      )}
+      <div class="contact__who">
         {lide.length > 0 && (
-          <>
-            <h2 class="body contact__title">{cs.pages.kontakty.dalsiLide}</h2>
-            <ul class="contact__people">
+          <div>
+            <h2 class="display-sm">{t.dalsiLide}</h2>
+            <ul>
               {lide.map(({ jmeno, role, telefon }) => (
                 <li class="body">
                   {jmeno}, {role}:{' '}
@@ -65,14 +135,16 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
                 </li>
               ))}
             </ul>
-          </>
+          </div>
         )}
-        <h2 class="body contact__title">{cs.organizer.nadpis}</h2>
-        <Organizer poradatel={poradatel} class="body" />
+        <div>
+          <h2 class="display-sm">{cs.organizer.nadpis}</h2>
+          <Organizer poradatel={poradatel} class="body" />
+        </div>
         {socialni.length > 0 && (
-          <>
-            <h2 class="body contact__title">{cs.social.nadpis}</h2>
-            <ul class="contact__social">
+          <div>
+            <h2 class="display-sm">{cs.social.nadpis}</h2>
+            <ul>
               {socialni.map(({ nazev, url }) => (
                 <li>
                   <a class="tap-link" href={url}>
@@ -81,66 +153,90 @@ const lide = team.filter((person) => person.telefon && person.telefon !== kontak
                 </li>
               ))}
             </ul>
-          </>
+          </div>
         )}
       </div>
     </div>
-    <PropRow align="end" seed={411} kinds={['pencil', 'eraser', 'sharpener']} />
-    <Scene scene="sea" seed={412} />
+    <NextSteps to={['prihlaska', 'proRodice', 'oNas']} seed={SEED + 40} />
   </Sheet>
 </Layout>
 
 <style>
   @layer components {
-    .contact {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-      gap: var(--space-l) var(--space-xl);
-      align-items: start;
+    :global(.contact) {
+      gap: var(--space-2xl);
     }
 
-    .contact :global(.contact__card > .m__lift > .m__paper) {
+    .contact__reasons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+      gap: var(--space-l) var(--space-xl);
+    }
+
+    .contact__reasons,
+    .contact__more {
+      --paper-pad: var(--space-l);
+    }
+
+    .contact__card {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .contact__why {
+      display: grid;
+      grid-template-columns: 5rem 1fr;
+      gap: var(--space-m);
+      align-items: center;
+    }
+
+    /* the number is what the page is for */
+    .contact__number {
+      font-family: var(--font-face-display, var(--font-display)), cursive;
+      font-size: var(--display-md);
+      line-height: var(--leading-display-md);
+      white-space: nowrap;
+    }
+
+    .contact__way {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .contact__way-words {
       display: grid;
       gap: var(--space-2xs);
-      padding: var(--space-l);
     }
 
     .contact__more {
       display: grid;
-      gap: var(--space-2xs);
-
-      align-self: center;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      gap: var(--space-xl);
+      align-items: center;
     }
 
-    .contact__title {
-      font-weight: 700;
+    .contact__post {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-m);
+      align-items: center;
     }
 
-    .contact__title:not(:first-child) {
-      margin-block-start: var(--space-s);
+    .contact__post > div {
+      flex: 1 1 14rem;
     }
 
-    .contact__social,
-    .contact__people {
+    .contact__who {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-l) var(--space-xl);
+    }
+
+    .contact__who ul {
       margin: 0;
       padding: 0;
       list-style: none;
-    }
-
-    .contact__name {
-      display: flex;
-      gap: var(--space-s);
-      align-items: center;
-      padding-block-end: var(--space-s);
-      margin-block-end: var(--space-xs);
-      border-bottom: 1px dashed var(--color-text-muted);
-    }
-    .contact__name span {
-      width: 4.5rem;
-      flex: none;
-    }
-    .contact__name .note {
-      font-size: var(--display-sm);
     }
   }
 </style>

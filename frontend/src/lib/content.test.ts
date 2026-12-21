@@ -109,8 +109,8 @@ describe('published: a draft stays out of production', () => {
       },
       den: { polozky: [], dest: ['x'], draft: true },
       proRodice: [
-        { id: 'a', nadpis: 'a', text: ['x'] },
-        { id: 'b', nadpis: 'b', text: ['x'], draft: true },
+        { id: 'a', kdy: 'tabor' as const, nadpis: 'a', text: ['x'] },
+        { id: 'b', kdy: 'tabor' as const, nadpis: 'b', text: ['x'], draft: true },
       ],
     };
     const out = publishedLanding(landing, false);
@@ -367,26 +367,44 @@ describe('what to have ready and what comes next on the application page', () =>
   const landing = { oTabore: { uvod: ['x'], body: [] }, proRodice: [] };
   const line = { text: 'Zdravotní pojišťovnu dítěte' };
 
-  it('a page without them gets two empty lists', () => {
+  const step = { nadpis: 'Zaplatíte', text: 'Pošleme vám údaje k platbě.' };
+  const month = { kdy: 'Červen', co: 'Přijde e-mail s pokyny k odjezdu.' };
+
+  it('a page without them gets empty lists', () => {
     expect(publishedLanding(landingSchema.parse(landing), false).prihlaska).toEqual({
       pripravit: [],
-      potom: [],
+      kroky: [],
+      rok: [],
     });
   });
   it('a draft line stays in the lab', () => {
     const parsed = landingSchema.parse({
       ...landing,
-      prihlaska: { pripravit: [line, { ...line, draft: true }], potom: [{ ...line, draft: true }] },
+      prihlaska: { pripravit: [line, { ...line, draft: true }], kroky: [], rok: [] },
     });
-    expect(publishedLanding(parsed, false).prihlaska).toEqual({ pripravit: [line], potom: [] });
+    expect(publishedLanding(parsed, false).prihlaska.pripravit).toEqual([line]);
     expect(publishedLanding(parsed, true).prihlaska.pripravit).toHaveLength(2);
+  });
+  it('the steps and the year show whole or not at all: a way with a hole misleads', () => {
+    const parsed = landingSchema.parse({
+      ...landing,
+      prihlaska: {
+        pripravit: [],
+        kroky: [step, { ...step, draft: true }],
+        rok: [month, month],
+      },
+    });
+    expect(publishedLanding(parsed, false).prihlaska.kroky).toEqual([]);
+    expect(publishedLanding(parsed, false).prihlaska.rok).toHaveLength(2);
+    expect(publishedLanding(parsed, true).prihlaska.kroky).toHaveLength(2);
   });
   it('an empty line and a typo do not pass', () => {
     const ok = (prihlaska: object) => landingSchema.safeParse({ ...landing, prihlaska }).success;
-    expect(ok({ pripravit: [line], potom: [] })).toBe(true);
-    expect(ok({ pripravit: [{ text: ' ' }], potom: [] })).toBe(false);
+    const rest = { kroky: [step], rok: [month] };
+    expect(ok({ pripravit: [line], ...rest })).toBe(true);
+    expect(ok({ pripravit: [{ text: ' ' }], ...rest })).toBe(false);
     expect(ok({ pripravit: [line] })).toBe(false);
-    expect(ok({ pripravit: [], potom: [], pak: [] })).toBe(false);
+    expect(ok({ pripravit: [], ...rest, pak: [] })).toBe(false);
   });
 });
 

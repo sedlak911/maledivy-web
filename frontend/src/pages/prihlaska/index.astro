@@ -1,25 +1,28 @@
 ---
-import Scene from '../../components/props/Scene.astro';
-import PropRow from '../../components/props/PropRow.astro';
 import DraftNote from '../../components/DraftNote.astro';
-import Woodland from '../../components/drawings/Woodland.astro';
 import { pageSeed } from '../../components/materials/types';
+import Paper from '../../components/materials/Paper.astro';
+import NextSteps from '../../components/NextSteps.astro';
 import Note from '../../components/Note.astro';
+import PageHead from '../../components/PageHead.astro';
 import PaperButton from '../../components/PaperButton.astro';
+import Sample from '../../components/Sample.astro';
+import Steps from '../../components/sections/Steps.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { applicationActions, campYear, mainEvent } from '../../lib/content';
-import { fill } from '../../lib/format';
-import { loadDocuments, loadEvents, loadLanding } from '../../lib/load';
+import { applicationActions, campYear, mainEvent, withSample } from '../../lib/content';
+import { fill, formatKc } from '../../lib/format';
+import { loadDocuments, loadEvents, loadLanding, loadPacking } from '../../lib/load';
 import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /**
  * Where the yellow button leads (PRODUCT.md § Stránky). In 0.1 the form is a link of the year and
  * its application to download (ADR 0010), shown only while registration is open or full; until
- * then, a way to ask (applicationActions). What to have ready and what comes next are two notes
- * under it (landing.prihlaska); each shows only with a line the owner has confirmed.
+ * then, a way to ask (applicationActions). Under it the way to a place at the camp in four steps,
+ * what to have ready, the year month by month and what it costs (landing.prihlaska and the event);
+ * each shows only once the owner has confirmed it.
  */
 const events = await loadEvents();
 const event = mainEvent(events);
@@ -28,8 +31,13 @@ const state = event?.stav ?? 'pripravujeme';
 const actions = applicationActions(event, await loadDocuments());
 const t = cs.pages.prihlaska;
 const heading = fill(t.nadpis, { rok: year });
-const { pripravit, potom } = (await loadLanding()).prihlaska;
+const [landing, packing] = await Promise.all([loadLanding(), loadPacking()]);
+const { pripravit, kroky, rok } = landing.prihlaska;
 const seed = pageSeed(Astro);
+/** the price of this year, or the last known one with its year (the card says the same) */
+const shown = event && withSample(event);
+const cena = shown?.event.cena;
+const starsi = event?.cena && event.cena.rok !== event.rok ? event.cena : undefined;
 ---
 
 <Layout
@@ -37,124 +45,114 @@ const seed = pageSeed(Astro);
   description={fill(t.popis, { rok: year })}
   crumbs={[{ name: heading, path: routes.registration }]}
 >
-  <Sheet>
-    <div class="invitation">
-      <div class="application">
-        <h1 class="display-lg">{heading}</h1>
-        {event && (
-          <p class="note">
-            {fill(t.prehled, { misto: event.misto, od: event.vek.od, do: event.vek.do })}
+  <Sheet class="application">
+    <PageHead scene="apply" title={heading} lead={cs.event.stav[state]}>
+      <p class="application__actions">
+        {actions.map(({ text, href, primary }, i) => (
+          <PaperButton {href} variant={primary ? 'primary' : 'secondary'} tiltSign={i % 2 ? 1 : -1}>
+            {text}
+          </PaperButton>
+        ))}
+      </p>
+      {event && (
+        <a class="tap-link body" href={routes.year(year)}>
+          {t.detail}
+        </a>
+      )}
+    </PageHead>
+    <Steps {kroky} seed={seed + 20} />
+    <div class="application__pair">
+      {pripravit.length > 0 && (
+        <Note as="section" tone="yellow" seed={seed} tiltSign={-1}>
+          <h2 class="display-sm">{t.pripravit}</h2>
+          {pripravit.some((line) => line.draft) && <DraftNote />}
+          <ul class="application__ready">
+            {pripravit.map((line) => (
+              <li class="body">{line.text}</li>
+            ))}
+          </ul>
+        </Note>
+      )}
+      {event && (
+        <Note as="section" tone="white" seed={seed + 1} tiltSign={1}>
+          <h2 class="display-sm">{t.cena}</h2>
+          <p class="application__price">
+            {cena && cena.rok === event.rok ? formatKc(cena.castka) : cs.event.cenaUpresnime}
+            {shown?.sample.has('cena') && <Sample />}
           </p>
-        )}
-        <p class="body measure">{cs.event.stav[state]}</p>
-        <p class="application__actions">
-          {actions.map(({ text, href, primary }, i) => (
-            <PaperButton
-              {href}
-              variant={primary ? 'primary' : 'secondary'}
-              tiltSign={i % 2 ? 1 : -1}
-            >
-              {text}
-            </PaperButton>
-          ))}
-        </p>
-        {event && (
-          <a class="tap-link body" href={routes.year(year)}>
-            {t.detail}
-          </a>
-        )}
-      </div>
-      <div class="invitation__view">
-        <Woodland compact />
-      </div>
+          {starsi && (
+            <p class="body-sm">
+              {fill(cs.event.cenaZRoku, { rok: starsi.rok, cena: formatKc(starsi.castka) })}
+            </p>
+          )}
+          {event.zahrnuje.length > 0 && (
+            <>
+              <h3 class="body application__sub">{t.vCene}</h3>
+              <ul class="body application__included">
+                {event.zahrnuje.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <p class="body">
+            <a class="tap-link" href={routes.parentsBlock('storno')}>
+              {t.storno}
+            </a>
+          </p>
+        </Note>
+      )}
     </div>
-    {(pripravit.length > 0 || potom.length > 0) && (
-      <div class="application-more">
-        {pripravit.length > 0 && (
-          <Note as="section" tone="yellow" seed={seed} tiltSign={-1} class="application-more__note">
-            <h2 class="display-sm">{t.pripravit}</h2>
-            {pripravit.some((line) => line.draft) && <DraftNote />}
-            <ul class="application-more__list application-more__list--ready">
-              {pripravit.map((line) => (
-                <li class="body">{line.text}</li>
-              ))}
-            </ul>
-          </Note>
-        )}
-        {potom.length > 0 && (
-          <Note as="section" tone="sky" seed={seed + 1} tiltSign={1} class="application-more__note">
-            <h2 class="display-sm">{t.potom}</h2>
-            {potom.some((line) => line.draft) && <DraftNote />}
-            <ol class="application-more__list application-more__list--next">
-              {potom.map((line) => (
-                <li class="body">{line.text}</li>
-              ))}
-            </ol>
-          </Note>
-        )}
-      </div>
+    {rok.length > 0 && (
+      <section class="application__year">
+        {rok.some((month) => month.draft) && <DraftNote />}
+        <h2 class="display-md">{t.rok}</h2>
+        <ol class="application__months">
+          {rok.map(({ kdy, co }, i) => (
+            <li>
+              <Paper
+                color={i % 2 ? 'note-white' : 'note-sky'}
+                lift={1}
+                tilt="xs"
+                tiltSign={i % 2 ? 1 : -1}
+                seed={seed + 60 + i}
+              >
+                <h3 class="display-sm flat-ink">{kdy}</h3>
+                <p class="body">{co}</p>
+              </Paper>
+            </li>
+          ))}
+        </ol>
+      </section>
     )}
-    <PropRow align="end" seed={451} kinds={['pencil', 'eraser', 'sharpener']} />
-    <Scene scene="beach" seed={452} />
+    <NextSteps
+      to={packing ? ['proRodice', 'coSbalit', 'kontakty'] : ['proRodice', 'kontakty']}
+      seed={seed + 80}
+    />
   </Sheet>
 </Layout>
 
 <style>
   @layer components {
-    .application {
-      display: grid;
-
-      justify-items: start;
-
-      gap: var(--space-s);
+    :global(.application) {
+      gap: var(--space-2xl);
     }
 
     .application__actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-m);
-      margin: 0;
-
       margin-block-start: var(--space-xs);
     }
 
-    .invitation {
+    .application__pair {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-      align-items: center;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
       gap: var(--space-xl);
-    }
-    .invitation__view {
-      background-color: var(--paper-note-white);
-      padding: var(--space-s) var(--space-s) var(--space-l);
-      box-shadow: var(--sheet-lift-2);
-      rotate: var(--tilt-sm);
-      max-inline-size: 28rem;
-      justify-self: center;
-    }
-
-    /* two notes side by side from where both have a readable line; the second sits a step lower */
-    .application-more {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
       align-items: start;
-      gap: var(--space-l);
-      margin-block-start: var(--space-xl);
-      max-inline-size: 58rem;
     }
 
-    .application-more__note {
-      display: grid;
-      gap: var(--space-s);
-    }
-
-    @media (min-width: 48rem) {
-      .application-more__note + .application-more__note {
-        margin-block-start: var(--space-l);
-      }
-    }
-
-    .application-more__list {
+    .application__ready {
       display: grid;
       gap: var(--space-xs);
       margin: 0;
@@ -162,15 +160,15 @@ const seed = pageSeed(Astro);
       list-style: none;
     }
 
-    .application-more__list li {
+    .application__ready li {
       display: grid;
       grid-template-columns: 1.75rem 1fr;
-      align-items: baseline;
       gap: var(--space-xs);
+      align-items: baseline;
     }
 
     /* a box to tick, drawn by hand: nothing is ticked for the parent */
-    .application-more__list--ready li::before {
+    .application__ready li::before {
       content: '';
       inline-size: 1rem;
       block-size: 1rem;
@@ -180,24 +178,74 @@ const seed = pageSeed(Astro);
       translate: 0 0.15rem;
     }
 
-    .application-more__list--next {
-      counter-reset: step;
-    }
-
-    .application-more__list--next li {
-      counter-increment: step;
-    }
-
-    .application-more__list--next li::before {
-      content: counter(step) '.';
-      font-family: var(--font-display);
-      font-size: var(--text-note);
-      line-height: 1;
+    .application__price {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-s);
+      align-items: center;
+      font-family: var(--font-face-display, var(--font-display)), cursive;
+      font-size: var(--display-md);
+      line-height: var(--leading-display-md);
       color: var(--color-heading);
     }
 
-    .application .note {
-      color: var(--color-heading);
+    .application__sub {
+      font-weight: 700;
+    }
+
+    .application__included {
+      margin: 0;
+      padding-inline-start: 1.2em;
+    }
+
+    .application__year {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    /* the year on a string: a dot for each month, its paper hanging under it */
+    .application__months {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+      gap: var(--space-xl) var(--space-m);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      --paper-pad: var(--space-s);
+    }
+
+    .application__months li {
+      position: relative;
+      padding-block-start: var(--space-l);
+    }
+
+    .application__months li::before,
+    .application__months li::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 6px;
+    }
+
+    .application__months li::before {
+      inset-inline: 0 calc(-1 * var(--space-m));
+      block-size: 4px;
+      background-image: radial-gradient(circle, var(--color-text-muted) 1.6px, transparent 2px);
+      background-size: 12px 4px;
+    }
+
+    .application__months li:last-child::before {
+      inset-inline-end: 0;
+    }
+
+    .application__months li::after {
+      inset-block-start: 0;
+      inset-inline-start: var(--space-s);
+      inline-size: 16px;
+      block-size: 16px;
+      border-radius: var(--rounded-pill);
+      background-color: var(--paper-coral);
     }
   }
 </style>

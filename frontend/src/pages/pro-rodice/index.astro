@@ -1,17 +1,25 @@
 ---
-import Scene from '../../components/props/Scene.astro';
-import PropRow from '../../components/props/PropRow.astro';
+import NextSteps from '../../components/NextSteps.astro';
+import PageHead from '../../components/PageHead.astro';
 import FaqList from '../../components/sections/FaqList.astro';
 import ParentsInfo from '../../components/sections/ParentsInfo.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { loadFaq, loadLanding, loadSite } from '../../lib/load';
+import { loadFaq, loadLanding, loadPacking, loadSite } from '../../lib/load';
 import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 /** what repeats every year (PRODUCT.md § Stránky): the people are on /o-nas/, contacts on /kontakty/ */
-const [site, landing, faq] = await Promise.all([loadSite(), loadLanding(), loadFaq()]);
+const [site, landing, faq, packing] = await Promise.all([
+  loadSite(),
+  loadLanding(),
+  loadFaq(),
+  loadPacking(),
+]);
+const blocks = new Set(landing.proRodice.map(({ id }) => id));
+/** what a block of this page answers in full is not asked again under it */
+const open = faq.filter(({ blok }) => !blok || !blocks.has(blok));
 ---
 
 <Layout
@@ -21,10 +29,13 @@ const [site, landing, faq] = await Promise.all([loadSite(), loadLanding(), loadF
 >
   <Sheet>
     <div class="for-parents">
-      <ParentsInfo heading="h1" bloky={landing.proRodice} kontakt={site.kontakt} />
-      <Scene scene="sea" seed={442} />
-      <FaqList faq={faq} kontakt={site.kontakt} />
-      <PropRow align="end" seed={442} kinds={['pencil', 'ruler', 'eraser']} />
+      <PageHead scene="packed" title={cs.nav.proRodice} lead={cs.pages.proRodice.uvod} />
+      <ParentsInfo bloky={landing.proRodice} kontakt={site.kontakt} />
+      <FaqList faq={open} kontakt={site.kontakt} />
+      <NextSteps
+        to={packing ? ['coSbalit', 'prihlaska', 'kontakty'] : ['prihlaska', 'kontakty']}
+        seed={640}
+      />
     </div>
   </Sheet>
 </Layout>
@@ -34,6 +45,10 @@ const [site, landing, faq] = await Promise.all([loadSite(), loadLanding(), loadF
     .for-parents {
       display: grid;
       gap: var(--space-3xl);
+    }
+
+    .for-parents > :global(.page-head) {
+      margin-block-end: calc(-1 * var(--space-l));
     }
   }
 </style>

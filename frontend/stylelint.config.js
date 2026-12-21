@@ -47,6 +47,7 @@ export const TOKEN_GROUPS = [
   'rounded',
   'ui',
   'strip',
+  'scene',
   'ratio',
   'mask',
   'btn',

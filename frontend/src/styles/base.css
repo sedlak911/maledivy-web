@@ -59,7 +59,7 @@
     isolation: isolate;
     display: flow-root;
     overflow-x: clip;
-    padding-block-end: var(--space-3xl);
+    padding-block-end: calc(var(--space-3xl) + clamp(3rem, 6vw, 6rem));
   }
 
   h1,

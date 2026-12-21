@@ -1,0 +1,166 @@
+---
+/**
+ * The campsite drawn on /o-nas/ (lib/maps.ts): the clearing with its arc of tents, the fire, the
+ * dining tent, the wood and the river. The names lie on the map as paper tags on a wide window;
+ * under it a legend says of each place what happens there, and on a phone it alone carries the
+ * names. The tents stand up as the map comes in (ADR 0040).
+ */
+import cs from '../../i18n/cs.json';
+import type { PublishedLanding } from '../../lib/content';
+import { CAMP_FRAME, CAMP_MAP, CAMP_TAGS } from '../../lib/maps';
+import type { MotifName } from '../../lib/motifs';
+import type { MapPlace } from '../../lib/schemas';
+import DraftNote from '../DraftNote.astro';
+import Cutting from '../props/Cutting.astro';
+import Motif from '../props/Motif.astro';
+
+interface Props {
+  mapa: PublishedLanding['mapa'];
+  seed: number;
+}
+
+const { mapa, seed } = Astro.props;
+const PICTURE: Record<MapPlace, MotifName> = {
+  stany: 'tent',
+  ohniste: 'campfire',
+  jidelna: 'mess',
+  zdravotnice: 'firstAid',
+  louka: 'target',
+  reka: 'boat',
+};
+const place = ([x, y]: readonly [number, number]) =>
+  `left:${((x / CAMP_FRAME.width) * 100).toFixed(2)}%;top:${(((y - CAMP_FRAME.y) / CAMP_FRAME.height) * 100).toFixed(2)}%`;
+---
+
+{mapa.length > 0 && (
+  <section class="camp-map" id="taboriste">
+    {mapa.some(({ draft }) => draft) && <DraftNote />}
+    <div class="camp-map__head">
+      <h2 class="display-md">{cs.mapa.nadpis}</h2>
+      <p class="body">{cs.mapa.poznamka}</p>
+    </div>
+    <div class="camp-map__drawing">
+      <Cutting pieces={CAMP_MAP.land} frame={CAMP_FRAME} {seed} />
+      <div class="camp-map__things">
+        <Cutting pieces={CAMP_MAP.things} frame={CAMP_FRAME} seed={seed + 40} />
+      </div>
+      <div class="camp-map__tags" aria-hidden="true">
+        {mapa.map(({ id, nazev }) => (
+          <span class="camp-map__tag" style={place(CAMP_TAGS[id])}>
+            {nazev}
+          </span>
+        ))}
+      </div>
+    </div>
+    <ul class="camp-map__legend">
+      {mapa.map(({ id, nazev, text }, i) => (
+        <li>
+          <span class="camp-map__picture">
+            <Motif name={PICTURE[id]} fit={[3.5, 2.75]} seed={seed + 200 + i * 9} />
+          </span>
+          <div>
+            <h3 class="camp-map__name">{nazev}</h3>
+            <p class="body">{text}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .camp-map {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .camp-map__head {
+      display: grid;
+      gap: var(--space-2xs);
+    }
+
+    /* wider than the column: the map is the big thing of the page */
+    .camp-map__drawing {
+      position: relative;
+      inline-size: min(100vw, 82rem);
+      margin-inline: calc(50% - min(50vw, 41rem));
+      aspect-ratio: 1200 / 700;
+    }
+
+    .camp-map__things {
+      position: absolute;
+      inset: 0;
+    }
+
+    .camp-map__tag {
+      position: absolute;
+      translate: -50% -50%;
+      padding: var(--space-3xs) var(--space-xs);
+      border-radius: var(--rounded-soft);
+      background-color: var(--paper-note-white);
+      box-shadow: var(--sheet-lift-1);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .camp-map__legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: var(--space-m) var(--space-l);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .camp-map__legend li {
+      display: grid;
+      grid-template-columns: 3.5rem 1fr;
+      gap: var(--space-s);
+      align-items: start;
+    }
+
+    .camp-map__picture {
+      display: grid;
+      place-items: center;
+      min-block-size: 2.75rem;
+    }
+
+    .camp-map__name {
+      font-size: var(--text-note);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    @media (max-width: 48rem) {
+      .camp-map__tags {
+        display: none;
+      }
+    }
+
+    /* the camp stands up out of the ground as the map comes in, whole before it is in the middle */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        @keyframes camp-map-rise {
+          from {
+            translate: 0 5%;
+            scale: 1 0.82;
+          }
+        }
+
+        .camp-map__things {
+          transform-origin: 50% 82%;
+          animation-name: camp-map-rise;
+          animation-timing-function: var(--ease-out);
+          animation-fill-mode: both;
+          animation-timeline: view();
+          animation-range: entry 20% cover 42%;
+        }
+
+        :global(html[data-motion='paused']) .camp-map__things {
+          animation-name: none;
+        }
+      }
+    }
+  }
+</style>

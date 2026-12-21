@@ -1,52 +1,49 @@
 ---
 /**
- * One day at camp (DESIGN.md § Časová osa dne): a dotted route like on a map with paper stops on it,
- * and what happens when it rains. The stops are parts of the day, not hours, and their order is the
- * order of the data, so nothing here is numbered. Without data there is no section at all.
+ * One day at camp (DESIGN.md § Časová osa dne): a dotted route like on a map. The page about us has
+ * it hour by hour, with a paper sun that walks the route as the page scrolls (ADR 0040), and beside
+ * it what happens when it rains. Before the owner confirms the hours there are only the parts of
+ * the day. Without data there is no section at all.
  */
 import cs from '../../i18n/cs.json';
 import type { PublishedLanding } from '../../lib/content';
-import { tapeStyle, TILT_DEG } from '../materials/types';
 import DraftNote from '../DraftNote.astro';
-import Paper from '../materials/Paper.astro';
+import Note from '../Note.astro';
+import Motif from '../props/Motif.astro';
 
 interface Props {
   den: PublishedLanding['den'];
 }
 
 const { den } = Astro.props;
+const stops = den?.hodiny ?? den?.polozky ?? [];
 ---
 
-{den && den.polozky.length > 0 && (
+{den && stops.length > 0 && (
   <section class="day" id="den">
-    <div class="day__head">
-      {den.draft && <DraftNote />}
-      <h2 class="display-md">{cs.day.nadpis}</h2>
-    </div>
-    <ol class="day__route">
-      {den.polozky.map(({ cas, text }, i) => (
-        <li class="day__stop">
-          <Paper color="parchment" lift={1} tilt="xs" tiltSign={i % 2 ? 1 : -1}>
+    {den.draft && <DraftNote />}
+    <h2 class="display-md day__head">{cs.day.nadpis}</h2>
+    <div class="day__route">
+      <div class="day__walker" aria-hidden="true">
+        <Motif name="sun" size={3.5} seed={71} />
+      </div>
+      <ol class="day__stops">
+        {stops.map(({ cas, text }) => (
+          <li class="day__stop">
             <h3 class="display-sm flat-ink day__time">{cas}</h3>
             <p class="body">{text}</p>
-          </Paper>
-        </li>
-      ))}
-    </ol>
+          </li>
+        ))}
+      </ol>
+    </div>
     {den.dest.length > 0 && (
-      <Paper color="sky" lift={1} tilt="xs" tiltSign={1} class="day__rain">
+      <Note tone="sky" seed={21} tiltSign={1} class="day__rain">
+        <Motif name="umbrella" size={6} seed={91} onLift={1} />
+        <h3 class="display-sm">{cs.day.prsi}</h3>
         {den.dest.map((paragraph) => (
           <p class="body">{paragraph}</p>
         ))}
-        <span
-          slot="hardware"
-          class="m__fastener m__fastener--tape"
-          style={tapeStyle(21, TILT_DEG.xs)}
-          aria-hidden="true"
-        >
-          <span class="m__tape"></span>
-        </span>
-      </Paper>
+      </Note>
     )}
   </section>
 )}
@@ -56,18 +53,37 @@ const { den } = Astro.props;
     .day {
       display: grid;
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-      gap: var(--space-l) var(--space-xl);
-      align-items: start;
+      gap: var(--space-l) var(--space-2xl);
+      align-items: center;
     }
 
     .day__head {
-      display: grid;
       grid-column: 1 / -1;
-      gap: var(--space-2xs);
     }
 
     .day__route {
       position: relative;
+      padding-inline-start: 5rem;
+    }
+
+    /* the route: round dots at a walking pace, from the first stop to the last */
+    .day__route::before {
+      content: '';
+      position: absolute;
+      inset-block: var(--space-m);
+      inset-inline-start: calc(1.75rem - 3px);
+      inline-size: 6px;
+      background-image: radial-gradient(circle, var(--color-text-muted) 2.2px, transparent 2.6px);
+      background-size: 6px 18px;
+    }
+
+    .day__walker {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+    }
+
+    .day__stops {
       display: grid;
       gap: var(--space-m);
       margin: 0;
@@ -75,55 +91,44 @@ const { den } = Astro.props;
       list-style: none;
     }
 
-    /* the route: round dots at a walking pace, from the first stop to the last */
-    .day__route::before {
-      content: '';
-      position: absolute;
-      inset-block: var(--space-l);
-      inset-inline-start: 7px;
-      inline-size: 4px;
-      background-image: radial-gradient(circle, var(--color-text-muted) 1.6px, transparent 2px);
-      background-size: 4px 12px;
-    }
-
     .day__stop {
-      position: relative;
-      padding-inline-start: var(--space-l);
-    }
-
-    .day__stop::before {
-      content: '';
-      position: absolute;
-      inset-block-start: var(--space-m);
-      inset-inline-start: 0;
-      inline-size: 18px;
-      block-size: 18px;
-      border: 3px solid var(--paper-cream);
-      border-radius: var(--rounded-pill);
-      background-color: var(--paper-coral);
-    }
-
-    .day :global(.day__stop > .m > .m__lift > .m__paper) {
       display: grid;
-      gap: var(--space-3xs);
-      padding: var(--space-xs) var(--space-m);
+      grid-template-columns: 5rem minmax(0, 1fr);
+      gap: var(--space-m);
+      align-items: baseline;
     }
 
-    /* by the middle of the day, not above an empty column */
-    .day :global(.day__rain) {
-      align-self: center;
+    .day:not(:has(.day__stop:nth-child(6))) .day__stop {
+      grid-template-columns: 7.5rem minmax(0, 1fr);
     }
 
     @media (max-width: 48rem) {
       .day {
         grid-template-columns: minmax(0, 1fr);
       }
+
+      .day__route {
+        padding-inline-start: 4rem;
+      }
+
+      .day__stop {
+        grid-template-columns: 4rem minmax(0, 1fr);
+      }
     }
 
-    /* the same, when it shares the width with another section */
-    @container (max-width: 44rem) {
-      .day {
-        grid-template-columns: minmax(0, 1fr);
+    /* the sun keeps to the middle of the window while the day passes it: sticky, no animation */
+    @media (prefers-reduced-motion: no-preference) {
+      :global(html:not([data-motion='paused'])) .day__walker {
+        position: sticky;
+        inset-block-start: 42vh;
+        block-size: 0;
+        margin-inline-start: -5rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (max-width: 48rem) {
+      :global(html:not([data-motion='paused'])) .day__walker {
+        margin-inline-start: -4rem;
       }
     }
   }

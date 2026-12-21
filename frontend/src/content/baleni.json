@@ -1,0 +1,224 @@
+{
+  "main": {
+    "uvod": [
+      "Čtrnáct dní ve stanu, počasí všeho druhu. Počty berte jako rozumný základ, na táboře se dá něco i přeprat."
+    ],
+    "hromadky": [
+      {
+        "id": "spani",
+        "nadpis": "Na spaní",
+        "veci": [
+          {
+            "co": "spacák, který zahřeje i kolem 5 °C"
+          },
+          {
+            "co": "karimatka"
+          },
+          {
+            "co": "prostěradlo"
+          },
+          {
+            "co": "malý polštář"
+          },
+          {
+            "co": "deka navíc"
+          },
+          {
+            "co": "pyžamo",
+            "kolik": "2×"
+          },
+          {
+            "co": "teplé ponožky na spaní"
+          }
+        ]
+      },
+      {
+        "id": "obleceni",
+        "nadpis": "Oblečení",
+        "veci": [
+          {
+            "co": "trička s krátkým rukávem",
+            "kolik": "8×"
+          },
+          {
+            "co": "trička s dlouhým rukávem",
+            "kolik": "2×"
+          },
+          {
+            "co": "mikina nebo svetr",
+            "kolik": "3×"
+          },
+          {
+            "co": "teplá bunda"
+          },
+          {
+            "co": "dlouhé kalhoty",
+            "kolik": "3×"
+          },
+          {
+            "co": "kraťasy",
+            "kolik": "3×"
+          },
+          {
+            "co": "spodní prádlo",
+            "kolik": "14×"
+          },
+          {
+            "co": "ponožky",
+            "kolik": "14×"
+          },
+          {
+            "co": "plavky"
+          },
+          {
+            "co": "kšiltovka nebo klobouk"
+          }
+        ]
+      },
+      {
+        "id": "boty",
+        "nadpis": "Boty a déšť",
+        "veci": [
+          {
+            "co": "pevné vyšlápnuté boty na výlet"
+          },
+          {
+            "co": "sportovní boty"
+          },
+          {
+            "co": "sandály nebo pantofle"
+          },
+          {
+            "co": "holínky"
+          },
+          {
+            "co": "pořádná pláštěnka s kapucí"
+          }
+        ]
+      },
+      {
+        "id": "hygiena",
+        "nadpis": "Hygiena",
+        "veci": [
+          {
+            "co": "kartáček, pasta a kelímek"
+          },
+          {
+            "co": "mýdlo a šampon"
+          },
+          {
+            "co": "hřeben"
+          },
+          {
+            "co": "ručník",
+            "kolik": "2×"
+          },
+          {
+            "co": "osuška"
+          },
+          {
+            "co": "opalovací krém"
+          },
+          {
+            "co": "repelent proti klíšťatům"
+          },
+          {
+            "co": "papírové kapesníky a toaletní papír"
+          }
+        ]
+      },
+      {
+        "id": "jidlo",
+        "nadpis": "Jídlo a pití",
+        "veci": [
+          {
+            "co": "ešus"
+          },
+          {
+            "co": "hrnek s uchem"
+          },
+          {
+            "co": "lžíce a lžička"
+          },
+          {
+            "co": "utěrka"
+          },
+          {
+            "co": "láhev na pití"
+          }
+        ]
+      },
+      {
+        "id": "program",
+        "nadpis": "Na program",
+        "veci": [
+          {
+            "co": "malý batoh na výlety"
+          },
+          {
+            "co": "čelovka nebo baterka"
+          },
+          {
+            "co": "náhradní baterie"
+          },
+          {
+            "co": "sešit a tužka"
+          },
+          {
+            "co": "šátek"
+          },
+          {
+            "co": "bílé tričko na malování"
+          }
+        ]
+      },
+      {
+        "id": "volno",
+        "nadpis": "Pro volnou chvíli",
+        "veci": [
+          {
+            "co": "plyšák"
+          },
+          {
+            "co": "knížka nebo karty"
+          },
+          {
+            "co": "obálky s adresou a známkou"
+          }
+        ]
+      },
+      {
+        "id": "do-ruky",
+        "nadpis": "Do ruky, ne do kufru",
+        "veci": [
+          {
+            "co": "posudek od lékaře"
+          },
+          {
+            "co": "prohlášení o bezinfekčnosti"
+          },
+          {
+            "co": "kopie kartičky pojišťovny"
+          },
+          {
+            "co": "léky s rozpisem dávek"
+          },
+          {
+            "co": "kapesné v obálce se jménem"
+          }
+        ]
+      }
+    ],
+    "doma": [
+      "mobil, tablet a chytré hodinky se SIM kartou",
+      "šperky a drahé oblečení",
+      "nové, neprošlápnuté boty",
+      "zásoby sladkostí a jídlo, které se zkazí",
+      "zapalovač, petardy a nože bez domluvy"
+    ],
+    "znaceni": [
+      "Podepište všechno, hlavně ešus, hrnek, láhev, spacák, mikiny a boty. Dovnitř víka kufru nalepte tenhle seznam. A balte spolu s dítětem, ať ví, co má a kde to najde."
+    ],
+    "draft": true
+  }
+}

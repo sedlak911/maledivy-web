@@ -16,6 +16,8 @@ import './materials.css';
 type Props = MaterialProps & {
   /** a piece that is a block of the page is its anchor too (a note on the big sheet) */
   id?: string | undefined;
+  /** as tall as the place it lies in, down to the sheet: papers of one row end together */
+  fill?: boolean;
 };
 
 const {
@@ -31,6 +33,7 @@ const {
   static: isStatic = false,
   relief = false,
   dogEar = false,
+  fill = false,
   as: Tag = 'div',
   id,
   class: className,
@@ -84,7 +87,12 @@ const rim = hasRim(edge) && !cutout;
     `cast-${castLift(lift, onLift)}`,
     `tilt-${tilt}`,
     `edge-${edge}`,
-    { static: isStatic, 'm-paper--relief': relief, 'm-paper--dog-ear': dogEar },
+    {
+      static: isStatic,
+      'm-paper--relief': relief,
+      'm-paper--dog-ear': dogEar,
+      'm-paper--fill': fill,
+    },
     className,
   ]}
   style={style}

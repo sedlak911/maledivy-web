@@ -10,9 +10,11 @@ import cs from '../../i18n/cs.json';
 import { routes } from '../../lib/routes';
 import { fill, formatDny, formatKc, formatMista, formatTermin, telHref } from '../../lib/format';
 import type { EventData } from '../../lib/schemas';
+import { withSample, type SampleField } from '../../lib/content';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
 import PaperButton from '../PaperButton.astro';
+import Sample from '../Sample.astro';
 
 interface Props {
   event: EventData;
@@ -24,13 +26,22 @@ interface Props {
   heading?: 'h1' | 'h2';
 }
 
-const { event, cta, vedouci, zdravotnice, anchors = true, heading: Heading = 'h2' } = Astro.props;
+const {
+  event: real,
+  cta,
+  vedouci,
+  zdravotnice,
+  anchors = true,
+  heading: Heading = 'h2',
+} = Astro.props;
+const { event, sample } = withSample(real);
 /** one level under the card's name, whichever level that has */
 const Sub = Heading === 'h1' ? 'h2' : 'h3';
 const t = cs.event;
 
 const older = (rok: number) => (rok === event.rok ? undefined : rok);
-const cenaRok = event.cena && older(event.cena.rok);
+/** last year's price stays under a made-up one: it is the only real figure there */
+const cenaRok = real.cena && older(real.cena.rok);
 const nastupRok = event.nastup && older(event.nastup.rok);
 const facts: {
   label: string;
@@ -38,23 +49,27 @@ const facts: {
   note?: string | undefined;
   wide?: boolean;
   pay?: boolean;
+  field?: SampleField;
 }[] = [
-  { label: t.kdy, value: formatTermin(event.od, event.do), wide: true },
+  { label: t.kdy, value: formatTermin(event.od, event.do), wide: true, field: 'termin' },
   { label: t.kde, value: event.misto, wide: true },
   ...(event.delkaDni ? [{ label: t.delka, value: formatDny(event.delkaDni) }] : []),
   { label: t.vek, value: fill(t.vekRozsah, { od: event.vek.od, do: event.vek.do }) },
   {
     label: t.cena,
-    value: event.cena && !cenaRok ? formatKc(event.cena.castka) : t.cenaUpresnime,
+    field: 'cena',
+    value: event.cena && !older(event.cena.rok) ? formatKc(event.cena.castka) : t.cenaUpresnime,
     note:
-      cenaRok && event.cena
-        ? fill(t.cenaZRoku, { rok: cenaRok, cena: formatKc(event.cena.castka) })
+      cenaRok && real.cena
+        ? fill(t.cenaZRoku, { rok: cenaRok, cena: formatKc(real.cena.castka) })
         : undefined,
     // the ways to payment and storno, until the camp is over: then nobody is to pay
     wide: Boolean(cenaRok && !event.kapacita),
     pay: event.stav !== 'probehlo',
   },
-  ...(event.kapacita ? [{ label: t.kapacita, value: `${event.kapacita} ${t.deti}` }] : []),
+  ...(event.kapacita
+    ? [{ label: t.kapacita, value: `${event.kapacita} ${t.deti}`, field: 'kapacita' as const }]
+    : []),
 ];
 const sticker =
   event.stav === 'prihlasky-otevreny' && event.volnaMista
@@ -76,10 +91,12 @@ const sticker =
       </div>
       <p class="event-card__state">{t.stav[event.stav]}</p>
       <dl class="event-card__facts">
-        {facts.map(({ label, value, note, wide, pay }) => (
+        {facts.map(({ label, value, note, wide, pay, field }) => (
           <div class:list={['event-card__fact', { 'event-card__fact--wide': wide }]}>
             <dt class="body-sm">{label}</dt>
-            <dd class="display-sm flat-ink">{value}</dd>
+            <dd class="display-sm flat-ink">
+              {value} {field && sample.has(field) && <Sample />}
+            </dd>
             {note && <dd class="body-sm event-card__note">{note}</dd>}
             {pay && (
               <dd class="body-sm event-card__pay">

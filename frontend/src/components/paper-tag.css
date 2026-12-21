@@ -63,7 +63,7 @@
   }
 
   .paper-tag__text {
-    font-family: var(--font-face-ui, var(--font-ui)), system-ui, sans-serif;
+    font-family: var(--font-face-body, var(--font-ui)), system-ui, sans-serif;
     font-size: var(--text-ui);
     font-weight: var(--font-weight-body);
     line-height: var(--leading-ui);

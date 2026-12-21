@@ -28,6 +28,46 @@ export function published<T extends { draft?: boolean }>(
   return showDrafts ? items : items.filter((item) => !item.draft);
 }
 
+/** The made-up date and price of a camp stay in the lab: production never sees the field. */
+export function withoutSamples<T extends { ukazka?: unknown }>(
+  events: T[],
+  showDrafts = isLabEnabled(import.meta.env.LAB_ENABLED),
+): T[] {
+  if (showDrafts) return events;
+  return events.map((event) => {
+    const rest = { ...event };
+    delete rest.ukazka;
+    return rest;
+  });
+}
+
+export type SampleField = 'termin' | 'cena' | 'kapacita';
+
+/**
+ * The event as a card shows it, with the made-up values where the real ones are missing, and which
+ * those are: each stands beside its tag "ukázka" (Sample.astro). Only what draws a card asks for
+ * it: the buttons, the descriptions, the data block and the feed read the event itself.
+ */
+export function withSample<T extends EventData>(event: T): { event: T; sample: Set<SampleField> } {
+  const { ukazka } = event;
+  const sample = new Set<SampleField>();
+  if (!ukazka || event.stav !== 'pripravujeme') return { event, sample };
+  const shown = { ...event };
+  if (!event.od && ukazka.od && ukazka.do) {
+    Object.assign(shown, { od: ukazka.od, do: ukazka.do });
+    sample.add('termin');
+  }
+  if (event.cena?.rok !== event.rok && ukazka.cena) {
+    shown.cena = { castka: ukazka.cena, rok: event.rok };
+    sample.add('cena');
+  }
+  if (!event.kapacita && ukazka.kapacita) {
+    shown.kapacita = ukazka.kapacita;
+    sample.add('kapacita');
+  }
+  return { event: shown, sample };
+}
+
 /**
  * The privacy page is out once the owner has confirmed it (no `draft: true` in privacy.md), and in
  * the lab always. Production has no page before that, and nothing links to it (plan 6A, decision 3).
@@ -42,7 +82,15 @@ export function privacyPublished(
 /** what a page gets: the lists that may be left out of the file are there, empty */
 export type PublishedLanding = LandingData & {
   prihlaska: NonNullable<LandingData['prihlaska']>;
+  mapa: NonNullable<LandingData['mapa']>;
+  rocniky: NonNullable<LandingData['rocniky']>;
 };
+
+/** A list that means something only complete: a map's legend, the steps of a way. */
+function whole<T extends { draft?: boolean }>(items: T[], showDrafts: boolean): T[] {
+  const out = published(items, showDrafts);
+  return out.length === items.length ? out : [];
+}
 
 export function publishedLanding(
   landing: LandingData,
@@ -56,9 +104,12 @@ export function publishedLanding(
     proRodice: published(landing.proRodice, showDrafts),
     obraz: landing.obraz,
     momentky: published(landing.momentky ?? [], showDrafts),
+    mapa: whole(landing.mapa ?? [], showDrafts),
+    rocniky: published(landing.rocniky ?? [], showDrafts),
     prihlaska: {
       pripravit: published(landing.prihlaska?.pripravit ?? [], showDrafts),
-      potom: published(landing.prihlaska?.potom ?? [], showDrafts),
+      kroky: whole(landing.prihlaska?.kroky ?? [], showDrafts),
+      rok: whole(landing.prihlaska?.rok ?? [], showDrafts),
     },
   };
 }

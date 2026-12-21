@@ -1,16 +1,18 @@
 ---
-import FieldBadge from '../drawings/FieldBadge.astro';
 /**
- * One person: a print with the first name in handwriting, or, for someone without a photo, a paper
- * label with the same name. A person is never an empty frame.
+ * One person: a print with the first name in handwriting. Without a photo the print holds a paper
+ * figure of the role (lib/people.ts), so the wall of the team is whole from the start and a photo
+ * in team.json simply takes its place. A person is never an empty frame.
  */
 import cs from '../../i18n/cs.json';
 import { fill } from '../../lib/format';
+import { portrait, PORTRAIT } from '../../lib/people';
 import { photoFor } from '../../lib/photos';
 import type { TeamData } from '../../lib/schemas';
-import Instax from '../materials/Instax.astro';
 import DraftNote from '../DraftNote.astro';
+import Instax from '../materials/Instax.astro';
 import Paper from '../materials/Paper.astro';
+import Cutting from '../props/Cutting.astro';
 
 interface Props {
   person: TeamData;
@@ -21,6 +23,8 @@ interface Props {
 const { person, big = false, tiltSign } = Astro.props;
 const photo = person.foto ? photoFor(person.foto) : undefined;
 const role = person.funkce === 'vedouci' ? undefined : person.role;
+const SKIES = ['sky', 'note-yellow', 'sea', 'note-brown'] as const;
+const seed = 1200 + person.poradi * 20;
 ---
 
 <div class:list={['team-card', { 'team-card--big': big }]}>
@@ -34,27 +38,22 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
       tiltSign={tiltSign}
     />
   ) : (
-    <Paper color="parchment" lift={1} tilt="sm" tiltSign={tiltSign} class="team-card__label">
-      {role && (
-        <div class="team-card__badge">
-          <FieldBadge
-            motif={
-              big
-                ? 'compass'
-                : person.funkce === 'zdravotnice'
-                  ? 'firstAid'
-                  : person.funkce === 'hospodar'
-                    ? 'cup'
-                    : 'mountain'
-            }
-          />
-        </div>
-      )}
+    <Paper color="gloss" lift={big ? 2 : 1} tilt="sm" tiltSign={tiltSign} {seed}>
+      <div
+        class="team-card__window"
+        style={`--scene-window: var(--paper-${SKIES[person.poradi % 4]})`}
+      >
+        <Cutting
+          pieces={portrait(person.funkce, person.poradi)}
+          frame={PORTRAIT}
+          seed={seed + 1}
+          onLift={1}
+        />
+      </div>
       <p class="note team-card__name">{person.jmeno}</p>
-      {role && <p class="body-sm team-card__role">{role}</p>}
     </Paper>
   )}
-  {photo && role && <p class="body-sm team-card__role">{role}</p>}
+  {role && <p class="body-sm team-card__role">{role}</p>}
   {big && person.text && <p class="body team-card__text">{person.text}</p>}
   {person.draft && <DraftNote />}
 </div>
@@ -62,24 +61,27 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
 <style>
   @layer components {
     .team-card {
+      --paper-pad: 7% 7% var(--space-xs);
+
       display: grid;
-      align-content: start;
-      gap: var(--space-2xs);
-      inline-size: 100%;
-      max-inline-size: 9rem;
-    }
-
-    .team-card--big {
       gap: var(--space-xs);
-      max-inline-size: 18rem;
+      align-content: start;
+      inline-size: 100%;
     }
 
-    .team-card :global(.team-card__label > .m__lift > .m__paper) {
-      padding: var(--space-label-pad, var(--space-xs)) var(--space-s);
+    /* the picture of the print: the figure stands on its lower edge */
+    .team-card__window {
+      position: relative;
+      aspect-ratio: 120 / 130;
+      overflow: clip;
+      background-color: var(--scene-window);
     }
 
-    .team-card--big :global(.team-card__label > .m__lift > .m__paper) {
-      padding: var(--space-m);
+    .team-card__name {
+      padding-block-start: var(--space-xs);
+      color: var(--ink-on-gloss);
+      text-align: center;
+      overflow-wrap: anywhere;
     }
 
     .team-card--big .team-card__name {
@@ -87,29 +89,9 @@ const role = person.funkce === 'vedouci' ? undefined : person.role;
       line-height: var(--leading-display-sm);
     }
 
-    /* under the name, not on an edge of its own */
     .team-card__role {
       color: var(--color-text-muted);
-      padding-inline: var(--space-s);
-    }
-
-    .team-card--big .team-card__role {
-      padding-inline: var(--space-m);
-    }
-
-    .team-card__badge {
-      width: 3.3rem;
-      margin-block-end: var(--space-xs);
-    }
-    .team-card--big .team-card__badge {
-      width: 4rem;
-    }
-    .team-card :global(.team-card__label) .team-card__role {
-      padding-inline: 0;
-      margin-block-start: var(--space-3xs);
-    }
-    .team-card:has(.team-card__badge) {
-      --space-label-pad: var(--space-m);
+      text-align: center;
     }
   }
 </style>

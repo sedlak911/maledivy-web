@@ -2,14 +2,27 @@
 /**
  * Marks text the owner has not confirmed yet. A draft reaches a page only under LAB_ENABLED (see
  * published() in lib/content.ts), so a production build never renders this; if one ever does,
- * data-draft fails it (tools/site-check.ts). Every piece that can show a draft carries this note.
+ * data-draft fails it (tools/site-check.ts). Every piece that can show a draft carries this mark.
+ * It says nothing to a reader (owner, 2026-12-21: a page full of red labels cannot be judged): one
+ * sentence in the footer speaks for the whole page (ADR 0038). Only a text with holes in it to be
+ * filled in still says so in words.
  */
 import cs from '../i18n/cs.json';
+
+interface Props {
+  words?: boolean;
+}
+
+const { words = false } = Astro.props;
 ---
 
-<p class="note draft-note" data-draft>
-  {cs.draft}
-</p>
+{words ? (
+  <p class="note draft-note" data-draft>
+    {cs.draft}
+  </p>
+) : (
+  <span class="draft-note" data-draft hidden />
+)}
 
 <style>
   @layer components {

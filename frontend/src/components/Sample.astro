@@ -1,0 +1,25 @@
+---
+/**
+ * The tag beside a made-up date, price or number (lib/content.ts, withSample): the lab and the
+ * preview show what the camp's card will look like, and nobody may take it for the real thing.
+ * data-ukazka fails a production build that shows one (tools/site-check.ts).
+ */
+import cs from '../i18n/cs.json';
+---
+
+<span class="body-sm sample" data-ukazka>
+  {cs.ukazka}
+</span>
+
+<style>
+  @layer components {
+    .sample {
+      display: inline-block;
+      padding: 0 var(--space-2xs);
+      border: 1px dashed var(--color-text-muted);
+      border-radius: var(--rounded-soft);
+      color: var(--color-text-muted);
+      white-space: nowrap;
+    }
+  }
+</style>

@@ -160,7 +160,13 @@
   },
   "faq": {
     "nadpis": "Časté otázky",
-    "nenasli": "Nenašli jste odpověď?"
+    "nenasli": "Nenašli jste odpověď?",
+    "skupiny": {
+      "tabor": "O táboře",
+      "platba": "Přihláška a peníze",
+      "priprava": "Než odjedete",
+      "zivot": "Život na táboře"
+    }
   },
   "draft": "Návrh, čeká na potvrzení",
   "landing": {
@@ -212,7 +218,8 @@
     "bezCookies": "Tento web nepoužívá cookies.",
     "aktualizovano": "Aktualizováno {datum}.",
     "pocasi": "Počasí z Borače:",
-    "autor": "Web vytvořil Dominik Sedlák."
+    "autor": "Web vytvořil Dominik Sedlák.",
+    "ukazka": "Zkušební verze webu: část textů, fotek a údajů je ukázka."
   },
   "organizer": {
     "nadpis": "Pořadatel",
@@ -251,7 +258,9 @@
     "nadpis": "O táboře"
   },
   "day": {
-    "nadpis": "Jeden den na táboře"
+    "nadpis": "Jeden den na táboře",
+    "hodiny": "Jak den běží",
+    "prsi": "Když prší"
   },
   "references": {
     "nadpis": "Co říkají rodiče"
@@ -262,7 +271,30 @@
     "fotka": "Fotka: {jmeno}"
   },
   "parents": {
-    "razitko": "Důležité"
+    "razitko": "Důležité",
+    "rozcestnik": "Co kdy potřebujete vědět",
+    "casti": {
+      "prihlaseni": {
+        "nazev": "Než se přihlásíte",
+        "text": "Pro koho tábor je, kolik stojí a co když se plány změní."
+      },
+      "priprava": {
+        "nazev": "Před odjezdem",
+        "text": "Co zařídit u lékaře a co dát do kufru."
+      },
+      "odjezd": {
+        "nazev": "V den odjezdu",
+        "text": "Kde se sejdeme a co nám předáte."
+      },
+      "tabor": {
+        "nazev": "Na táboře",
+        "text": "Jak děti bydlí, co jedí a jak se s nimi spojit."
+      },
+      "navrat": {
+        "nazev": "Po návratu",
+        "text": "Co si vyzvednout a na co dát pozor doma."
+      }
+    }
   },
   "drobky": {
     "uvod": "Úvod"
@@ -300,12 +332,26 @@
     },
     "oNas": {
       "nazev": "O táboře: spolek a tým",
-      "popis": "Kdo tábor Maledivy pořádá a vede: spolek, hlavní vedoucí, zdravotnice a tým vedoucích."
+      "popis": "Kdo tábor Maledivy pořádá a vede: spolek, hlavní vedoucí, zdravotnice a tým vedoucích.",
+      "uvod": "Čtrnáct dní pod stany v Borači, malý kolektiv a příběh, který si sami vymýšlíme."
     },
     "kontakty": {
       "nazev": "Kontakty na tábor v Borači u Doubravníku",
       "popis": "Zavolejte nebo napište: {jmeno}, telefon a e-mail. Údaje o spolku a IČO a sociální sítě tábora Maledivy.",
-      "dalsiLide": "Další lidé"
+      "dalsiLide": "Další lidé",
+      "uvod": "Nejrychlejší je zavolat.",
+      "prihlasit": "Chci dítě přihlásit nebo se na něco zeptat",
+      "sehnat": "Dítě je na táboře a potřebuji ho sehnat",
+      "sehnatText": "Volejte hlavnímu vedoucímu, dítěti vzkaz předá. Když je to naléhavé, volejte kdykoli.",
+      "cesta": "Kudy k nám",
+      "cestaText": "Vlakem z Brna přes Tišnov do Borače, do vesnice mezi lesy u řeky Svratky.",
+      "mapa": "Otevřít Borač na Mapy.com",
+      "mapaHledat": "Borač 592 61",
+      "brno": "Brno-Královo Pole",
+      "tisnov": "Tišnov",
+      "borac": "Borač",
+      "tabor": "tábor",
+      "psani": "Napište dětem"
     },
     "keStazeni": {
       "nazev": "Ke stažení: dokumenty k táboru a loga",
@@ -315,7 +361,8 @@
     },
     "proRodice": {
       "nazev": "Informace pro rodiče: doprava, stany, strava",
-      "popis": "Platba, storno, doprava vlakem, spaní ve stanech s podsadou, strava pětkrát denně a pošta pro děti. Odpovědi na časté otázky rodičů."
+      "popis": "Platba, storno, doprava vlakem, spaní ve stanech s podsadou, strava pětkrát denně a pošta pro děti. Odpovědi na časté otázky rodičů.",
+      "uvod": "Všechno, co potřebujete vědět, v pořadí, ve kterém to budete potřebovat."
     },
     "prihlaska": {
       "nazev": "Přihláška na dětský tábor {rok}",
@@ -323,8 +370,14 @@
       "detail": "Co už víme o táboře",
       "prehled": "{misto} · pro děti od {od} do {do} let",
       "pripravit": "Co si připravit",
-      "potom": "Co bude dál",
-      "popis": "Přihláška na dětský tábor Maledivy {rok} v Borači u Doubravníku: jestli jsou přihlášky otevřené."
+      "popis": "Přihláška na dětský tábor Maledivy {rok} v Borači u Doubravníku: jestli jsou přihlášky otevřené, co si připravit a jak to jde za sebou.",
+      "uvod": "Čtyři kroky a hotovo. Když si nebudete vědět rady, zavolejte.",
+      "kroky": "Jak to jde za sebou",
+      "rok": "Rok s táborem",
+      "cena": "Co to stojí",
+      "vCene": "V ceně je",
+      "storno": "Podmínky storna",
+      "doklady": "Co odevzdáte při odjezdu"
     },
     "nenalezeno": {
       "nazev": "Tady ostrov není",
@@ -349,5 +402,60 @@
     "neznamo": "neznámé",
     "vBudoucnu": "v budoucnu",
     "rucne": "Zkopírujte ručně:"
+  },
+  "ukazka": "ukázka",
+  "dal": {
+    "nadpis": "Kam dál",
+    "kam": {
+      "prihlaska": {
+        "nazev": "Přihláška",
+        "text": "Jak se přihlásit a co bude potom."
+      },
+      "coSbalit": {
+        "nazev": "Co sbalit",
+        "text": "Seznam věcí, který se dá odškrtávat."
+      },
+      "proRodice": {
+        "nazev": "Pro rodiče",
+        "text": "Od přihlášky po návrat domů."
+      },
+      "kontakty": {
+        "nazev": "Kontakty",
+        "text": "Zeptejte se rovnou nás."
+      },
+      "oNas": {
+        "nazev": "O nás",
+        "text": "Tábořiště, den na táboře a kdo ho vede."
+      },
+      "galerie": {
+        "nazev": "Fotogalerie",
+        "text": "Jak to u nás vypadá, rok po roku."
+      },
+      "nastenka": {
+        "nazev": "Nástěnka",
+        "text": "Co je nového a co chystáme."
+      },
+      "keStazeni": {
+        "nazev": "Ke stažení",
+        "text": "Dokumenty, omalovánka a tapety."
+      }
+    }
+  },
+  "packing": {
+    "nazev": "Co sbalit",
+    "titulek": "Co sbalit na tábor",
+    "popis": "Co sbalit dítěti na čtrnáctidenní tábor ve stanech: seznam věcí po hromádkách, s počty, k odškrtávání i k vytištění.",
+    "stav": "Sbaleno {n} z {celkem}",
+    "vytisknout": "Vytisknout seznam",
+    "smazat": "Smazat odškrtnutí",
+    "doma": "Tohle nechte doma",
+    "znaceni": "Podepsat a sbalit spolu"
+  },
+  "mapa": {
+    "nadpis": "Jak to u nás vypadá",
+    "poznamka": "Je to kresba, ne plán: vzdálenosti si domyslete."
+  },
+  "rocniky": {
+    "nadpis": "Co už jsme zažili"
   }
 }

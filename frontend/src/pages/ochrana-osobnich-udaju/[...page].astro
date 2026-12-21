@@ -37,7 +37,7 @@ const { nazev, popis, aktualizovano, draft, Content } = privacy!;
       <p class="body-sm privacy__meta">
         {cs.privacy.aktualizovano} <time datetime={aktualizovano}>{formatDate(aktualizovano)}</time>
       </p>
-      {draft && <DraftNote />}
+      {draft && <DraftNote words />}
     </header>
     <div class="body measure privacy__body">
       <Content />

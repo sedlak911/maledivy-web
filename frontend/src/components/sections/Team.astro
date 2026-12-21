@@ -89,9 +89,8 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
 
     .team__leader {
       display: grid;
-      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
-      gap: var(--space-l) var(--space-xl);
-      align-items: start;
+      gap: var(--space-l);
+      max-inline-size: 20rem;
     }
 
     .team :global(.team__letter > .m__lift > .m__paper) {
@@ -105,33 +104,38 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
       gap: var(--space-m);
     }
 
-    /* the labels with a role take more room than a nickname */
+    /* the prints of those with a role are bigger than the instructors' */
     .team__core {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-l) var(--space-m);
     }
 
-    .team__core :global(.team-card) {
-      max-inline-size: 15rem;
-    }
-
-    /* an even count to a row, so a short last row does not leave one name alone on a desktop */
     .team__instructors {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-l) var(--space-m);
     }
 
-    .team__instructors :global(.team-card) {
-      max-inline-size: 12rem;
-    }
-
-    @media (min-width: 40rem) {
+    @media (min-width: 48rem) {
       .team__instructors {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(7, minmax(0, 1fr));
       }
     }
 
-    @media (max-width: 48rem) {
-      .team__leader {
-        grid-template-columns: minmax(0, 1fr);
+    /* the leader's print on the left as tall as the two rows beside it */
+    @media (min-width: 60rem) {
+      .team:not(.team--lead) {
+        grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+        gap: var(--space-xl);
+      }
+
+      .team:not(.team--lead) > h2,
+      .team__instructors {
+        grid-column: 1 / -1;
+      }
+
+      .team__core {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: end;
       }
     }
   }

@@ -7,6 +7,7 @@ import {
   faqSchema,
   gallerySchema,
   landingSchema,
+  packingSchema,
   privacySchema,
   referenceSchema,
   siteSchema,
@@ -32,6 +33,7 @@ export const collections = {
   gallery: defineCollection({ loader: json('gallery'), schema: gallerySchema }),
   site: defineCollection({ loader: json('site'), schema: siteSchema }),
   landing: defineCollection({ loader: json('landing'), schema: landingSchema }),
+  packing: defineCollection({ loader: json('baleni'), schema: packingSchema }),
   /** one page of Markdown, its entry `privacy` */
   privacy: defineCollection({
     loader: glob({ pattern: 'privacy.md', base: 'src/content' }),

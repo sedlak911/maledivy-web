@@ -132,6 +132,7 @@ export function checkBuiltSite(
     }
     // the mark of DraftNote, not its words: a reworded note must not switch this off
     if (/<[a-z][^>]*\sdata-draft[\s>=]/.test(html)) problems.push(`${path}: unconfirmed text`);
+    if (/<[a-z][^>]*\sdata-ukazka[\s>=]/.test(html)) problems.push(`${path}: made-up value`);
     if (/sample-(instax|drone|gopro|phone)/.test(html)) problems.push(`${path}: sample picture`);
     if (html.includes('data-theme-sample')) problems.push(`${path}: sample theme`);
 

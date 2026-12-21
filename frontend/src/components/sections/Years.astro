@@ -1,0 +1,156 @@
+---
+/**
+ * The camps so far as pennants on a string (spec 2026-12-21): a year each, and its story where we
+ * know it. The string sways a little as it passes through the window (ADR 0040).
+ */
+import cs from '../../i18n/cs.json';
+import type { PublishedLanding } from '../../lib/content';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  rocniky: PublishedLanding['rocniky'];
+  seed: number;
+}
+
+const { rocniky, seed } = Astro.props;
+const COLORS = ['note-yellow', 'note-sky', 'note-white', 'note-brown'] as const;
+const PENNANT = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 190" preserveAspectRatio="none"><path d="M3 0 157 2 154 150 80 188 5 151Z"/></svg>')}`;
+/** the string hangs lowest in the middle */
+const sag = (i: number) => {
+  const t = rocniky.length > 1 ? i / (rocniky.length - 1) : 0.5;
+  return (4 * t * (1 - t) * 2.25).toFixed(2);
+};
+---
+
+{rocniky.length > 0 && (
+  <section class="years" id="rocniky">
+    {rocniky.some(({ draft }) => draft) && <DraftNote />}
+    <h2 class="display-md">{cs.rocniky.nadpis}</h2>
+    <div class="years__line">
+      <svg class="years__string" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 1Q50 19 100 1" vector-effect="non-scaling-stroke"></path>
+      </svg>
+      <ul class="years__pennants">
+        {rocniky.map(({ rok, tema }, i) => (
+          <li style={`--scene-sag: ${sag(i)}rem`}>
+            <Paper
+              cutout={PENNANT}
+              color={COLORS[i % COLORS.length]!}
+              lift={2}
+              seed={seed + i}
+              class="years__pennant"
+              fill
+            >
+              <div class="years__words">
+                <p class="years__year">{rok}</p>
+                {tema && <p class="body">{tema}</p>}
+              </div>
+            </Paper>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .years {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .years__line {
+      position: relative;
+      padding-block-start: var(--space-2xs);
+    }
+
+    .years__string {
+      position: absolute;
+      inset: 0 0 auto;
+      inline-size: 100%;
+      block-size: 2.8rem;
+      overflow: visible;
+      fill: none;
+      stroke: var(--paper-wood);
+      stroke-width: 3px;
+    }
+
+    .years__pennants {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-m) var(--space-m);
+      justify-content: space-evenly;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .years__pennants li {
+      inline-size: 9.5rem;
+      block-size: 11.25rem;
+      transform-origin: 50% 0;
+      translate: 0 var(--scene-sag);
+    }
+
+    .years :global(.years__pennant) {
+      --mask-fit: 100% 100%;
+    }
+
+    .years__words {
+      display: grid;
+      gap: var(--space-2xs);
+      padding: var(--space-m) var(--space-s);
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    .years__year {
+      font-family: var(--font-face-display, var(--font-display)), cursive;
+      font-size: var(--display-md);
+      line-height: 1;
+      color: var(--color-heading);
+    }
+
+    @media (max-width: 40rem) {
+      .years__string {
+        display: none;
+      }
+
+      .years__pennants li {
+        translate: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        @keyframes years-sway {
+          0% {
+            rotate: 5deg;
+          }
+
+          35% {
+            rotate: -3deg;
+          }
+
+          70% {
+            rotate: 1.5deg;
+          }
+        }
+
+        .years__pennants li {
+          animation-name: years-sway;
+          animation-timing-function: linear;
+          animation-fill-mode: both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 60%;
+        }
+
+        :global(html[data-motion='paused']) .years__pennants li {
+          animation-name: none;
+        }
+      }
+    }
+  }
+</style>

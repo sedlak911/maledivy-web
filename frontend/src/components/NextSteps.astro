@@ -1,0 +1,112 @@
+---
+/**
+ * How a page ends (spec 2026-12-21, ADR 0037): two or three notes with where to go now, chosen for
+ * the page by hand, each with its small picture. The whole note is the link.
+ */
+import cs from '../i18n/cs.json';
+import { nextStep, type NextStep } from '../lib/next-steps';
+import { NOTE_PAPER, type NoteTone } from '../lib/notes';
+import Paper from './materials/Paper.astro';
+import Motif from './props/Motif.astro';
+
+interface Props {
+  to: readonly NextStep[];
+  seed: number;
+}
+
+const { to, seed } = Astro.props;
+const TONES: readonly NoteTone[] = ['yellow', 'sky', 'white'];
+---
+
+<nav class="next" aria-label={cs.dal.nadpis}>
+  <h2 class="display-md">{cs.dal.nadpis}</h2>
+  <ul class="next__steps">
+    {to.map(nextStep).map(({ href, motif, nazev, text }, i) => (
+      <li>
+        <a class="next__link" href={href}>
+          <Paper
+            color={NOTE_PAPER[TONES[i % TONES.length]!]}
+            lift={1}
+            tilt="xs"
+            tiltSign={i % 2 ? 1 : -1}
+            seed={seed + i}
+            fill
+          >
+            <span class="next__body">
+              <Motif name={motif} fit={[5.5, 4.5]} seed={seed + 10 * (i + 1)} onLift={1} />
+              <span class="next__words">
+                <span class="next__name">{nazev}</span>
+                <span class="body">{text}</span>
+              </span>
+            </span>
+          </Paper>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  @layer components {
+    .next {
+      display: grid;
+      gap: var(--space-m);
+    }
+
+    .next__steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+      gap: var(--space-m) var(--space-l);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .next__link {
+      display: block;
+      block-size: 100%;
+      color: var(--color-text);
+      text-decoration: none;
+      transition: translate var(--dur-fast) var(--ease-out);
+
+      --paper-pad: var(--space-m);
+    }
+
+    .next__body {
+      display: grid;
+      grid-template-columns: 5.5rem 1fr;
+      gap: var(--space-m);
+      align-items: center;
+    }
+
+    .next__body > :global(.motif) {
+      justify-self: center;
+    }
+
+    .next__words {
+      display: grid;
+      gap: var(--space-3xs);
+    }
+
+    .next__name {
+      font-family: var(--font-face-display, var(--font-display)), cursive;
+      font-size: var(--display-sm);
+      line-height: var(--leading-display-sm);
+      color: var(--color-heading);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .next__link:hover {
+        translate: var(--lift-shift);
+      }
+    }
+
+    .next__link:focus-visible {
+      translate: var(--lift-shift);
+    }
+
+    .next__link:active {
+      translate: var(--press-shift);
+    }
+  }
+</style>

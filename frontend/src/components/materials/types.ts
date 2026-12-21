@@ -14,6 +14,8 @@ export type PaperColor =
   | 'lagoon'
   | 'logo'
   | 'moon'
+  /** skin of the drawn people: the same by night (lib/people.ts) */
+  | 'dawn'
   | 'deep'
   | 'sun'
   | 'palm'

@@ -62,6 +62,17 @@ export const eventSchema = z
       .strict()
       .optional(),
     prihlaskaUrl: z.string().min(1).optional(),
+    /** what the date and the price will look like once the owner sets them: made up, seen only in
+        the lab and the preview, each with the tag "ukázka" (lib/content.ts, withSample) */
+    ukazka: z
+      .object({
+        od: isoDate.optional(),
+        do: isoDate.optional(),
+        cena: z.number().int().positive().optional(),
+        kapacita: z.number().int().positive().optional(),
+      })
+      .strict()
+      .optional(),
     draft,
   })
   .strict()
@@ -71,6 +82,13 @@ export const eventSchema = z
     }
     if (event.od && event.do && event.od > event.do) {
       ctx.addIssue({ code: 'custom', message: 'the start comes first', path: ['od'] });
+    }
+    const { ukazka } = event;
+    if (
+      ukazka &&
+      (Boolean(ukazka.od) !== Boolean(ukazka.do) || (ukazka.od ?? '') > (ukazka.do ?? ''))
+    ) {
+      ctx.addIssue({ code: 'custom', message: 'a start and its end, in order', path: ['ukazka'] });
     }
     if (event.stav !== 'pripravujeme' && !event.od) {
       ctx.addIssue({ code: 'custom', message: 'only a plan may lack a date', path: ['od'] });
@@ -127,15 +145,50 @@ export const referenceSchema = z
   .object({ text: z.string().min(1), jmeno: z.string().min(1), rok: z.number().int() })
   .strict();
 
+/** the groups of the questions on /pro-rodice/, in their order; their names are in cs.json */
+export const FAQ_GROUPS = ['tabor', 'platba', 'priprava', 'zivot'] as const;
+
 export const faqSchema = z
   .object({
     otazka: z.string().min(1),
     odpoved: paragraphs,
-    skupina: z.string().min(1),
+    skupina: z.enum(FAQ_GROUPS),
     poradi: z.number().int(),
+    /** the block of /pro-rodice/ that answers it in full: that page then does not say it twice */
+    blok: z.string().min(1).optional(),
     draft,
   })
   .strict();
+
+/** when a parent needs to know it: the parts of /pro-rodice/, in their order (cs.json names them) */
+export const PARENT_STAGES = ['prihlaseni', 'priprava', 'odjezd', 'tabor', 'navrat'] as const;
+export type ParentStage = (typeof PARENT_STAGES)[number];
+
+/** what to pack: /pro-rodice/co-sbalit/, out once the owner has confirmed it (no draft) */
+export const packingSchema = z
+  .object({
+    uvod: paragraphs,
+    hromadky: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z-]+$/),
+            nadpis: z.string().min(1),
+            veci: z
+              .array(
+                z.object({ co: z.string().min(1), kolik: z.string().min(1).optional() }).strict(),
+              )
+              .min(1),
+          })
+          .strict(),
+      )
+      .min(1),
+    doma: z.array(z.string().min(1)).min(1),
+    znaceni: paragraphs,
+    draft,
+  })
+  .strict();
+export type PackingData = z.infer<typeof packingSchema>;
 
 /** what a piece of news is about, shown as its label (PRODUCT.md § Stránky, Aktuality) */
 export const stitekSchema = z.enum(['fotky', 'akce', 'clanek']);
@@ -286,6 +339,13 @@ export const siteSchema = z
 
 /** the frames a moment may lie in (components/sections/Moments.astro) */
 const applicationLine = z.object({ text: z.string().trim().min(1), draft }).strict();
+const applicationStep = z
+  .object({ nadpis: z.string().trim().min(1), text: z.string().trim().min(1), draft })
+  .strict();
+/** a year of the application, month by month */
+const applicationMonth = z
+  .object({ kdy: z.string().trim().min(1), co: z.string().trim().min(1), draft })
+  .strict();
 
 export const MOMENT_FRAMES = [
   'instax',
@@ -296,6 +356,10 @@ export const MOMENT_FRAMES = [
   'dslr',
   'drone',
 ] as const;
+
+/** the places of the campsite's map, and of its legend, in the order it lists them */
+export const MAP_PLACES = ['stany', 'ohniste', 'jidelna', 'zdravotnice', 'louka', 'reka'] as const;
+export type MapPlace = (typeof MAP_PLACES)[number];
 
 export const landingSchema = z
   .object({
@@ -309,16 +373,44 @@ export const landingSchema = z
       .object({
         polozky: z.array(z.object({ cas: z.string().min(1), text: z.string().min(1) }).strict()),
         dest: paragraphs,
+        /** the same day hour by hour, for the page about us */
+        hodiny: z
+          .array(z.object({ cas: z.string().min(1), text: z.string().min(1) }).strict())
+          .optional(),
         draft,
       })
       .strict()
+      .optional(),
+    /** what the drawn map of the campsite names (lib/maps.ts has where each is) */
+    mapa: z
+      .array(
+        z
+          .object({
+            id: z.enum(MAP_PLACES),
+            nazev: z.string().min(1),
+            text: z.string().min(1),
+            draft,
+          })
+          .strict(),
+      )
+      .optional(),
+    /** the camps so far, on a string: a year, and its story when we know it */
+    rocniky: z
+      .array(
+        z.object({ rok: z.number().int(), tema: z.string().min(1).optional(), draft }).strict(),
+      )
       .optional(),
     proRodice: z.array(
       z
         .object({
           id: z.string().min(1),
+          kdy: z.enum(PARENT_STAGES),
           nadpis: z.string().min(1),
           text: paragraphs,
+          /** things to hand over or to have: a list under the text */
+          seznam: z.array(z.string().min(1)).optional(),
+          /** a way on from the block, to a page of this site */
+          odkaz: link.optional(),
           /** figures a parent looks for: rows under the text instead of a long sentence */
           radky: z
             .array(z.object({ kdy: z.string().min(1), vracime: z.string().min(1) }).strict())
@@ -363,7 +455,9 @@ export const landingSchema = z
     prihlaska: z
       .object({
         pripravit: z.array(applicationLine).max(8),
-        potom: z.array(applicationLine).max(6),
+        /** the way to a place at the camp, shown whole or not at all */
+        kroky: z.array(applicationStep).max(4),
+        rok: z.array(applicationMonth).max(8),
       })
       .strict()
       .optional(),

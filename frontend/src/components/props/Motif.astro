@@ -1,0 +1,40 @@
+---
+/** One thing of the camp's drawings (lib/motifs.ts) by a word or in a list; `size` is its height. */
+import { MOTIFS, type MotifDrawing, type MotifName } from '../../lib/motifs';
+import { pageSeed } from '../materials/types';
+import Cutting from './Cutting.astro';
+
+interface Props {
+  name: MotifName;
+  /** its height, in rem */
+  size?: number;
+  /** or the box it has to fit in, width and height in rem: a train is as wide as a tent then */
+  fit?: readonly [number, number];
+  seed?: number;
+  onLift?: 0 | 1 | 2;
+  class?: string;
+}
+
+const { name, size = 4, fit, seed = pageSeed(Astro), onLift = 0, class: className } = Astro.props;
+const { width, height, pieces }: MotifDrawing = MOTIFS[name];
+const wide = fit ? Math.min(fit[0], (fit[1] * width) / height) : (size * width) / height;
+---
+
+<div
+  class:list={['motif', className]}
+  data-motif={name}
+  aria-hidden="true"
+  style={`aspect-ratio:${width}/${height};inline-size:${Number(wide.toFixed(2))}rem`}
+>
+  <Cutting {pieces} frame={{ x: 0, y: 0, width, height }} {seed} {onLift} />
+</div>
+
+<style>
+  @layer components {
+    .motif {
+      position: relative;
+      flex: none;
+      max-inline-size: 100%;
+    }
+  }
+</style>

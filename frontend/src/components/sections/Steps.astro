@@ -1,0 +1,120 @@
+---
+/**
+ * The way to a place at the camp in four big steps (spec 2026-12-21): a number, a picture and a
+ * sentence each, on papers laid as stairs. The landing page has the same steps, shorter, with the
+ * way to the application (`brief`). Whole or not at all (lib/content.ts), so without confirmed
+ * steps there is no section.
+ */
+import cs from '../../i18n/cs.json';
+import type { PublishedLanding } from '../../lib/content';
+import type { MotifName } from '../../lib/motifs';
+import { NOTE_PAPER, POINT_TONES } from '../../lib/notes';
+import { routes } from '../../lib/routes';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+import Motif from '../props/Motif.astro';
+
+interface Props {
+  kroky: PublishedLanding['prihlaska']['kroky'];
+  seed: number;
+  brief?: boolean;
+}
+
+const { kroky, seed, brief = false } = Astro.props;
+const PICTURES: readonly MotifName[] = ['form', 'postbox', 'coin', 'suitcase'];
+---
+
+{kroky.length > 0 && (
+  <section class:list={['steps', { 'steps--brief': brief }]} id="kroky">
+    {kroky.some(({ draft }) => draft) && <DraftNote />}
+    <h2 class="display-md">{cs.pages.prihlaska.kroky}</h2>
+    <ol class="steps__stairs">
+      {kroky.map(({ nadpis, text }, i) => (
+        <li class="steps__step" style={`--scene-step: ${i}`}>
+          <Paper
+            color={NOTE_PAPER[POINT_TONES[i % POINT_TONES.length]!]}
+            lift={2}
+            tilt="xs"
+            tiltSign={i % 2 ? 1 : -1}
+            seed={seed + i}
+            fill
+          >
+            <div class="steps__top">
+              <span class="steps__number" aria-hidden="true">
+                {i + 1}
+              </span>
+              <Motif
+                name={PICTURES[i % PICTURES.length]!}
+                fit={[4.5, 4]}
+                seed={seed + 100 + i * 9}
+                onLift={2}
+              />
+            </div>
+            <h3 class="display-sm">{nadpis}</h3>
+            {!brief && <p class="body">{text}</p>}
+          </Paper>
+        </li>
+      ))}
+    </ol>
+    {brief && (
+      <p class="body">
+        <a class="tap-link" href={routes.registration}>
+          {cs.dal.kam.prihlaska.text}
+        </a>
+      </p>
+    )}
+  </section>
+)}
+
+<style>
+  @layer components {
+    .steps {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .steps__stairs {
+      display: grid;
+      gap: var(--space-m) var(--space-l);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .steps__step {
+      --paper-pad: var(--space-m);
+    }
+
+    .steps__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-block-end: var(--space-xs);
+    }
+
+    .steps__number {
+      font-family: var(--font-face-display, var(--font-display)), cursive;
+      font-size: 5rem;
+      line-height: 0.9;
+      color: var(--color-heading);
+    }
+
+    @media (min-width: 40rem) {
+      .steps__stairs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* each step a little lower than the one before: the way goes on */
+    @media (min-width: 62rem) {
+      .steps__stairs {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding-block-end: 4.5rem;
+      }
+
+      .steps__step {
+        translate: 0 calc(var(--scene-step) * 1.5rem);
+      }
+    }
+  }
+</style>

@@ -4,7 +4,7 @@
     "odpoved": [
       "Pro děti od 6 do 16 let. Výhodou je, když dítě umí číst a psát, snáz se pak zapojí do činností se svým týmem."
     ],
-    "skupina": "zakladni",
+    "skupina": "tabor",
     "poradi": 1
   },
   "kde": {
@@ -12,7 +12,7 @@
     "odpoved": [
       "V Borači, menší vesnici nedaleko Tišnova, kousek před Doubravníkem, asi 30 km od Brna. Okolo tábořiště a samotnou Boračí protéká řeka Svratka a vesnice je obklopená hustými lesy."
     ],
-    "skupina": "zakladni",
+    "skupina": "tabor",
     "poradi": 2
   },
   "spani": {
@@ -20,32 +20,44 @@
     "odpoved": [
       "Ve stanech s podsadou. Ve stanu jsou dvě lůžka a malý stoleček. Zavazadla bývají pod lůžkem, tak podle toho vybírejte i typ zavazadla. Mladší a menší děti ho mohou mít na lůžku."
     ],
-    "skupina": "zakladni",
-    "poradi": 3
+    "skupina": "tabor",
+    "poradi": 3,
+    "blok": "ubytovani"
   },
   "doprava": {
     "otazka": "Jak se děti na tábor dostanou?",
     "odpoved": [
       "Vlakem. V roce 2026 byl sraz na nádraží v Králově Poli, kde si děti i se zavazadly převezmeme. Zavazadla doveze dodávka, takže děti mají ve vlaku jen malý batůžek s pitím a svačinou."
     ],
-    "skupina": "zakladni",
-    "poradi": 4
+    "skupina": "tabor",
+    "poradi": 4,
+    "blok": "doprava"
   },
   "strava": {
     "otazka": "Co děti jedí?",
     "odpoved": [
       "Pět jídel denně: snídani, dopolední svačinu, oběd, další svačinu a večeři. Vaří zkušení kuchaři. Alergie nebo intoleranci uveďte v přihlášce, domluvíme se na úpravě nebo jiném řešení stravy."
     ],
-    "skupina": "zakladni",
-    "poradi": 5
+    "skupina": "tabor",
+    "poradi": 5,
+    "blok": "strava"
   },
   "kdo": {
     "otazka": "Kdo se o děti stará?",
     "odpoved": [
       "Tým vedoucích, kteří na táborech vyrostli, zdravotnice Vendula Poláčková a dvojice kuchařů. Hlavním vedoucím je Marek Holčák, zastihnete ho na čísle 736 210 687."
     ],
-    "skupina": "zakladni",
+    "skupina": "tabor",
     "poradi": 6
+  },
+  "poprve": {
+    "otazka": "Zvládne to dítě, které jede poprvé a bez kamaráda?",
+    "odpoved": [
+      "Zvládne. Každý rok jede někdo poprvé a oddíly skládáme tak, aby nikdo nezůstal sám. Pomůže, když si dítě předem zkusí noc bez vás."
+    ],
+    "skupina": "tabor",
+    "poradi": 7,
+    "draft": true
   },
   "storno": {
     "otazka": "Co když dítě nakonec nepojede?",
@@ -53,7 +65,70 @@
       "Když se odhlásíte do konce dubna, vrátíme 100 % ceny, do konce května 50 %, do konce června 25 %, od července už nic. Takhle to platilo v roce 2026."
     ],
     "skupina": "platba",
-    "poradi": 7
+    "poradi": 8,
+    "blok": "storno"
+  },
+  "zaloha": {
+    "otazka": "Dá se platit po částech?",
+    "odpoved": [
+      "Ano, domluvte se s námi po přihlášení. Celá částka má být zaplacená do termínu, který dostanete s údaji k platbě."
+    ],
+    "skupina": "platba",
+    "poradi": 9,
+    "draft": true
+  },
+  "prispevek": {
+    "otazka": "Dostanu potvrzení pro zaměstnavatele nebo pojišťovnu?",
+    "odpoved": [
+      "Ano. Formulář nám dejte při odjezdu nebo pošlete e-mailem. Podmínky příspěvku si ověřte u své pojišťovny, každá je má jiné."
+    ],
+    "skupina": "platba",
+    "poradi": 10,
+    "draft": true
+  },
+  "kamarad": {
+    "otazka": "Může být dítě ve stanu s kamarádem nebo sourozencem?",
+    "odpoved": ["Napište to do přihlášky, snažíme se vyhovět. Dívky a chlapci spí zvlášť."],
+    "skupina": "platba",
+    "poradi": 11,
+    "draft": true
+  },
+  "s-sebou": {
+    "otazka": "Co sbalit na tábor?",
+    "odpoved": [
+      "Seznam po hromádkách, s počty na čtrnáct dní, najdete na stránce Co sbalit. Dá se vytisknout."
+    ],
+    "skupina": "priprava",
+    "poradi": 12,
+    "blok": "co-sbalit",
+    "draft": true
+  },
+  "posudek": {
+    "otazka": "Jaké doklady dítě potřebuje?",
+    "odpoved": [
+      "Posudek od dětského lékaře, který platí dva roky, prohlášení o bezinfekčnosti podepsané nejdřív den před odjezdem a kopii kartičky pojišťovny."
+    ],
+    "skupina": "priprava",
+    "poradi": 13,
+    "blok": "doklady",
+    "draft": true
+  },
+  "kapesne": {
+    "otazka": "Kolik dát kapesného?",
+    "odpoved": ["Stačí 300 až 500 Kč v obálce se jménem."],
+    "skupina": "priprava",
+    "poradi": 14,
+    "blok": "kapesne",
+    "draft": true
+  },
+  "skody": {
+    "otazka": "Co když se něco ztratí nebo rozbije?",
+    "odpoved": [
+      "Drahé věci nechte doma a ostatní podepište. Nalezené věci schováváme a ukážeme na konci tábora. Když dítě něco poškodí úmyslně, domluvíme se s vámi na náhradě."
+    ],
+    "skupina": "priprava",
+    "poradi": 15,
+    "draft": true
   },
   "telefon": {
     "otazka": "Jak se s dítětem spojím?",
@@ -61,7 +136,18 @@
       "Děti se na táboře odpoutají od mobilních telefonů. V naléhavém případě volejte hlavnímu vedoucímu na 736 210 687."
     ],
     "skupina": "zivot",
-    "poradi": 8,
+    "poradi": 16,
+    "blok": "telefony",
+    "draft": true
+  },
+  "navsteva": {
+    "otazka": "Můžu dítě navštívit?",
+    "odpoved": [
+      "Návštěvy během tábora prosím neplánujte, stýskalo by se i těm, ke kterým nikdo nepřijel."
+    ],
+    "skupina": "zivot",
+    "poradi": 17,
+    "blok": "navstevy",
     "draft": true
   },
   "stesk": {
@@ -70,21 +156,42 @@
       "Vedoucí jsou s dětmi od rána do večera a stesk znají. Když je potřeba, ozveme se vám."
     ],
     "skupina": "zivot",
-    "poradi": 9,
+    "poradi": 18,
+    "blok": "stesk",
+    "draft": true
+  },
+  "balicky": {
+    "otazka": "Můžu poslat balíček?",
+    "odpoved": [
+      "Můžete, ale bez věcí, které se v horku zkazí. První pohled pošlete klidně ještě před odjezdem, ať dorazí brzy."
+    ],
+    "skupina": "zivot",
+    "poradi": 19,
     "draft": true
   },
   "dest": {
     "otazka": "Co když bude pršet?",
-    "odpoved": ["Program počítá i s deštěm. Hrajeme dál, jen jinak."],
+    "odpoved": [
+      "Program počítá i s deštěm. Hrajeme v jídelně nebo pod plachtou, a když jen mrholí, jdeme ven v pláštěnkách."
+    ],
     "skupina": "zivot",
-    "poradi": 10,
+    "poradi": 20,
     "draft": true
   },
-  "s-sebou": {
-    "otazka": "Co sbalit na tábor?",
-    "odpoved": ["Seznam věcí a pokyny k odjezdu vám včas pošleme."],
+  "myti": {
+    "otazka": "Jak se děti myjí?",
+    "odpoved": ["Ráno a večer u umývárny. Sprcha nebo koupání je podle počasí a programu."],
     "skupina": "zivot",
-    "poradi": 11,
+    "poradi": 21,
+    "draft": true
+  },
+  "chovani": {
+    "otazka": "Kdy byste dítě poslali domů?",
+    "odpoved": [
+      "Za šikanu, násilí, krádež, alkohol, cigarety a svévolný odchod z tábora. Předtím vždycky voláme rodičům."
+    ],
+    "skupina": "zivot",
+    "poradi": 22,
     "draft": true
   }
 }

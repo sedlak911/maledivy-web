@@ -163,6 +163,12 @@ export const film2027: FilmBuild = (t, film) => {
   t.set(one('sun'), { x: () => -wide() * 0.56 }, 75.5);
   t.to(one('sun'), { y: () => view.offsetHeight * 0.1, duration: 7 }, 76);
   t.to(one('horizon'), { autoAlpha: 1, duration: 3 }, 78);
+  // the surface passes behind her line, and over the light of the morning it is written in dark
+  // ink. On a phone the line lies low, in the water, and stays light (Film.astro)
+  const [light, dark] = ['light', ''].map((name) =>
+    getComputedStyle(shots[10]!).getPropertyValue(`--film-ink${name && `-${name}`}`),
+  ) as [string, string];
+  t.set(shots[10]!, { color: () => (wide() > 768 ? dark : light) }, 78);
 
   // the camera rises off the sea into the clouds; when they part she is seen from above, a ship
   // on a map, and the camera goes on rising until the whole map is in the window

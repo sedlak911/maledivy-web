@@ -15,6 +15,7 @@ export const labPages = {
   pribeh: () => import('./pribeh.astro'),
   dilna: () => import('./dilna.astro'),
   rekvizity: () => import('./rekvizity.astro'),
+  motivy: () => import('./motivy.astro'),
   'behem-tabora': () => import('./behem-tabora.astro'),
   nastenka: () => import('./nastenka.astro'),
   album: () => import('./album.astro'),
@@ -38,6 +39,7 @@ export const ownLayout: readonly LabPage[] = [
   'kino',
   'o-nas',
   'rekvizity',
+  'motivy',
 ];
 
 export { isLabEnabled };

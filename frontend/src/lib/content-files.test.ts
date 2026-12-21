@@ -88,9 +88,16 @@ describe('the real content', () => {
     expect(lead.dopis, "the leader's own letter? then delete this test").toBeUndefined();
   });
 
-  it('FAQ holds 8 to 12 questions, storno has its numbers', () => {
+  it('FAQ holds 8 to 24 questions in groups of no more than 8, storno has its numbers', () => {
     expect(values('faq').length).toBeGreaterThanOrEqual(8);
-    expect(values('faq').length).toBeLessThanOrEqual(12);
+    expect(values('faq').length).toBeLessThanOrEqual(24);
+    const groups = Object.groupBy(
+      values('faq').map((item) => faqSchema.parse(item)),
+      (item) => item.skupina,
+    );
+    for (const [name, items] of Object.entries(groups)) {
+      expect(items.length, name).toBeLessThanOrEqual(8);
+    }
     const landing = landingSchema.parse(json('landing').main);
     const storno = landing.proRodice.find((block) => block.id === 'storno')!;
     const text = JSON.stringify(storno);

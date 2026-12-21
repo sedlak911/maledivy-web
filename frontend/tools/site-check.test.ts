@@ -33,6 +33,9 @@ describe('checkBuiltSite: what must never reach a visitor', () => {
   });
 
   it('a text that only talks about the mark is no draft', () => {
+    expect(checkBuiltSite([page('/', '<span data-ukazka>x</span>')], nothingElse)).toEqual([
+      '/: made-up value',
+    ]);
     expect(checkBuiltSite([page('/', '<p>data-draft is an attribute</p>')], nothingElse)).toEqual(
       [],
     );

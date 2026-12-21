@@ -1,0 +1,37 @@
+---
+/** every drawing of lib/motifs.ts and the head of every page (lib/page-scenes.ts) */
+import PageHead from '../components/PageHead.astro';
+import Motif from '../components/props/Motif.astro';
+import Sheet from '../components/Sheet.astro';
+import Layout from '../layouts/Layout.astro';
+import { MOTIF_NAMES } from '../lib/motifs';
+import { PAGE_SCENES, type PageSceneName } from '../lib/page-scenes';
+---
+
+<Layout title="Lab: motivy" lab>
+  <Sheet>
+    <h2 class="display-md">Motivy</h2>
+    <div class="lab-motifs">
+      {MOTIF_NAMES.map((name, i) => (
+        <figure>
+          <Motif {name} size={7} seed={i * 9 + 1} />
+          <figcaption class="body-sm">{name}</figcaption>
+        </figure>
+      ))}
+    </div>
+    {(Object.keys(PAGE_SCENES) as PageSceneName[]).map((scene) => (
+      <PageHead {scene} title={scene} lead="Jedna věta o tom, co na stránce rodič najde." />
+    ))}
+  </Sheet>
+</Layout>
+
+<style>
+  @layer components {
+    .lab-motifs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-l);
+      align-items: end;
+    }
+  }
+</style>

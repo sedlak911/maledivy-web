@@ -1,24 +1,26 @@
 ---
-import Scene from '../props/Scene.astro';
-import PropRow from '../props/PropRow.astro';
-import Woodland from '../drawings/Woodland.astro';
 /**
- * The page about us (PRODUCT.md § Stránky): what the camp is, a day there, the picture from the
- * camp, the team and the quotes. The page and lab/o-nas both draw it, so the picture, which the real
- * landing data does not have yet, is judged on the lab's copy of the page.
+ * The page about us (PRODUCT.md § Stránky, spec 2026-12-21): what the camp is, the campsite drawn,
+ * a day there, the picture from the camp, the team, the years so far, the photos and the quotes.
+ * The page and lab/o-nas both draw it, so the picture, which the real landing data does not have
+ * yet, is judged on the lab's copy of the page.
  */
 import cs from '../../i18n/cs.json';
 import { splitReferences } from '../../lib/content';
 import type { PublishedLanding } from '../../lib/content';
 import { photoFor } from '../../lib/photos';
 import type { ReferenceData, TeamData } from '../../lib/schemas';
+import NextSteps from '../NextSteps.astro';
+import PageHead from '../PageHead.astro';
 import Sheet from '../Sheet.astro';
 import AboutCamp from './AboutCamp.astro';
+import CampMap from './CampMap.astro';
 import DayTimeline from './DayTimeline.astro';
 import FramedPhoto from './FramedPhoto.astro';
 import Moments from './Moments.astro';
 import References from './References.astro';
 import Team from './Team.astro';
+import Years from './Years.astro';
 
 interface Props {
   landing: PublishedLanding;
@@ -27,43 +29,27 @@ interface Props {
 }
 
 const { landing, team, references } = Astro.props;
-const hasDay = (landing.den?.polozky.length ?? 0) > 0;
 ---
 
 <Sheet>
   <div class="about-us">
-    <h1 class="display-lg">{cs.nav.oNas}</h1>
-    <div
-      class:list={[
-        'about-pair',
-        { 'about-pair--two': hasDay, 'about-pair--illustrated': !hasDay && !landing.obraz },
-      ]}
-    >
-      <AboutCamp oTabore={landing.oTabore} />
-      {!hasDay && !landing.obraz && (
-        <div class="about-pair__view">
-          <Woodland compact />
-        </div>
-      )}
-      {hasDay && (
-        <div class="about-pair__day">
-          <DayTimeline den={landing.den} />
-        </div>
-      )}
-    </div>
+    <PageHead scene="camp" title={cs.nav.oNas} lead={cs.pages.oNas.uvod} />
+    <AboutCamp oTabore={landing.oTabore} />
+    <CampMap mapa={landing.mapa} seed={1000} />
+    <DayTimeline den={landing.den} />
     {/* the picture from the camp, framed as on the tents (P27): only once the owner chose it */}
     {landing.obraz && (
       <div class="about-us__picture">
         <FramedPhoto src={photoFor(landing.obraz.soubor)} alt={landing.obraz.alt} />
       </div>
     )}
-    {/* photos lying about, each in the frame of where it came from */}
-    <PropRow align="end" seed={461} kinds={['crayon', 'scissors', 'glue', 'star']} />
-    <Moments momentky={landing.momentky ?? []} />
-    <Scene scene="beach" seed={462} />
     <Team team={team} />
+    <Years rocniky={landing.rocniky} seed={1400} />
+    {/* photos lying about, each in the frame of where it came from */}
+    <Moments momentky={landing.momentky ?? []} />
     {/* the first quote is on the landing page, by the card */}
     <References references={splitReferences(references).others} />
+    <NextSteps to={['galerie', 'proRodice', 'prihlaska']} seed={1450} />
   </div>
 </Sheet>
 
@@ -74,77 +60,14 @@ const hasDay = (landing.den?.polozky.length ?? 0) > 0;
       gap: var(--space-3xl);
     }
 
-    /* the way the old site had it: what the camp is, beside what a day there looks like */
-    .about-pair {
-      position: relative;
-      display: grid;
-      gap: var(--space-2xl) var(--space-xl);
-      align-items: start;
+    .about-us > :global(.page-head) {
+      margin-block-end: calc(-1 * var(--space-l));
     }
 
     /* on a phone in the middle, 80 % of the column wide (the picture's own measure) */
     .about-us__picture {
       display: grid;
       justify-items: center;
-    }
-
-    /* on a wide page it hangs in the right third, under the day, as a picture beside a text */
-    @media (min-width: 62rem) {
-      .about-us__picture {
-        justify-items: end;
-      }
-    }
-
-    /* the day lays itself out by the room it gets here */
-    .about-pair__day {
-      container-type: inline-size;
-      min-inline-size: 0;
-    }
-
-    /* an unconfirmed day is not published, and the camp then has the whole width */
-    @media (min-width: 60rem) {
-      .about-pair--two {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      }
-
-      /* the frond reaches over the sheet's edge, which is the far side of the pair now */
-      .about-pair--two :global(.about) {
-        position: static;
-      }
-
-      /* above the heading of the day, smaller, and clear of its words */
-      .about-pair--two :global(.about__leaf) {
-        inset-block-start: calc(-1 * var(--space-xl));
-      }
-
-      .about-pair--two :global(.about__leaf .m) {
-        inline-size: 8rem;
-      }
-
-      .about-pair--two :global(.about__leaf .about__frond--3) {
-        inline-size: 6.5rem;
-      }
-    }
-
-    .about-pair--illustrated :global(.about__leaf) {
-      display: none;
-    }
-    .about-pair__view {
-      place-self: center center;
-      padding: var(--space-s);
-      background-color: var(--paper-note-white);
-      rotate: var(--tilt-sm);
-      box-shadow: var(--sheet-lift-2);
-    }
-
-    @media (min-width: 60rem) {
-      .about-pair--illustrated {
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-      }
-      .about-pair--illustrated :global(.about__points) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-l);
-      }
     }
   }
 </style>

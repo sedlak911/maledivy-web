@@ -96,7 +96,7 @@
     --sway-amp: 4deg;
     --loop-breathe: 6s;
     --breathe-amp: 1.04;
-    --hero-scroll: 130svh;
+    --hero-scroll: 112svh;
     --hero-scrub: 0.6;
     --hero-nav-block: 0px;
     --hero-sea-period: calc(var(--tex-size) * 2);

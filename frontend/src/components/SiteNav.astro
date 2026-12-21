@@ -326,6 +326,9 @@ const { entries, cta } = Astro.props;
       }
 
       .site-nav :global(.site-nav__cta) {
+        /* the words stand in the middle of the thumb's height, on one line or two */
+        display: inline-grid;
+        align-items: center;
         flex: 0 1 auto;
         max-inline-size: 7.5rem;
         min-block-size: 44px;

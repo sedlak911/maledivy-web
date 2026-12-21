@@ -1691,20 +1691,13 @@ test.describe('the projection', () => {
   });
 
   // owner, 2026-12-18: a real cinema, with rows of seats, people coming in and the projector's light
-  test('on a wide window the show has a house: three rows, guests who come and sit, the beam', async ({
-    page,
-  }) => {
-    const wide = page.viewportSize()!.width >= 48 * 16;
+  // review 2026-12-21, R11: the phone has it too, under a photo as wide as the window
+  test('the show has a house: three rows, guests who come and sit, the beam', async ({ page }) => {
     const play = await openHall(page);
     // at rest there is no house
     await expect(page.locator('main .cinema__house')).toBeHidden();
     await play.click();
     await expect(hall(page)).toHaveAttribute('data-show', 'opening');
-    if (!wide) {
-      // a phone keeps the plain hall
-      await expect(page.locator('main .cinema__house')).toBeHidden();
-      return;
-    }
     const house = () =>
       page.evaluate(() => {
         const box = (el: Element) => el.getBoundingClientRect();
