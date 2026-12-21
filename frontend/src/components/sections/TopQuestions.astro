@@ -1,0 +1,63 @@
+---
+/**
+ * What parents ask first, on the landing page (spec 2026-12-21): four questions picked by hand and
+ * the way to all of them. Until the owner has confirmed one of them, the next takes its place.
+ */
+import cs from '../../i18n/cs.json';
+import { routes } from '../../lib/routes';
+import type { FaqData } from '../../lib/schemas';
+import Faq from '../Faq.astro';
+import TextWithPhone from '../TextWithPhone.astro';
+
+interface Props {
+  faq: (FaqData & { id: string })[];
+  telefon: string;
+}
+
+const { faq, telefon } = Astro.props;
+const FIRST = ['poprve', 'telefon', 'stesk', 'doprava', 'spani', 'strava', 'vek'];
+const questions = FIRST.flatMap((id) => faq.filter((item) => item.id === id)).slice(0, 4);
+---
+
+{questions.length > 0 && (
+  <section class="questions">
+    <h2 class="display-md">{cs.landing.otazky}</h2>
+    <div class="questions__list">
+      {questions.map(({ otazka, odpoved }) => (
+        <Faq {otazka}>
+          {odpoved.map((paragraph) => (
+            <p class="body">
+              <TextWithPhone text={paragraph} {telefon} />
+            </p>
+          ))}
+        </Faq>
+      ))}
+    </div>
+    <a class="tap-link body" href={`${routes.parents}#faq`}>
+      {cs.landing.vsechnyOtazky}
+    </a>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .questions {
+      display: grid;
+      gap: var(--space-m);
+      justify-items: start;
+    }
+
+    .questions__list {
+      display: grid;
+      gap: var(--space-s) var(--space-xl);
+      inline-size: 100%;
+    }
+
+    @media (min-width: 48rem) {
+      .questions__list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+      }
+    }
+  }
+</style>

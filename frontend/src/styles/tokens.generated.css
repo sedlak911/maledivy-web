@@ -75,6 +75,7 @@
     --color-night-ink-soft: #BFC3C6;
     --color-night-ink-navy: #CFE3F3;
     --color-night-ink-danger: #F3A99F;
+    --color-night-camp: #E39AAF;
     --color-night-ink-on-gloss: #3F4654;
     --color-night-on-dark: #FBF3E0;
     --color-text: var(--ink);
@@ -87,6 +88,7 @@
     --color-on-cta: var(--ink);
     --color-on-dark: var(--paper-cream);
     --color-danger: var(--ink-danger);
+    --color-camp: var(--paper-wine);
     --color-focus-ring: var(--ink-navy);
     --color-focus-ring-on-dark: var(--paper-sun);
     --color-shadow: rgb(60 38 20);

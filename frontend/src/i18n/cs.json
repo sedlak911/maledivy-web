@@ -171,7 +171,16 @@
   "draft": "Návrh, čeká na potvrzení",
   "landing": {
     "nadpis": "Dětský tábor Maledivy",
-    "viceONas": "Více o nás"
+    "viceONas": "Více o nás",
+    "celyDen": "Celý den hodinu po hodině",
+    "lide": "Kdo se o děti stará",
+    "otazky": "Na co se rodiče ptají",
+    "vsechnyOtazky": "Všechny otázky a odpovědi",
+    "rocnik": {
+      "nadpis": "Co chystáme na rok {rok}",
+      "film": "Podívat se, co víme",
+      "dilna": "Nahlédnout do dílny"
+    }
   },
   "behemTabora": {
     "nadpis": "Během tábora",
@@ -317,11 +326,13 @@
     "aktuality": {
       "nazev": "Aktuality a víkendové akce",
       "popis": "Nástěnka dětského tábora Maledivy: víkendové akce, brigáda v Borači a fotky z minulých let.",
-      "vsechny": "Všechny aktuality"
+      "vsechny": "Všechny aktuality",
+      "uvod": "Víkendovky, brigády a fotky. Nejnovější visí nahoře."
     },
     "galerie": {
       "nazev": "Fotky z dětského tábora",
-      "popis": "Fotky z dětského tábora Maledivy v Borači u Doubravníku, rok po roku, a celá alba na Rajčeti."
+      "popis": "Fotky z dětského tábora Maledivy v Borači u Doubravníku, rok po roku, a celá alba na Rajčeti.",
+      "uvod": "Vyberte si rok. Každé album jde prohlížet, promítat i stáhnout."
     },
     "album": {
       "nazev": "Fotky: {album}",
@@ -356,6 +367,7 @@
     "keStazeni": {
       "nazev": "Ke stažení: dokumenty k táboru a loga",
       "nazevBezDokumentu": "Ke stažení: logo a obrázky pro média",
+      "uvod": "Papíry k táboru, něco pro děti a věci pro média.",
       "dokumenty": "Dokumenty k táboru {rok} ke stažení.",
       "media": "Pro média logo, barvy a obrázky pro sociální sítě."
     },
@@ -439,6 +451,24 @@
         "nazev": "Ke stažení",
         "text": "Dokumenty, omalovánka a tapety."
       }
+    }
+  },
+  "proDeti": {
+    "nadpis": "Pro děti",
+    "omalovanka": {
+      "nazev": "Omalovánka tábořiště",
+      "text": "Stany, týpí, oheň i vlak za řekou. Na papír A4 na šířku.",
+      "odkaz": "Otevřít omalovánku (PDF)"
+    },
+    "stan": {
+      "nazev": "Áčko z papíru",
+      "text": "Vybarvit, vystřihnout po plné čáře, ohnout po čárkované a slepit. Nejlíp drží z tvrdšího papíru.",
+      "odkaz": "Otevřít vystřihovánku (PDF)"
+    },
+    "seznam": {
+      "nazev": "Co sbalit",
+      "text": "Seznam na dva týdny ve stanu. Dá se odškrtávat v telefonu i vytisknout.",
+      "odkaz": "Otevřít seznam"
     }
   },
   "packing": {

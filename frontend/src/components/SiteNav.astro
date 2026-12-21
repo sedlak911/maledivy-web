@@ -9,7 +9,7 @@
  * item here.
  */
 import cs from '../i18n/cs.json';
-import { isNavGroup, type NavEntry, type NavLink } from '../lib/content';
+import { isNavGroup, navCurrent, type NavEntry, type NavLink } from '../lib/content';
 import { routes } from '../lib/routes';
 import InfoMenu from './InfoMenu.astro';
 import Logo from './brand/Logo.astro';
@@ -24,6 +24,7 @@ interface Props {
 }
 
 const { entries, cta } = Astro.props;
+const here = Astro.url.pathname;
 ---
 
 <header class="site-nav">
@@ -42,9 +43,9 @@ const { entries, cta } = Astro.props;
         {entries.map((entry) => (
           <li>
             {isNavGroup(entry) ? (
-              <InfoMenu id="info-menu" group={entry} />
+              <InfoMenu id="info-menu" group={entry} {here} />
             ) : (
-              <a class="ui-link" href={entry.href}>
+              <a class="ui-link" href={entry.href} aria-current={navCurrent(entry.href, here)}>
                 {entry.text}
               </a>
             )}
@@ -68,7 +69,7 @@ const { entries, cta } = Astro.props;
       </svg>
     </PaperButton>
   </div>
-  <PaperMenu id="site-menu" label={cs.nav.ariaMain} items={entries}>
+  <PaperMenu id="site-menu" label={cs.nav.ariaMain} items={entries} {here}>
     <SiteSettings variant="menu" class="site-nav__settings-menu" />
   </PaperMenu>
 </header>

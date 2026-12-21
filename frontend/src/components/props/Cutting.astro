@@ -3,8 +3,11 @@
  * A drawing of cut paper (lib/motifs.ts): each piece is a Paper cut-out of its own, no larger than
  * the piece, so it has the grain, the light's shadow and the night's colours of the rest. It fills
  * the box it is given. Decoration: what it shows is said beside it.
+ *
+ * A `small` one (a picture beside a heading, a face on a small print) is one svg in the same colours:
+ * at that size nobody sees the grain, and each Paper costs the page a mask and a layer.
  */
-import { pathBox, pathCut, type Box } from '../../lib/cut-path';
+import { pathBox, pathCut, steps, type Box } from '../../lib/cut-path';
 import type { CutPiece } from '../../lib/motifs';
 import Paper from '../materials/Paper.astro';
 
@@ -15,31 +18,48 @@ interface Props {
   seed: number;
   /** the lift of what the drawing lies on */
   onLift?: 0 | 1 | 2;
+  small?: boolean;
 }
 
-const { pieces, frame, seed, onLift = 0 } = Astro.props;
+const { pieces, frame, seed, onLift = 0, small = false } = Astro.props;
 const percent = (value: number, of: number) => `${Number(((value / of) * 100).toFixed(2))}%`;
-const laid = pieces.map((piece) => ({ ...piece, box: pathBox(piece.d) }));
+const laid = (small ? [] : pieces).map((piece) => ({ ...piece, box: pathBox(piece.d) }));
 ---
 
-<div class="cutting" aria-hidden="true">
-  {laid.map(({ d, color, evenodd, lift = 1, box }, i) => (
-    <div
-      class="cutting__piece"
-      style={`left:${percent(box.x - frame.x, frame.width)};top:${percent(box.y - frame.y, frame.height)};width:${percent(box.width, frame.width)};height:${percent(box.height, frame.height)}`}
-    >
-      <Paper
-        cutout={pathCut(d, box, evenodd)}
-        color={color}
-        lift={Math.min(3, lift + onLift) as 1 | 2 | 3}
-        onLift={onLift}
-        tiltSign={1}
-        static
-        seed={seed + i}
+{small ? (
+  <svg
+    class="cutting cutting--small"
+    viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}
+    aria-hidden="true"
+  >
+    {pieces.map(({ d, color, evenodd }) => (
+      <path
+        d={steps(d)}
+        style={`fill:var(--paper-${color})`}
+        fill-rule={evenodd ? 'evenodd' : undefined}
       />
-    </div>
-  ))}
-</div>
+    ))}
+  </svg>
+) : (
+  <div class="cutting" aria-hidden="true">
+    {laid.map(({ d, color, evenodd, lift = 1, box }, i) => (
+      <div
+        class="cutting__piece"
+        style={`left:${percent(box.x - frame.x, frame.width)};top:${percent(box.y - frame.y, frame.height)};width:${percent(box.width, frame.width)};height:${percent(box.height, frame.height)}`}
+      >
+        <Paper
+          cutout={pathCut(d, box, evenodd)}
+          color={color}
+          lift={Math.min(3, lift + onLift) as 1 | 2 | 3}
+          onLift={onLift}
+          tiltSign={1}
+          static
+          seed={seed + i}
+        />
+      </div>
+    ))}
+  </div>
+)}
 
 <style>
   @layer components {
@@ -47,6 +67,13 @@ const laid = pieces.map((piece) => ({ ...piece, box: pathBox(piece.d) }));
       position: absolute;
       inset: 0;
       pointer-events: none;
+    }
+
+    .cutting--small {
+      inline-size: 100%;
+      block-size: 100%;
+      overflow: visible;
+      filter: var(--lift-1);
     }
 
     .cutting__piece {

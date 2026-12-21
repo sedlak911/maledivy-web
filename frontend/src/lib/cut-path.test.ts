@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { disc, movePath, parsePath, pathBox } from './cut-path';
+import { disc, movePath, parsePath, pathBox, steps } from './cut-path';
 
 describe('paths of paper pieces', () => {
   it('reads every command as the absolute one it stands for', () => {
@@ -21,6 +21,16 @@ describe('paths of paper pieces', () => {
     expect(movePath('M0 0H10', 100, 0, 1, true)).toBe('M100 0L90 0');
     const circle = movePath(disc(10, 10, 10), 50, 0, 1, true);
     expect(pathBox(circle)).toEqual(expect.objectContaining({ x: 29, width: 22 }));
+  });
+
+  it('writes a path in steps, so copies of one thing are the same text wherever they stand', () => {
+    const tree = 'M10 0L20.5 30Q15 35 0 30Z';
+    expect(steps(tree)).toBe('M10 0l10.5 30q-5.5 5-20.5 0z');
+    const [a, b] = [movePath(tree, 100, 40, 0.7), movePath(tree, 613.4, 87.6, 0.7)].map((d) =>
+      steps(d).replace(/^M[^a-z]*/, ''),
+    );
+    expect(a).toBe(b);
+    expect(parsePath(steps(tree))).toEqual(parsePath(tree));
   });
 
   it('measures the curve, not its control points', () => {

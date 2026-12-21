@@ -1,3 +1,4 @@
+import { disc } from './cut-path';
 import { lay, type CutPiece, type MotifName, type Place } from './motifs';
 
 /**
@@ -155,6 +156,32 @@ export const PAGE_SCENES = {
         ['papers', at(150, [1226, 342])],
         ['heart', at(50, [1836, 344])],
       ),
+    ],
+  },
+  /** Nástěnka: the board under the trees, papers pinned to it */
+  board: {
+    focus: 1520,
+    back: [...ends(300), ...wood(1160, 1330, 306, 0.9), ...wood(1700, 1900, 306, 0.9)],
+    front: [
+      band('palm', 292, 352),
+      {
+        color: 'wood',
+        d: 'M1352 120H1372V338H1352ZM1668 120H1688V338H1668ZM1330 92 1520 56 1710 92 1704 108 1520 74 1336 108Z',
+      },
+      { color: 'kraft', d: 'M1340 116H1700V268H1340Z' },
+      { color: 'note-yellow', d: `${quad(1366, 136, 74, 62, -3)}${quad(1590, 184, 82, 62, 2)}` },
+      { color: 'note-sky', d: `${quad(1462, 130, 90, 74, 2)}${quad(1372, 214, 64, 42, 3)}` },
+      { color: 'gloss', d: `${quad(1582, 126, 92, 48, -2)}${quad(1470, 216, 96, 40, -2)}` },
+      {
+        color: 'deep',
+        d: 'M1378 152h48v5h-48ZM1378 164h40v5h-40ZM1378 176h44v5h-44ZM1476 148h60v6h-60ZM1476 164h52v5h-52ZM1476 176h58v5h-58ZM1602 200h56v5h-56ZM1602 212h48v5h-48ZM1602 224h54v5h-54Z',
+      },
+      {
+        color: 'wine',
+        d: `${disc(1403, 139, 6)}${disc(1507, 133, 6)}${disc(1628, 130, 6)}${disc(1631, 188, 6)}${disc(1404, 218, 5)}${disc(1518, 219, 5)}`,
+        lift: 2,
+      },
+      ...things(['bench', at(150, [1880, 340])]),
     ],
   },
   /** Fotogalerie: prints on a line between two trees */

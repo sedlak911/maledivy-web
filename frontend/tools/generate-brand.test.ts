@@ -116,11 +116,11 @@ describe('the kit for the media (plan 6A, decision 4)', () => {
     near(await patchMean(drawn('profil-1080.png'), 0, 0, 256, 256), tokens.colors['paper-cream']);
     near(
       await patchMean(drawn('uvod-facebook-1640x624.png'), 0, 0, 256, 128),
-      tokens.colors['paper-kraft'],
+      tokens.colors['paper-wine'],
     );
   });
 
-  it('on the cover the ink lies on a white label, never on the kraft (DESIGN.md § Logo)', async () => {
+  it('on the cover the ink lies on a white label, never on the board (DESIGN.md § Logo)', async () => {
     const { data, info } = await pixels(drawn('uvod-facebook-1640x624.png'));
     const at = (x: number, y: number) => [
       ...data.subarray(
@@ -134,7 +134,7 @@ describe('the kit for the media (plan 6A, decision 4)', () => {
     let x = 0;
     while (Math.abs(at(x, row)[0] - rim[0]) > 12 && x < info.width / 2) x++;
     expect(x, 'the label begins left of the middle').toBeLessThan(info.width / 2);
-    expect(x, 'with kraft around it').toBeGreaterThan(info.width / 8);
+    expect(x, 'with the board around it').toBeGreaterThan(info.width / 8);
   });
 
   it('the data of the kit page is what the committed files and DESIGN.md give', async () => {

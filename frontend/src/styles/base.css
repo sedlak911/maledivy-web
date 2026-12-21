@@ -162,6 +162,16 @@
     opacity: 1;
   }
 
+  /* where you are: the wave stays, in the camp's burgundy (ADR 0041). The wave's file has its own
+     ink, so here it is the mask and the colour lies under it */
+  .ui-link:is([aria-current], .is-here)::after {
+    --wave: var(--wave-1);
+
+    background: var(--color-camp);
+    mask: var(--wave) repeat-x 0 0 / var(--edge-underline-size);
+    opacity: 1;
+  }
+
   button {
     font: inherit;
     color: inherit;

@@ -79,9 +79,16 @@ export function parsePath(d: string): Segment[] {
 
 const round = (value: number) => Number(value.toFixed(1));
 
-/** the path moved to (x, y), scaled and, when asked, mirrored left to right round x */
-export function movePath(d: string, x: number, y: number, scale = 1, flip = false): string {
+/**
+ * The path moved to (x, y), scaled and, when asked, mirrored left to right round x. It lands on a
+ * whole unit, so two copies of one size differ in where they begin and in nothing else: written as
+ * steps (pathCut) they are the same text, and gzip keeps one tree of a wood.
+ */
+export function movePath(d: string, left: number, top: number, scale = 1, flip = false): string {
+  const [x, y] = [Math.round(left), Math.round(top)];
   const sx = flip ? -scale : scale;
+  const h = (v: number) => round(x + round(v * sx));
+  const w = (v: number) => round(y + round(v * scale));
   return parsePath(d)
     .map(({ code, n }) => {
       if (code === 'A') {
@@ -94,15 +101,15 @@ export function movePath(d: string, x: number, y: number, scale = 1, flip = fals
           number,
           number,
         ];
-        return `A${round(rx * scale)} ${round(ry * scale)} ${flip ? -turn : turn} ${large} ${flip ? 1 - sweep : sweep} ${round(ex * sx + x)} ${round(ey * scale + y)}`;
+        return `A${round(rx * scale)} ${round(ry * scale)} ${flip ? -turn : turn} ${large} ${flip ? 1 - sweep : sweep} ${h(ex)} ${w(ey)}`;
       }
-      return code + n.map((v, i) => round(i % 2 ? v * scale + y : v * sx + x)).join(' ');
+      return code + n.map((v, i) => (i % 2 ? w(v) : h(v))).join(' ');
     })
     .join('');
 }
 
 /** points of an arc between its ends (SVG 2, appendix B.2.4) */
-function arcPoints(x0: number, y0: number, n: number[], steps = 16): [number, number][] {
+export function arcPoints(x0: number, y0: number, n: number[], steps = 16): [number, number][] {
   const [rx0, ry0, turn, large, sweep, x1, y1] = n as [
     number,
     number,
@@ -180,6 +187,32 @@ export const disc = (cx: number, cy: number, r: number) =>
 
 /** a path in its own box as the mask Paper cuts its colour by */
 export function pathCut(d: string, box: Box, evenodd = false): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.width} ${box.height}" preserveAspectRatio="none"><path${evenodd ? ' fill-rule="evenodd"' : ''} d="${d}"/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${box.x} ${box.y} ${box.width} ${box.height}' preserveAspectRatio='none'><path${evenodd ? " fill-rule='evenodd'" : ''} d='${steps(d)}'/></svg>`;
+  return `data:image/svg+xml,${svg.replaceAll('<', '%3C').replaceAll('>', '%3E')}`;
+}
+
+/** the path in steps from point to point, each piece from its own absolute beginning */
+export function steps(d: string): string {
+  let [x, y, startX, startY] = [0, 0, 0, 0];
+  const text = (values: number[]) =>
+    values
+      .map((v) => String(round(v)).replace(/^(-?)0\./, '$1.'))
+      .join(' ')
+      .replaceAll(' -', '-');
+  return parsePath(d)
+    .map(({ code, n }) => {
+      if (code === 'Z') {
+        [x, y] = [startX, startY];
+        return 'z';
+      }
+      const [fromX, fromY] = [x, y];
+      [x, y] = n.slice(-2) as [number, number];
+      if (code === 'M') {
+        [startX, startY] = [x, y];
+        return `M${text(n)}`;
+      }
+      if (code === 'A') return `a${text([...n.slice(0, 5), x - fromX, y - fromY])}`;
+      return code.toLowerCase() + text(n.map((v, i) => v - (i % 2 ? fromY : fromX)));
+    })
+    .join('');
 }

@@ -719,7 +719,7 @@ describe('checkPageWeight: the HTML of a page within its budget (plan 7B, decisi
   });
 
   it('the landing has a budget of its own', () => {
-    expect(HTML_BUDGET).toEqual({ landing: 56_000, page: 40_000 });
+    expect(HTML_BUDGET).toEqual({ landing: 62_000, page: 40_000 });
     const html = `<p>${noise(HTML_BUDGET.page * 2)}</p>`;
     expect(checkPageWeight(html, '/')).toEqual([]);
     expect(checkPageWeight(`<p>${noise(HTML_BUDGET.landing * 2)}</p>`, '/')).toHaveLength(1);

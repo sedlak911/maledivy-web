@@ -358,7 +358,16 @@ export const MOMENT_FRAMES = [
 ] as const;
 
 /** the places of the campsite's map, and of its legend, in the order it lists them */
-export const MAP_PLACES = ['stany', 'ohniste', 'jidelna', 'zdravotnice', 'louka', 'reka'] as const;
+export const MAP_PLACES = [
+  'stany',
+  'louka',
+  'jidelna',
+  'kuchyne',
+  'ohniste',
+  'typi',
+  'zdravotnice',
+  'reka',
+] as const;
 export type MapPlace = (typeof MAP_PLACES)[number];
 
 export const landingSchema = z

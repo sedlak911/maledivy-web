@@ -1,0 +1,95 @@
+---
+/**
+ * For children on /ke-stazeni/ (spec 2026-12-21, ADR 0043): the campsite to colour in, a paper
+ * tent to cut out and glue, and the packing list, each a note with its picture. The files are
+ * drawn from the site's own drawings when it is built (lib/printables.ts).
+ */
+import cs from '../../i18n/cs.json';
+import { NOTE_PAPER } from '../../lib/notes';
+import { routes } from '../../lib/routes';
+import Paper from '../materials/Paper.astro';
+import Motif from '../props/Motif.astro';
+
+interface Props {
+  seed: number;
+  /** the packing list has a page of its own once it is confirmed */
+  packing: boolean;
+}
+
+const { seed, packing } = Astro.props;
+const t = cs.proDeti;
+const items = [
+  { motif: 'spruce', ...t.omalovanka, href: routes.printable('omalovanka'), tone: 'yellow' },
+  { motif: 'tent', ...t.stan, href: routes.printable('stan'), tone: 'sky' },
+  ...(packing
+    ? [{ motif: 'suitcase', ...t.seznam, href: routes.packing, tone: 'white' } as const]
+    : []),
+] as const;
+---
+
+<section class="for-children">
+  <h2 class="display-md">{t.nadpis}</h2>
+  <ul>
+    {items.map(({ motif, nazev, text, odkaz, href, tone }, i) => (
+      <li>
+        <Paper
+          color={NOTE_PAPER[tone]}
+          lift={2}
+          tilt="xs"
+          tiltSign={i % 2 ? 1 : -1}
+          seed={seed + i}
+          fill
+        >
+          <div class="for-children__note">
+            <div class="for-children__picture">
+              <Motif name={motif} fit={[8, 6.5]} seed={seed + 10 * (i + 1)} onLift={2} />
+            </div>
+            <h3 class="display-sm">{nazev}</h3>
+            <p class="body">{text}</p>
+            <p class="body">
+              <a
+                class="tap-link"
+                {href}
+                type={href.endsWith('.pdf') ? 'application/pdf' : undefined}
+              >
+                {odkaz}
+              </a>
+            </p>
+          </div>
+        </Paper>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  @layer components {
+    .for-children {
+      display: grid;
+      gap: var(--space-l);
+
+      --paper-pad: var(--space-l);
+    }
+
+    .for-children ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+      gap: var(--space-l);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .for-children__note {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .for-children__picture {
+      display: grid;
+      place-items: end center;
+      block-size: 7rem;
+    }
+  }
+</style>

@@ -503,6 +503,43 @@ export const MOTIFS = {
       { color: 'sky', d: disc(58, 48, 7), lift: 2 },
     ],
   },
+  /** the big army tent the camp eats in: its sides rolled up, long tables under it */
+  hangar: {
+    width: 260,
+    height: 124,
+    pieces: [
+      { color: 'deep', d: 'M22 58H238V118H22Z' },
+      {
+        color: 'kraft',
+        d: 'M38 84H112V91H38ZM46 91H51V118H46ZM99 91H104V118H99ZM148 84H222V91H148ZM156 91H161V118H156ZM209 91H214V118H209Z',
+      },
+      { color: 'wood', d: 'M20 56H26V120H20ZM127 56H133V120H127ZM234 56H240V120H234Z' },
+      { color: 'note-brown', d: 'M4 58 40 12Q130 -2 220 12L256 58Q130 48 4 58Z', lift: 2 },
+      { color: 'sky', d: 'M4 57Q130 47 256 57L253 70Q130 60 7 70Z', lift: 2 },
+    ],
+  },
+  /** the kitchen: a cabin of dark boards with a counter to hand the food over */
+  cabin: {
+    width: 170,
+    height: 120,
+    pieces: [
+      { color: 'wood', d: 'M14 34H156V116H14Z' },
+      { color: 'deep', d: 'M30 54H98V84H30Z' },
+      { color: 'kraft', d: 'M24 84H104V91H24ZM112 52H144V116H112Z' },
+      { color: 'sea', d: 'M2 30 14 8 158 14 168 38Z', lift: 2 },
+      { color: 'gloss', d: 'M34 98H48V118H34ZM54 102H70V118H54Z', lift: 2 },
+    ],
+  },
+  teepee: {
+    width: 110,
+    height: 140,
+    pieces: [
+      { color: 'wood', d: 'M36 2 41 0 60 32 54 34ZM72 0 77 3 58 36 53 32ZM54 0H59V30H54Z' },
+      { color: 'gloss', d: 'M56 20 108 136Q56 142 3 136Z' },
+      { color: 'moon', d: 'M56 20 74 57 60 138 108 136Z' },
+      { color: 'deep', d: 'M56 78 72 138 42 138.5Z' },
+    ],
+  },
   /** the first aid box */
   firstAid: {
     width: 110,

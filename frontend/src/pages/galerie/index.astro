@@ -4,8 +4,8 @@
  * left (components/album/Shelf.astro, plan 5A). An album with photos of its own leads to its page,
  * one with only Rajče straight there.
  */
-import Scene from '../../components/props/Scene.astro';
-import PropRow from '../../components/props/PropRow.astro';
+import NextSteps from '../../components/NextSteps.astro';
+import PageHead from '../../components/PageHead.astro';
 import Shelf from '../../components/album/Shelf.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
@@ -23,9 +23,8 @@ const albums = await loadGallery();
   crumbs={[{ name: cs.gallery.nadpis, path: routes.gallery }]}
 >
   <Sheet>
-    <h1 class="display-lg">{cs.gallery.nadpis}</h1>
+    <PageHead scene="line" title={cs.gallery.nadpis} lead={cs.pages.galerie.uvod} />
     <Shelf albums={albums} />
-    <Scene scene="sea" seed={431} />
-    <PropRow align="end" seed={431} kinds={['boat', 'shell', 'star']} />
+    <NextSteps to={['oNas', 'nastenka', 'prihlaska']} seed={1500} />
   </Sheet>
 </Layout>

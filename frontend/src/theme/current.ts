@@ -6,3 +6,4 @@
 export { propShown, theme, themeShown } from './year';
 export { default as HeroProp } from './2027/HeroProp.astro';
 export { default as Pribeh } from './2027/Pribeh.astro';
+export { default as Teaser } from './2027/Teaser.astro';

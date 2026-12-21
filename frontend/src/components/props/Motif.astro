@@ -17,6 +17,8 @@ interface Props {
 
 const { name, size = 4, fit, seed = pageSeed(Astro), onLift = 0, class: className } = Astro.props;
 const { width, height, pieces }: MotifDrawing = MOTIFS[name];
+/** rem: under this height or so a motif is a small picture (Cutting) */
+const SMALL = 5.6;
 const wide = fit ? Math.min(fit[0], (fit[1] * width) / height) : (size * width) / height;
 ---
 
@@ -26,7 +28,7 @@ const wide = fit ? Math.min(fit[0], (fit[1] * width) / height) : (size * width) 
   aria-hidden="true"
   style={`aspect-ratio:${width}/${height};inline-size:${Number(wide.toFixed(2))}rem`}
 >
-  <Cutting {pieces} frame={{ x: 0, y: 0, width, height }} {seed} {onLift} />
+  <Cutting {pieces} frame={{ x: 0, y: 0, width, height }} {seed} {onLift} small={wide <= SMALL} />
 </div>
 
 <style>

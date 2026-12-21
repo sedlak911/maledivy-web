@@ -63,6 +63,23 @@
     display: none;
   }
 
+  /* a year opens with a strip in the camp's burgundy, in the whole board only (ADR 0044) */
+  .board__year {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: var(--space-3xs) var(--space-m);
+    background-color: var(--paper-wine);
+    clip-path: var(--paper-tag-cut);
+    color: var(--color-on-dark);
+    font-family: var(--font-face-display, var(--font-display)), cursive;
+    font-size: var(--display-sm);
+    line-height: var(--leading-display-sm);
+  }
+
+  .board:has(input:not([value='vse']):checked) .board__year {
+    display: none;
+  }
+
   /* without :has() the tags would do nothing: then the board shows everything, and no tags */
   @supports not selector(:has(*)) {
     .board__filter {

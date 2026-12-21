@@ -23,7 +23,9 @@ const { mapa, seed } = Astro.props;
 const PICTURE: Record<MapPlace, MotifName> = {
   stany: 'tent',
   ohniste: 'campfire',
-  jidelna: 'mess',
+  jidelna: 'hangar',
+  kuchyne: 'cabin',
+  typi: 'teepee',
   zdravotnice: 'firstAid',
   louka: 'target',
   reka: 'boat',
@@ -40,9 +42,13 @@ const place = ([x, y]: readonly [number, number]) =>
       <p class="body">{cs.mapa.poznamka}</p>
     </div>
     <div class="camp-map__drawing">
-      <Cutting pieces={CAMP_MAP.land} frame={CAMP_FRAME} {seed} />
+      <Cutting pieces={CAMP_MAP.back} frame={CAMP_FRAME} {seed} />
+      <div class="camp-map__train">
+        <Cutting pieces={CAMP_MAP.train} frame={CAMP_FRAME} seed={seed + 20} />
+      </div>
+      <Cutting pieces={CAMP_MAP.land} frame={CAMP_FRAME} seed={seed + 30} />
       <div class="camp-map__things">
-        <Cutting pieces={CAMP_MAP.things} frame={CAMP_FRAME} seed={seed + 40} />
+        <Cutting pieces={CAMP_MAP.things} frame={CAMP_FRAME} seed={seed + 80} />
       </div>
       <div class="camp-map__tags" aria-hidden="true">
         {mapa.map(({ id, nazev }) => (
@@ -88,7 +94,8 @@ const place = ([x, y]: readonly [number, number]) =>
       aspect-ratio: 1200 / 700;
     }
 
-    .camp-map__things {
+    .camp-map__things,
+    .camp-map__train {
       position: absolute;
       inset: 0;
     }
@@ -148,6 +155,25 @@ const place = ([x, y]: readonly [number, number]) =>
           }
         }
 
+        /* the train goes by over the river, as it does all day there */
+        @keyframes camp-map-train {
+          from {
+            translate: -4% 0;
+          }
+
+          to {
+            translate: 72% 0;
+          }
+        }
+
+        .camp-map__train {
+          animation-name: camp-map-train;
+          animation-timing-function: linear;
+          animation-fill-mode: both;
+          animation-timeline: view();
+          animation-range: cover 20% cover 90%;
+        }
+
         .camp-map__things {
           transform-origin: 50% 82%;
           animation-name: camp-map-rise;
@@ -157,7 +183,7 @@ const place = ([x, y]: readonly [number, number]) =>
           animation-range: entry 20% cover 42%;
         }
 
-        :global(html[data-motion='paused']) .camp-map__things {
+        :global(html[data-motion='paused']) :is(.camp-map__things, .camp-map__train) {
           animation-name: none;
         }
       }

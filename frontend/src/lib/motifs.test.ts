@@ -37,7 +37,7 @@ describe('the drawn motifs', () => {
     for (const [name, { back, front }] of Object.entries(PAGE_SCENES)) {
       expect(back.length + front.length, name).toBeLessThanOrEqual(42);
     }
-    expect(CAMP_MAP.land.length + CAMP_MAP.things.length).toBeLessThanOrEqual(50);
+    expect(Object.values(CAMP_MAP).flat().length).toBeLessThanOrEqual(80);
     expect(WAY_MAP.back.length + WAY_MAP.front.length + WAY_MAP.train.length).toBeLessThanOrEqual(
       40,
     );

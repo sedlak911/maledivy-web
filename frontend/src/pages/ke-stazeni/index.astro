@@ -1,7 +1,9 @@
 ---
 import Wallpapers from '../../components/sections/Wallpapers.astro';
-import PropRow from '../../components/props/PropRow.astro';
-import FieldBadge from '../../components/drawings/FieldBadge.astro';
+import NextSteps from '../../components/NextSteps.astro';
+import PageHead from '../../components/PageHead.astro';
+import Motif from '../../components/props/Motif.astro';
+import ForChildren from '../../components/sections/ForChildren.astro';
 import DocumentEnvelope from '../../components/DocumentEnvelope.astro';
 import BrandKit from '../../components/sections/BrandKit.astro';
 import Sheet from '../../components/Sheet.astro';
@@ -10,7 +12,7 @@ import Layout from '../../layouts/Layout.astro';
 import { campYear, currentDocuments, mainEvent } from '../../lib/content';
 import { downloadsDescription, downloadsTitle } from '../../lib/descriptions';
 import { fill } from '../../lib/format';
-import { loadDocuments, loadEvents } from '../../lib/load';
+import { loadDocuments, loadEvents, loadPacking } from '../../lib/load';
 import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
@@ -19,7 +21,11 @@ import { pageTitle } from '../../lib/title';
  * of the coming camp only, since last year's form must not look like this year's. Under them the
  * kit for the media: the logo, the colours and the pictures for social networks (plan 6A).
  */
-const [events, documents] = await Promise.all([loadEvents(), loadDocuments()]);
+const [events, documents, packing] = await Promise.all([
+  loadEvents(),
+  loadDocuments(),
+  loadPacking(),
+]);
 const year = campYear(events);
 const ofTheYear = currentDocuments(documents, mainEvent(events));
 ---
@@ -31,15 +37,13 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
 >
   <Sheet>
     <div class="documents">
-      <h1 class="display-lg">{cs.nav.keStazeni}</h1>
+      <PageHead scene="folder" title={cs.nav.keStazeni} lead={cs.pages.keStazeni.uvod} />
       {ofTheYear.length > 0 ? (
         <DocumentEnvelope documents={ofTheYear} heading="h2" />
       ) : (
         <section class="documents__empty">
           <div class="documents__intro">
-            <span>
-              <FieldBadge motif="post" />
-            </span>
+            <Motif name="folder" fit={[5, 4]} seed={1541} />
             <h2 class="display-md">{cs.documents.nadpis}</h2>
           </div>
           <p class="body measure">{fill(cs.documents.zadne, { rok: year })}</p>
@@ -48,20 +52,23 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
           </a>
         </section>
       )}
-      <PropRow align="end" seed={421} kinds={['scissors', 'glue', 'ruler']} />
-      <BrandKit />
+      <ForChildren seed={1550} packing={Boolean(packing)} />
       <Wallpapers />
-      <PropRow align="start" seed={422} kinds={['crayon', 'pencil', 'sharpener']} />
+      <BrandKit />
+      <NextSteps to={['prihlaska', 'proRodice', 'galerie']} seed={1580} />
     </div>
   </Sheet>
 </Layout>
 
 <style>
   @layer components {
-    .documents,
+    .documents {
+      display: grid;
+      gap: var(--space-2xl);
+    }
+
     .documents__empty {
       display: grid;
-      gap: var(--space-l);
     }
 
     .documents__intro {
@@ -69,14 +76,9 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
       gap: var(--space-s);
       align-items: center;
     }
-    .documents__intro span {
-      width: 3.75rem;
-    }
     .documents .documents__empty {
       justify-items: start;
       gap: var(--space-xs);
-      padding-block-end: var(--space-l);
-      border-bottom: 1px dashed var(--color-text-muted);
     }
   }
 </style>

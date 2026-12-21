@@ -1,0 +1,516 @@
+---
+/**
+ * A day at camp on the landing page (spec 2026-12-21, ADR 0040), the big thing under the hero: the
+ * clearing stays in the window while the page scrolls through the parts of the day. The sky goes
+ * from morning to night, the sun crosses it and the moon comes up, and each part lays its thing
+ * into the grass and its words on a paper. All of it is CSS on the section's own scroll timeline,
+ * so the page carries no script for it, and only opacity, translate and rotate move.
+ *
+ * Without scroll-driven animation, with motion off or for a reader who asked for less, it is the
+ * same picture by day with the parts under it in a row: nothing is told by the motion alone.
+ */
+import cs from '../../i18n/cs.json';
+import { dayPapers } from '../../lib/day-paper';
+import { DAY_STAGE, STAGE } from '../../lib/day-scene';
+import type { PublishedLanding } from '../../lib/content';
+import type { MotifName } from '../../lib/motifs';
+import { NOTE_PAPER, POINT_TONES } from '../../lib/notes';
+import { routes } from '../../lib/routes';
+import DraftNote from '../DraftNote.astro';
+import Paper from '../materials/Paper.astro';
+import Cutting from '../props/Cutting.astro';
+import Motif from '../props/Motif.astro';
+
+interface Props {
+  den: PublishedLanding['den'];
+  seed: number;
+}
+
+const { den, seed } = Astro.props;
+const parts = den?.polozky ?? [];
+const PICTURES: readonly MotifName[] = ['kettle', 'target', 'bowl', 'backpack', 'campfire'];
+/** the picture keeps its own time, like the film: by night its papers have the colours of the day */
+const SKY = ['sun', 'moon', 'sky', 'dawn', 'deep'] as const;
+const own = dayPapers([
+  ...[DAY_STAGE.hills, DAY_STAGE.wood, DAY_STAGE.ground, ...DAY_STAGE.parts]
+    .flat()
+    .map(({ color }) => color),
+  ...SKY,
+]);
+---
+
+{den && parts.length === DAY_STAGE.parts.length && (
+  <section class="day-stage" id="den" aria-labelledby="den-nadpis">
+    {den.draft && <DraftNote />}
+    <div class="day-stage__window">
+      <div class="day-stage__scene" style={own} aria-hidden="true">
+        <div class="day-stage__air day-stage__air--day" />
+        <div class="day-stage__air day-stage__air--evening" />
+        <div class="day-stage__air day-stage__air--night" />
+        <div class="day-stage__light day-stage__light--sun">
+          <div class="day-stage__disc">
+            <Motif name="sun" size={7.5} seed={seed + 1} />
+          </div>
+        </div>
+        <div class="day-stage__land">
+          <Cutting pieces={DAY_STAGE.hills} frame={STAGE} seed={seed + 10} />
+          <Cutting pieces={DAY_STAGE.wood} frame={STAGE} seed={seed + 20} />
+          <Cutting pieces={DAY_STAGE.ground} frame={STAGE} seed={seed + 40} />
+          {DAY_STAGE.parts.slice(0, -1).map((pieces, i) => (
+            <div class="day-stage__part" style={`--scene-part: ${i}`}>
+              <Cutting {pieces} frame={STAGE} seed={seed + 80 + i * 20} />
+            </div>
+          ))}
+        </div>
+        <div class="day-stage__dusk" />
+        {/* above the dark and clear of the hills, so both shine */}
+        <div class="day-stage__air day-stage__air--stars">
+          <svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMin slice">
+            <path d={DAY_STAGE.stars} />
+          </svg>
+          <div class="day-stage__disc">
+            <Motif name="moon" size={5.5} seed={seed + 2} />
+          </div>
+        </div>
+        {/* over the dark: the fire and the lamps in the tents give the light of the evening */}
+        <div class="day-stage__land day-stage__land--lit">
+          <div class="day-stage__glow" />
+          <svg viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}>
+            {DAY_STAGE.lamps.map((d) => (
+              <path d={d} />
+            ))}
+          </svg>
+          <Cutting pieces={DAY_STAGE.parts.at(-1)!} frame={STAGE} seed={seed + 180} />
+        </div>
+      </div>
+      <div class="day-stage__title">
+        <Paper color="note-white" lift={2} tilt="sm" tiltSign={-1} seed={seed + 3}>
+          <h2 class="display-md" id="den-nadpis">
+            {cs.day.nadpis}
+          </h2>
+        </Paper>
+      </div>
+      <ol class="day-stage__words">
+        {parts.map(({ cas, text }, i) => (
+          <li class="day-stage__word" style={`--scene-part: ${i}`}>
+            <Paper
+              color={NOTE_PAPER[POINT_TONES[i % POINT_TONES.length]!]}
+              lift={2}
+              tilt="xs"
+              tiltSign={i % 2 ? 1 : -1}
+              seed={seed + 200 + i}
+            >
+              <div class="day-stage__card">
+                <Motif name={PICTURES[i]!} fit={[4, 3.75]} seed={seed + 210 + i * 9} onLift={2} />
+                <div>
+                  <h3 class="display-sm">{cas}</h3>
+                  <p class="body">{text}</p>
+                </div>
+              </div>
+            </Paper>
+          </li>
+        ))}
+      </ol>
+      <p class="day-stage__more">
+        <a class="tap-link body" href={`${routes.about}#den`}>
+          {cs.landing.celyDen}
+        </a>
+      </p>
+    </div>
+  </section>
+)}
+
+<style>
+  @layer components {
+    /* a picture from one side of the window to the other */
+    .day-stage {
+      --scene-inline: max(var(--sheet-pad-inline), calc(50% - 36rem + var(--sheet-pad-inline)));
+
+      position: relative;
+      inline-size: 100vw;
+      margin-inline: calc(50% - 50vw);
+    }
+
+    .day-stage__window {
+      position: relative;
+    }
+
+    .day-stage__scene {
+      position: relative;
+      block-size: clamp(26rem, 56vw, 44rem);
+      overflow: clip;
+      background-color: var(--paper-dawn);
+      container-type: size;
+    }
+
+    .day-stage__air,
+    .day-stage__dusk,
+    .day-stage__part {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* flat papers, one over the other: at rest it is day */
+    .day-stage__air--day {
+      background-color: var(--paper-sky);
+    }
+
+    .day-stage__air--evening {
+      background-color: var(--paper-dusk);
+      opacity: 0;
+    }
+
+    .day-stage__air--night {
+      background-color: var(--paper-deep);
+      opacity: 0;
+    }
+
+    .day-stage__air--stars {
+      opacity: 0;
+    }
+
+    .day-stage__air--stars svg {
+      inline-size: 100%;
+      block-size: 40%;
+      fill: var(--paper-moon);
+    }
+
+    /* the sun and the moon hang on a layer of their own size of the window, so a share of it is a
+       share of their way */
+    .day-stage__light,
+    .day-stage__disc {
+      position: absolute;
+      inset: 0;
+    }
+
+    .day-stage__disc > :global(.motif) {
+      position: absolute;
+      inset: 14% auto auto 74%;
+    }
+
+    .day-stage__land {
+      position: absolute;
+      inset: auto auto 0 50%;
+      inline-size: max(100%, 62rem, 100cqb * 1.2);
+      aspect-ratio: 1600 / 900;
+      translate: -50% 0;
+    }
+
+    .day-stage__land--lit,
+    .day-stage__dusk {
+      opacity: 0;
+    }
+
+    .day-stage__land--lit svg {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      fill: var(--paper-sun);
+    }
+
+    .day-stage__glow {
+      position: absolute;
+      inset: 46% 27% -14%;
+      background-image: radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--paper-sun) 50%, transparent),
+        transparent
+      );
+    }
+
+    .day-stage__dusk {
+      background-color: var(--color-film-base);
+    }
+
+    .day-stage__part:not([style='--scene-part: 1']) {
+      opacity: 0;
+    }
+
+    .day-stage__title {
+      --paper-pad: var(--space-s) var(--space-l);
+
+      position: absolute;
+      inset-block-start: var(--space-l);
+      inset-inline-start: var(--scene-inline);
+      z-index: 1;
+    }
+
+    .day-stage__words {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--space-m);
+      margin: 0;
+      padding: var(--space-l) var(--scene-inline) 0;
+      list-style: none;
+
+      --paper-pad: var(--space-m);
+    }
+
+    .day-stage__card {
+      display: grid;
+      grid-template-columns: 4rem 1fr;
+      gap: var(--space-s);
+      align-items: center;
+    }
+
+    .day-stage__card > :global(.motif) {
+      justify-self: center;
+    }
+
+    .day-stage__more {
+      padding: var(--space-m) var(--scene-inline) 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        /* how far the scene has got: a share of the way the window stays pinned */
+        @keyframes day-air {
+          from {
+            opacity: 0;
+          }
+
+          to {
+            opacity: 1;
+          }
+        }
+
+        @keyframes day-dark {
+          to {
+            opacity: 0.5;
+          }
+        }
+
+        @keyframes day-gone {
+          to {
+            opacity: 0;
+          }
+        }
+
+        /* over the sky from side to side, and up and down again: two moves make the arc */
+        @keyframes day-over {
+          from {
+            translate: -72cqi 0;
+          }
+
+          to {
+            translate: 26cqi 0;
+          }
+        }
+
+        /* an arc in straight pieces: a keyframe may not carry an easing of its own (motion audit) */
+        @keyframes day-arc {
+          0% {
+            translate: 0 46cqb;
+          }
+
+          12.5% {
+            translate: 0 26cqb;
+          }
+
+          25% {
+            translate: 0 11.5cqb;
+          }
+
+          37.5% {
+            translate: 0 3cqb;
+          }
+
+          50% {
+            translate: 0 0;
+          }
+
+          62.5% {
+            translate: 0 3.25cqb;
+          }
+
+          75% {
+            translate: 0 13cqb;
+          }
+
+          87.5% {
+            translate: 0 29cqb;
+          }
+
+          100% {
+            translate: 0 52cqb;
+          }
+        }
+
+        @keyframes day-moon {
+          from {
+            translate: 0 14cqb;
+          }
+
+          to {
+            translate: 0 0;
+          }
+        }
+
+        /* a part of the day comes, stays and makes room for the next */
+        @keyframes day-word {
+          0% {
+            opacity: 0;
+            translate: 0 2rem;
+          }
+
+          16%,
+          86% {
+            opacity: 1;
+            translate: 0 0;
+          }
+
+          100% {
+            opacity: 0;
+            translate: 0 -2rem;
+          }
+        }
+
+        @keyframes day-thing {
+          0% {
+            opacity: 0;
+            translate: 0 5%;
+          }
+
+          16%,
+          86% {
+            opacity: 1;
+            translate: 0 0;
+          }
+
+          100% {
+            opacity: 0;
+            translate: 0 5%;
+          }
+        }
+
+        :global(html:not([data-motion='paused'])) .day-stage {
+          block-size: 440svh;
+          view-timeline: --scene-day block;
+
+          & .day-stage__window {
+            position: sticky;
+            inset-block-start: 0;
+            block-size: 100svh;
+            overflow: clip;
+          }
+
+          & .day-stage__scene {
+            block-size: 100%;
+          }
+
+          &
+            :is(
+              .day-stage__air,
+              .day-stage__dusk,
+              .day-stage__light,
+              .day-stage__disc,
+              .day-stage__land--lit,
+              .day-stage__part,
+              .day-stage__word
+            ) {
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: --scene-day;
+          }
+
+          & .day-stage__air--day {
+            animation-name: day-air;
+            animation-range: contain 4% contain 18%;
+          }
+
+          & .day-stage__air--evening {
+            animation-name: day-air;
+            animation-range: contain 66% contain 80%;
+          }
+
+          & .day-stage__air--night {
+            animation-name: day-air;
+            animation-range: contain 82% contain 92%;
+          }
+
+          & .day-stage__air--stars {
+            animation-name: day-air;
+            animation-range: contain 84% contain 94%;
+          }
+
+          & .day-stage__dusk {
+            animation-name: day-dark;
+            animation-range: contain 78% contain 92%;
+          }
+
+          & .day-stage__land--lit {
+            animation-name: day-air;
+            animation-range: contain 78% contain 88%;
+          }
+
+          & .day-stage__light--sun {
+            animation-name: day-over;
+            animation-range: contain 0% contain 80%;
+          }
+
+          & .day-stage__light--sun .day-stage__disc {
+            animation-name: day-arc;
+            animation-range: contain 0% contain 80%;
+          }
+
+          & .day-stage__air--stars .day-stage__disc {
+            animation-name: day-moon;
+            animation-range: contain 78% contain 96%;
+          }
+
+          & .day-stage__part {
+            animation-name: day-thing;
+            animation-range: contain calc(var(--scene-part) * 20% - 2%) contain
+              calc(var(--scene-part) * 20% + 20%);
+          }
+
+          & .day-stage__words {
+            position: absolute;
+            inset: auto auto 0 0;
+            display: block;
+            inline-size: 100%;
+            block-size: 100%;
+            padding: 0;
+            pointer-events: none;
+          }
+
+          & .day-stage__word {
+            position: absolute;
+            inset-block-start: 16.5rem;
+            inset-inline-start: var(--scene-inline);
+            inline-size: min(100% - 2 * var(--sheet-pad-inline), 24rem);
+            animation-name: day-word;
+            animation-range: contain calc(var(--scene-part) * 20%) contain
+              calc(var(--scene-part) * 20% + 20%);
+          }
+
+          /* the morning is there when the scene arrives, the night stays till it leaves */
+          & .day-stage__word:first-child {
+            animation-name: day-gone;
+            animation-range: contain 17% contain 20%;
+          }
+
+          & .day-stage__word:last-child {
+            animation-name: day-air;
+            animation-range: contain 80% contain 84%;
+          }
+
+          & .day-stage__title {
+            inset-block-start: 9rem;
+          }
+
+          & .day-stage__more {
+            position: absolute;
+            inset: auto auto var(--space-m) var(--scene-inline);
+            z-index: 1;
+            padding: 0 var(--space-m);
+            border-radius: var(--rounded-soft);
+            background-color: var(--paper-note-white);
+            box-shadow: var(--sheet-lift-1);
+          }
+        }
+      }
+    }
+  }
+</style>

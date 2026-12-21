@@ -7,15 +7,17 @@
  * brings (the settings on a phone, SiteNav.astro) lies on the sheet under the rows, above its torn
  * edge.
  */
-import { isNavGroup, type NavEntry } from '../lib/content';
+import { isNavGroup, navCurrent, type NavEntry } from '../lib/content';
 
 interface Props {
   id: string;
   label: string;
   items: NavEntry[];
+  /** the path of this page: its place in the menu is marked */
+  here: string;
 }
 
-const { id, label, items } = Astro.props;
+const { id, label, items, here } = Astro.props;
 
 /** no two strings hang alike */
 const STRINGS = ['M0 2 Q50 6 100 3', 'M0 3 Q50 8 100 2', 'M0 2 Q50 5 100 4'];
@@ -65,7 +67,7 @@ const rows: Row[] = items.flatMap((entry): Row[] =>
                   <path d="M8 2h8a2 2 0 0 1 2 2v32l-2 22h-8L6 36V4a2 2 0 0 1 2-2z" />
                   <path class="paper-menu__peg-spring" d="M4.5 19h15M4.5 23h15" />
                 </svg>
-                <a class="ui-link" href={row.href}>
+                <a class="ui-link" href={row.href} aria-current={navCurrent(row.href, here)}>
                   {row.text}
                 </a>
               </div>

@@ -1,0 +1,74 @@
+---
+/**
+ * Who looks after the children, on the landing page (spec 2026-12-21): the prints of those with a
+ * role, and the way to the whole team. The words are in the parents' questions already.
+ */
+import cs from '../../i18n/cs.json';
+import { routes } from '../../lib/routes';
+import type { TeamData } from '../../lib/schemas';
+import TeamCard from './TeamCard.astro';
+
+interface Props {
+  team: TeamData[];
+  /** the sentence about the team, from the answer parents get */
+  text?: string | undefined;
+}
+
+const { team, text } = Astro.props;
+const core = team.filter(({ funkce }) => funkce !== 'vedouci');
+---
+
+{core.length > 0 && (
+  <section class="people">
+    <div class="people__words">
+      <h2 class="display-md">{cs.landing.lide}</h2>
+      {text && <p class="body">{text}</p>}
+      <a class="tap-link body" href={`${routes.about}#tym`}>
+        {cs.team.cely}
+      </a>
+    </div>
+    <ul class="people__prints">
+      {core.map((person, i) => (
+        <li>
+          <TeamCard {person} tiltSign={i % 2 ? 1 : -1} />
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  @layer components {
+    .people {
+      display: grid;
+      gap: var(--space-l) var(--space-xl);
+      align-items: center;
+    }
+
+    .people__words {
+      display: grid;
+      gap: var(--space-s);
+      justify-items: start;
+    }
+
+    .people__prints {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-m);
+      align-items: start;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    @media (min-width: 62rem) {
+      .people {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr);
+      }
+
+      .people__prints {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

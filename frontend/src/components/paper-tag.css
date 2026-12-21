@@ -10,7 +10,7 @@
  * The tag sits on lift 1 and goes to 2 under the pointer or the keyboard; the paper and its shadow
  * inside are static and the shadow is switched, never animated (the build of PaperButton). Each
  * tag brings its own scissor cut as --paper-tag-cut and its grain's place as --tex-offset. The
- * chosen one (a checked radio, or the current page) is bold and underlined in coral: never told by
+ * chosen one (a checked radio, or the current page) is bold and underlined in the camp's burgundy: never told by
  * a colour alone.
  */
 @layer components {
@@ -73,16 +73,9 @@
 
   .paper-tag:is(:has(:checked), [aria-current='page']) > .paper-tag__text {
     font-weight: 700;
-    text-decoration: underline var(--paper-coral-text);
+    text-decoration: underline var(--color-camp);
     text-decoration-thickness: 3px;
     text-underline-offset: 5px;
-  }
-
-  /* on the night's dark tag the coral sinks to 2 : 1; the night's red ink reads, as on the stamp */
-  html[data-lighting='night']
-    .paper-tag:is(:has(:checked), [aria-current='page'])
-    > .paper-tag__text {
-    text-decoration-color: var(--ink-danger);
   }
 
   @media (hover: hover) and (pointer: fine) {

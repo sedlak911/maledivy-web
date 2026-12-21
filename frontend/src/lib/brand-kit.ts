@@ -37,6 +37,7 @@ export const BRAND_PALETTE = [
   'deep',
   'coral',
   'sun',
+  'wine',
 ] as const satisfies readonly PaperColor[];
 
 /** px: the logo is as wide as its name says and as tall as its ink and margin make it */

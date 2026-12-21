@@ -10,21 +10,28 @@
  * strings from the bar, each next on two strings from the one above. On opening they fall into
  * place one after another, quickly; two strings hold a carton level, so it does not swing.
  */
-import type { NavGroup } from '../lib/content';
+import { navCurrent, type NavGroup } from '../lib/content';
 import Cardboard from './materials/Cardboard.astro';
 import Paper from './materials/Paper.astro';
 
 interface Props {
   id: string;
   group: NavGroup;
+  /** the path of this page: its place in the menu is marked */
+  here: string;
 }
 
-const { id, group } = Astro.props;
+const { id, group, here } = Astro.props;
+const inside = group.items.some(({ href }) => navCurrent(href, here));
 const SIDES = ['start', 'end'] as const;
 ---
 
 <div class="info-menu">
-  <button type="button" class="ui-link info-menu__button" popovertarget={id}>
+  <button
+    type="button"
+    class:list={['ui-link info-menu__button', { 'is-here': inside }]}
+    popovertarget={id}
+  >
     {group.text}
     <svg class="info-menu__arrow" viewBox="0 0 12 8" aria-hidden="true">
       <path d="M1 1.2 11 .8 6.3 7.4Z"></path>
@@ -58,7 +65,7 @@ const SIDES = ['start', 'end'] as const;
                 class="info-menu__carton"
               >
                 <Paper color="sand" lift={3} onLift={2} tiltSign={i % 2 ? -1 : 1}>
-                  <a class="ui-link" {href}>
+                  <a class="ui-link" {href} aria-current={navCurrent(href, here)}>
                     {text}
                   </a>
                 </Paper>

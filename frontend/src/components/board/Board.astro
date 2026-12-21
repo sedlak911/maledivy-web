@@ -73,8 +73,13 @@ const placed = items.map((item, i) => {
     `--board-at: ${at.toFixed(1)}%`,
   ].join('; ');
   const tiltSign: 1 | -1 = i % 2 === 0 ? first : first === 1 ? -1 : 1;
-  return { item, style, tilt, tiltSign, Piece: PIECES[item.kind] };
+  // the years are told apart in the whole board only; what is still to come hangs above them all
+  const year = item.coming ? undefined : item.datum.slice(0, 4);
+  const before = items[i - 1];
+  const opens = year && (!before || before.coming || before.datum.slice(0, 4) !== year);
+  return { item, style, tilt, tiltSign, Piece: PIECES[item.kind], year: opens ? year : undefined };
 });
+const years = new Set(items.map(({ datum }) => datum.slice(0, 4)));
 ---
 
 <section class="board">
@@ -111,18 +116,25 @@ const placed = items.map((item, i) => {
       )}
       <Cardboard color="kraft" lift={3} static edge="straight" class="board__surface">
         <div class="board__grid">
-          {placed.map(({ item, style, tilt, tiltSign, Piece }) => (
-            <article
-              class:list={[
-                'board__item',
-                `board__item--${item.kind}`,
-                { 'board__item--coming': item.coming },
-              ]}
-              data-kind={item.stitek}
-              style={style}
-            >
-              <Piece item={item} tilt={tilt} tiltSign={tiltSign} />
-            </article>
+          {placed.map(({ item, style, tilt, tiltSign, Piece, year }) => (
+            <>
+              {filter && year && years.size > 1 && (
+                <p class="board__year" style={`--paper-tag-cut: ${cutPolygon(Number(year))}`}>
+                  {year}
+                </p>
+              )}
+              <article
+                class:list={[
+                  'board__item',
+                  `board__item--${item.kind}`,
+                  { 'board__item--coming': item.coming },
+                ]}
+                data-kind={item.stitek}
+                style={style}
+              >
+                <Piece item={item} tilt={tilt} tiltSign={tiltSign} />
+              </article>
+            </>
           ))}
         </div>
       </Cardboard>

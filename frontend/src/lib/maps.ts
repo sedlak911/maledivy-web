@@ -11,78 +11,115 @@ const at = (width: number, ...spots: [x: number, y: number, flip?: boolean][]): 
 
 export const CAMP_FRAME = { x: 0, y: -80, width: 1200, height: 700 } as const;
 
-/** a ring of trees round the clearing, far ones first */
-const RING: [number, number, 'spruce' | 'tree'][] = Array.from({ length: 34 }, (_, i) => {
-  const turn = Math.PI * (0.98 + (i / 33) * 1.04);
-  const near = 1 + ((i * 7) % 5) * 0.035;
-  return [
-    600 + Math.cos(turn) * 560 * near,
-    330 + Math.sin(turn) * 215 * near,
-    i % 4 === 1 ? 'tree' : 'spruce',
-  ];
-});
-const ring = (kind: 'spruce' | 'tree', width: number) =>
-  lay(
-    kind,
-    RING.filter(([, , it]) => it === kind)
-      .toSorted((a, b) => a[1] - b[1])
-      .map(([x, y], i) => ({ x, y, width: width + ((i * 13) % 4) * 8, flip: i % 2 === 0 })),
-  );
-/** the tents in an arc round the clearing, their doors to the fire */
-const TENTS: [number, number, boolean][] = Array.from({ length: 9 }, (_, i) => {
-  const turn = Math.PI * (1.1 + (i / 8) * 0.8);
-  return [600 + Math.cos(turn) * 380, 372 + Math.sin(turn) * 142, i > 4];
-});
+/** nearer is bigger: a tree or a tent grows as it comes down the picture */
+const near = (y: number, size: number) =>
+  Math.round((size * (0.62 + ((y + 80) / 700) * 0.62)) / 8) * 8;
+const stand = (size: number, spots: [x: number, y: number, flip?: boolean][]): Place[] =>
+  spots
+    .toSorted((a, b) => a[1] - b[1])
+    .map(([x, y, flip]) => ({ x, y, width: near(y, size), ...(flip ? { flip } : {}) }));
+const line = (
+  count: number,
+  [x0, y0]: readonly [number, number],
+  [x1, y1]: readonly [number, number],
+  flip: boolean,
+): [number, number, boolean][] =>
+  Array.from({ length: count }, (_, i) => {
+    const t = i / (count - 1);
+    return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, flip];
+  });
+/** the horseshoe: a short row at the head and two long ones, every door to the grass in the middle */
+const TENTS = [
+  ...line(5, [476, 268], [724, 268], false),
+  ...line(7, [408, 306], [290, 590], true),
+  ...line(7, [792, 306], [910, 590], false),
+];
+/** the wood on both sides, thinned out where something stands in it */
+const WOOD: [number, number, boolean][] = [
+  ...line(5, [92, 236], [350, 246], false),
+  ...line(5, [850, 246], [1108, 236], false),
+  [66, 312, false],
+  [236, 322, true],
+  [304, 352, false],
+  [906, 322, true],
+  [1150, 300, false],
+  [1168, 420, true],
+  [30, 452, true],
+];
+/** the belt of trees along the bank */
+const BANK = line(13, [70, 216], [1130, 216], false);
 
-export const CAMP_MAP: { land: CutPiece[]; things: CutPiece[] } = {
-  land: [
-    {
-      color: 'palm-dark',
-      d: 'M20 330Q10 190 150 120 380 30 640 40 960 30 1100 140 1210 240 1180 360 1150 470 960 500 600 560 260 510 40 460 20 330Z',
-    },
-    ...ring('tree', 92),
-    ...ring('spruce', 66),
+/** back to front: the hills over the river, the train, the wood with the clearing, what stands there */
+export const CAMP_MAP: Record<'back' | 'train' | 'land' | 'things', CutPiece[]> = {
+  back: [
     {
       color: 'palm',
-      d: 'M96 372Q110 230 330 190 600 140 880 192 1100 240 1106 372 1090 480 900 508 600 552 320 512 100 480 96 372Z',
+      d: 'M44 170Q60 40 230 34 330 -56 520 0 640 -74 800 -10 950 -50 1040 40 1150 60 1160 170Z',
     },
+    ...lay(
+      'spruce',
+      line(15, [96, 100], [1108, 100], false).map(([x, y], i) => ({
+        x,
+        y: y + ((i * 7) % 4) * 8 - (i > 2 && i < 12 ? 34 : 0),
+        width: 36 + ((i * 5) % 3) * 7,
+      })),
+    ),
+    { color: 'sand', d: 'M36 134Q600 118 1168 134L1172 164H32Z' },
+    { color: 'wood', d: 'M36 129Q600 115 1168 129V134Q600 120 36 134Z' },
+    { color: 'lagoon', d: 'M26 156Q300 144 600 156T1176 152L1180 240H20Z' },
+    { color: 'sea', d: 'M90 174Q330 164 600 178T1110 170L1111 178Q880 190 600 187T92 183Z' },
+  ],
+  train: lay('train', at(168, [150, 133])),
+  land: [
+    ...lay(
+      'spruce',
+      BANK.filter((_, i) => i % 3 === 1).map(([x, y]) => ({ x, y, width: 48 })),
+    ),
+    ...lay(
+      'tree',
+      BANK.filter((_, i) => i % 3 !== 1).map(([x, y]) => ({ x, y: y + 6, width: 70 })),
+    ),
+    {
+      color: 'palm-dark',
+      d: 'M20 216Q300 198 600 206T1180 216Q1214 380 1176 500 1120 600 900 612 600 632 300 612 90 600 26 500 -14 380 20 216Z',
+    },
+    ...lay('tree', stand(92, WOOD)),
+    {
+      color: 'palm',
+      d: 'M440 236Q600 222 760 236 850 262 884 380 944 520 960 600 780 620 600 621 420 620 240 600 256 520 318 380 352 262 440 236Z',
+    },
+    { color: 'sand', d: 'M34 520Q44 462 140 458 246 460 250 516 246 566 140 570 42 568 34 520Z' },
     {
       color: 'sand',
-      d: 'M-10 396Q120 372 300 404 420 360 610 366 800 372 850 420 820 480 610 492 420 490 340 440 180 424 -10 446Z',
-    },
-    {
-      color: 'lagoon',
-      d: 'M-20 540Q180 500 420 556T820 546 1220 500V596Q1010 620 800 606T400 616 -20 606Z',
-    },
-    {
-      color: 'sea',
-      d: 'M40 566Q230 536 430 584T800 574 1160 540L1162 548Q980 580 800 584T430 594 40 576Z',
+      d: 'M560 621Q566 540 600 500 616 480 640 486 656 496 634 520 606 560 626 621ZM236 506Q420 520 580 556L574 574Q420 544 236 528Z',
     },
   ],
   things: [
-    ...lay(
-      'tent',
-      TENTS.map(([x, y, flip]) => ({ x, y, width: 86, flip })),
-    ),
-    ...lay('mess', at(196, [980, 416])),
-    ...lay('tent', at(104, [214, 398])),
-    ...lay('firstAid', at(40, [288, 402])),
-    ...lay('bench', at(76, [470, 424], [742, 424, true], [520, 480], [694, 480, true])),
-    ...lay('campfire', at(110, [606, 470])),
-    ...lay('target', at(58, [380, 500])),
-    ...lay('ball', at(26, [440, 506])),
-    ...lay('sign', at(62, [66, 412])),
+    ...lay('teepee', at(92, [128, 414])),
+    ...lay('bush', at(70, [62, 420], [198, 422])),
+    ...lay('hangar', at(218, [1052, 420])),
+    ...lay('cabin', at(134, [1050, 546])),
+    ...lay('tent', stand(60, TENTS)),
+    ...lay('bench', at(66, [76, 512], [206, 512, true], [100, 556], [188, 556, true])),
+    ...lay('campfire', at(92, [140, 540])),
+    ...lay('target', at(46, [540, 372])),
+    ...lay('ball', at(22, [672, 430])),
+    ...lay('tent', at(92, [776, 598])),
+    ...lay('firstAid', at(36, [712, 600])),
+    ...lay('sign', at(56, [506, 612])),
   ],
 };
 
 /** where the names lie: the middle of the tag, on the ruler */
 export const CAMP_TAGS: Record<MapPlace, readonly [number, number]> = {
-  stany: [600, 262],
-  ohniste: [606, 498],
-  jidelna: [980, 440],
-  zdravotnice: [222, 424],
-  louka: [800, 350],
-  reka: [900, 578],
+  stany: [600, 290],
+  louka: [600, 450],
+  ohniste: [140, 584],
+  jidelna: [1052, 434],
+  kuchyne: [1050, 562],
+  zdravotnice: [776, 524],
+  typi: [128, 434],
+  reka: [600, 170],
 };
 
 export const WAY_FRAME = { x: 0, y: 0, width: 1400, height: 430 } as const;

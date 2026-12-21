@@ -32,9 +32,10 @@ const HATS: readonly ((color: PaperColor) => CutPiece[])[] = [
     { color: 'gloss', d: 'M30 40H90V49H30Z', lift: 2 },
   ],
 ];
-const HAIR: readonly PaperColor[] = ['wood', 'kraft', 'deep', 'coral-text'];
-const SHIRTS: readonly PaperColor[] = ['lagoon', 'palm', 'coral', 'sun', 'wine', 'palm-dark'];
-const HAT_TONES: readonly PaperColor[] = ['coral', 'sun', 'lagoon', 'palm'];
+const HAIR: readonly PaperColor[] = ['wood', 'kraft', 'deep', 'coral-text', 'wood'];
+/** every leader wears the camp's burgundy shirt, as at the camp (ADR 0041) */
+const SHIRT: PaperColor = 'wine';
+const HAT_TONES: readonly PaperColor[] = ['sun', 'lagoon', 'palm', 'sky'];
 
 /** what the role carries, on the chest */
 const BADGES: Partial<Record<TeamData['funkce'], CutPiece[]>> = {
@@ -59,10 +60,9 @@ const BADGES: Partial<Record<TeamData['funkce'], CutPiece[]>> = {
 
 export function portrait(funkce: TeamData['funkce'], order: number): CutPiece[] {
   const pick = <T>(list: readonly T[], step: number) => list[(order * step + 1) % list.length]!;
-  const shirt = funkce === 'zdravotnice' ? 'gloss' : pick(SHIRTS, 1);
   const hat = funkce === 'hlavni-vedouci' ? HATS[2]! : pick(HATS, 1);
-  const hatTone = HAT_TONES.filter((tone) => tone !== shirt)[(order * 3) % 3]!;
-  const long = order % 3 === 1;
+  const hatTone = pick(HAT_TONES, 3);
+  const long = order % 3 === 2;
   return [
     {
       color: pick(HAIR, 3),
@@ -70,7 +70,7 @@ export function portrait(funkce: TeamData['funkce'], order: number): CutPiece[] 
         ? 'M29 50Q27 22 60 22T91 50V88Q84 94 78 88V50H42V88Q36 94 29 88Z'
         : 'M31 56Q26 22 60 22T89 56Q88 64 84 66H36Q32 64 31 56Z',
     },
-    { color: shirt, d: 'M10 130Q12 96 42 90H78Q108 96 110 130Z' },
+    { color: SHIRT, d: 'M10 130Q12 96 42 90H78Q108 96 110 130Z' },
     { color: 'dawn', d: `M50 72V92Q60 100 70 92V72Z${disc(60, 55, 25)}` },
     { color: hatTone, d: 'M40 86Q60 100 80 86L85 95 66 104 71 124 60 122 57 104 35 95Z', lift: 2 },
     ...(BADGES[funkce] ?? []),

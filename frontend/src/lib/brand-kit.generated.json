@@ -3,7 +3,7 @@
     "logo-download.svg": 52566,
     "logo-1024.png": 48217,
     "profil-1080.png": 1099892,
-    "uvod-facebook-1640x624.png": 1003936
+    "uvod-facebook-1640x624.png": 991568
   },
   "colors": {
     "paper-cream": "#FBF3E0",
@@ -11,6 +11,7 @@
     "paper-sky": "#CBE8EE",
     "paper-deep": "#173F5F",
     "paper-coral": "#D8453A",
-    "paper-sun": "#F6C445"
+    "paper-sun": "#F6C445",
+    "paper-wine": "#7A1F3D"
   }
 }

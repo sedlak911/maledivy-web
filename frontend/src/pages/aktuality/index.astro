@@ -1,5 +1,6 @@
 ---
-import PropRow from '../../components/props/PropRow.astro';
+import NextSteps from '../../components/NextSteps.astro';
+import PageHead from '../../components/PageHead.astro';
 import Sheet from '../../components/Sheet.astro';
 import Board from '../../components/board/Board.astro';
 import cs from '../../i18n/cs.json';
@@ -23,8 +24,8 @@ const items = boardItems(await loadArticles(), await loadGallery());
   crumbs={[{ name: cs.nav.nastenka, path: routes.news }]}
 >
   <Sheet>
-    <h1 class="display-lg">{cs.nav.nastenka}</h1>
+    <PageHead scene="board" title={cs.nav.nastenka} lead={cs.pages.aktuality.uvod} />
     <Board items={items} />
-    <PropRow align="end" seed={481} kinds={['button', 'star', 'crayon']} />
+    <NextSteps to={['galerie', 'oNas', 'prihlaska']} seed={1520} />
   </Sheet>
 </Layout>

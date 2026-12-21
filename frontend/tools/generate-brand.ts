@@ -2,8 +2,8 @@
  * The kit for the media on /ke-stazeni/ (plan 6A, decision 4), drawn from the flat logo that
  * generate-logo.ts derives (public/brand/logo-flat.svg) and the texture tiles the site already has
  * (public/textures): the logo as a PNG on a transparent background, a profile picture (the logo on
- * cream paper) and a Facebook cover (the logo on its white label glued to kraft cardboard: ink never
- * lies on the kraft itself, DESIGN.md § Logo). Paper and board are their token's colour with the
+ * cream paper) and a Facebook cover (the logo on its white label glued to burgundy cardboard: ink never
+ * lies on the board itself, DESIGN.md § Logo). Paper and board are their token's colour with the
  * tile over it in hard-light, as the site's materials are, and keep that colour on average.
  * Deterministic; the output is committed. `npm run brand` runs it after the logo, so the kit shows
  * the logo it was drawn from.
@@ -286,9 +286,9 @@ export async function writeBrandKit(outDir: string, logoSvg = LOGO_SVG): Promise
     ),
   );
 
-  // the cover: kraft cardboard, the label on it at lift 2, its shadow thrown by the day's light
+  // the cover: cardboard in the camp's burgundy (ADR 0041), the label on it at lift 2, its shadow thrown by the day's light
   const uvod = BRAND_SIZES.uvod;
-  const board = paper(colors['paper-kraft']!, cardboard, deco, uvod.width, uvod.height);
+  const board = paper(colors['paper-wine']!, cardboard, deco, uvod.width, uvod.height);
   const piece = await label(
     svg,
     Math.round(uvod.width * S.uvodLogo),

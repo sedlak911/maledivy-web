@@ -37,6 +37,9 @@ function pageFor(path: string): boolean {
     const [head, ...tail] = rest as [string, ...string[]];
     if (tail.length === 0 && existsSync(join(dir, `${head}.ts`))) return true;
     if (existsSync(join(dir, head))) return walk(join(dir, head), tail);
+    // a drawn file under a dynamic name: ke-stazeni/[list].pdf.ts
+    const suffix = tail.length === 0 && /\.[a-z]+$/.exec(head)?.[0];
+    if (suffix && readdirSync(dir).some((name) => name.endsWith(`]${suffix}.ts`))) return true;
     const dynamic = readdirSync(dir).find((name) => /^\[[a-z]+\](\.astro)?$/.test(name));
     if (!dynamic) return false;
     return dynamic.endsWith('.astro') ? tail.length === 0 : walk(join(dir, dynamic), tail);
@@ -85,8 +88,8 @@ describe('the addresses of the site', () => {
     for (const route of Object.values(routes)) {
       const address =
         typeof route === 'function' ? (route as (...a: unknown[]) => string)('x', 1) : route;
-      // a feed and an archive are files, not pages
-      if (/\.(xml|zip)$/.test(address)) continue;
+      // a feed, an archive and a printable are files, not pages
+      if (/\.(xml|zip|pdf)$/.test(address)) continue;
       expect(address.replace(/#.*$/, ''), address).toMatch(/\/$/);
     }
   });

@@ -20,9 +20,10 @@ export const BUDGET = {
 
 /**
  * The HTML of a page, gzipped at level 6 as nginx sends it (plan 7B, decision 3). Deterministic, so
- * the build holds it (checkPageWeight in tools/site-check.ts), not the browser.
+ * the build holds it (checkPageWeight in tools/site-check.ts), not the browser. The landing page
+ * went from 56 to 62 kB with the day at camp (ADR 0042).
  */
-export const HTML_BUDGET = { landing: 56_000, page: 40_000 } as const;
+export const HTML_BUDGET = { landing: 62_000, page: 40_000 } as const;
 
 export type BudgetKey = keyof typeof BUDGET;
 

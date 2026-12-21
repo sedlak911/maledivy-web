@@ -6,13 +6,13 @@ const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
 describe('the notes on the big sheet (ADR 0017)', () => {
   it('noteTape never puts sea on a blue note and keeps its pick per seed', () => {
     for (const seed of SEEDS) {
-      expect(['coral', 'palm'], `seed ${seed}`).toContain(noteTape('sky', seed));
+      expect(['wine', 'palm'], `seed ${seed}`).toContain(noteTape('sky', seed));
       expect(noteTape('sky', seed)).toBe(noteTape('sky', seed));
       expect(noteTape('white', seed)).toBe(noteTape('white', seed));
     }
-    expect(new Set(SEEDS.map((seed) => noteTape('sky', seed)))).toEqual(new Set(['coral', 'palm']));
+    expect(new Set(SEEDS.map((seed) => noteTape('sky', seed)))).toEqual(new Set(['wine', 'palm']));
     expect(new Set(SEEDS.map((seed) => noteTape('white', seed)))).toEqual(
-      new Set(['coral', 'palm', 'sea']),
+      new Set(['wine', 'palm', 'sea']),
     );
   });
 

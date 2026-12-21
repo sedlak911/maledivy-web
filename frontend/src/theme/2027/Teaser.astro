@@ -1,0 +1,290 @@
+---
+/**
+ * The year on the landing page: a black ship on a night sea and a sentence that gives nothing away
+ * (docs: the theme's story stays on the page of the year). The ship sails across as the page
+ * scrolls (ADR 0040), the waves go the other way under it. The strip is a night whatever the
+ * page's light is, like the film it leads to.
+ */
+import Paper from '../../components/materials/Paper.astro';
+import { svgDataUri } from '../../components/materials/shapes';
+import PaperButton from '../../components/PaperButton.astro';
+import Cutting from '../../components/props/Cutting.astro';
+import cs from '../../i18n/cs.json';
+import { disc } from '../../lib/cut-path';
+import { dayPapers } from '../../lib/day-paper';
+import { fill } from '../../lib/format';
+import type { CutPiece } from '../../lib/motifs';
+import { routes } from '../../lib/routes';
+import { theme, themeShown } from '../year';
+import rigging from './shapes/ship-rigging.svg?raw';
+import sail from './shapes/ship-sail.svg?raw';
+import ship from './shapes/ship.svg?raw';
+
+const { rok } = theme;
+const t = cs.landing.rocnik;
+const SEA = { x: 0, y: 0, width: 2400, height: 260 } as const;
+/** a swell cut in short arcs, a little longer than the strip on both sides */
+const swell = (top: number, step: number, deep: number) => {
+  const count = Math.ceil(2800 / step);
+  const arcs = Array.from({ length: count }, () => `q${step / 2} ${deep} ${step} 0`).join('');
+  return `M-200 ${top}${arcs}V280H-200Z`;
+};
+const back: CutPiece[] = [{ color: 'sea', d: swell(56, 150, 34) }];
+const middle: CutPiece[] = [{ color: 'lagoon', d: swell(112, 210, 44) }];
+const front: CutPiece[] = [{ color: 'deep', d: swell(176, 180, 40), lift: 2 }];
+const stars = Array.from({ length: 36 }, (_, i) =>
+  disc(
+    Math.round(((i * 0.618034) % 1) * 2400),
+    Math.round(((i * 0.7548777 + 0.1) % 1) * 230 + 10),
+    2 + (i % 3),
+  ),
+).join('');
+---
+
+<section class="teaser" aria-labelledby="rocnik-nadpis" style={dayPapers(['moon', 'gloss'])}>
+  <div class="teaser__scene" aria-hidden="true">
+    <svg class="teaser__stars" viewBox="0 0 2400 260" preserveAspectRatio="xMidYMin slice">
+      <path d={stars}></path>
+    </svg>
+    <div class="teaser__moon">
+      <Paper
+        cutout={svgDataUri(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="${disc(50, 50, 48)}"/></svg>`,
+        )}
+        color="moon"
+        lift={1}
+        seed={rok + 40}
+      />
+    </div>
+    <div class="teaser__sea teaser__sea--back">
+      <Cutting pieces={back} frame={SEA} seed={rok + 50} />
+    </div>
+    <div class="teaser__way">
+      <div class="teaser__ship">
+        <Paper cutout={svgDataUri(ship)} color="logo" lift={2} seed={rok} />
+        <Paper
+          cutout={svgDataUri(sail)}
+          color="logo"
+          lift={1}
+          onLift={1}
+          seed={rok + 1}
+          class="teaser__sail"
+        />
+        <Paper cutout={svgDataUri(rigging)} color="wood" lift={2} onLift={1} seed={rok + 2} />
+      </div>
+    </div>
+    <div class="teaser__sea teaser__sea--middle">
+      <Cutting pieces={middle} frame={SEA} seed={rok + 60} />
+    </div>
+    <div class="teaser__sea teaser__sea--front">
+      <Cutting pieces={front} frame={SEA} seed={rok + 70} />
+    </div>
+  </div>
+  <div class="teaser__words">
+    <Paper color="note-white" lift={2} tilt="sm" tiltSign={-1} seed={rok + 80}>
+      <div class="teaser__card">
+        <h2 class="display-md" id="rocnik-nadpis">
+          {fill(t.nadpis, { rok })}
+        </h2>
+        <p class="body">{fill(cs.workshop.text, { rok })}</p>
+        <PaperButton href={routes.year(rok)} variant="secondary" tiltSign={1}>
+          {themeShown() ? t.film : t.dilna}
+        </PaperButton>
+      </div>
+    </Paper>
+  </div>
+</section>
+
+<style>
+  @layer components {
+    .teaser {
+      position: relative;
+      display: grid;
+      align-items: center;
+      inline-size: 100vw;
+      min-block-size: clamp(26rem, 40vw, 34rem);
+      margin-inline: calc(50% - 50vw);
+      overflow: clip;
+      background-color: var(--color-film-base);
+      background-image: linear-gradient(
+        color-mix(in oklab, var(--color-night-paper-sky) 88%, transparent) 0 0
+      );
+
+      --paper-logo: var(--color-film-base);
+      --paper-sea: var(--color-night-paper-sea);
+      --paper-lagoon: var(--color-night-paper-lagoon);
+      --paper-deep: var(--color-night-paper-deep);
+      --paper-wood: var(--color-night-paper-wood);
+    }
+
+    .teaser__scene {
+      position: absolute;
+      inset: 0;
+    }
+
+    .teaser__stars {
+      position: absolute;
+      inset: 0 0 auto;
+      inline-size: 100%;
+      block-size: 58%;
+      fill: var(--paper-moon);
+    }
+
+    .teaser__moon {
+      position: absolute;
+      inset: 9% 12% auto auto;
+      inline-size: clamp(4.5rem, 8vw, 7.5rem);
+      aspect-ratio: 1;
+    }
+
+    .teaser__moon :global(.m),
+    .teaser__ship :global(.m) {
+      position: absolute;
+      inset: 0;
+    }
+
+    .teaser__sea {
+      position: absolute;
+      inset: auto auto 0 50%;
+      inline-size: max(108%, 68rem);
+      aspect-ratio: 2400 / 260;
+      margin-inline-start: max(-54%, -34rem);
+    }
+
+    @media (min-width: 63rem) {
+      .teaser__sea {
+        margin-inline-start: -54%;
+      }
+    }
+
+    @media (max-width: 62.99rem) {
+      .teaser__sea {
+        margin-inline-start: -34rem;
+      }
+    }
+
+    .teaser__way {
+      position: absolute;
+      inset: 0;
+    }
+
+    .teaser__ship {
+      position: absolute;
+      inset: auto 16% 8% auto;
+      inline-size: clamp(12rem, 24vw, 22rem);
+      aspect-ratio: 200 / 178;
+    }
+
+    .teaser__ship :global(.teaser__sail) {
+      --paper-color: color-mix(in oklab, var(--color-film-base) 74%, var(--paper-moon));
+    }
+
+    .teaser__words {
+      position: relative;
+      z-index: 1;
+      padding: var(--space-xl)
+        max(var(--sheet-pad-inline), calc(50% - 36rem + var(--sheet-pad-inline)));
+
+      --paper-pad: var(--space-l);
+    }
+
+    .teaser__words > :global(.m) {
+      max-inline-size: 26rem;
+    }
+
+    .teaser__card {
+      display: grid;
+      gap: var(--space-s);
+      justify-items: start;
+    }
+
+    /* a phone has the words on top and the sea under them */
+    @media (max-width: 48rem) {
+      .teaser {
+        align-items: start;
+        min-block-size: 44rem;
+      }
+
+      .teaser__moon {
+        inset: auto auto 26% 7%;
+        inline-size: 4rem;
+      }
+
+      .teaser__ship {
+        inset: auto 10% 4% auto;
+        inline-size: 58%;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        @keyframes teaser-sail {
+          from {
+            translate: 34cqi 0;
+          }
+
+          to {
+            translate: -20cqi 0;
+          }
+        }
+
+        @keyframes teaser-ride {
+          0%,
+          100% {
+            rotate: -1.4deg;
+          }
+
+          25%,
+          75% {
+            rotate: 1.6deg;
+          }
+
+          50% {
+            rotate: -2deg;
+          }
+        }
+
+        @keyframes teaser-wave {
+          from {
+            translate: -2.5% 0;
+          }
+
+          to {
+            translate: 2.5% 0;
+          }
+        }
+
+        :global(html:not([data-motion='paused'])) .teaser {
+          view-timeline: --scene-teaser block;
+
+          & .teaser__scene {
+            container-type: inline-size;
+          }
+
+          & :is(.teaser__way, .teaser__ship, .teaser__sea) {
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: --scene-teaser;
+          }
+
+          & .teaser__way {
+            animation-name: teaser-sail;
+          }
+
+          & .teaser__ship {
+            transform-origin: 50% 86%;
+            animation-name: teaser-ride;
+          }
+
+          & .teaser__sea {
+            animation-name: teaser-wave;
+          }
+
+          & .teaser__sea--middle {
+            animation-direction: reverse;
+          }
+        }
+      }
+    }
+  }
+</style>

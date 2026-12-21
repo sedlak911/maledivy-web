@@ -34,6 +34,8 @@ export const routes = {
   team: '/o-nas/#tym',
   contacts: '/kontakty/',
   downloads: '/ke-stazeni/',
+  /** a drawing for children to print (lib/printables.ts) */
+  printable: (list: 'omalovanka' | 'stan') => `/ke-stazeni/${list}.pdf`,
   parents: '/pro-rodice/',
   /** a block of Pro rodiče (ParentsInfo gives each an anchor pro-rodice-<id>) */
   parentsBlock: (id: 'platba' | 'storno') => `/pro-rodice/#pro-rodice-${id}`,

@@ -14,7 +14,8 @@ interface Props {
 }
 
 const { rocniky, seed } = Astro.props;
-const COLORS = ['note-yellow', 'note-sky', 'note-white', 'note-brown'] as const;
+/** the camp's burgundy and white in turns (ADR 0041) */
+const COLORS = ['wine', 'note-white'] as const;
 const PENNANT = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 190" preserveAspectRatio="none"><path d="M3 0 157 2 154 150 80 188 5 151Z"/></svg>')}`;
 /** the string hangs lowest in the middle */
 const sag = (i: number) => {
@@ -42,7 +43,7 @@ const sag = (i: number) => {
               class="years__pennant"
               fill
             >
-              <div class="years__words">
+              <div class:list={['years__words', { 'on-dark': i % 2 === 0 }]}>
                 <p class="years__year">{rok}</p>
                 {tema && <p class="body">{tema}</p>}
               </div>

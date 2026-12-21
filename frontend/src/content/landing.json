@@ -459,25 +459,7 @@
       {
         "id": "stany",
         "nazev": "Stany",
-        "text": "Áčka s podsadou v oblouku kolem louky, v každém dvě lůžka a stolek.",
-        "draft": true
-      },
-      {
-        "id": "ohniste",
-        "nazev": "Ohniště",
-        "text": "Lavice z klád do kruhu. Tady začíná i končí každý táborák.",
-        "draft": true
-      },
-      {
-        "id": "jidelna",
-        "nazev": "Jídelna",
-        "text": "Velký stan s dlouhými stoly. Jíme tu, a když prší, tak si tu i hrajeme.",
-        "draft": true
-      },
-      {
-        "id": "zdravotnice",
-        "nazev": "Zdravotnice",
-        "text": "Její stan najde každé dítě hned první den.",
+        "text": "Áčka s dřevěnou podsadou do podkovy, všechna vchodem dovnitř. V každém dvě lůžka a stolek.",
         "draft": true
       },
       {
@@ -487,9 +469,39 @@
         "draft": true
       },
       {
+        "id": "jidelna",
+        "nazev": "Jídelna",
+        "text": "Velký vojenský stan s dlouhými stoly. Jíme tu, a když prší, tak si tu i hrajeme.",
+        "draft": true
+      },
+      {
+        "id": "kuchyne",
+        "nazev": "Kuchyň",
+        "text": "Dřevěný srub s výdejním okénkem. Pět jídel denně a vždycky kotlík čaje.",
+        "draft": true
+      },
+      {
+        "id": "ohniste",
+        "nazev": "Ohniště",
+        "text": "Kruh z kamenů na mýtině v lese, kolem lavice z klád. Tady začíná i končí každý táborák.",
+        "draft": true
+      },
+      {
+        "id": "typi",
+        "nazev": "Týpí",
+        "text": "Stojí v křoví kousek za stany. Hrajeme si u něj, když zrovna není program.",
+        "draft": true
+      },
+      {
+        "id": "zdravotnice",
+        "nazev": "Zdravotnice",
+        "text": "Její stan najde každé dítě hned první den.",
+        "draft": true
+      },
+      {
         "id": "reka",
         "nazev": "Řeka Svratka",
-        "text": "Za stromy. Děti k ní chodí jen s vedoucími.",
+        "text": "Teče hned za stromy a za ní jezdí vlak, na který se mává. Děti k ní chodí jen s vedoucími.",
         "draft": true
       }
     ],

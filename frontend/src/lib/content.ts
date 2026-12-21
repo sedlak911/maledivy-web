@@ -352,6 +352,12 @@ export function isNavGroup(entry: NavEntry): entry is NavGroup {
   return 'items' in entry;
 }
 
+/** what aria-current says of a menu link: the page itself, or a page under it (an album, an article) */
+export function navCurrent(href: string, here: string): 'page' | 'true' | undefined {
+  if (href === here) return 'page';
+  return href !== '/' && here.startsWith(href) ? 'true' : undefined;
+}
+
 /** The menu of PRODUCT.md § Menu. The year is that of the coming camp (campYear). */
 export function navEntries(year: number): NavEntry[] {
   return [
