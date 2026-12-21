@@ -1,9 +1,10 @@
 ---
-import Woodland from '../components/drawings/Woodland.astro';
 /**
- * The landing page, whole (the underscore keeps it out of the routes; components may not load content): lab/behem-tabora renders it too, with sample data for the block of camp
- * days, so the owner sees what production renders (hero, big sheet, notes).
+ * The landing page, whole (the underscore keeps it out of the routes; components may not load
+ * content): lab/behem-tabora renders it too, with sample data for the block of camp days, so the
+ * owner sees what production renders (hero, big sheet, notes).
  */
+import Woodland from '../components/drawings/Woodland.astro';
 import Hero from '../components/Hero.astro';
 import DayStage from '../components/sections/DayStage.astro';
 import DuringCamp from '../components/sections/DuringCamp.astro';
@@ -95,9 +96,8 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
     {/* the year's ship is a teaser (review P14): it sails before the theme is out */}
     {propShown() && <HeroProp slot="prop" />}
   </Hero>
-  {/* every block a note on the big sheet, leading to its own page (ADR 0016, P35); in the
-      owner's order: what the camp is, the card, the points, a parent's words, the album, the
-      newest news */}
+  {/* notes on the big sheet, each leading to its own page (ADR 0016, P35), and between them the
+      day the scroll plays, the people, the year and the way to apply (order: ADR 0042) */}
   <Sheet class="landing">
     <div class="landing-notes landing-notes--first">
       {/* on the days of the camp only (camp-days.ts); without dates it is not in the page */}

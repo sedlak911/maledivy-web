@@ -79,28 +79,29 @@ test.describe('the big sheet (ADR 0016)', () => {
 test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
   test('the landing lies as notes on the big sheet', async ({ page }) => {
     await open(page);
+    // three groups of notes; the day, the people, the year and the steps lie between them (ADR 0042)
     const s = await page.evaluate((note) => {
-      const grid = document.querySelector('.page-sheet .sheet .landing-notes');
-      if (!grid) return { notes: 0, bare: ['no .landing-notes'] };
+      const grids = [...document.querySelectorAll('.page-sheet .sheet .landing-notes')];
       return {
-        notes: grid.querySelectorAll(note).length,
+        notes: grids.map((grid) => grid.querySelectorAll(note).length),
         // a heading for the reader alone lies nowhere
-        bare: [...grid.querySelectorAll('h2, h3, p')]
+        bare: grids
+          .flatMap((grid) => [...grid.querySelectorAll('h2, h3, p')])
           .filter((el) => !el.matches('.visually-hidden'))
           .filter((el) => !el.closest(`${note}, .event-card`))
           .map((el) => el.textContent!.trim().slice(0, 40)),
       };
     }, NOTE);
     expect(s.bare, 'words lie on a note or the card').toEqual([]);
-    expect(s.notes).toBeGreaterThanOrEqual(6);
+    // the camp beside its card; the four points and the way on; the album and the newest news
+    expect(s.notes).toEqual([1, 5, 2]);
   });
 
   test("the notes come in the owner's order", async ({ page }) => {
     await open(page);
     const s = await page.evaluate((note) => {
-      const grid = document.querySelector('.landing-notes')!;
       // the blocks' own anchors, not those inside them (#prihlaska is the card's)
-      const ids = [...grid.querySelectorAll('[id]')]
+      const ids = [...document.querySelectorAll('.landing-notes [id]')]
         .filter((el) => !el.parentElement!.closest('.landing-notes [id]'))
         .map((el) => el.id);
       const follows = (a: Element, b: Element) =>
@@ -200,14 +201,14 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
     for (const { tone, paper, color } of taped) {
       expect(paper, tone).toBe(true);
       // never sun: yellow is the button's (DESIGN.md § Hardware)
-      expect(color, tone).toMatch(/^var\(--paper-(coral|palm|sea)\)$/);
+      expect(color, tone).toMatch(/^var\(--paper-(wine|palm|sea)\)$/);
       if (tone === 'paper-note--sky') expect(color, 'no sea on a blue note').not.toContain('sea');
     }
-    // the card is a note too, held by one coral strip, as in the prototype
+    // the card is a note too, held by one strip in the camp's burgundy (ADR 0041)
     const card = page.locator('.landing-notes > :has(#termin) .m__fastener--paper');
     await expect(card).toHaveCount(1);
     expect(await card.evaluate((el) => el.style.getPropertyValue('--tape-color').trim())).toBe(
-      'var(--paper-coral)',
+      'var(--paper-wine)',
     );
   });
 
@@ -286,11 +287,6 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
           box: el.getBoundingClientRect(),
           turn: parseFloat(getComputedStyle(el).rotate) || 0,
           name: el.textContent!.trim().slice(0, 20),
-          own: el.classList.contains('news-note')
-            ? 'news'
-            : el.classList.contains('gallery-preview__note')
-              ? 'album'
-              : '',
         }));
         // next to each other: overlapping on one axis and close on the other, where a row of
         // short notes under a tall one leaves more than the grid's gap (160 px; the intro and the
@@ -302,22 +298,21 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
         };
         const out: string[] = [];
         let pairs = 0;
-        const met = new Set<string>();
         notes.forEach((a, i) =>
           notes.slice(i + 1).forEach((b) => {
             if (!near(a.box, b.box)) return;
             pairs++;
-            met.add(a.own).add(b.own);
             if (Math.sign(a.turn) === Math.sign(b.turn)) {
               out.push(`${a.name} ${a.turn}° / ${b.name} ${b.turn}°`);
             }
           }),
         );
-        return { pairs, out, met: [...met] };
+        const turn = (sel: string) =>
+          Math.sign(parseFloat(getComputedStyle(document.querySelector(sel)!).rotate));
+        return { pairs, out, album: turn('.gallery-preview__note'), news: turn('.news-note') };
       }, NOTE);
-      // the album note and the news note take part, or the rule would hold for the rest only
-      if (width === 390) expect(same.met, `${width} px`).toContain('album');
-      if (width === 1440) expect(same.met, `${width} px`).toContain('news');
+      // the album's note and the news stand further apart, with the prints between: still opposite
+      expect(same.album, `${width} px`).toBe(-same.news);
       expect(same.pairs, `${width} px`).toBeGreaterThanOrEqual(4);
       expect(same.out, `${width} px`).toEqual([]);
     }

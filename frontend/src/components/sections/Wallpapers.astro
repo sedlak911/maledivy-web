@@ -76,8 +76,15 @@ const pixels = (image: ImageMetadata) =>
 <style>
   @layer components {
     .wallpapers {
+      /* two large pictures: "lazy" alone fetches them with the first view of a phone, two and a half
+         screens ahead; skipped until the page comes near, they wait. The padding is room for the
+         prints' lean and shadow, which the skipping clips. */
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 56rem;
       display: grid;
       gap: var(--space-m);
+      margin: calc(-1 * var(--space-m));
+      padding: var(--space-m);
     }
 
     .wallpapers__list {

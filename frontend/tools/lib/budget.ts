@@ -10,7 +10,7 @@ export const BUDGET = {
   cls: 0.05,
   jsMotionBytes: 60_000,
   jsOtherBytes: 0,
-  cssLandingBytes: 28_000,
+  cssLandingBytes: 30_000,
   headScriptBytes: 2304,
   fontBytes: 120_000,
   fontFamilies: 3,

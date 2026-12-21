@@ -168,9 +168,9 @@ test.describe('the gallery', () => {
         .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
 
     const [first, second, third] = [
-      '/galerie/tabor-2026/sample-instax/',
-      '/galerie/tabor-2026/sample-drone/',
-      '/galerie/tabor-2026/sample-gopro/',
+      '/galerie/tabor-2026/reka-v-mlze/',
+      '/galerie/tabor-2026/les-rano/',
+      '/galerie/tabor-2026/mlha-nad-lesy/',
     ];
     await open(page, second);
     await expect(page.locator('h1')).toHaveCount(1);
@@ -179,8 +179,9 @@ test.describe('the gallery', () => {
     await open(page, first);
     expect(await links()).toEqual(['/galerie/tabor-2026/', second]);
 
-    await open(page, third);
-    expect(await links()).toEqual([second, '/galerie/tabor-2026/']);
+    const last = '/galerie/tabor-2026/hvezdy-nad-stromy/';
+    await open(page, last);
+    expect(await links()).toEqual(['/galerie/tabor-2026/ohen-v-noci/', '/galerie/tabor-2026/']);
   });
 
   test('publishing another photo keeps every address', async ({ page }) => {
@@ -235,18 +236,19 @@ test.describe('the gallery', () => {
 
   test('the photo lifts by a shared name', async ({ page }) => {
     const all = [
-      'foto-tabor-2026-sample-instax',
-      'foto-tabor-2026-sample-drone',
-      'foto-tabor-2026-sample-gopro',
+      'foto-tabor-2026-reka-v-mlze',
+      'foto-tabor-2026-les-rano',
+      'foto-tabor-2026-mlha-nad-lesy',
     ];
     await open(page, '/galerie/tabor-2026/');
-    expect(await names(page)).toEqual(all);
+    expect((await names(page)).slice(0, 3)).toEqual(all);
 
-    await open(page, '/galerie/tabor-2026/sample-drone/');
-    expect(await names(page)).toEqual(['foto-tabor-2026-sample-drone']);
+    await open(page, '/galerie/tabor-2026/les-rano/');
+    expect(await names(page)).toEqual(['foto-tabor-2026-les-rano']);
 
+    // the shelf shows a print of the album, by the same name
     await open(page);
-    expect(await names(page)).toEqual(all);
+    for (const name of await names(page)) expect(name).toMatch(/^foto-tabor-\d{4}-/);
   });
 
   test('going to a photo really runs the transition', async ({ page }) => {
@@ -258,7 +260,7 @@ test.describe('the gallery', () => {
     });
     await open(page, '/galerie/tabor-2026/');
     await page.locator('.files .m__link').nth(1).click();
-    await page.waitForURL('**/galerie/tabor-2026/sample-drone/');
+    await page.waitForURL('**/galerie/tabor-2026/les-rano/');
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { ran?: boolean }).ran))
       .toBe(true);
@@ -274,14 +276,14 @@ test.describe('the gallery', () => {
     });
     await open(page, '/galerie/tabor-2026/');
     await page.locator('.files .m__link').nth(1).click();
-    await page.waitForURL('**/galerie/tabor-2026/sample-drone/');
+    await page.waitForURL('**/galerie/tabor-2026/les-rano/');
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { ran?: boolean }).ran))
       .toBe(false);
   });
 
   test('its only script is the arrow keys, and the page is whole without it', async ({ page }) => {
-    await open(page, '/galerie/tabor-2026/sample-drone/');
+    await open(page, '/galerie/tabor-2026/les-rano/');
     const scripts = await page.evaluate(() =>
       [...document.scripts].map((script) => script.getAttribute('src')),
     );
@@ -293,7 +295,7 @@ test.describe('the gallery', () => {
   });
 
   test('alt is there and the shadow is static', async ({ page }) => {
-    await open(page, '/galerie/tabor-2026/sample-drone/');
+    await open(page, '/galerie/tabor-2026/les-rano/');
     const photo = page.locator('main .m.lift-5');
     await expect(photo).toHaveCount(1);
     await expect(photo).toHaveClass(/static/);
@@ -303,7 +305,7 @@ test.describe('the gallery', () => {
 
   test('the photo fits on a laptop screen', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/galerie/tabor-2026/sample-drone/');
+    await open(page, '/galerie/tabor-2026/les-rano/');
     const bottom = await page
       .locator('main .m.lift-5')
       .evaluate((el) => el.getBoundingClientRect().bottom);

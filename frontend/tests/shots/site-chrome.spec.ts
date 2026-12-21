@@ -567,7 +567,8 @@ test.describe('the top of the page', () => {
   }) => {
     test.skip(!preparing, 'the camp is past its preparation; ctaFor has the other states');
     await open(page);
-    await expect(page.locator('#termin')).toContainText('Termín upřesníme');
+    // the date is made up and says so (ADR 0038)
+    await expect(page.locator('#termin [data-ukazka]').first()).toHaveText('ukázka');
     const card = page.locator('#prihlaska .paper-button');
     await expect(card).toHaveText('Zeptat se na termín');
     await expect(card).toHaveAttribute('href', '/kontakty/');
@@ -615,9 +616,11 @@ test.describe('the top of the page', () => {
         const top = document.querySelector('.sheet')!.getBoundingClientRect().top;
         window.scrollTo({ top: top + window.scrollY, behavior: 'instant' });
       });
+      // what the card shows: until the owner gives a date and a price, the marked samples
+      const sample = camp.ukazka ?? {};
       for (const text of [
-        plain(formatTermin(camp.od, camp.do)),
-        plain(formatKc(camp.cena.castka)),
+        plain(formatTermin(camp.od ?? sample.od, camp.do ?? sample.do)),
+        plain(formatKc(sample.cena ?? camp.cena.castka)),
         site.kontakt.jmeno,
       ]) {
         const box = await page.evaluate((wanted) => {
@@ -637,6 +640,39 @@ test.describe('the top of the page', () => {
       }
     });
   }
+
+  test("the button's words sit in the middle of it (R4)", async ({ page }) => {
+    for (const path of ['/', '/kontakty/']) {
+      await openWithBar(page, path);
+      const off = await page.locator('.site-nav__cta').evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const words = [...range.getClientRects()].filter((r) => r.width > 0 && r.height < 40);
+        const text = words.reduce((a, b) => (b.width > a.width ? b : a));
+        const box = el.getBoundingClientRect();
+        return text.top + text.height / 2 - (box.top + box.height / 2);
+      });
+      expect(Math.abs(off), path).toBeLessThanOrEqual(3);
+    }
+  });
+
+  test("the footer's shore lies over the sheet, not under it (R8)", async ({ page }) => {
+    for (const path of ['/', '/kontakty/']) {
+      await open(page, path);
+      const top = await page.evaluate(() => {
+        const footer = document.querySelector('.site-footer')!;
+        const shore = footer.querySelector('.site-footer__shore')!.getBoundingClientRect();
+        const sheet = document.querySelector('.page-sheet')!;
+        const z = (el: Element) => Number(getComputedStyle(el).zIndex) || 0;
+        return {
+          reaches: shore.top < footer.getBoundingClientRect().top - 8,
+          // of two pieces on the same level the later one, the footer, lies over
+          over: z(footer) >= z(sheet),
+        };
+      });
+      expect(top, path).toEqual({ reaches: true, over: true });
+    }
+  });
 
   test('there is one h1 and it is the logo', async ({ page }) => {
     await open(page);
@@ -691,8 +727,9 @@ test.describe('the top of the page', () => {
 
   test('a draft says it is a draft', async ({ page }) => {
     await open(page, '/lab/sections/');
-    await expect(page.locator('[data-card="navrh"]')).toContainText('Návrh, čeká na potvrzení');
-    await expect(page.locator('[data-card="otevrene"]')).not.toContainText('Návrh');
+    // the mark is for the build check, the words for the whole page are in the footer (ADR 0038)
+    await expect(page.locator('[data-card="navrh"] [data-draft]')).not.toHaveCount(0);
+    await expect(page.locator('[data-card="otevrene"] [data-draft]')).toHaveCount(0);
   });
 
   test('a quote is on the page only when a reference exists', async ({ page }) => {

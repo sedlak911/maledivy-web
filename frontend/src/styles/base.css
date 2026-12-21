@@ -1,5 +1,57 @@
 /* Base layer: reset, the big sheet, typographic roles, focus; then the utilities. Tokens come from
    tokens*.css. */
+
+/* What stands in for Nunito until its file comes, as wide as Nunito in Czech, so the lines break
+   the same and nothing on the page shifts (tests/shots/site.spec.ts measures it). Astro reckons
+   the widths from English, which made the words 2 % and the bold ones 6 % too narrow. The heights
+   are Nunito's own, 1.011 and 0.353 em, over the size. Its digits are wider than the letters, so a
+   line with a date and a time has faces of its own. */
+@font-face {
+  font-family: 'Nunito fallback: Arial';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial');
+  size-adjust: 99.6%;
+  ascent-override: 101.5%;
+  descent-override: 35.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Nunito fallback: Arial';
+  font-style: normal;
+  font-weight: 700;
+  src: local('Arial Bold');
+  size-adjust: 96.9%;
+  ascent-override: 104.3%;
+  descent-override: 36.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Nunito fallback: Arial';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial');
+  size-adjust: 107.9%;
+  ascent-override: 93.7%;
+  descent-override: 32.7%;
+  line-gap-override: 0%;
+  unicode-range: U+30-39;
+}
+
+@font-face {
+  font-family: 'Nunito fallback: Arial';
+  font-style: normal;
+  font-weight: 700;
+  src: local('Arial Bold');
+  size-adjust: 107.9%;
+  ascent-override: 93.7%;
+  descent-override: 32.7%;
+  line-gap-override: 0%;
+  unicode-range: U+30-39;
+}
+
 @layer base {
   *,
   *::before,

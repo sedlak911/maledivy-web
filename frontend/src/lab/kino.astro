@@ -22,6 +22,6 @@ const photos = album.photos.map((foto) => ({ foto, image: photoFor(foto.soubor) 
   <Sheet>
     <h1 class="display-lg">{album.nazev}</h1>
     <ModeTabs album={album.key} active="kino" />
-    <Cinema album={album.key} photos={photos} />
+    <Cinema album={album.key} nazev={album.nazev} photos={photos} />
   </Sheet>
 </Layout>

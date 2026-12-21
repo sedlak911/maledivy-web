@@ -4,8 +4,14 @@
  * keys and buttons, the end of the curtains' way, the time of a photo) and draws the result.
  *
  *   idle ── play ──▶ opening ── opened ──▶ playing ⇄ paused (pause, resume)
- *     ▲                                       │
- *     └── closed ── closing ◀──── leave ──────┘   (leave from opening, playing or paused)
+ *     ▲                                       │  ▲
+ *     │                       after the last ─┤  └─ play, prev
+ *     │                                       ▼  │
+ *     └── closed ── closing ◀──── leave ───── end      (leave from any phase of the show)
+ *
+ * The show has a beginning and an end (ADR 0046): while it opens the screen says what is on, next
+ * goes straight to the first photo, and after the last one comes the card „Konec“, not the first
+ * photo again.
  *
  * `still` is reduced motion (the system's or Animace off): nothing may move by itself, so there are
  * no curtains to wait for (play goes straight to playing, leave straight to idle), no tick moves
@@ -22,7 +28,7 @@ export const SPEED: Interval = 5;
 export const PHOTO_WAIT_MS = 10_000;
 
 export type Show = {
-  phase: 'idle' | 'opening' | 'playing' | 'paused' | 'closing';
+  phase: 'idle' | 'opening' | 'playing' | 'paused' | 'end' | 'closing';
   /** the photo on the screen, from 0 */
   at: number;
   /** how many photos the album has */
@@ -45,33 +51,35 @@ export type ShowEvent =
   | { type: 'closed' }
   | { type: 'speed'; interval: Show['interval'] };
 
-/** the photo `by` places on, round the album: after the last one comes the first */
-function around(show: Show, by: 1 | -1): Show {
-  if (show.count < 2) return show;
-  return { ...show, at: (show.at + by + show.count) % show.count };
+/** one photo on; after the last one the show is over */
+function on(show: Show): Show {
+  return show.at + 1 < show.count ? { ...show, at: show.at + 1 } : { ...show, phase: 'end' };
 }
 
 export function step(show: Show, event: ShowEvent): Show {
   const { phase } = show;
   /** the curtains are open and a photo is on the screen */
-  const on = phase === 'playing' || phase === 'paused';
+  const running = phase === 'playing' || phase === 'paused';
   switch (event.type) {
     case 'play':
+      if (phase === 'end') return { ...show, phase: 'playing', at: 0 };
       return phase === 'idle'
         ? { ...show, phase: show.still ? 'playing' : 'opening', at: 0 }
         : show;
     case 'opened':
       return phase === 'opening' ? { ...show, phase: 'playing' } : show;
     case 'tick':
-      return phase === 'playing' && !show.still ? around(show, 1) : show;
+      return phase === 'playing' && !show.still ? on(show) : show;
     case 'pause':
       return phase === 'playing' && !show.still ? { ...show, phase: 'paused' } : show;
     case 'resume':
       return phase === 'paused' && !show.still ? { ...show, phase: 'playing' } : show;
     case 'next':
-      return on ? around(show, 1) : show;
+      if (phase === 'opening') return { ...show, phase: 'playing' };
+      return running ? on(show) : show;
     case 'prev':
-      return on ? around(show, -1) : show;
+      if (phase === 'end') return { ...show, phase: 'playing' };
+      return running && show.at > 0 ? { ...show, at: show.at - 1 } : show;
     case 'leave':
       if (phase === 'idle') return show;
       if (show.still) return { ...show, phase: 'idle' };

@@ -6,23 +6,72 @@
     "externi": "https://www.rajce.idnes.cz/dtmaledivy/album/tabor-2026",
     "fotky": [
       {
-        "soubor": "sample-instax.jpg",
+        "soubor": "reka-v-mlze.jpg",
         "ramecek": "instax",
-        "alt": "Ukázka: západ slunce nad mořem",
+        "alt": "Ukázka: ranní mlha nad řekou mezi zalesněnými břehy",
         "popisek": "Ukázka",
         "draft": true
       },
       {
-        "soubor": "sample-drone.jpg",
-        "ramecek": "instax",
-        "alt": "Ukázka: tábořiště z výšky",
+        "soubor": "les-rano.jpg",
+        "ramecek": "classic",
+        "alt": "Ukázka: ranní paprsky mezi kmeny, vzadu stojí stan",
         "popisek": "Ukázka",
         "draft": true
       },
       {
-        "soubor": "sample-gopro.jpg",
+        "soubor": "mlha-nad-lesy.jpg",
+        "ramecek": "classic",
+        "alt": "Ukázka: mlha se válí nad podzimním lesem",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "potok-v-lese.jpg",
         "ramecek": "instax",
-        "alt": "Ukázka: akce ve vodě",
+        "alt": "Ukázka: kamenitá říčka teče jehličnatým lesem",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "muchomurka.jpg",
+        "ramecek": "classic",
+        "alt": "Ukázka: dvě muchomůrky červené vedle kapradí",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "lesni-cesta.jpg",
+        "ramecek": "classic",
+        "alt": "Ukázka: lesní cesta vede k zlatému světlu",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "jiskry-z-ohne.jpg",
+        "ramecek": "instax",
+        "alt": "Ukázka: z ohniště obloženého kameny stoupají v šeru lesa jiskry",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "hranice-ohne.jpg",
+        "ramecek": "classic",
+        "alt": "Ukázka: hoří hranice z polen postavených do jehlanu",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "ohen-v-noci.jpg",
+        "ramecek": "classic",
+        "alt": "Ukázka: plameny táboráku šlehají do tmy",
+        "popisek": "Ukázka",
+        "draft": true
+      },
+      {
+        "soubor": "hvezdy-nad-stromy.jpg",
+        "ramecek": "instax",
+        "alt": "Ukázka: mléčná dráha nad korunami stromů",
         "popisek": "Ukázka",
         "draft": true
       }

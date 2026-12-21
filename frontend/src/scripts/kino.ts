@@ -44,6 +44,8 @@ import { SETTINGS_MOTION_EVENT } from './motion-toggle';
 const CALM_MS = 3000;
 /** a mouse that only trembles has not moved */
 const TREMOR_PX = 4;
+/** a finger has to travel this far for a swipe */
+const SWIPE_PX = 48;
 /** a speed the desk offers, read from a radio's value */
 const speedOf = (value: string | undefined): Interval | undefined =>
   SPEEDS.find((speed) => String(speed) === value);
@@ -126,9 +128,9 @@ export function initCinema(doc: Document): void {
     matches(box, ':has(:focus-visible)') ||
     deskOpen();
 
-  /** how long the curtains take, as the styles say: the one place it is written */
-  const curtainsMs = () => {
-    const value = win.getComputedStyle(hall).getPropertyValue('--cinema-draw').trim();
+  /** how long the curtains take, and the title after them: the styles are the one place it is written */
+  const styledMs = (name: string) => {
+    const value = win.getComputedStyle(hall).getPropertyValue(name).trim();
     const ms = parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
     return Number.isFinite(ms) ? ms : 0;
   };
@@ -138,7 +140,7 @@ export function initCinema(doc: Document): void {
 
   /** the picture of the photo after this one, if it has not arrived (or failed) yet */
   const pending = () => {
-    const img = photos[(show.at + 1) % photos.length]?.querySelector('img');
+    const img = photos[show.at + 1]?.querySelector('img');
     return img && !img.complete ? img : undefined;
   };
 
@@ -153,11 +155,14 @@ export function initCinema(doc: Document): void {
         ? 'opened'
         : show.phase === 'closing'
           ? 'closed'
-          : show.phase === 'playing' && !show.still && show.count > 1
+          : show.phase === 'playing' && !show.still
             ? 'tick'
             : undefined;
     if (!next) return;
-    const ms = next === 'tick' ? show.interval * 1000 : curtainsMs();
+    const ms =
+      next === 'tick'
+        ? show.interval * 1000
+        : styledMs('--cinema-draw') + (next === 'opened' ? styledMs('--cinema-title') : 0);
     timer = win.setTimeout(() => {
       timer = 0;
       const img = next === 'tick' ? pending() : undefined;
@@ -181,6 +186,27 @@ export function initCinema(doc: Document): void {
     }, ms);
   };
 
+  /** the slow way nearer to the photo on the screen, held while the show is paused */
+  const nearing = (li: HTMLElement | undefined) =>
+    (li?.querySelector('img')?.getAnimations() ?? []).filter(
+      (move) => (move as CSSTransition).transitionProperty === 'scale',
+    );
+  /** what the photo on the screen brings into the hall: its light, and the camera coming nearer */
+  const light = () => {
+    const li = photos[show.at];
+    const running = show.phase === 'playing' || show.phase === 'paused';
+    hall.style.setProperty('--cinema-stay', `${show.interval}s`);
+    hall.style.setProperty('--cinema-at', String(show.count > 1 ? show.at / (show.count - 1) : 1));
+    const colour = running ? li?.style.getPropertyValue('--cinema-light') : '';
+    if (colour) hall.style.setProperty('--cinema-light', colour);
+    else hall.style.removeProperty('--cinema-light');
+    if (show.phase === 'playing' && !show.still && li) li.dataset.near = '';
+    for (const move of nearing(li)) {
+      if (show.phase === 'paused') move.pause();
+      else move.play();
+    }
+  };
+
   /** the hall as the show is now; `before` is how it was */
   const draw = (before: Show) => {
     hall.dataset.show = show.phase;
@@ -191,19 +217,27 @@ export function initCinema(doc: Document): void {
         if (i === show.at) li.dataset.shown = 'now';
         else if (i === before.at && before.phase !== 'idle') li.dataset.shown = 'was';
         else delete li.dataset.shown;
+        if (!li.dataset.shown || i === show.at) delete li.dataset.near;
       }
       // the next photo comes before its turn, and only it
-      const count = photos.length;
-      const next = photos[(show.at + 1) % count]?.querySelector('img');
-      if (next && count > 1) next.loading = 'eager';
-      // after a step back the one before the new place, wrapping round
-      if (before.phase !== 'idle' && count > 2 && show.at === (before.at + count - 1) % count) {
-        const prev = photos[(show.at + count - 1) % count]?.querySelector('img');
+      const next = photos[show.at + 1]?.querySelector('img');
+      if (next) next.loading = 'eager';
+      // after a step back the one before the new place
+      if (before.phase !== 'idle' && show.at === before.at - 1) {
+        const prev = photos[show.at - 1]?.querySelector('img');
         if (prev) prev.loading = 'eager';
       }
     }
+    light();
+    const waits = show.phase === 'paused' || show.phase === 'end';
     for (const words of box.querySelectorAll<HTMLElement>('[data-when]')) {
-      words.hidden = (words.dataset.when === 'paused') !== (show.phase === 'paused');
+      words.hidden = (words.dataset.when === 'paused') !== waits;
+    }
+    // the end offers to play it again; what had the focus of a key goes there
+    if (show.phase === 'end' && before.phase !== 'end') {
+      hall.querySelector<HTMLElement>('.cinema__again button')?.focus({ preventScroll: true });
+    } else if (before.phase === 'end' && doc.activeElement?.closest('.cinema__card')) {
+      hall.focus({ preventScroll: true });
     }
     // the show waits for the visitor anyway: nothing to pause
     if (show.still && toggle && toggle === doc.activeElement) {
@@ -238,7 +272,10 @@ export function initCinema(doc: Document): void {
       hall.dataset.show = 'idle';
       delete hall.dataset.controls;
       hall.removeAttribute('tabindex');
-      for (const li of photos) delete li.dataset.shown;
+      for (const li of photos) {
+        delete li.dataset.shown;
+        delete li.dataset.near;
+      }
       box.hidden = true;
       play.hidden = false;
       reel.tabIndex = 0;
@@ -313,9 +350,16 @@ export function initCinema(doc: Document): void {
 
   /** what Tab goes round while the show plays: the controls shown, and the speed in an open desk */
   const tabbable = () =>
-    [...box.querySelectorAll<HTMLElement>('.cinema__bar button, input:checked')].filter(
-      (el) => !el.closest('[hidden]') && (el.tagName === 'BUTTON' || deskOpen()),
-    );
+    [
+      ...(show.phase === 'end'
+        ? hall.querySelectorAll<HTMLElement>('.cinema__card--end button')
+        : []),
+      ...box.querySelectorAll<HTMLElement>('.cinema__bar button, input:checked'),
+    ].filter((el) => !el.closest('[hidden]') && (el.tagName === 'BUTTON' || deskOpen()));
+
+  /** what the one button for it, and Space, do now */
+  const toggled = () =>
+    show.phase === 'end' ? 'play' : show.phase === 'paused' ? 'resume' : 'pause';
 
   const onKey = (event: KeyboardEvent) => {
     if (show.phase === 'idle') return;
@@ -327,7 +371,7 @@ export function initCinema(doc: Document): void {
         // a control takes its own press
         if (target?.closest('button, input')) return;
         event.preventDefault();
-        dispatch({ type: show.phase === 'paused' ? 'resume' : 'pause' });
+        dispatch({ type: toggled() });
         return;
       case 'ArrowLeft':
       case 'ArrowRight':
@@ -361,9 +405,10 @@ export function initCinema(doc: Document): void {
   };
 
   play.addEventListener('click', start);
-  box.addEventListener('click', (event) => {
+  hall.addEventListener('click', (event) => {
     const action = (event.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action;
-    if (action === 'toggle') dispatch({ type: show.phase === 'paused' ? 'resume' : 'pause' });
+    if (action === 'toggle') dispatch({ type: toggled() });
+    else if (action === 'again') dispatch({ type: 'play' });
     else if (action === 'prev' || action === 'next' || action === 'leave')
       dispatch({ type: action });
     else if (action === 'sound' && speaker) {
@@ -377,6 +422,34 @@ export function initCinema(doc: Document): void {
     if (interval) dispatch({ type: 'speed', interval });
   });
   doc.addEventListener('keydown', onKey);
+
+  // a finger turns the photos, and drawn down it leaves
+  let touch: { x: number; y: number } | undefined;
+  hall.addEventListener(
+    'touchstart',
+    (event) => {
+      const [first] = event.touches;
+      const aside = event.target instanceof Element && event.target.closest('button, input, label');
+      touch =
+        first && event.touches.length === 1 && !aside
+          ? { x: first.clientX, y: first.clientY }
+          : undefined;
+    },
+    { passive: true },
+  );
+  hall.addEventListener(
+    'touchend',
+    (event) => {
+      const [last] = event.changedTouches;
+      if (!touch || !last || show.phase === 'idle') return;
+      const [x, y] = [last.clientX - touch.x, last.clientY - touch.y];
+      touch = undefined;
+      if (Math.abs(x) >= SWIPE_PX && Math.abs(x) > 1.6 * Math.abs(y)) {
+        dispatch({ type: x < 0 ? 'next' : 'prev' });
+      } else if (y >= 2 * SWIPE_PX && y > 1.6 * Math.abs(x)) dispatch({ type: 'leave' });
+    },
+    { passive: true },
+  );
 
   // the controls come as a player's do
   doc.addEventListener(

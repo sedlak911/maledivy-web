@@ -103,6 +103,29 @@ function scatter(count: number, seed: number): [x: number, y: number, r: number]
   return Array.from({ length: count }, () => [next(), next(), next()]);
 }
 
+/** a little palm for the map, its foot at (x, y) */
+const palm = (x: number, y: number, k: number): Piece[] => {
+  const p = (dx: number, dy: number) => `${n(x + dx * k)} ${n(y - dy * k)}`;
+  return [
+    {
+      fill: C.wood,
+      d: `M${p(-1, 0)}Q${p(0, 7)} ${p(2, 13)}L${p(3.6, 12.6)}Q${p(1.6, 6)} ${p(1.4, 0)}Z`,
+    },
+    {
+      fill: C.palmDark,
+      d: `M${p(3, 13)}Q${p(-4, 18)} ${p(-8, 11)}Q${p(-3, 13)} ${p(3, 13)}Q${p(1, 21)} ${p(-4, 21)}Q${p(4, 23)} ${p(3, 13)}Q${p(9, 21)} ${p(13, 15)}Q${p(8, 15)} ${p(3, 13)}Q${p(11, 12)} ${p(11, 6)}Q${p(8, 11)} ${p(3, 13)}Z`,
+    },
+  ];
+};
+/** the crest of a wave with its water under it, thinning out downwards */
+const crest = (d: string, top: string, bottom: string) =>
+  svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${top}"/><stop offset="1" stop-color="${bottom}" stop-opacity="0"/></linearGradient></defs><path fill="url(#g)" d="${d}"/></svg>`,
+  );
+const FRONT = 'M0 44C70 14 170 62 280 30S470 58 590 26 750 52 800 30V200H0Z';
+/** cut in short arcs, as the sea of a paper theatre */
+const SCALLOPS = `M0 40${'q25-34 50 0'.repeat(16)}V200H0Z`;
+
 const flat = (fill: string) =>
   svgUri(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" preserveAspectRatio="none"><rect width="8" height="8" fill="${fill}"/></svg>`,
@@ -168,9 +191,24 @@ export const art = {
   ]),
   waveBack: cut('0 0 800 200', [{ fill: C.lagoon, d: WAVE }], { stretch: true, shadow: 0 }),
   /** the near tone: a wave in front of the hull, thinning out below so the deep shows through */
-  waveFront: svgUri(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${C.sea}"/><stop offset="1" stop-color="${C.lagoon}" stop-opacity="0"/></linearGradient></defs><path fill="url(#g)" d="M0 44C70 14 170 62 280 30S470 58 590 26 750 52 800 30V200H0Z"/></svg>`,
-  ),
+  waveFront: crest(FRONT, C.sea, C.lagoon),
+  /** two rows of cut waves nearer than the ship: they fill the foot of the picture */
+  swellNear: crest(SCALLOPS, C.lagoon, C.deep),
+  swellNearest: crest(SCALLOPS, '#2F6E8A', C.abyss),
+  /** the same sea without the sun: laid over the day's when the night comes */
+  waveBackNight: cut('0 0 800 200', [{ fill: C.navy, d: WAVE }], { stretch: true, shadow: 0 }),
+  waveFrontNight: crest(FRONT, C.deep, C.navy),
+  waterNight: fade([
+    [0, C.abyss, 0],
+    [0.12, C.abyss, 0.9],
+    [1, C.abyss, 0.9],
+  ]),
+  /** over the near waves, thin enough for their cut edges to show */
+  swellNight: fade([
+    [0, C.abyss, 0],
+    [0.3, C.abyss, 0.5],
+    [1, C.abyss, 0.8],
+  ]),
   shipMerchant: cut(SHIP_BOX, [
     { fill: C.moon, d: SAILS },
     { fill: C.woodDark, d: RIG },
@@ -197,6 +235,19 @@ export const art = {
       { fill: C.sun, d: 'M50 40 56 54 66 64 64 84 52 100 38 96 32 80 36 66 44 56Z' },
     ],
     { shadow: 0 },
+  ),
+  /** sparks over the fire */
+  embers: svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${scatter(34, 41)
+      .map(
+        ([x, y, r]) =>
+          `<path fill="${r > 0.5 ? C.sun : C.coral}" d="M${n(x * 196)} ${n(y * 196)}l${n(1.6 + r * 2)}-1 1 ${n(1.6 + r * 2)}-${n(1.6 + r * 2)} 1Z"/>`,
+      )
+      .join('')}</svg>`,
+  ),
+  /** the last light from above, in shafts */
+  rays: svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.sea}" stop-opacity=".34"/><stop offset="1" stop-color="${C.sea}" stop-opacity="0"/></linearGradient></defs><path fill="url(#g)" d="M40 0H96L30 300H-60ZM140 0H176L150 300H70ZM220 0H300L320 300H210ZM340 0H372L440 300H380Z"/></svg>`,
   ),
   /** the brand: a P in a ring, pressed in red */
   brand: svgUri(
@@ -365,30 +416,50 @@ export const art = {
     ],
     { shadow: 1 },
   ),
-  island: (seed: 0 | 1) =>
+  /** the islands of the map: 0 theirs, 1 the port with its roofs, 2 and 3 small ones */
+  island: (which: 0 | 1 | 2 | 3) =>
     cut(
       '0 0 200 140',
-      seed === 0
-        ? [
-            {
-              fill: C.sand,
-              d: 'M14 84C10 40 56 12 104 16S192 44 186 90 136 132 86 128 18 118 14 84Z',
-            },
-            {
-              fill: C.palm,
-              d: 'M44 80C42 52 70 36 102 38S160 56 156 84 122 110 90 108 46 102 44 80Z',
-            },
-          ]
-        : [
-            {
-              fill: C.sand,
-              d: 'M24 70C28 34 70 20 112 26S180 60 170 96 110 126 70 118 20 104 24 70Z',
-            },
-            {
-              fill: C.palmDark,
-              d: 'M56 70C60 48 86 40 112 44S150 66 144 88 108 104 84 100 52 90 56 70Z',
-            },
-          ],
+      {
+        0: [
+          {
+            fill: C.sand,
+            d: 'M14 84C10 40 56 12 104 16S192 44 186 90 136 132 86 128 18 118 14 84Z',
+          },
+          {
+            fill: C.palm,
+            d: 'M34 82C32 48 66 30 102 32S166 54 162 86 124 114 88 112 36 106 34 82Z',
+          },
+          { fill: C.palmDark, d: 'M60 84 84 46 100 66 112 52 140 86Q100 98 60 84Z' },
+          { fill: C.moon, d: 'M84 46 92 56 86 60 78 56Z' },
+          ...palm(52, 100, 1.5),
+          ...palm(146, 104, 1.7),
+        ],
+        1: [
+          {
+            fill: C.sand,
+            d: 'M24 70C28 34 70 20 112 26S180 60 170 96 110 126 70 118 20 104 24 70Z',
+          },
+          {
+            fill: C.palmDark,
+            d: 'M50 66C54 42 84 34 114 38S158 64 152 88 110 106 82 102 46 90 50 66Z',
+          },
+          { fill: C.moon, d: 'M74 74H92V90H74ZM100 66H124V86H100ZM88 84H104V98H88Z' },
+          { fill: C.coral, d: 'M71 75 83 64 95 75ZM97 67 112 54 127 67ZM85 85 96 76 107 85Z' },
+          { fill: C.wood, d: 'M30 84 8 96 10 100 34 90ZM40 98 24 114 28 116 46 102Z' },
+          ...palm(140, 84, 1.5),
+          ...palm(62, 66, 1.3),
+        ],
+        2: [
+          { fill: C.sand, d: 'M46 84C52 56 92 50 124 60S160 98 130 108 42 112 46 84Z' },
+          ...palm(82, 92, 2.6),
+          ...palm(110, 98, 2),
+        ],
+        3: [
+          { fill: C.stone, d: 'M52 104 66 62 84 78 100 40 120 74 134 66 150 104Q100 116 52 104Z' },
+          { fill: C.moon, d: 'M100 40 108 55 100 60 94 53Z' },
+        ],
+      }[which],
       { shadow: 2.4 },
     ),
   /** the ship from above, as a map draws it */
@@ -399,6 +470,10 @@ export const art = {
       { fill: C.char, d: 'M8 44H52V52H8ZM10 72H50V80H10Z' },
     ],
     { shadow: 2 },
+  ),
+  /** the frame of the map: two lines and a rose in each corner stay the same on any window */
+  mapFrame: svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="${C.wood}"><path stroke-width="5" vector-effect="non-scaling-stroke" d="M1 1H99V99H1Z"/><path stroke-width="1.5" vector-effect="non-scaling-stroke" d="M2.2 2.6H97.8V97.4H2.2Z"/><path stroke-width="1" stroke-dasharray="1 9" stroke-linecap="round" opacity=".7" vector-effect="non-scaling-stroke" d="M2 34H98M2 66H98M34 2V98M66 2V98"/></svg>`,
   ),
   compass: cut('0 0 100 100', [{ fill: C.sun, d: COMPASS, evenodd: true }], { shadow: 1.4 }),
   cross: svgUri(
@@ -411,14 +486,21 @@ export const art = {
         .map(([x, y]) => `${x},${y}`)
         .join(
           ' ',
-        )}" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 7" vector-effect="non-scaling-stroke"/></svg>`,
+        )}" fill="none" stroke="${C.wine}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.1 10" vector-effect="non-scaling-stroke"/></svg>`,
     ),
 };
 
-/** the course on the map in per cent of the map: from where the sea scene shrinks to, to the X */
+/**
+ * the course on the map in per cent of the map: from where the sea scene shrinks to, in one long
+ * swing past the serpent to the X
+ */
 export const ROUTE = [
-  [30, 50],
-  [44, 40],
-  [58, 52],
-  [74, 34],
+  [26, 40],
+  [33, 47],
+  [41, 50],
+  [49, 47],
+  [56, 40],
+  [63, 34],
+  [70, 32],
+  [76, 33],
 ] as const;

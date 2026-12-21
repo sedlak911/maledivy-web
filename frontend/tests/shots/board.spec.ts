@@ -6,8 +6,6 @@ import type { ArticleData } from '../../src/lib/schemas';
 import { pragueDay } from '../../src/lib/format';
 import { routes } from '../../src/lib/routes';
 
-const cs = JSON.parse(readFileSync('src/i18n/cs.json', 'utf8'));
-
 /**
  * The camp board (P26, plan 3D): a cardboard board, the articles pinned to it as notes, the events
  * as posters, the galleries as piles of prints. First against the lab's own hand-written pieces,
@@ -27,13 +25,39 @@ test('every piece on the board casts the shadow of one lift', async ({ page }) =
   for (const cast of pieces) expect(cast).toEqual(['cast-1']);
 });
 
-test('a draft pile says it is a draft', async ({ page }) => {
+test('a year opens with a strip of its own, and one kind of news alone has none', async ({
+  page,
+}) => {
+  await page.goto('/aktuality/');
+  // the board of the news: every year once, from the newest, each over the pieces of its year
+  const news = page.locator('.board:has(.board__filter)').first();
+  const years = (await news.locator('.board__year').allTextContents()).map((y) => Number(y.trim()));
+  expect(years.length).toBeGreaterThanOrEqual(2);
+  expect([...new Set(years)].sort((a, b) => b - a)).toEqual(years);
+  const paper = await news
+    .locator('.board__year')
+    .first()
+    .evaluate((el) => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--paper-wine)';
+      el.append(probe);
+      const wine = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(el).backgroundColor === wine;
+    });
+  expect(paper, "the camp's burgundy").toBe(true);
+  await news.locator('input[value="fotky"]').check({ force: true });
+  await expect(news.locator('.board__year').first()).toBeHidden();
+  await news.locator('input[value="vse"]').check({ force: true });
+  await expect(news.locator('.board__year').first()).toBeVisible();
+});
+
+test('a draft pile carries the mark of a draft', async ({ page }) => {
   await open(page);
   const piles = page.locator('#hromadky .board-prints');
   const drafts = piles.filter({ has: page.locator('[data-draft]') });
   await expect(drafts).toHaveCount(1);
-  await expect(drafts.locator('[data-draft]')).toHaveText(cs.draft);
-  // the others do not say it
+  // the others do not carry it
   await expect(piles.locator('[data-draft]')).toHaveCount(1);
 });
 
@@ -46,7 +70,8 @@ test('no word lies on the cardboard', async ({ page }) => {
       const walker = document.createTreeWalker(board, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if (!node.textContent!.trim()) continue;
-        if (!node.parentElement!.closest('.m-paper, figcaption'))
+        // a year is written on a strip of paper of its own (ADR 0044)
+        if (!node.parentElement!.closest('.m-paper, figcaption, .board__year'))
           out.push(node.textContent!.trim());
       }
     }
@@ -75,7 +100,8 @@ test('one column on a phone, two from 48 rem', async ({ page }) => {
   for (const n of phone) expect(n).toBe(1);
   await page.setViewportSize({ width: 1440, height: 900 });
   const desktop = await columns();
-  for (const n of desktop) expect(n).toBe(2);
+  // a small sample where every year has one piece fills one column; no board has more than two
+  expect(Math.max(...desktop)).toBe(2);
 });
 
 test('a coming event carries its stamp, a past one none', async ({ page }) => {

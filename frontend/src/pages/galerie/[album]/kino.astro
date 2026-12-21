@@ -38,7 +38,7 @@ const photos = album.fotky.map((foto) => ({
   <Sheet>
     <h1 class="display-lg">{album.nazev}</h1>
     <ModeTabs album={album.id} active="kino" />
-    <Cinema album={album.id} photos={photos} />
+    <Cinema album={album.id} nazev={album.nazev} photos={photos} />
     <p>
       <a class="tap-link" href={routes.gallery}>
         {cs.gallery.vsechnaAlba}

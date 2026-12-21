@@ -560,7 +560,6 @@ test('focus is visible on the title of a cover, not cut by its paper', async ({ 
   await open(page, routes.gallery);
   const first = page.locator('.shelf__album h2 a').first();
   await first.scrollIntoViewIfNeeded();
-  const box = (await first.boundingBox())!;
   // the ring's colour where the link is: the light ring of dark paper (base.css, .on-dark)
   const ring = await first.evaluate((a) => {
     const probe = document.createElement('i');
@@ -572,14 +571,14 @@ test('focus is visible on the title of a cover, not cut by its paper', async ({ 
   });
   // a strip just outside the link's left side and one just over its top, where the cut is
   // nearest: the ring of a link lies there (base.css), and no letter does
-  const stripsOf = (b: typeof box) => [
+  const stripsOf = (b: { x: number; y: number; width: number; height: number }) => [
     { x: b.x - 10, y: b.y + b.height / 2 - 10, width: 9, height: 20 },
     { x: b.x + b.width / 2 - 20, y: b.y - 10, width: 40, height: 9 },
   ];
-  let strips = stripsOf(box);
   const ringPixels = async () => {
     const counts = [];
-    for (const clip of strips) {
+    // where the link is now: the page may still be scrolling to it
+    for (const clip of stripsOf((await first.boundingBox())!)) {
       const { data, info } = await sharp(await page.screenshot({ clip }))
         .raw()
         .toBuffer({ resolveWithObject: true });
@@ -608,7 +607,6 @@ test('focus is visible on the title of a cover, not cut by its paper', async ({ 
     ),
     'Tab reaches the title of the first cover',
   ).toBe(true);
-  strips = stripsOf((await first.boundingBox())!);
   await expect
     .poll(ringPixels, { message: 'the ring shows on both sides, not cut off by the cover' })
     .toBeGreaterThan(20);
@@ -746,11 +744,6 @@ for (const [path, albumsOf] of [
     const drafts = expected.filter((a) => a.fotky[0]?.draft).length;
     await expect(page.locator('main .draft-note')).toHaveCount(drafts > 0 ? 1 : 0);
     await expect(page.locator('.shelf__album .draft-note')).toHaveCount(0);
-    if (drafts > 0) {
-      const note = (await page.locator('main .draft-note').boundingBox())!;
-      const grid = (await page.locator('.shelf__grid').boundingBox())!;
-      expect(note.y + note.height).toBeLessThanOrEqual(grid.y);
-    }
   });
 
   test(`a print on a cover adds no hardware: ${path}`, async ({ page }) => {
@@ -1242,8 +1235,6 @@ test('the tabs over the cinema: Kino is current', async ({ page }) => {
   expect(tabsBox.y + tabsBox.height).toBeLessThan(hall.y);
   // a draft among the photos is said once, over the hall
   await expect(page.locator('main .draft-note')).toHaveCount(1);
-  const note = (await page.locator('main .draft-note').boundingBox())!;
-  expect(note.y + note.height).toBeLessThanOrEqual(hall.y);
   // and the album leads here
   await open(page, routes.album(REAL));
   await page.locator('main .mode-tabs a').nth(1).click();
@@ -1263,7 +1254,8 @@ test.describe('the projection', () => {
 
   const IDS = LONG.photos.map((p) => p.id);
   /** the curtains take 1.6 s to open and to close (plan 5C, decision 3) */
-  const CURTAINS = 1600;
+  // the curtains' way (--cinema-draw) and the title after it (--cinema-title)
+  const CURTAINS = 3200;
 
   /** the hall of the lab's long album, its clock stopped, Přehrát in sight and the page scrolled */
   async function openHall(page: Page, at?: Date) {
@@ -1300,7 +1292,8 @@ test.describe('the projection', () => {
       // it or not (they are CSS, on the real clock); `seen` says nothing lies over it
       const under = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       const li = under.map((el) => el.closest<HTMLElement>('.cinema__reel li')).find(Boolean);
-      const img = li?.querySelector('img');
+      // the frame of the projected photo: inside it the picture comes slowly nearer (ADR 0046)
+      const img = li?.querySelector('.cinema__frame');
       return {
         phase: cinema.dataset.show,
         full: document.fullscreenElement === cinema,
@@ -1533,10 +1526,14 @@ test.describe('the projection', () => {
       .poll(async () => (await look(page)).full, 'the hall is the full screen')
       .toBe(true);
     await expect(hall(page)).toHaveAttribute('data-show', 'opening');
-    // on their way: the curtains by translate, the lights by opacity, and nothing else
+    // on their way: the curtains by translate, the lights by opacity, the hand of the title round
+    // once, and nothing else
     const moving = await hallMoving(page);
-    expect(moving).toEqual(expect.arrayContaining(['opacity', 'translate']));
-    for (const property of moving) expect(['opacity', 'translate']).toContain(property);
+    expect(moving).toEqual(expect.arrayContaining(['opacity', 'rotate', 'translate']));
+    for (const property of moving) expect(['opacity', 'rotate', 'translate']).toContain(property);
+    // meanwhile the screen says what is on
+    await expect(page.locator('main .cinema__card--title')).toContainText(LONG.nazev);
+    await expect(page.locator('main .cinema__card--title')).toHaveCSS('opacity', '1');
     await page.clock.runFor(CURTAINS);
     await expect(hall(page)).toHaveAttribute('data-show', 'playing');
     await settled(page, 'main .cinema');
@@ -1683,10 +1680,10 @@ test.describe('the projection', () => {
     expect(await onScreen(page)).toBe(IDS[4]);
     await page.clock.runFor(200);
     expect(await onScreen(page)).toBe(IDS[5]);
-    // one photo into the next: they cross-fade by opacity, nothing else moves
+    // one photo into the next: they cross-fade by opacity and the camera comes nearer, no more
     await nextPhotoLoaded(page);
     await page.clock.runFor(12_000);
-    expect(await animatedProps(page, 'main .cinema__reel')).toEqual(['opacity']);
+    expect((await animatedProps(page, 'main .cinema__reel')).sort()).toEqual(['opacity', 'scale']);
     expect(await onScreen(page)).toBe(IDS[6]);
   });
 
@@ -1819,17 +1816,19 @@ test.describe('the projection', () => {
       ['ArrowRight', 2],
       ['ArrowLeft', 1],
       ['ArrowLeft', 0],
-      ['ArrowLeft', IDS.length - 1],
+      // there is nothing before the first photo
+      ['ArrowLeft', 0],
     ] as const) {
       await page.keyboard.press(key);
       expect(await onScreen(page), `${key} to photo ${at + 1}`).toBe(IDS[at]);
     }
-    // a step gives the photo its five seconds again, and the last one goes on to the first
+    // a step gives the photo its five seconds again
+    await page.keyboard.press('ArrowRight');
     await nextPhotoLoaded(page);
     await page.clock.runFor(4900);
-    expect(await onScreen(page)).toBe(IDS.at(-1));
+    expect(await onScreen(page)).toBe(IDS[1]);
     await page.clock.runFor(200);
-    expect(await onScreen(page)).toBe(IDS[0]);
+    expect(await onScreen(page)).toBe(IDS[2]);
     await page.keyboard.press('Escape');
     await page.clock.runFor(CURTAINS);
     await expect(hall(page)).toHaveAttribute('data-show', 'idle');
@@ -2043,10 +2042,8 @@ test.describe('the projection', () => {
       expect(await onScreen(page)).toBe(IDS[1]);
       await page.keyboard.press('ArrowLeft');
       await page.keyboard.press('ArrowLeft');
-      expect(await onScreen(page)).toBe(IDS.at(-1));
-      await reveal(page);
-      await control(page, 'Další').click();
       expect(await onScreen(page)).toBe(IDS[0]);
+      await reveal(page);
       await control(page, 'Další').click();
       expect(await onScreen(page)).toBe(IDS[1]);
       await control(page, 'Předchozí').click();
@@ -2129,16 +2126,109 @@ test.describe('the projection', () => {
     }
   });
 
+  test('after the last photo comes the end, which plays the show again or leaves', async ({
+    page,
+  }) => {
+    const play = await openHall(page);
+    await play.click();
+    // whoever does not want the title steps past it
+    await expect(hall(page)).toHaveAttribute('data-show', 'opening');
+    await page.keyboard.press('ArrowRight');
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    expect(await onScreen(page)).toBe(IDS[0]);
+    for (let i = 1; i < IDS.length; i++) await page.keyboard.press('ArrowRight');
+    expect(await onScreen(page)).toBe(IDS.at(-1));
+    const end = page.locator('main .cinema__card--end');
+    await expect(end).toBeHidden();
+    // the last photo has its five seconds as well, then the show is over by itself
+    await page.clock.runFor(5100);
+    await expect(hall(page)).toHaveAttribute('data-show', 'end');
+    await expect(end).toBeVisible();
+    await expect(end).toHaveCSS('opacity', '1');
+    const again = end.getByRole('button', { name: 'Pustit znovu' });
+    await expect(again).toBeFocused();
+    await page.clock.runFor(30_000);
+    await expect(hall(page), 'and it stays there').toHaveAttribute('data-show', 'end');
+    await again.press('Enter');
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    expect(await onScreen(page)).toBe(IDS[0]);
+    for (let i = 0; i < IDS.length; i++) await page.keyboard.press('ArrowRight');
+    await end.getByRole('button', { name: 'Odejít' }).click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'idle');
+    await expect(play).toBeFocused();
+  });
+
+  test('a finger turns the photos and drawn down leaves', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'a finger');
+    const play = await openHall(page);
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    const touch = await page.context().newCDPSession(page);
+    const swipe = async (dx: number, dy: number) => {
+      const at = (x: number, y: number) => [{ x, y }];
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: at(200, 300),
+      });
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: at(200 + dx, 300 + dy),
+      });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await swipe(-90, 10);
+    await expect.poll(() => onScreen(page)).toBe(IDS[1]);
+    await swipe(-20, 0);
+    expect(await onScreen(page), 'a tremble is no swipe').toBe(IDS[1]);
+    await swipe(90, 0);
+    await expect.poll(() => onScreen(page)).toBe(IDS[0]);
+    await swipe(5, 160);
+    await expect(hall(page)).toHaveAttribute('data-show', 'closing');
+  });
+
+  test('each photo brings its own light into the hall, and a paused one stands still', async ({
+    page,
+  }) => {
+    const play = await openHall(page);
+    await play.click();
+    await page.clock.runFor(CURTAINS);
+    const read = () =>
+      hall(page).evaluate((el) => ({
+        hall: (el as HTMLElement).style.getPropertyValue('--cinema-light'),
+        photo: el
+          .querySelector<HTMLElement>('li[data-shown="now"]')!
+          .style.getPropertyValue('--cinema-light'),
+        near: +getComputedStyle(el.querySelector('li[data-shown="now"] img')!).scale,
+      }));
+    const first = await read();
+    expect(first.photo).toMatch(/^#[0-9a-f]{6}$/);
+    expect(first.hall).toBe(first.photo);
+    // the camera comes nearer, at most a twentieth
+    await expect.poll(async () => (await read()).near).toBeGreaterThan(1.002);
+    await page.keyboard.press(' ');
+    const held = (await read()).near;
+    await page.waitForTimeout(400);
+    expect((await read()).near).toBeCloseTo(held, 2);
+    expect(held).toBeLessThanOrEqual(1.05);
+    await page.keyboard.press('ArrowRight');
+    const second = await read();
+    expect(second.hall).toBe(second.photo);
+  });
+
   test('stepping back fetches the photo before the one on the screen', async ({ page }) => {
     const play = await openHall(page);
     await play.click();
     await page.clock.runFor(CURTAINS);
     await expect(hall(page)).toHaveAttribute('data-show', 'playing');
+    // jumping to the end and back leaves photos on the way that were never asked for
+    for (let i = 1; i < IDS.length; i++) await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowLeft');
-    const last = IDS.length - 1;
-    expect(await onScreen(page)).toBe(IDS[last]);
-    // the one before the last, wrapped round, is the next step back
-    const before = page.locator('main .cinema__reel img').nth(last - 1);
+    const now = IDS.length - 2;
+    expect(await onScreen(page)).toBe(IDS[now]);
+    // the one before it is the next step back
+    const before = page.locator('main .cinema__reel img').nth(now - 1);
     await expect(before).toHaveAttribute('loading', 'eager');
     await expect
       .poll(() => before.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))

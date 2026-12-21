@@ -60,6 +60,22 @@ export const film2027: FilmBuild = (t, film) => {
   t.to(one('title'), { autoAlpha: 0, y: -10, duration: 1.1 }, SHOTS[1]! - 1.1);
   t.fromTo(one('actions'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.5 }, 97.5);
 
+  // where the story has got to, on the course over the buttons
+  const course = one('course');
+  const marker = one('course-ship');
+  t.fromTo(
+    marker,
+    { x: 0 },
+    { x: () => course.offsetWidth - marker.getBoundingClientRect().width, duration: 100 },
+    0,
+  );
+  /** the camera: how near it is to the ship and how far it has moved aside, in per cent */
+  const camera = (place: number, scale: number, xPercent = 0, duration = 2.6) =>
+    t.to(world, { scale, xPercent, duration, ease: 'power1.inOut' }, place);
+  // a phone sees less of the sea to the sides, so its camera may come nearer
+  const near = (wideScale: number, phoneScale: number) => (wide() > 768 ? wideScale : phoneScale);
+  t.fromTo(all('swell'), { xPercent: -3 }, { xPercent: 3, duration: 46 }, 0);
+
   // 1–2 · a merchant ship comes in on a bright day, her captain on the quarterdeck
   t.fromTo(
     ship,
@@ -70,9 +86,14 @@ export const film2027: FilmBuild = (t, film) => {
   t.to(all('cloud'), { xPercent: 70, duration: 36 }, 0);
   t.fromTo(one('gulls'), { x: 0, y: 0 }, { x: () => wide() * 0.3, y: -30, duration: 34 }, 0);
 
+  camera(7.6, near(1.36, 1.3), 3);
+
   // 3–4 · the Company's quay, the lord who keeps its books, and the new cargo
   const dock = one('dock');
   const off = (el: HTMLElement) => () => el.offsetWidth * 1.15;
+  camera(14, near(1.1, 1.05), near(-3.5, -2));
+  // the mast stays right of the words
+  camera(21.2, near(1.22, 1.24), near(-7, -12));
   t.fromTo(dock, { autoAlpha: 1, x: off(dock) }, { x: 0, duration: 3.5, ease: 'power2.out' }, 14.5);
   t.fromTo(
     one('cargo'),
@@ -84,6 +105,8 @@ export const film2027: FilmBuild = (t, film) => {
   t.set(dock, { autoAlpha: 0 }, 30);
 
   // 5 · their island in the evening light, and them on it
+  camera(27.4, 1, 0, 2.2);
+  camera(31, near(1.22, 1.16), near(-8, -8));
   const isle = one('isle');
   t.to(one('sun'), { y: () => view.offsetHeight * 0.62, duration: 18 }, 18);
   t.to(one('sky--dusk'), { opacity: 1, duration: 6 }, 26);
@@ -98,6 +121,8 @@ export const film2027: FilmBuild = (t, film) => {
     { autoAlpha: 1, scale: 1, rotation: -8, duration: 2, ease: 'power3.in' },
     36,
   );
+  camera(35.4, 1);
+  t.to(all('night'), { opacity: 1, duration: 5 }, 36);
   t.to(one('brand'), { autoAlpha: 0, duration: 2.5 }, 40.5);
   t.to([...all('cloud'), one('gulls'), one('horizon')], { autoAlpha: 0, duration: 3.5 }, 35);
   t.to(one('sky--night'), { opacity: 1, duration: 5 }, 36);
@@ -111,13 +136,35 @@ export const film2027: FilmBuild = (t, film) => {
     { autoAlpha: 1, scale: 1, duration: 3.5, stagger: 0.5, ease: 'power1.out' },
     42,
   );
-  t.fromTo(one('glow'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 4 }, 42.5);
+  t.fromTo(
+    [one('glow'), one('embers'), one('shine')],
+    { autoAlpha: 0 },
+    { autoAlpha: 1, duration: 4 },
+    42.5,
+  );
+  camera(41.6, near(1.42, 1.34), near(2, 0), 4);
 
   // 8 · she goes down, and the camera goes with her
   const dive = () => world.offsetHeight * DIVE;
   t.to(ship, { y: dive, rotation: 16, duration: 12, ease: 'power1.inOut' }, 47.5);
-  t.to(world, { yPercent: DEPTH, duration: 11.5, ease: 'power1.inOut' }, 48.5);
-  t.to([...all('flame'), one('glow')], { autoAlpha: 0, duration: 2 }, 50);
+  camera(47, 1, 0, 3);
+  t.to(world, { yPercent: DEPTH, duration: 11, ease: 'power1.inOut' }, 47.9);
+  t.to(
+    [...all('flame'), one('glow'), one('embers'), one('shine')],
+    { autoAlpha: 0, duration: 2 },
+    49,
+  );
+  // the near waves part for the camera, and close again before she is back
+  t.to([...all('swell'), one('night--swell')], { autoAlpha: 0, duration: 2 }, 48.2);
+  t.to(all('swell'), { autoAlpha: 1, duration: 2 }, 75.5);
+  t.to(one('rays'), { opacity: 1, duration: 3 }, 49.5);
+  t.to(one('rays'), { opacity: 0, duration: 3 }, 58);
+  t.fromTo(
+    one('fish--deep'),
+    { autoAlpha: 1, x: () => wide() * 0.95 },
+    { x: () => -wide() * 0.3, duration: 14 },
+    51,
+  );
   t.fromTo(
     one('bubbles'),
     { autoAlpha: 0, y: 0 },
@@ -155,20 +202,17 @@ export const film2027: FilmBuild = (t, film) => {
   t.set(jones, { autoAlpha: 0 }, 73.5);
 
   // 11 · in the morning she comes up, black
-  t.to(ship, { y: 0, x: 0, rotation: 0, duration: 10, ease: 'power1.inOut' }, 72);
-  t.to(world, { yPercent: 0, duration: 9.5, ease: 'power1.inOut' }, 72);
-  t.to([one('moon'), one('stars')], { opacity: 0, duration: 4 }, 73);
+  t.to(ship, { y: 0, x: 0, rotation: 0, duration: 8.2, ease: 'power1.inOut' }, 72);
+  t.to(world, { yPercent: 0, duration: 8, ease: 'power1.inOut' }, 72);
+  t.to([one('moon'), one('stars'), ...all('night')], { opacity: 0, duration: 4 }, 73);
+  camera(78.6, near(1.28, 1.3), near(2, 0), 2.4);
   t.to(one('sky--dawn'), { opacity: 1, duration: 7 }, 75);
   // behind the sea by now: it moves over to where the morning comes from, unseen
   t.set(one('sun'), { x: () => -wide() * 0.56 }, 75.5);
   t.to(one('sun'), { y: () => view.offsetHeight * 0.1, duration: 7 }, 76);
   t.to(one('horizon'), { autoAlpha: 1, duration: 3 }, 78);
-  // the surface passes behind her line, and over the light of the morning it is written in dark
-  // ink. On a phone the line lies low, in the water, and stays light (Film.astro)
-  const [light, dark] = ['light', ''].map((name) =>
-    getComputedStyle(shots[10]!).getPropertyValue(`--film-ink${name && `-${name}`}`),
-  ) as [string, string];
-  t.set(shots[10]!, { color: () => (wide() > 768 ? dark : light) }, 78);
+  // the surface passes behind her line, and over the light of the morning it is written in dark ink
+  t.set(shots[10]!, { color: getComputedStyle(shots[10]!).getPropertyValue('--film-ink') }, 78);
 
   // the camera rises off the sea into the clouds; when they part she is seen from above, a ship
   // on a map, and the camera goes on rising until the whole map is in the window
@@ -176,7 +220,7 @@ export const film2027: FilmBuild = (t, film) => {
   const veil = one('veil');
   const puffs = all('puff');
   const side = (i: number) => (i % 2 ? 1 : -1);
-  t.to(world, { yPercent: 30, duration: 4.5, ease: 'power2.in' }, RISE);
+  t.to(world, { yPercent: 30, scale: 1, duration: 4.5, ease: 'power2.in' }, RISE);
   t.to(one('sun'), { y: () => view.offsetHeight * 0.9, duration: 4.5, ease: 'power2.in' }, RISE);
   t.fromTo(veil, { autoAlpha: 0 }, { autoAlpha: 1, duration: 2.5 }, 84);
   t.fromTo(
@@ -187,6 +231,8 @@ export const film2027: FilmBuild = (t, film) => {
   );
   t.set(view, { autoAlpha: 0 }, 86.6);
   t.set(map, { autoAlpha: 1 }, 86.6);
+  // over the map the film's controls are written in dark ink too
+  t.set(one('go'), { '--film-go-ink': 'var(--film-ink)' }, 87.4);
   t.set(boat, { autoAlpha: 1 }, 86.6);
   t.to(veil, { autoAlpha: 0, duration: 4 }, 87.4);
   t.to(puffs, { xPercent: (i: number) => side(i) * 90, duration: 5, ease: 'power1.inOut' }, 86.8);
@@ -199,7 +245,7 @@ export const film2027: FilmBuild = (t, film) => {
 
   // 12 · the compass that does not point north: its needle swings round and settles on you
   const compass = all('compass');
-  t.to(compass, { scale: 1.7, duration: 1.5, ease: 'power1.out' }, 90.3);
+  t.to(compass, { scale: () => near(1.7, 1.35), duration: 1.5, ease: 'power1.out' }, 90.3);
   t.to(one('needle'), { rotation: 900, duration: 3.6, ease: 'power2.out' }, 90.6);
   t.to(compass, { scale: 1, duration: 1.2 }, 94.2);
 
@@ -215,10 +261,10 @@ export const film2027: FilmBuild = (t, film) => {
         y: () => (y / 100) * map.offsetHeight,
         // the bow of the drawing points up the map
         rotation: () => (Math.atan2(dx * map.offsetWidth, -dy * map.offsetHeight) * 180) / Math.PI,
-        duration: 1.1,
-        ease: 'power1.inOut',
+        duration: 3.3 / legs.length,
+        ease: 'none',
       },
-      95.4 + i * 1.1,
+      95.4 + (i * 3.3) / legs.length,
     );
     last = leg;
   });

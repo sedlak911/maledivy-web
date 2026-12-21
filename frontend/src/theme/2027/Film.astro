@@ -49,7 +49,10 @@ const port = ROUTE[ROUTE.length - 1]!;
   <div class="film__stage">
     <div class="film__map" aria-hidden="true">
       <div class="film__on-map film__map-sea" style={bg(art.mapSea)}></div>
+      <div class="film__on-map film__map-frame" style={bg(art.mapFrame)}></div>
       <div class="film__on-map film__route" style={bg(art.route(ROUTE))}></div>
+      <div class="film__on-map film__island film__island--c" style={bg(art.island(2))}></div>
+      <div class="film__on-map film__island film__island--d" style={bg(art.island(3))}></div>
       <div class="film__on-map film__island film__island--a" style={bg(art.island(0))}></div>
       <div class="film__on-map film__island film__island--b" style={bg(art.island(1))}></div>
       <div class="film__on-map film__serpent" style={bg(art.serpent)}></div>
@@ -78,6 +81,10 @@ const port = ROUTE[ROUTE.length - 1]!;
         <div class="film__piece film__gulls" style={bg(art.gulls)}></div>
         <div class="film__piece film__horizon" style={bg(art.horizon)}></div>
         <div class="film__piece film__wave film__wave--back" style={bg(art.waveBack)}></div>
+        <div
+          class="film__piece film__wave film__wave--back film__night"
+          style={bg(art.waveBackNight)}
+        ></div>
         <div class="film__shore film__dock">
           <div class="film__piece film__shore-art" style={bg(art.dock)}></div>
           <div class="film__piece film__shore-art film__cargo" style={bg(art.cargo)}></div>
@@ -86,7 +93,10 @@ const port = ROUTE[ROUTE.length - 1]!;
           <div class="film__piece film__shore-art" style={bg(art.isle)}></div>
         </div>
         <div class="film__piece film__water" style={bg(art.water)}></div>
+        <div class="film__piece film__night film__night--water" style={bg(art.waterNight)}></div>
+        <div class="film__piece film__rays" style={bg(art.rays)}></div>
         <div class="film__piece film__fish" style={bg(art.fish)}></div>
+        <div class="film__piece film__fish film__fish--deep" style={bg(art.fish)}></div>
         <div class="film__berth">
           <div class="film__ship">
             <div class="film__bob">
@@ -102,11 +112,28 @@ const port = ROUTE[ROUTE.length - 1]!;
               <div class="film__piece film__flame film__flame--d" style={bg(art.flame)}></div>
               <div class="film__piece film__flame film__flame--e" style={bg(art.flame)}></div>
               <div class="film__piece film__flame film__flame--f" style={bg(art.flame)}></div>
+              <div class="film__piece film__flame film__flame--g" style={bg(art.flame)}></div>
+              <div class="film__piece film__flame film__flame--h" style={bg(art.flame)}></div>
+              <div class="film__embers">
+                <div class="film__piece film__spark" style={bg(art.embers)}></div>
+                <div class="film__piece film__spark" style={bg(art.embers)}></div>
+              </div>
             </div>
           </div>
         </div>
         <div class="film__piece film__bubbles" style={bg(art.bubbles)}></div>
         <div class="film__piece film__wave film__wave--front" style={bg(art.waveFront)}></div>
+        <div
+          class="film__piece film__wave film__wave--front film__night"
+          style={bg(art.waveFrontNight)}
+        ></div>
+        <div class="film__shine"></div>
+        <div class="film__piece film__swell film__swell--near" style={bg(art.swellNear)}></div>
+        <div
+          class="film__piece film__swell film__swell--nearest"
+          style={bg(art.swellNearest)}
+        ></div>
+        <div class="film__piece film__night film__night--swell" style={bg(art.swellNight)}></div>
         <div class="film__piece film__seabed" style={bg(art.seabed)}></div>
         <div class="film__piece film__wreck" style={bg(art.wreck)}></div>
         <div class="film__piece film__arms" style={bg(art.arms)}></div>
@@ -139,16 +166,53 @@ const port = ROUTE[ROUTE.length - 1]!;
       <a class="film__home" href={routes.home}>
         <Logo variant="nav" />
       </a>
-      {/* the film's two controls (owner, 2026-12-19): on to the next stop, back to the start;
-          scripts/film.ts presses them, so they show only while the film is live */}
-      <p class="film__go">
-        <button class="film__go-button ui" type="button" data-film-go="start">
-          <span aria-hidden="true">↑</span> {t.zacatek}
+      {/* the film's controls (owner, 2026-12-19, as little as possible since 2026-12-21): how far
+          the story has got, back to the start, the film by itself, on to the next line. No paper
+          under them, only their ink. scripts/film-scroll.ts presses them, so they show only while
+          the film is live */}
+      <div class="film__go">
+        <div class="film__course" aria-hidden="true">
+          <svg class="film__course-ship" viewBox="0 0 20 16">
+            <path d="M1 10H19L15.5 15H4.5ZM9 1V9H3ZM10.5 3 16 9H10.5Z"></path>
+          </svg>
+        </div>
+        <button
+          class="film__go-button"
+          type="button"
+          data-film-go="start"
+          aria-label={t.zacatek}
+          title={t.zacatek}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 3H16V5H4ZM10 6.5 16.5 13 15 14.5 11 10.4V18H9V10.4L5 14.5 3.5 13Z"></path>
+          </svg>
         </button>
-        <button class="film__go-button ui" type="button" data-film-go="next">
-          {t.dalsi} <span aria-hidden="true">↓</span>
+        <button class="film__go-button" type="button" data-film-go="play">
+          <span class="film__go-face film__go-face--play" title={t.prehrat}>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 3 17 10 5 17Z"></path>
+            </svg>
+            <span class="visually-hidden">{t.prehrat}</span>
+          </span>
+          <span class="film__go-face film__go-face--pause" title={t.pauza}>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 3H8.5V17H5ZM11.5 3H15V17H11.5Z"></path>
+            </svg>
+            <span class="visually-hidden">{t.pauza}</span>
+          </span>
         </button>
-      </p>
+        <button
+          class="film__go-button"
+          type="button"
+          data-film-go="next"
+          aria-label={t.dalsi}
+          title={t.dalsi}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 17 3.5 10.5 5 9 9 13V3H11V13L15 9 16.5 10.5Z"></path>
+          </svg>
+        </button>
+      </div>
       <p class="film__actions">
         <PaperButton href={applyHref} variant="primary" tiltSign={-1} seed={theme.rok * 7 + 1}>
           {t.prihlasit}
@@ -240,13 +304,17 @@ const port = ROUTE[ROUTE.length - 1]!;
     .film__sky--dawn,
     .film__moon,
     .film__stars,
-    .film__ship-look--black {
+    .film__ship-look--black,
+    .film__night,
+    .film__rays {
       opacity: 0;
     }
 
     /* what the story brings later is not in its first picture */
     .film__brand,
     .film__flame,
+    .film__embers,
+    .film__shine,
     .film__bubbles,
     .film__shore,
     .film__fish,
@@ -310,6 +378,12 @@ const port = ROUTE[ROUTE.length - 1]!;
       inset-inline-start: 6%;
       inline-size: clamp(7rem, 22%, 18rem);
       aspect-ratio: 200 / 80;
+    }
+
+    .film__fish--deep {
+      inset-block-start: 62%;
+      inline-size: clamp(5rem, 14%, 11rem);
+      scale: -1 1;
     }
 
     .film__wreck {
@@ -387,12 +461,40 @@ const port = ROUTE[ROUTE.length - 1]!;
       block-size: 7%;
     }
 
+    /* cut waves nearer than the ship, down to the foot of the window: the camera leaves them above */
+    .film__swell {
+      inset-inline: -6%;
+      block-size: 6%;
+    }
+
+    .film__swell--near {
+      inset-block-start: 26.4%;
+    }
+
+    .film__swell--nearest {
+      inset-block-start: 29.9%;
+    }
+
+    .film__night--water {
+      inset: 22.8% -2% 0;
+    }
+
+    .film__night--swell {
+      inset: 25.8% -2% auto;
+      block-size: 12%;
+    }
+
+    .film__rays {
+      inset: 33% 0 auto;
+      block-size: 30%;
+    }
+
     /* the ship is moored at the surface: 84 % of her height is above her waterline */
     .film__berth {
       position: absolute;
       inset-block-start: 22.67%;
       inset-inline-start: 50%;
-      inline-size: clamp(10rem, 46vmin, 24rem);
+      inline-size: clamp(14rem, 50vmin, 27rem);
       translate: -50% -84%;
     }
 
@@ -446,6 +548,44 @@ const port = ROUTE[ROUTE.length - 1]!;
       inline-size: 30%;
     }
 
+    .film__flame--g {
+      inset-block-start: 40%;
+      inset-inline-start: 24%;
+      inline-size: 24%;
+    }
+
+    .film__flame--h {
+      inset-block-start: 36%;
+      inset-inline-start: 50%;
+      inline-size: 26%;
+    }
+
+    /* two sheets of sparks chase each other up out of the fire */
+    .film__embers {
+      position: absolute;
+      inset: -62% 4% 40%;
+    }
+
+    .film__spark {
+      inset: 0;
+      opacity: 0;
+    }
+
+    /* the fire on the water */
+    .film__shine {
+      position: absolute;
+      inset-block-start: 22.4%;
+      inset-inline-start: 50%;
+      inline-size: clamp(16rem, 80vmin, 44rem);
+      block-size: 7%;
+      translate: -50% 0;
+      background-image: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--paper-dusk) 70%, transparent),
+        transparent
+      );
+    }
+
     /* the fire's light on the night round the ship: a still spot that only fades in and out */
     .film__glow {
       --film-glow: color-mix(in srgb, var(--paper-dusk) 55%, transparent);
@@ -489,16 +629,30 @@ const port = ROUTE[ROUTE.length - 1]!;
     }
 
     .film__island--a {
-      inset-block-start: 12%;
-      inset-inline-start: 8%;
-      inline-size: clamp(8rem, 26%, 20rem);
+      inset-block-start: 9%;
+      inset-inline-start: 7%;
+      inline-size: clamp(8rem, 24%, 20rem);
       aspect-ratio: 200 / 140;
     }
 
     .film__island--b {
-      inset-block-start: 14%;
+      inset-block-start: 9%;
       inset-inline-end: 6%;
-      inline-size: clamp(9rem, 30%, 24rem);
+      inline-size: clamp(9rem, 27%, 23rem);
+      aspect-ratio: 200 / 140;
+    }
+
+    .film__island--c {
+      inset-block-start: 13%;
+      inset-inline-start: 43%;
+      inline-size: clamp(4rem, 12%, 10rem);
+      aspect-ratio: 200 / 140;
+    }
+
+    .film__island--d {
+      inset-block-end: 20%;
+      inset-inline-start: 8%;
+      inline-size: clamp(5rem, 14%, 12rem);
       aspect-ratio: 200 / 140;
     }
 
@@ -507,17 +661,22 @@ const port = ROUTE[ROUTE.length - 1]!;
       inset: 0;
     }
 
+    /* the map ends above the film's controls */
+    .film__map-frame {
+      inset: var(--space-s) var(--space-s) 3.75rem;
+    }
+
     .film__serpent {
-      inset-block-end: 24%;
-      inset-inline-end: 24%;
-      inline-size: clamp(5rem, 13%, 10rem);
+      inset-block-start: 58%;
+      inset-inline-start: 20%;
+      inline-size: clamp(6rem, 17%, 14rem);
       aspect-ratio: 200 / 80;
     }
 
     .film__compass {
-      inset-block-end: 10%;
-      inset-inline-end: 8%;
-      inline-size: clamp(4rem, 12vmin, 8rem);
+      inset-block-end: 27%;
+      inset-inline-end: 9%;
+      inline-size: clamp(5rem, 17vmin, 11rem);
       aspect-ratio: 1;
     }
 
@@ -537,7 +696,7 @@ const port = ROUTE[ROUTE.length - 1]!;
 
     .film__port {
       position: absolute;
-      inset-block-end: 1.5rem;
+      inset-block-start: 1.6rem;
       inset-inline-start: -3rem;
       inline-size: 6rem;
       color: var(--color-film-base);
@@ -682,7 +841,7 @@ const port = ROUTE[ROUTE.length - 1]!;
 
     /* the map is busy at its top and the button takes its middle: the last two lie low */
     .film--live .film__shot:nth-child(n + 12) {
-      inset-block: auto var(--space-l);
+      inset-block: auto 5.25rem;
     }
 
     .film--live .film__hint {
@@ -694,6 +853,15 @@ const port = ROUTE[ROUTE.length - 1]!;
     .film__go,
     .film__home {
       display: none;
+    }
+
+    /* world and ship grow round the place where she floats: the camera comes nearer to her */
+    .film--live .film__world {
+      transform-origin: 62% 22.67%;
+    }
+
+    .film--live .film__shine {
+      inset-inline-start: 62%;
     }
 
     /* exactly where the bar holds its logo, so the logo seems to stay when the bar leaves */
@@ -716,32 +884,71 @@ const port = ROUTE[ROUTE.length - 1]!;
     }
 
     .film--live .film__go {
+      --film-go-ink: var(--film-ink-light);
+
       position: absolute;
-      inset-block-end: var(--space-l);
-      inset-inline-end: var(--sheet-pad-inline);
+      inset-block-end: var(--space-s);
+      inset-inline-end: max(var(--sheet-pad-inline), calc(50% - 36rem));
       display: flex;
-      gap: var(--space-xs);
-      margin: 0;
+      align-items: center;
+      inline-size: 21rem;
       pointer-events: auto;
     }
 
-    /* a slip of cream paper, as the bar is: readable on the day's sky, the night and the map */
+    /* how far the story has got: a dotted course and the ship on it (theme/2027/film.ts moves it) */
+    .film__course {
+      position: relative;
+      flex: 1;
+      block-size: 1.5rem;
+      margin-inline-end: var(--space-2xs);
+      background-image: radial-gradient(circle, var(--film-go-ink) 1px, transparent 1.6px);
+      background-position: 0 50%;
+      background-size: 9px 8px;
+      background-repeat: repeat-x;
+    }
+
+    .film__course-ship {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      inline-size: 1.5rem;
+      block-size: 1.2rem;
+      fill: var(--film-go-ink);
+    }
+
+    /* only the sign, and a target a thumb can hit round it */
     .film__go-button {
-      min-block-size: 2.75rem;
-      padding: var(--space-2xs) var(--space-s);
+      display: grid;
+      place-items: center;
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      padding: 0;
       border: 0;
       border-radius: var(--rounded-soft);
-      background-color: var(--paper-dawn);
-      color: var(--color-film-base);
-      font: inherit;
-      font-weight: 700;
+      background: none;
       cursor: pointer;
+    }
+
+    .film__go-face {
+      display: grid;
+    }
+
+    .film__go-button svg {
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+      fill: var(--film-go-ink);
+    }
+
+    /* one button, two faces: the film plays by itself, or it waits (scripts/film-scroll.ts) */
+    .film__go-button:not([data-playing]) .film__go-face--pause,
+    .film__go-button[data-playing] .film__go-face--play {
+      display: none;
     }
 
     /* nothing to go back to at the start, nothing to go on to at the end */
     .film[data-at='start'] [data-film-go='start'],
-    .film[data-at='end'] [data-film-go='next'] {
-      visibility: hidden;
+    .film[data-at='end'] :is([data-film-go='next'], [data-film-go='play']) {
+      display: none;
     }
 
     /* the one thing the film ends with: in the middle of the picture, larger than a button of
@@ -752,6 +959,8 @@ const port = ROUTE[ROUTE.length - 1]!;
       place-items: center;
       inline-size: auto;
       margin: 0;
+      /* under the course of the ship, so the X and the way to it stay in sight */
+      padding-block-start: 26svh;
       visibility: hidden;
     }
 
@@ -880,6 +1089,42 @@ const port = ROUTE[ROUTE.length - 1]!;
       }
     }
 
+    @keyframes film-spark {
+      0% {
+        opacity: 0;
+        translate: 0 34%;
+      }
+
+      25% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+        translate: 6% -46%;
+      }
+    }
+
+    @keyframes film-shine {
+      from {
+        opacity: 0.7;
+        scale: 0.94 1;
+      }
+
+      to {
+        opacity: 1;
+        scale: 1.05 1;
+      }
+    }
+
+    .film--live .film__spark {
+      animation: film-spark calc(var(--loop-flame) * 1.6) linear infinite;
+    }
+
+    .film--live .film__spark:last-child {
+      animation-delay: calc(var(--loop-flame) * -0.8);
+    }
+
     .film--live .film__bob {
       animation: film-bob var(--loop-ride) var(--ease-sway) infinite alternate;
     }
@@ -906,9 +1151,34 @@ const port = ROUTE[ROUTE.length - 1]!;
         inset-block-start: 10.75rem;
       }
 
-      /* the film's two buttons take the bottom of a phone: the last lines lie above them */
+      .film--live .film__world {
+        transform-origin: 50% 22.67%;
+      }
+
+      .film--live .film__shine {
+        inset-inline-start: 50%;
+      }
+
+      .film--live .film__go {
+        inset-inline: var(--sheet-pad-inline);
+        inline-size: auto;
+      }
+
+      /* the film's controls take the bottom of a phone: the last lines lie above */
       .film--live .film__shot:nth-child(n + 12) {
-        inset-block-end: calc(var(--space-l) + 3.75rem);
+        inset-block-end: 4.75rem;
+      }
+
+      .film__map-frame {
+        inset: var(--space-2xs) var(--space-2xs) 3.75rem;
+      }
+
+      .film__island--c {
+        inset-block-start: 24%;
+      }
+
+      .film__island--d {
+        inset-block: 69% auto;
       }
 
       /* the words take the whole top of a phone: the birds and the stamp lie under them */
@@ -927,7 +1197,29 @@ const port = ROUTE[ROUTE.length - 1]!;
       }
 
       .film--live .film__shot:nth-child(11) {
-        inset-block: auto calc(var(--space-l) + 3.75rem);
+        inset-block: 10.75rem auto;
+      }
+
+      /* the bottom of the sea stands above the film's buttons */
+      .film__seabed {
+        block-size: 14%;
+      }
+
+      .film__wreck {
+        inset-block-end: 7%;
+      }
+
+      .film__jones {
+        inset-block-end: 6%;
+      }
+
+      .film__arms {
+        inset-block-end: 7%;
+      }
+
+      .film__pact {
+        inset-block-end: 20%;
+        inline-size: 34vmin;
       }
 
       /* the sun sets beside the mast, under the words */
@@ -948,8 +1240,13 @@ const port = ROUTE[ROUTE.length - 1]!;
       }
 
       .film--live .film__compass {
-        inset-block-end: 34%;
-        inset-inline-end: 6%;
+        inset-block: 42% auto;
+        inset-inline-end: 9%;
+      }
+
+      .film__serpent {
+        inset-block-start: 53%;
+        inset-inline-start: 13%;
       }
 
       .film--live .film__hint {

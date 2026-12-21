@@ -172,12 +172,23 @@ function hallMoves(
  */
 const CURTAIN = /^\.cinema__(curtain|guest|guest-body)(--[a-z0-9-]+)?(:[a-z-]+(\([^)]*\))?)*$/;
 
+/**
+ * Two slow moves of one piece each (ADR 0046): the camera comes nearer to the photo on the screen,
+ * and the hand of the film leader goes round once while the title is on.
+ */
+const OWN_MOVE: Record<string, RegExp> = {
+  scale: /^\.cinema__photo$/,
+  rotate: /^\.cinema__hand$/,
+};
+
 /** what moves in the hall that may not: translate off the curtains, anything but a fade */
 function outOfLine(css: string) {
   return hallMoves(css).filter(({ selector, property }) =>
     property === 'translate'
       ? !postcss.list.comma(selector).every((one) => CURTAIN.test(lastCompound(one)))
-      : !['opacity', 'display', 'overlay', 'none'].includes(property),
+      : OWN_MOVE[property]
+        ? !postcss.list.comma(selector).every((one) => OWN_MOVE[property]!.test(lastCompound(one)))
+        : !['opacity', 'display', 'overlay', 'none'].includes(property),
   );
 }
 

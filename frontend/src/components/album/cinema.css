@@ -50,7 +50,13 @@
        3); the script waits for the curtains by --cinema-draw */
     --cinema-dim: 1.2s;
     --cinema-draw: 1.6s;
+    /* the title stays this long after the curtains have opened */
+    --cinema-title: 1.6s;
     --cinema-fade: 0.55s;
+    /* a photo's time on the screen, and what the show writes: its light and how far it has got */
+    --cinema-stay: 5s;
+    --cinema-light: var(--paper-moon);
+    --cinema-at: 0;
     /* the controls come and go as the bar of the landing page */
     /* a guest's way to a seat (the house) */
     --cinema-walk: 2.2s;
@@ -150,11 +156,17 @@
     outline-offset: var(--focus-offset);
   }
 
+  /* the dark screen round a photo catches its light */
   .cinema__reel > li {
     container-type: size;
     display: grid;
     place-items: center;
     background-color: var(--color-film-base);
+    background-image: radial-gradient(
+      farthest-side,
+      color-mix(in srgb, var(--cinema-light) 42%, var(--color-film-base)),
+      var(--color-film-base)
+    );
     scroll-snap-align: center;
     scroll-snap-stop: always;
   }
@@ -171,12 +183,23 @@
 
   /* as big as the screen lets the photo be in its own shape; `contain` keeps it whole even where
      a browser sizes the picture by itself */
-  .cinema__photo {
+  .cinema__frame {
     display: block;
     inline-size: min(100cqi, 100cqb * var(--cinema-photo-ratio));
-    block-size: auto;
     aspect-ratio: var(--cinema-photo-ratio);
+    overflow: clip;
+  }
+
+  .cinema__photo {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
     object-fit: contain;
+  }
+
+  /* the title and the end are only in the show */
+  .cinema__card {
+    display: none;
   }
 
   .cinema__valance {
@@ -270,6 +293,7 @@
     .cinema {
       --cinema-dim: 0s;
       --cinema-draw: 0s;
+      --cinema-title: 0s;
       --cinema-fade: 0s;
       --cinema-walk: 0s;
       --cinema-walks: 0;
@@ -281,6 +305,7 @@
   :root[data-motion='paused'] .cinema {
     --cinema-dim: 0s;
     --cinema-draw: 0s;
+    --cinema-title: 0s;
     --cinema-fade: 0s;
     --cinema-walk: 0s;
     --cinema-walks: 0;
@@ -317,6 +342,8 @@
     margin: 0;
     overflow: hidden;
     overscroll-behavior: none;
+    /* a finger turns the photos here (scripts/kino.ts); two still zoom */
+    touch-action: pinch-zoom;
     /* the big sheet's paper (--sheet-paper, tokens.css): the walls of the hall */
     background-color: var(--paper-cream);
     background-image: var(--sheet-paper);
@@ -391,6 +418,32 @@
       }
     }
 
+    /* while a photo is on, the camera comes a little nearer (ADR 0046); it stays there while the
+       photo fades out. Paused, the way is held (scripts/kino.ts) */
+    & .cinema__reel > li[data-near] .cinema__photo {
+      scale: 1.05;
+      transition: scale calc(var(--cinema-stay) + var(--cinema-fade)) linear;
+
+      @starting-style {
+        scale: 1;
+      }
+    }
+
+    /* the title and the end: a dark card over the photos, under the curtains */
+    & .cinema__card {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      background-color: var(--color-film-base);
+      color: var(--paper-moon);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity var(--cinema-fade) var(--ease-out);
+    }
+
     /* closed over the screen, half each and a little over the middle; they open from there */
     & .cinema__curtain {
       position: absolute;
@@ -439,6 +492,97 @@
       /* the seat's shape is 100 : 112; its back fits under the screen */
       max-inline-size: min(4rem, var(--cinema-bottom) / 1.12);
       translate: 0 25%;
+    }
+  }
+
+  /* ---------- the title and the end ---------- */
+
+  .cinema__card > * {
+    grid-area: 1 / 1;
+  }
+
+  /* laid over the card, so its size never makes the screen taller */
+  .cinema__leader {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    block-size: min(86%, 86vw);
+    aspect-ratio: 1;
+    fill: none;
+    stroke: var(--paper-moon);
+    stroke-width: 1;
+    opacity: 0.32;
+  }
+
+  .cinema__hand {
+    stroke-width: 2.5;
+    transform-origin: 100px 100px;
+  }
+
+  .cinema__card--end .cinema__hand {
+    display: none;
+  }
+
+  .cinema__card-words {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+    margin: 0;
+    text-align: center;
+  }
+
+  .cinema__card-name {
+    margin: 0;
+    font-family: var(--font-face-display, var(--font-display)), cursive;
+    font-size: clamp(2.5rem, 1.6rem + 5vw, 6rem);
+    line-height: var(--leading-display-sm);
+  }
+
+  .cinema__again {
+    margin-block-start: var(--space-xs);
+  }
+
+  .cinema__out {
+    min-block-size: 44px;
+    padding-inline: var(--space-s);
+    border: 0;
+    background: none;
+    color: var(--paper-moon);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+
+  /* opaque under the closed curtains from the first moment, and gone when the first photo is on */
+  .cinema[data-show='opening'] .cinema__card--title {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .cinema:is([data-show='opening'], [data-show='playing'], [data-show='paused'])
+    .cinema__card--title {
+    visibility: visible;
+  }
+
+  /* the hand goes once round while the title is on */
+  .cinema[data-show='opening'] .cinema__hand {
+    rotate: 360deg;
+    transition: rotate calc(var(--cinema-draw) + var(--cinema-title)) linear;
+
+    @starting-style {
+      rotate: 0deg;
+    }
+  }
+
+  .cinema[data-show='end'] .cinema__card--end {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+
+    @starting-style {
+      opacity: 0;
     }
   }
 
@@ -522,7 +666,9 @@
     /* the light of the screen on the top of a seat */
     .cinema__back-edge {
       fill: none;
-      stroke: rgb(var(--light-rgb) / 0.2);
+      --cinema-rim: color-mix(in srgb, var(--cinema-light) 46%, transparent);
+
+      stroke: var(--cinema-rim);
       stroke-width: 2.5;
       stroke-linecap: round;
     }
@@ -554,8 +700,8 @@
       inset: 0;
       background-image: linear-gradient(
         to top,
-        rgb(var(--light-rgb) / 0.2),
-        rgb(var(--light-rgb) / 0.05)
+        color-mix(in srgb, var(--cinema-light) 26%, transparent),
+        color-mix(in srgb, var(--cinema-light) 6%, transparent)
       );
       clip-path: polygon(46% 100%, 54% 100%, 94% 0, 6% 0);
       opacity: 0;
@@ -563,7 +709,12 @@
     }
 
     /* the show: everybody comes in, each a little after the other, and the light goes on */
-    .cinema:is([data-show='opening'], [data-show='playing'], [data-show='paused']) {
+    .cinema:is(
+      [data-show='opening'],
+      [data-show='playing'],
+      [data-show='paused'],
+      [data-show='end']
+    ) {
       /* the house is new with the show (it is not drawn at rest), so the way in starts from the
          side by @starting-style, as the lights do */
       & .cinema__guest {
@@ -591,7 +742,12 @@
   }
 
   /* the lights go down and the curtains open, then the show; closing, it is all the other way */
-  .cinema:is([data-show='opening'], [data-show='playing'], [data-show='paused']) {
+  .cinema:is(
+    [data-show='opening'],
+    [data-show='playing'],
+    [data-show='paused'],
+    [data-show='end']
+  ) {
     &::before {
       opacity: var(--cinema-dark);
     }
@@ -607,6 +763,12 @@
     & .cinema__curtain--right {
       translate: calc(100% - var(--cinema-side)) 0;
     }
+  }
+
+  /* the end: the lights come half up */
+  .cinema[data-show='end'] {
+    --cinema-dark: 0.72;
+    --cinema-dark-curtain: 0.4;
   }
 
   /* the dark layers are new with the show: they start from the lights on */
@@ -668,18 +830,48 @@
     }
   }
 
+  /* the photo under them gives way to a soft dark, so the signs read on any picture */
+  .cinema__controls::before {
+    content: '';
+    position: absolute;
+    inset: -5rem 0 calc(-1 * max(var(--space-s), env(safe-area-inset-bottom)));
+    background-image: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-film-base) 82%, transparent),
+      transparent
+    );
+  }
+
+  /* signs of light ink, no paper under them: the year's film has the same (ADR 0045, 0046) */
   .cinema__bar {
-    justify-content: center;
-    anchor-name: --cinema-desk;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 44px) 1fr repeat(2, 44px);
     align-items: center;
-    flex-wrap: nowrap;
-    gap: var(--space-xs);
-    padding: var(--space-2xs) var(--space-s);
-    background-color: var(--paper-cream);
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--paper-cream) 88%, transparent) 0 0), var(--tex-grain);
-    background-blend-mode: normal, var(--tex-blend);
-    box-shadow: var(--sheet-lift-2);
+    inline-size: min(100%, 25rem);
+    color: var(--paper-moon);
+    anchor-name: --cinema-desk;
+  }
+
+  /* how far the show has got: a frame of film on a dotted line */
+  .cinema__course {
+    position: relative;
+    grid-column: 1 / -1;
+    block-size: 0.75rem;
+    margin-inline: var(--space-xs);
+    container-type: inline-size;
+    background-image: radial-gradient(circle, currentcolor 1px, transparent 1.6px);
+    background-position: 0 50%;
+    background-size: 9px 8px;
+    background-repeat: repeat-x;
+  }
+
+  .cinema__course-frame {
+    position: absolute;
+    inset-block: 0;
+    inline-size: 1rem;
+    background-color: var(--paper-moon);
+    translate: calc(var(--cinema-at) * (100cqi - 1rem)) 0;
   }
 
   .cinema__counter {
@@ -688,13 +880,19 @@
       system-ui,
       sans-serif;
     font-variant-numeric: tabular-nums;
-    color: var(--color-text);
     white-space: nowrap;
     order: 4;
+    padding-inline-start: var(--space-xs);
   }
 
   .cinema__control[data-action='prev'] {
-    order: -1;
+    order: 1;
+  }
+  .cinema__control[data-action='toggle'] {
+    order: 2;
+  }
+  .cinema__control[data-action='next'] {
+    order: 3;
   }
   .cinema__control[data-action='desk'] {
     order: 5;
@@ -702,7 +900,7 @@
   .cinema__control[data-action='sound'] {
     order: 6;
   }
-  /* on: the waves of the sound show, and the tag is the chosen one */
+  /* on: the sound is as bright as the other signs */
   .cinema__control[data-action='sound'][aria-pressed='false'] svg {
     opacity: 0.45;
   }
@@ -710,47 +908,32 @@
     position: fixed;
     inset-block-start: max(var(--space-s), env(safe-area-inset-top));
     inset-inline-end: max(var(--space-s), env(safe-area-inset-right));
-  }
-  .cinema__control[data-action='toggle'] {
-    color: var(--color-on-cta);
-    --paper-parchment: var(--color-cta);
+    border-radius: var(--rounded-soft);
+    --cinema-veil: color-mix(in srgb, var(--color-film-base) 55%, transparent);
+
+    background-color: var(--cinema-veil);
   }
 
-  .cinema:not([data-show='paused']) .cinema__resume,
-  .cinema[data-show='paused'] [data-action='toggle'] path:first-child {
+  .cinema:not([data-show='paused'], [data-show='end']) .cinema__resume,
+  .cinema:is([data-show='paused'], [data-show='end']) [data-action='toggle'] path:first-child {
     display: none;
   }
 
-  @media (max-width: 24rem) {
-    .cinema__bar {
-      gap: var(--space-3xs);
-      padding-inline: var(--space-2xs);
-    }
-    .cinema__counter {
-      font-size: var(--text-body-sm);
-    }
-  }
-
-  .cinema .cinema__control {
+  .cinema__control {
+    display: grid;
+    place-items: center;
     inline-size: 44px;
-    min-inline-size: 44px;
-    justify-content: center;
+    block-size: 44px;
+    margin: 0;
     padding: 0;
-  }
-  .cinema__control .paper-tag__lift {
-    inset: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
   }
   .cinema__control:focus-visible {
-    outline: var(--focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--focus-offset);
-  }
-
-  /* a paper tag of the board's filter (paper-tag.css), as a button */
-  .cinema__control {
-    margin: 0;
-    border: 0;
-    font: inherit;
-    color: var(--color-text);
+    outline: var(--focus-width) solid var(--paper-sun);
+    outline-offset: calc(-1 * var(--focus-width));
   }
 
   .cinema__control[hidden] {

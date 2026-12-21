@@ -113,24 +113,16 @@ test.describe('the story', () => {
 });
 
 test.describe('the landing page', () => {
-  test('the landing is short', async ({ page }) => {
+  test('the landing is no longer than its content needs', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    expect(height).toBeLessThanOrEqual(6 * 900);
-  });
-
-  test('about the camp and one day stand side by side on a wide page', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/o-nas/');
-    const [about, day] = await page.evaluate(() =>
-      ['#o-tabore', '#den'].map((sel) => {
-        const box = document.querySelector(sel)!.getBoundingClientRect();
-        return { left: box.left, right: box.right, top: box.top };
-      }),
-    );
-    expect(day!.left).toBeGreaterThanOrEqual(about!.right);
-    expect(Math.abs(day!.top - about!.top)).toBeLessThan(4);
+    const m = await page.evaluate(() => ({
+      page: document.documentElement.scrollHeight,
+      // the day at camp is one window that stays while the scroll plays it (ADR 0042)
+      day: document.querySelector('.day-stage')!.getBoundingClientRect().height,
+    }));
+    expect(m.day).toBeLessThanOrEqual(4.5 * 900);
+    expect(m.page - m.day).toBeLessThanOrEqual(7.5 * 900);
   });
 
   test('the frond keeps clear of the words beside it', async ({ page }) => {
@@ -156,13 +148,6 @@ test.describe('the landing page', () => {
     }
   });
 
-  test('an unconfirmed day leaves the whole width to the camp', async () => {
-    const built = productionPage('/o-nas/');
-    const hasDay = /<section[^>]* id="?den"?/.test(built);
-    expect(/class="about-pair about-pair--two"/.test(built)).toBe(hasDay);
-    expect(/<div class="about-pair__day"/.test(built)).toBe(hasDay);
-  });
-
   test('parents, their questions and the whole team have a page of their own', async ({ page }) => {
     await open(page);
     await expect(page.locator('.parents')).toHaveCount(0);
@@ -183,15 +168,14 @@ test.describe('the landing page', () => {
     await expect(page.locator('main')).not.toContainText('do týmu');
   });
 
-  test('the landing keeps hero, card, about and gallery and lost the day, the team and the way on', async ({
-    page,
-  }) => {
+  test('the landing keeps hero, card, about and gallery and shows the day', async ({ page }) => {
     await open(page);
-    for (const kept of ['.hero', '#termin', '#o-tabore', '#galerie']) {
+    for (const kept of ['.hero', '#termin', '#o-tabore', '#den', '#galerie', '#kroky']) {
       await expect(page.locator(kept), kept).toHaveCount(1);
     }
-    await expect(page.locator('main a[href="/o-nas/"]')).toHaveCount(1);
-    for (const gone of ['#den', '#tym', '#do-tymu', '.landing-links', '#akce']) {
+    await expect(page.locator('main a[href^="/o-nas/"]')).not.toHaveCount(0);
+    // the whole team with its names, and joining it, are on no landing page
+    for (const gone of ['#tym', '#do-tymu', '.landing-links', '#akce']) {
       await expect(page.locator(gone), gone).toHaveCount(0);
     }
   });

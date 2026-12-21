@@ -250,7 +250,9 @@ describe('Cinema', () => {
   const photosOf = (list: readonly LabPhoto[]) =>
     list.map((foto) => ({ foto, image: photoFor(foto.soubor) }));
   const render = (list: readonly LabPhoto[]) =>
-    container.renderToString(Cinema, { props: { album: LONG.key, photos: photosOf(list) } });
+    container.renderToString(Cinema, {
+      props: { album: LONG.key, nazev: LONG.nazev, photos: photosOf(list) },
+    });
 
   it("the big sheet's paper is written once, as a token", () => {
     const uses = cssDeclarations().filter((d) => d.value.includes('var(--tex-page)'));

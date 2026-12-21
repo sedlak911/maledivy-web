@@ -106,7 +106,7 @@ Bez tohoto web téma neukazuje. Piráti v `theme/2027/` jsou jen ukázka slotů 
 | `landing.json`, `proRodice`, `telefony` | **Telefony** a jak se rodič dovolá. |
 | `landing.json`, `proRodice`, `zdravotnik` | Léky a nemoc. |
 | `faq.json`, `telefon`, `stesk`, `dest`, `s-sebou` | Odpovědi, které starý web neobsahuje. |
-| `gallery.json`, 2026 | Tři ukázkové obrázky místo fotek. |
+| `gallery.json`, 2026 | Deset ukázkových fotek přírody pod CC0 místo fotek z tábora (`draft: true`, popisek „Ukázka“). |
 | `privacy.md` | **Ochrana osobních údajů:** celý text, viz § Ochrana osobních údajů. |
 
 Po potvrzení stačí `draft: true` smazat.

@@ -103,6 +103,8 @@
     "preskocit": "Přeskočit příběh",
     "dalsi": "Dál",
     "zacatek": "Na začátek",
+    "prehrat": "Přehrát",
+    "pauza": "Zastavit",
     "prihlasit": "Přihlásit se na tábor"
   },
   "workshop": {
@@ -145,7 +147,10 @@
       "pult": "Rychlost",
       "zvuk": "Zvuk projektoru",
       "rychlost": "Rychlost",
-      "sekund": "{n} s"
+      "sekund": "{n} s",
+      "uvadi": "DT Maledivy promítá",
+      "konec": "Konec",
+      "znovu": "Pustit znovu"
     },
     "fotka": {
       "nazev": "Fotka {n} z {celkem}, {album}",

@@ -87,7 +87,9 @@ export default defineConfig({
       styles: ['normal'],
       subsets: [...czech],
       display: 'swap',
-      fallbacks: ['system-ui', 'sans-serif'],
+      // its metric fallback is written by hand for Czech (src/styles/base.css)
+      optimizedFallbacks: false,
+      fallbacks: ['Nunito fallback: Arial', 'system-ui', 'sans-serif'],
     },
   ],
 });

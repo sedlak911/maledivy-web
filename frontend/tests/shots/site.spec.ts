@@ -102,10 +102,36 @@ test.describe('the whole site', () => {
         '/prihlaska/',
         '/galerie/',
         '/galerie/tabor-2026/',
-        '/galerie/tabor-2026/sample-drone/',
+        '/galerie/tabor-2026/les-rano/',
         '/tabor/2027/',
       ]),
     );
+  });
+
+  test('the stand-in for Nunito is as wide as Nunito in Czech', async ({ page }) => {
+    // until the font comes the lines must break the same, or the page shifts (CLS)
+    await open(page, '/pro-rodice/');
+    const ratios = await page.evaluate(async () => {
+      const text = [...document.querySelectorAll('main p, main li, main h2, main h3')]
+        .map((el) => el.textContent.replace(/\s+/g, ' ').trim())
+        .join(' ');
+      const [nunito, fallback] = getComputedStyle(document.body)
+        .fontFamily.split(/,\s*/)
+        .slice(0, 2);
+      const context = document.createElement('canvas').getContext('2d')!;
+      const width = (font: string) => {
+        context.font = font;
+        return context.measureText(text).width;
+      };
+      return Promise.all(
+        [400, 700].map(async (weight) => {
+          await document.fonts.load(`${weight} 16px ${nunito}`, text);
+          await document.fonts.load(`${weight} 16px ${fallback}`, text);
+          return width(`${weight} 16px ${nunito}`) / width(`${weight} 16px ${fallback}`);
+        }),
+      );
+    });
+    for (const ratio of ratios) expect(Math.abs(ratio - 1)).toBeLessThan(0.01);
   });
 
   test('redirect targets exist', async ({ page }) => {
@@ -150,7 +176,7 @@ test.describe('the whole site', () => {
     const inlined = [...built.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, css]) => css);
     expect(linked.length, 'the production page links its CSS').toBeGreaterThan(0);
     const gzipped = [...linked, ...inlined].reduce((sum, css) => sum + gzipSync(css).length, 0);
-    // ADR 0019: the settings in the bar of every page and the letter on the landing page
+    // ADR 0047: with the day at camp, which the scroll plays
     expect(gzipped, 'CSS on the wire, gzipped').toBeLessThanOrEqual(BUDGET.cssLandingBytes);
     // ADR 0002: GSAP for the hero and nothing else, 60 kB on the landing page
     for (const src of found.external) expect(new URL(src).pathname).toMatch(/^\/_astro\//);

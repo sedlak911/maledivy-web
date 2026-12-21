@@ -31,6 +31,13 @@ describe('nbspText (Czech typography)', () => {
     expect(nbspText('Konec 2026. 150 dětí')).toBe('Konec 2026. 150 dětí');
   });
 
+  it('keeps a postcode in one piece and with its town', () => {
+    expect(nbspText('Nové sady 988/2, Staré Brno, 602 00 Brno')).toBe(
+      'Nové sady 988/2, Staré Brno, 602\u00a000\u00a0Brno',
+    );
+    expect(nbspText('za 100 25 dětí')).toBe('za 100 25 dětí');
+  });
+
   it('leaves everything else alone', () => {
     expect(nbspText('')).toBe('');
     expect(nbspText('Tady ostrov není')).toBe('Tady ostrov není');

@@ -52,35 +52,29 @@ test.describe('about, one day and the team', () => {
     });
   }
 
-  test('the day is a list in time order, with rain', async ({ page }) => {
+  test('the day is a list in time order, hour by hour, with rain', async ({ page }) => {
     await open(page, '/o-nas/');
-    const stops = page.locator('#den ol > li');
-    await expect(page.locator('#den .day__time')).toHaveText([
-      'Ráno',
-      'Dopoledne',
-      'V poledne',
-      'Odpoledne',
-      'Večer',
-    ]);
-    for (const stop of await stops.all()) await expect(stop.locator('p')).not.toBeEmpty();
+    const times = (await page.locator('#den .day__time').allTextContents()).map((t) => t.trim());
+    expect(times.length).toBeGreaterThanOrEqual(8);
+    // 8:00 before 14:30: compared as minutes
+    const minutes = times.map((time) => {
+      const [h, m] = time.split(/[:.]/).map(Number);
+      return h! * 60 + (m ?? 0);
+    });
+    expect([...minutes].sort((a, b) => a - b)).toEqual(minutes);
+    for (const stop of await page.locator('#den ol > li').all()) {
+      expect((await stop.textContent())!.trim()).not.toBe('');
+    }
     await expect(page.locator('#den .day__rain')).toContainText('Když prší');
     const numbering = await page
       .locator('#den ol')
       .evaluate((el) => getComputedStyle(el).listStyleType);
     expect(numbering).toBe('none');
-    await expect(page.locator('#den .draft-note')).toHaveCount(landing.den.draft ? 1 : 0);
   });
 
-  test('the day stops do not lean the same way', async ({ page }) => {
-    await open(page, '/o-nas/');
-    const signs = await page
-      .locator('#den ol > li > .m')
-      .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue('--tilt-sign')));
-    expect(signs.length).toBe(5);
-    for (let i = 1; i < signs.length; i++) expect(signs[i]).not.toBe(signs[i - 1]);
-  });
-
-  test('the main leader is bigger, and a person without a photo gets a label', async ({ page }) => {
+  test('the main leader is bigger, and a person without a photo is a paper figure', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/o-nas/');
     const width = (sel: string) =>
@@ -94,7 +88,9 @@ test.describe('about, one day and the team', () => {
 
     const withPhoto = team.filter((person) => person.foto).length;
     await expect(page.locator('#tym .m-instax')).toHaveCount(withPhoto);
-    await expect(page.locator('#tym .team-card__label')).toHaveCount(team.length - withPhoto);
+    // drawn, never an empty frame
+    await expect(page.locator('#tym .team-card__window svg').first()).toBeVisible();
+    await expect(page.locator('#tym .team-card__window')).toHaveCount(team.length - withPhoto);
     const letter = team.find((person) => person.funkce === 'hlavni-vedouci')?.dopis;
     await expect(page.locator('#tym .team__letter')).toHaveCount(letter ? 1 : 0);
     await expect(page.locator('#tym')).toContainText('Marek Holčák');
@@ -140,26 +136,24 @@ test.describe('about, one day and the team', () => {
 
 test.describe('the application page says what to have ready and what comes next', () => {
   type Line = { text: string; draft?: boolean };
-  const lists = (landing.prihlaska ?? { pripravit: [], potom: [] }) as Record<string, Line[]>;
+  type Step = Line & { nadpis: string };
+  const { pripravit = [], kroky = [] } = (landing.prihlaska ?? {}) as {
+    pripravit?: Line[];
+    kroky?: Step[];
+  };
 
-  test('the lab shows both notes, a box to tick and steps in order', async ({ page }) => {
-    test.skip(lists.pripravit!.length + lists.potom!.length === 0, 'nothing written yet');
+  test('the lab shows a box to tick for each thing and the steps in order', async ({ page }) => {
+    test.skip(pripravit.length + kroky.length === 0, 'nothing written yet');
     await open(page, '/prihlaska/');
-    const ready = page.locator('.application-more__list--ready li');
-    const next = page.locator('.application-more__list--next li');
-    await expect(ready).toHaveText(lists.pripravit!.map((line) => line.text));
-    await expect(next).toHaveText(lists.potom!.map((line) => line.text));
-    await expect(page.locator('.application-more h2')).toHaveCount(2);
-    expect(await next.nth(1).evaluate((el) => getComputedStyle(el, '::before').content)).toContain(
-      'counter(step)',
+    const ready = page.locator('.application__ready li');
+    expect((await ready.allTextContents()).map(plain)).toEqual(
+      pripravit.map((line) => plain(line.text)),
     );
-    // the notes come after the button, never before it
-    const order = await page.evaluate(() => {
-      const button = document.querySelector('.application .paper-button')!;
-      const more = document.querySelector('.application-more')!;
-      return Boolean(button.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING);
-    });
-    expect(order).toBe(true);
+    const steps = page.locator('#kroky .steps__step');
+    await expect(steps).toHaveCount(kroky.length);
+    for (const [i, step] of kroky.entries()) {
+      expect(plain(await steps.nth(i).textContent())).toContain(plain(step.nadpis));
+    }
     const width = page.viewportSize()!.width;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
@@ -167,18 +161,16 @@ test.describe('the application page says what to have ready and what comes next'
   });
 
   test('production shows only confirmed lines, and no empty note', () => {
-    const html = productionPage('/prihlaska/');
-    for (const [list, name] of [
-      [lists.pripravit!, 'ready'],
-      [lists.potom!, 'next'],
-    ] as const) {
-      const confirmed = list.filter((line) => !line.draft);
-      // the class is in the page's styles either way: the list itself is looked for
-      const list_ = new RegExp(`<[uo]l[^>]*application-more__list--${name}`);
-      expect(list_.test(html), name).toBe(confirmed.length > 0);
-      for (const line of list.filter((l) => l.draft))
-        expect(html.includes(line.text), line.text).toBe(false);
+    const html = plain(productionPage('/prihlaska/'));
+    for (const line of [...pripravit, ...kroky]) {
+      if (line.draft) expect(html.includes(plain(line.text)), line.text).toBe(false);
+      else expect(html, line.text).toContain(plain(line.text));
     }
+    // the class is in the page's styles either way: the list itself is looked for
+    expect(
+      /<[uo]l[^>]*application__ready/.test(html) ||
+        /<[^>]*class="?[^">]*application__ready/.test(html),
+    ).toBe(pripravit.some((line) => !line.draft));
   });
 });
 
@@ -264,7 +256,7 @@ test.describe('the picture on the page about us (P27)', () => {
     await open(page, '/lab/o-nas/');
     const picture = page.locator('.framed-photo');
     await expect(picture).toHaveCount(1);
-    // between the camp with its day and the team; from 62 rem in the right third of the column
+    // between the day and the team, in the middle of the page
     const s = await picture.evaluate((el) => {
       const follows = (a: Element, b: Element) =>
         Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -272,17 +264,15 @@ test.describe('the picture on the page about us (P27)', () => {
       const box = el.getBoundingClientRect();
       return {
         order:
-          follows(document.querySelector('.about-pair')!, el) &&
+          follows(document.querySelector('#den')!, el) &&
           follows(el, document.querySelector('#tym')!),
         centre: (box.left + box.width / 2 - column.left) / column.width,
-        wide: innerWidth >= 62 * 16,
         sample: Boolean(document.querySelector('[data-lab-sample]')),
       };
     });
     expect(s.order).toBe(true);
     expect(s.sample, 'the page says the picture is a sample').toBe(true);
-    if (s.wide) expect(s.centre).toBeGreaterThan(2 / 3);
-    else expect(Math.abs(s.centre - 0.5)).toBeLessThan(0.05);
+    expect(Math.abs(s.centre - 0.5)).toBeLessThan(0.05);
   });
 
   test('the picture: its window is a still mask on the face of the frame, whose shadow falls in', async ({
@@ -368,9 +358,9 @@ test.describe('gallery preview, other events, references', () => {
       .locator('.m__link')
       .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
     expect(links).toEqual([
-      '/galerie/tabor-2026/sample-instax/',
-      '/galerie/tabor-2026/sample-drone/',
-      '/galerie/tabor-2026/sample-gopro/',
+      '/galerie/tabor-2026/reka-v-mlze/',
+      '/galerie/tabor-2026/les-rano/',
+      '/galerie/tabor-2026/mlha-nad-lesy/',
     ]);
     // no line and no pegs: the landing's hardware is tape alone
     await expect(album.locator('.clothesline, .m__fastener--peg')).toHaveCount(0);
@@ -609,11 +599,10 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
 
   test('the sections come in the order PRODUCT gives', async ({ page }) => {
     await open(page);
-    // PRODUCT.md § Hlavní stránka: what the camp is, the card, the points, the album
-    const order = ['#o-tabore', '#termin', '.about', '#galerie'];
-    const found = await page.evaluate((blocks) => {
-      const grid = document.querySelector('.landing-notes')!;
-      const els = blocks.map((sel) => grid.querySelector(sel));
+    // ADR 0042: what the camp is, the card, the day, the points, the year, the album, how to apply
+    const order = ['#o-tabore', '#termin', '#den', '.about', '.teaser', '#galerie', '#kroky'];
+    const inOrder = await page.evaluate((blocks) => {
+      const els = blocks.map((sel) => document.querySelector(`main ${sel}`));
       return els.map((el, i) =>
         i === 0
           ? Boolean(el)
@@ -624,7 +613,7 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
             ),
       );
     }, order);
-    expect(found).toEqual(order.map(() => true));
+    expect(inOrder).toEqual(order.map(() => true));
   });
 });
 
@@ -745,7 +734,8 @@ test.describe('pages of their own', () => {
         color: getComputedStyle(el.querySelector('.m__paper')!).backgroundColor,
       })),
     );
-    expect(swatches.map(({ token }) => token)).toEqual(core);
+    // the core of the palette and the camp's own burgundy (ADR 0041)
+    expect(swatches.map(({ token }) => token)).toEqual([...core, 'paper-wine']);
     for (const { token, text, color } of swatches) {
       const hex = colors[token]!;
       expect(hex, token).toMatch(/^#[0-9A-F]{6}$/);
@@ -1026,12 +1016,19 @@ test.describe('pages of their own', () => {
           0,
         );
         expect(await line()).toBe(0);
+        // a hard push of a touchpad with its coasting, timed by the page itself: a busy machine
+        // sends the events of page.mouse so far apart that they are pushes of their own
+        await page.evaluate(async () => {
+          const stage = document.querySelector('.film__stage')!;
+          for (let i = 0; i < 40; i++) {
+            const deltaY = i < 4 ? 100 * (i + 1) : 400 * 0.9 ** (i - 4);
+            stage.dispatchEvent(
+              new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }),
+            );
+            await new Promise((later) => setTimeout(later, 14));
+          }
+        });
         await page.mouse.move(600, 400);
-        // a hard push with its coasting: a burst of wheel events
-        for (let i = 0; i < 25; i++) {
-          await page.mouse.wheel(0, 400);
-          await page.waitForTimeout(20);
-        }
         await page.waitForTimeout(3200);
         const first = await top();
         expect(first, 'it moved').toBeGreaterThan(0);
@@ -1183,18 +1180,15 @@ test.describe('how the page reads', () => {
     }
   });
 
-  test("the parents' cards stand out from what they lie on", async ({ page }) => {
+  test("a heading of the parents' notes is larger than their text", async ({ page }) => {
     await open(page, '/pro-rodice/');
     const m = await page.evaluate(() => {
-      const paperOf = (el: Element) => getComputedStyle(el.querySelector('.m__paper')!);
-      return {
-        card: paperOf(document.querySelector('.parents__block')!).backgroundColor,
-        under: paperOf(document.querySelector('.parents__backing')!).backgroundColor,
-        title: parseFloat(getComputedStyle(document.querySelector('.parents__title')!).fontSize),
-      };
+      const size = (sel: string) =>
+        parseFloat(getComputedStyle(document.querySelector(sel)!).fontSize);
+      return { title: size('.parents__title'), text: size('.parents__block p.body') };
     });
-    expect(m.card).not.toBe(m.under);
     expect(m.title).toBeGreaterThanOrEqual(20);
+    expect(m.title).toBeGreaterThan(m.text);
   });
 
   test('running text is not broken by hyphens', async ({ page }) => {
@@ -1213,7 +1207,8 @@ test.describe('how the page reads', () => {
       .locator('.parents__block')
       .first()
       .evaluate((el) => el.getBoundingClientRect().width);
-    expect(width).toBeGreaterThanOrEqual(420);
+    // about 45 characters: the notes stand beside the path of the preparations
+    expect(width).toBeGreaterThanOrEqual(380);
   });
 
   // the prints of the landing's gallery are alike, so one size for all of them; the prints of an
@@ -1344,43 +1339,48 @@ test.describe('how the page reads', () => {
       };
     });
     expect(Math.abs(m.delka - m.vek), 'short facts side by side').toBeLessThan(2);
-    expect(m.height, 'it was a whole screen').toBeLessThanOrEqual(720);
+    // with the tags of a sample date and price (ADR 0038); without them it is shorter
+    expect(m.height, 'it was a whole screen').toBeLessThanOrEqual(760);
     expect(m.rotate).toBeLessThanOrEqual(0.25);
     expect(m.tel, '"tel." stays with its number').toBe(1);
   });
 
-  test('the team reads as rows: names on one line, roles under the names', async ({ page }) => {
+  test('the team reads as rows: the name written on the print, the role under it', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/o-nas/');
     const m = await page.evaluate(() => {
       const core = [...document.querySelectorAll('.team__core .team-card')];
-      const lineOf = (el: Element) => {
+      const words = (el: Element) => {
         const range = document.createRange();
         range.selectNodeContents(el);
-        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        return range;
       };
-      const name = core[0]!.querySelector('.team-card__name')!;
-      const words = document.createRange();
-      words.selectNodeContents(name);
-      const roleWords = document.createRange();
-      roleWords.selectNodeContents(core[0]!.querySelector('.team-card__role')!);
+      const lineOf = (el: Element) =>
+        new Set([...words(el).getClientRects()].map((r) => Math.round(r.top))).size;
+      const middle = (el: Element) => {
+        const r = words(el).getBoundingClientRect();
+        return r.left + r.width / 2;
+      };
       const tops = [...document.querySelectorAll('.team__instructors .team-card')].map((el) =>
         Math.round(el.getBoundingClientRect().top),
       );
+      const [name, role] = ['name', 'role'].map((part) =>
+        core[0]!.querySelector(`.team-card__${part}`)!,
+      );
       return {
         lines: core.map((el) => lineOf(el.querySelector('.team-card__name')!)),
-        nameLeft: words.getBoundingClientRect().left,
-        roleLeft: roleWords.getBoundingClientRect().left,
-        firstRow: tops.filter((top) => Math.abs(top - tops[0]!) < 8).length,
-        slip: getComputedStyle(document.querySelector('.team-card__label .m__paper')!)
-          .backgroundColor,
-        sheet: getComputedStyle(document.querySelector('.page-sheet')!).backgroundColor,
+        off: Math.abs(middle(name!) - middle(role!)),
+        under: role!.getBoundingClientRect().top >= name!.getBoundingClientRect().bottom,
+        firstRow: tops.filter((top) => Math.abs(top - tops[0]!) < 12).length,
       };
     });
-    for (const lines of m.lines) expect(lines).toBe(1);
-    expect(Math.abs(m.nameLeft - m.roleLeft)).toBeLessThan(4);
-    expect(m.firstRow).toBe(4);
-    expect(m.slip).not.toBe(m.sheet);
+    // on a small print the first name and the surname may take a line each
+    for (const lines of m.lines) expect(lines).toBeLessThanOrEqual(2);
+    expect(m.under).toBe(true);
+    expect(m.off, 'the role sits under the middle of the name').toBeLessThan(16);
+    expect(m.firstRow).toBeGreaterThanOrEqual(4);
   });
 
   test('on a phone the team fills the width of the sheet', async ({ page }) => {
@@ -1412,11 +1412,13 @@ test.describe('how the page reads', () => {
     await open(page, '/pro-rodice/');
     const ask = page.locator('#faq .faq-list__ask');
     await expect(ask.locator('a[href^="tel:"]')).toHaveCount(1);
-    const m = await page.evaluate(() => ({
-      ask: document.querySelector('.faq-list__ask')!.getBoundingClientRect().left,
-      items: document.querySelector('.faq-list__items')!.getBoundingClientRect().right,
-    }));
-    expect(m.ask, 'beside the questions on a desktop').toBeGreaterThan(m.items);
+    const m = await page.evaluate(() => {
+      const [ask, last] = ['.faq-list__ask', '#faq details.faq:last-of-type'].map((sel) =>
+        [...document.querySelectorAll(sel)].at(-1)!.getBoundingClientRect(),
+      );
+      return { ask: ask!.top, last: last!.bottom };
+    });
+    expect(m.ask, 'after the last question').toBeGreaterThanOrEqual(m.last - 1);
   });
 
   test('articles use the width of the sheet and a date reads as digits', async ({ page }) => {

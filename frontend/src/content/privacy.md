@@ -24,6 +24,7 @@ Jen vaše volby, aby platily i na dalších stránkách a při příští návš
 - `lighting-mode`: vzhled zvolený v Nastavení, den nebo noc. Při volbě Podle slunce se neukládá nic.
 - `lighting`: den nebo noc přepnuté klepnutím na slunce nebo měsíc na hlavní stránce, s časem přepnutí. Volba propadne nejpozději za 17 hodin.
 - `motion-paused`: jestli máte v Nastavení animace vypnuté, nebo zapnuté.
+- `packing`: co jste si odškrtli v seznamu věcí na tábor. Tlačítkem pod seznamem to celé smažete.
 - `maledivy-debug`: jen když někdo otevře adresu webu s `?debug`, aby našel chybu. Leží v úložišti karty (sessionStorage) a zavřením karty zmizí.
 
 Všechno to můžete kdykoli smazat v nastavení prohlížeče, u uložených dat webů.

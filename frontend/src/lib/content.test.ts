@@ -28,6 +28,8 @@ import {
   leaderPhone,
   nurseOf,
   splitReferences,
+  withoutSamples,
+  withSample,
 } from './content';
 import cs from '../i18n/cs.json';
 import { ALBUM_MODES } from './photo-id';
@@ -780,5 +782,35 @@ describe('yearStage', () => {
   });
   it('a camp that is over and never showed a theme has nothing left to cut', () => {
     expect(yearStage(2027, { stav: 'probehlo' }, theme, false)).toBe('plain');
+  });
+});
+
+describe('a made-up date and price (ADR 0038)', () => {
+  const ukazka = { od: '2027-07-03', do: '2027-07-16', cena: 5400, kapacita: 60 };
+
+  it('stand in for what the camp does not have yet, each said to be made up', () => {
+    const plan = event({ ukazka, cena: { castka: 5000, rok: 2026 } });
+    const { event: shown, sample } = withSample(plan);
+    expect(shown).toMatchObject({ od: ukazka.od, do: ukazka.do, kapacita: 60 });
+    expect(shown.cena).toEqual({ castka: 5400, rok: 2027 });
+    expect([...sample].sort()).toEqual(['cena', 'kapacita', 'termin']);
+    expect(plan.od, 'the event itself stays as it was').toBeUndefined();
+  });
+
+  it('never replace a real one', () => {
+    const real = event({ ...dates, cena: { castka: 6000, rok: 2027 }, kapacita: 40, ukazka });
+    const { event: shown, sample } = withSample(real);
+    expect(shown).toEqual(real);
+    expect(sample.size).toBe(0);
+  });
+
+  it('end with the preparations: open registration shows real values alone', () => {
+    const open = event({ ...dates, stav: 'prihlasky-otevreny', ukazka });
+    expect(withSample(open).sample.size).toBe(0);
+  });
+
+  it('do not reach a production page', () => {
+    expect(withoutSamples([event({ ukazka })], false)[0]).not.toHaveProperty('ukazka');
+    expect(withoutSamples([event({ ukazka })], true)[0]).toHaveProperty('ukazka');
   });
 });

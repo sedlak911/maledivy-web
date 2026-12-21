@@ -18,9 +18,16 @@
  * The play button and the controls are here, hidden, for the script (scripts/kino.ts, plan 5C,
  * Task 2): the button under the screen, an empty box for the controls and their template, so every
  * word of them is the page's (cs.json) and none the script's. All of it lies inside the hall, which
- * the script takes to the whole screen. The controls are paper tags, as the board's filter is
- * (paper-tag.css): Pozastavit and Pokračovat one tag, so the focus stays on it, then Předchozí,
- * Další, Odejít and Rychlost, which opens the desk, a popover with the speed on a slip of sand paper.
+ * the script takes to the whole screen. The controls are signs of light ink with no paper under
+ * them, as the year's film has them (ADR 0046): Pozastavit and Pokračovat one button, so the focus
+ * stays on it, then Předchozí, Další, Odejít and Rychlost, which opens the desk, a popover with the
+ * speed on a slip of sand paper; over them a dotted line with a frame of film on it says how far
+ * the show has got.
+ *
+ * A show has a beginning and an end (ADR 0046): while the curtains open the screen says what is on,
+ * in the ring of a film leader, and after the last photo comes Konec with the way to play it again.
+ * Each photo brings its own light into the hall (lib/photo-light.ts, `--cinema-light`): round it on
+ * the dark screen, in the projector's beam and on the seats.
  *
  * The house (owner, 2026-12-18: a real cinema, with rows of seats and people coming in): in the
  * show on a window wide enough, the screen stands in front and three rows of seat backs run under
@@ -39,8 +46,10 @@ import type { ImageMetadata } from 'astro';
 import { Picture } from 'astro:assets';
 import { cutPolygon } from '../../../tools/lib/cut';
 import cs from '../../i18n/cs.json';
+import { formatFotky } from '../../lib/format';
 import { SPEED, SPEEDS } from '../../lib/kino';
 import { SHOW_ANCHOR } from '../../lib/photo-id';
+import { photoLight } from '../../lib/photo-light';
 import { routes } from '../../lib/routes';
 import type { PhotoData } from '../../lib/schemas';
 import DraftNote from '../DraftNote.astro';
@@ -53,10 +62,12 @@ import './cinema.css';
 interface Props {
   /** the album's key in gallery.json: the seed of its hall */
   album: string;
+  /** the album's name, for the title on the screen */
+  nazev: string;
   photos: { foto: PhotoData & { id: string }; image: ImageMetadata }[];
 }
 
-const { album, photos } = Astro.props;
+const { album, nazev, photos } = Astro.props;
 const t = cs.gallery.kino;
 
 /** the pictures a photo may fetch: the quick viewer's, so the build makes none of its own */
@@ -115,6 +126,9 @@ const HOUSE = [
   row,
   guests: guests.map(([seat, from, wait, kind]) => ({ seat, from, wait, d: GUESTS[kind!]! })),
 }));
+/** the ring of a film leader with its cross and the hand that goes round while the title is on */
+const LEADER =
+  '<svg class="cinema__leader" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 0V200M0 100H200"/><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="84"/><path class="cinema__hand" d="M100 100V8"/></svg>';
 const icons = {
   toggle: 'M8 5v14m8-14v14',
   prev: 'M15 5l-7 7 7 7',
@@ -148,12 +162,17 @@ function projectedSizes(image: ImageMetadata): string {
 }
 
 const seed = hash32(`cinema-${album}`);
-const reel = photos.map(({ foto, image }) => ({
-  foto,
-  image,
-  ratio: (image.width / image.height).toFixed(4),
-  sizes: projectedSizes(image),
-}));
+const reel = await Promise.all(
+  photos.map(async ({ foto, image }) => {
+    const light = await photoLight(image);
+    return {
+      foto,
+      image,
+      style: `--cinema-photo-ratio: ${(image.width / image.height).toFixed(4)}${light ? `; --cinema-light: ${light}` : ''}`,
+      sizes: projectedSizes(image),
+    };
+  }),
+);
 ---
 
 {reel.length > 0 && (
@@ -199,20 +218,44 @@ const reel = photos.map(({ foto, image }) => ({
         <div class="cinema__screen">
           <Paper class="cinema__screen-paper" color="cream" lift={1} static seed={seed} />
           <ol class="cinema__reel" tabindex="0" aria-label={t.platno}>
-            {reel.map(({ foto, image, ratio, sizes }, i) => (
-              <li data-photo-id={foto.id} style={`--cinema-photo-ratio: ${ratio}`}>
-                <Picture
-                  class="cinema__photo"
-                  src={image}
-                  alt={foto.alt}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  formats={['avif', 'webp']}
-                  widths={WIDTHS}
-                  sizes={sizes}
-                />
+            {reel.map(({ foto, image, style, sizes }, i) => (
+              <li data-photo-id={foto.id} style={style}>
+                <span class="cinema__frame">
+                  <Picture
+                    class="cinema__photo"
+                    src={image}
+                    alt={foto.alt}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    formats={['avif', 'webp']}
+                    widths={WIDTHS}
+                    sizes={sizes}
+                  />
+                </span>
               </li>
             ))}
           </ol>
+          <div class="cinema__card cinema__card--title" aria-hidden="true">
+            <Fragment set:html={LEADER} />
+            <p class="cinema__card-words">
+              <span class="note">{t.uvadi}</span>
+              <span class="cinema__card-name">{nazev}</span>
+              <span>{formatFotky(reel.length)}</span>
+            </p>
+          </div>
+          <div class="cinema__card cinema__card--end">
+            <Fragment set:html={LEADER} />
+            <div class="cinema__card-words">
+              <p class="cinema__card-name">{t.konec}</p>
+              <span class="cinema__again" data-action="again">
+                <PaperButton variant="primary" seed={seed + 5}>
+                  {t.znovu}
+                </PaperButton>
+              </span>
+              <button class="cinema__out" type="button" data-action="leave">
+                {t.odejit}
+              </button>
+            </div>
+          </div>
         </div>
         <Paper class="cinema__curtain cinema__curtain--right" color="wine" lift={2} seed={seed + 2}>
           <span class="cinema__folds" />
@@ -226,28 +269,27 @@ const reel = photos.map(({ foto, image }) => ({
       </PaperButton>
       <div class="cinema__controls" hidden />
       <template class="cinema__controls-template">
-        <div class="cinema__bar paper-tags" role="group" aria-label={t.ovladani}>
+        <div class="cinema__bar" role="group" aria-label={t.ovladani}>
+          <span class="cinema__course" aria-hidden="true">
+            <span class="cinema__course-frame" />
+          </span>
           <span class="cinema__counter" dir="ltr"></span>
-          {CONTROLS.map(({ action, words }, k) => (
+          {CONTROLS.map(({ action, words }) => (
             <button
               type="button"
-              class="paper-tag cinema__control"
+              class="cinema__control"
               data-action={action}
               title={words}
               popovertarget={action === 'desk' ? 'cinema-desk' : undefined}
               aria-pressed={action === 'sound' ? 'false' : undefined}
-              style={tagStyle(seed + 40 + k, k)}
             >
-              <span class="paper-tag__lift" aria-hidden="true">
-                <span class="paper-tag__paper" />
-              </span>
               <svg
                 width="24"
                 height="24"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2.6"
+                stroke-width="2.4"
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 aria-hidden="true"
@@ -258,11 +300,11 @@ const reel = photos.map(({ foto, image }) => ({
                     class="cinema__resume"
                     fill="currentColor"
                     stroke="none"
-                    d="M5 2L22 12 5 22Z"
+                    d="M6 3.5L20 12 6 20.5Z"
                   />
                 )}
               </svg>
-              <span class="paper-tag__text visually-hidden">
+              <span class="visually-hidden">
                 {action === 'toggle' ? (
                   <>
                     <span data-when="playing">{t.pozastavit}</span>

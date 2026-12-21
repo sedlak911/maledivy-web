@@ -15,7 +15,7 @@ const idle = (over: Partial<Show> = {}): Show => ({
 const after = (show: Show, ...events: ShowEvent['type'][]) =>
   events.reduce((s, type) => step(s, { type } as ShowEvent), show);
 
-const PHASES = ['idle', 'opening', 'playing', 'paused', 'closing'] as const;
+const PHASES = ['idle', 'opening', 'playing', 'paused', 'end', 'closing'] as const;
 
 describe('step: the show of the cinema', () => {
   it('play opens, then plays from the first photo', () => {
@@ -64,27 +64,42 @@ describe('step: the show of the cinema', () => {
     }
   });
 
-  it('next and prev wrap around the album', () => {
+  it('next and prev step through the album; it has a beginning and an end (ADR 0046)', () => {
     for (const phase of ['playing', 'paused'] as const) {
-      expect(step(idle({ phase, at: 11 }), { type: 'next' }), phase).toEqual(
-        idle({ phase, at: 0 }),
-      );
-      expect(step(idle({ phase, at: 0 }), { type: 'prev' }), phase).toEqual(
-        idle({ phase, at: 11 }),
-      );
       expect(after(idle({ phase, at: 5 }), 'next', 'next', 'prev'), phase).toEqual(
         idle({ phase, at: 6 }),
       );
+      // after the last photo the show is over, before the first one there is nothing
+      expect(step(idle({ phase, at: 11 }), { type: 'next' }), phase).toEqual(
+        idle({ phase: 'end', at: 11 }),
+      );
+      const first = idle({ phase, at: 0 });
+      expect(step(first, { type: 'prev' }), phase).toBe(first);
     }
-    // with reduced motion the visitor steps through the album as well: that is how it moves
-    expect(after(idle({ phase: 'playing', at: 11, still: true }), 'next')).toEqual(
-      idle({ phase: 'playing', at: 0, still: true }),
+    // the last photo has its time as well, then the show ends by itself
+    expect(step(idle({ phase: 'playing', at: 11 }), { type: 'tick' })).toEqual(
+      idle({ phase: 'end', at: 11 }),
     );
-    // nothing to step while the hall is at rest or the curtains are on their way
-    for (const phase of ['idle', 'opening', 'closing'] as const) {
+    // with reduced motion the visitor steps to the end as well
+    expect(after(idle({ phase: 'playing', at: 11, still: true }), 'next')).toEqual(
+      idle({ phase: 'end', at: 11, still: true }),
+    );
+    // whoever does not want to wait for the title steps past it
+    expect(step(idle({ phase: 'opening' }), { type: 'next' })).toEqual(idle({ phase: 'playing' }));
+    // nothing to step while the hall is at rest or the curtains close
+    for (const phase of ['idle', 'closing'] as const) {
       const show = idle({ phase, at: 3 });
       expect(step(show, { type: 'next' }), phase).toBe(show);
       expect(step(show, { type: 'prev' }), phase).toBe(show);
+    }
+  });
+
+  it('from the end the show starts again, or goes back to its last photo', () => {
+    const end = idle({ phase: 'end', at: 11 });
+    expect(step(end, { type: 'play' })).toEqual(idle({ phase: 'playing', at: 0 }));
+    expect(step(end, { type: 'prev' })).toEqual(idle({ phase: 'playing', at: 11 }));
+    for (const type of ['tick', 'next', 'pause', 'resume', 'opened'] as const) {
+      expect(step(end, { type }), type).toBe(end);
     }
   });
 
@@ -139,15 +154,12 @@ describe('step: the show of the cinema', () => {
     expect(after(faster, 'tick', 'tick', 'tick')).toBe(faster);
   });
 
-  it('an album of one photo never moves', () => {
+  it('an album of one photo has its title, its photo and its end', () => {
     const one = idle({ count: 1 });
     const playing = after(one, 'play', 'opened');
     expect(playing).toEqual(idle({ count: 1, phase: 'playing' }));
-    for (const type of ['tick', 'next', 'prev'] as const) {
-      expect(step(playing, { type }), type).toBe(playing);
-      const paused = step(playing, { type: 'pause' });
-      expect(step(paused, { type }), type).toBe(paused);
-    }
-    expect(after(playing, 'leave', 'closed')).toEqual(one);
+    expect(step(playing, { type: 'prev' })).toBe(playing);
+    expect(step(playing, { type: 'tick' })).toEqual(idle({ count: 1, phase: 'end' }));
+    expect(after(playing, 'next', 'leave', 'closed')).toEqual(one);
   });
 });
