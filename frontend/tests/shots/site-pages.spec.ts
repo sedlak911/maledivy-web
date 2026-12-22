@@ -8,6 +8,7 @@ import { expect, test, type Page } from './base';
 import { BRAND_FILES } from '../../src/lib/brand-kit';
 import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/lib/format';
 import { routes } from '../../src/lib/routes';
+import { STOPS_2027 } from '../../src/theme/2027/film';
 import { BUDGET } from '../../tools/lib/budget';
 import { parseDesignMd } from '../../tools/tokens-from-design';
 import { cookieNoteClosed, productionDir, productionPage } from './helpers';
@@ -1046,6 +1047,62 @@ test.describe('pages of their own', () => {
         await page.mouse.wheel(0, -100);
         await page.waitForTimeout(3200);
         expect(await line(), 'and a push up goes back one').toBe(1);
+      });
+
+      // a visitor's report, 2026-12-22: "as it went over to the next chapter it broke". The ones at
+      // the end of a touchpad's coasting stopped the picture on its way and left it between lines.
+      test('a touchpad with all its coasting brings the film to a line, in one move', async ({
+        page,
+      }, testInfo) => {
+        test.skip(testInfo.project.name === 'mobile-390', 'a wheel');
+        await open(page, YEAR);
+        // what the film moves has its own layer, and its picture lies inside it, not in the style
+        // the film writes: either one missing, the browser draws the scene anew in every frame
+        await expect(
+          page.locator('.film :is(.film__piece, .film__on-map)[style*="url("]'),
+        ).toHaveCount(0);
+        await expect(page.locator('.film--live .film__world')).toHaveCSS(
+          'will-change',
+          'transform',
+        );
+        const push = (peak: number) =>
+          page.evaluate(async (peak) => {
+            const film = document.querySelector<HTMLElement>('.film')!;
+            const stage = document.querySelector('.film__stage')!;
+            const at = () => (window.scrollY / (film.offsetHeight - window.innerHeight)) * 100;
+            const from = at();
+            const moves: [number, number][] = [0.2, 0.6, 1].map((part) => [16, peak * part]);
+            for (let v = peak; v > 1.5; v *= 0.92) moves.push([16, Math.round(v)]);
+            for (const gap of [33, 60, 90, 130, 170, 210, 240]) moves.push([gap, 1]);
+            moves.push([40, -1]);
+            const way: number[] = [];
+            let on = true;
+            const look = () => {
+              way.push(at());
+              if (on) requestAnimationFrame(look);
+            };
+            look();
+            for (const [gap, deltaY] of moves) {
+              await new Promise((later) => setTimeout(later, gap));
+              const wheel = { deltaY, bubbles: true, cancelable: true };
+              stage.dispatchEvent(new WheelEvent('wheel', wheel));
+            }
+            // until it stands: how long the way takes depends on how busy the machine is
+            for (let still = 0, last = -1, i = 0; still < 6 && i < 100; i++) {
+              await new Promise((later) => setTimeout(later, 100));
+              still = Math.abs(at() - last) < 0.01 ? still + 1 : 0;
+              last = at();
+            }
+            on = false;
+            const back = Math.max(...way.slice(1).map((place, i) => way[i]! - place));
+            return { from, to: at(), back };
+          }, peak);
+        for (const [i, peak] of [12, 60, 24].entries()) {
+          const move = await push(peak);
+          const line = STOPS_2027[i + 1]!;
+          expect(Math.abs(move.to - line), `push ${i + 1} ends at its line`).toBeLessThan(0.3);
+          expect(move.back, 'never back on the way').toBeLessThan(0.1);
+        }
       });
     });
 

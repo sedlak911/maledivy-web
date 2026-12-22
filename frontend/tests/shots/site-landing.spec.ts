@@ -125,6 +125,29 @@ test.describe('the landing page', () => {
     expect(m.page - m.day).toBeLessThanOrEqual(7.5 * 900);
   });
 
+  // a visitor's report, 2026-12-22: between two parts of the day there was a gap with no words, as
+  // long as one notch of a mouse wheel, so the page seemed to jump over the change
+  test('the day always has a whole card to read, also where one part gives way to the next', async ({
+    page,
+  }) => {
+    await open(page);
+    const gaps = await page.evaluate(async () => {
+      const stage = document.querySelector<HTMLElement>('.day-stage')!;
+      const top = stage.getBoundingClientRect().top + window.scrollY;
+      const length = stage.offsetHeight - window.innerHeight;
+      const words = [...stage.querySelectorAll('.day-stage__word')];
+      const out: string[] = [];
+      for (let y = 0; y <= length; y += 30) {
+        window.scrollTo({ top: top + y, behavior: 'instant' });
+        await new Promise((next) => requestAnimationFrame(() => requestAnimationFrame(next)));
+        const best = Math.max(...words.map((word) => +getComputedStyle(word).opacity));
+        if (best < 0.98) out.push(`${y} px: ${best.toFixed(2)}`);
+      }
+      return out;
+    });
+    expect(gaps).toEqual([]);
+  });
+
   test('the frond keeps clear of the words beside it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/o-nas/');

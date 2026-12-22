@@ -60,6 +60,13 @@ export function initFilm(build: FilmBuild, stops: readonly number[] = []): void 
       build(timeline, film);
       // the ruler is whole even when the last shot ends early
       timeline.set({}, {}, FILM_LENGTH);
+      // what the film moves has a layer of its own, drawn once and then only moved: without it
+      // every step of the camera drew the whole picture anew
+      const moving = timeline
+        .getChildren(true, true, false)
+        .flatMap((tween) => (tween as gsap.core.Tween).targets<unknown>())
+        .filter((target) => target instanceof Element);
+      gsap.set([...new Set(moving)], { willChange: 'transform' });
       const free = stops.length > 1 ? scrollFilm(film, stops) : undefined;
       return () => {
         free?.();

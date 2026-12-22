@@ -347,22 +347,22 @@ const own = dayPapers([
           }
         }
 
-        /* a part of the day comes, stays and makes room for the next */
+        /* the card of a part is laid over the one before, as onto a pile, and that one goes only
+           when it is covered: there is a whole card to read at every point of the scroll */
         @keyframes day-word {
           0% {
             opacity: 0;
-            translate: 0 2rem;
+            translate: 0 3rem;
           }
 
-          16%,
-          86% {
+          12% {
+            opacity: 1;
+          }
+
+          25%,
+          100% {
             opacity: 1;
             translate: 0 0;
-          }
-
-          100% {
-            opacity: 0;
-            translate: 0 -2rem;
           }
         }
 
@@ -461,8 +461,8 @@ const own = dayPapers([
 
           & .day-stage__part {
             animation-name: day-thing;
-            animation-range: contain calc(var(--scene-part) * 20% - 2%) contain
-              calc(var(--scene-part) * 20% + 20%);
+            animation-range: contain calc(var(--scene-part) * 20% - 4%) contain
+              calc(var(--scene-part) * 20% + 21%);
           }
 
           & .day-stage__words {
@@ -480,20 +480,22 @@ const own = dayPapers([
             inset-block-start: 16.5rem;
             inset-inline-start: var(--scene-inline);
             inline-size: min(100% - 2 * var(--sheet-pad-inline), 24rem);
-            animation-name: day-word;
-            animation-range: contain calc(var(--scene-part) * 20%) contain
-              calc(var(--scene-part) * 20% + 20%);
+            animation-name: day-word, day-gone;
+            animation-range:
+              contain calc(var(--scene-part) * 20% - 4%) contain calc(var(--scene-part) * 20% + 28%),
+              contain calc(var(--scene-part) * 20% + 24%) contain
+                calc(var(--scene-part) * 20% + 27%);
           }
 
           /* the morning is there when the scene arrives, the night stays till it leaves */
           & .day-stage__word:first-child {
             animation-name: day-gone;
-            animation-range: contain 17% contain 20%;
+            animation-range: contain 24% contain 27%;
           }
 
           & .day-stage__word:last-child {
-            animation-name: day-air;
-            animation-range: contain 80% contain 84%;
+            animation-name: day-word;
+            animation-range: contain 76% contain 108%;
           }
 
           & .day-stage__title {

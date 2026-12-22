@@ -102,6 +102,32 @@ describe('what is one push of the wheel (ADR 0045)', () => {
     expect(play([100, -100], 20)).toBe(2);
   });
 
+  // [gap in ms, delta]: a touchpad's coasting ends in ones, further and further apart
+  const timed = (moves: readonly (readonly [number, number])[]) => {
+    let push = NO_PUSH;
+    let now = 1000;
+    return moves.filter(([gap, delta]) => {
+      now += gap;
+      const next = pushed(push, delta, now);
+      push = next.push;
+      return next.fresh;
+    }).length;
+  };
+  const flick = [2, 8, 14, 12, 9, 6, 4, 3, 2, 2, 1].map((delta) => [16, delta] as const);
+
+  it('the last ones of the coasting are no push of their own, however far apart', () => {
+    expect(timed([...flick, [60, 1], [120, 1], [170, 1], [240, 1], [300, 1]])).toBe(1);
+  });
+
+  it('a finger that trembles back as it leaves the touchpad does not turn the film back', () => {
+    expect(timed([...flick, [30, -1], [30, -2], [30, -1]])).toBe(1);
+  });
+
+  it('after a rest the gentlest move is a push again', () => {
+    expect(timed([...flick, [600, 1]])).toBe(2);
+    expect(timed([...flick, [200, 6]])).toBe(2);
+  });
+
   it('a mouse wheel turned on and on goes from line to line, with a rest at each', () => {
     const turns = play(
       Array.from({ length: 40 }, () => 100),

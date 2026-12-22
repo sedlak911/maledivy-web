@@ -54,6 +54,12 @@ export function glide(
 
 /** a wheel that has been quiet this long has begun a new push; the rest is one push coasting */
 const QUIET_MS = 160;
+/**
+ * A touchpad's coasting ends in moves of a pixel or two, further and further apart, and a finger
+ * leaving it trembles back: moves this small, so soon after others, are what is left of a push.
+ */
+const REMNANT_PX = 3;
+const REMNANT_MS = 400;
 /** at a line: a push that grows again is a new one, but not sooner than this */
 const REST_MS = 300;
 /** a wheel turned on and on, as a mouse's is, goes on when the picture has rested at a line so long */
@@ -78,6 +84,9 @@ export function pushed(push: Push, delta: number, now: number): { push: Push; fr
   const size = Math.abs(delta);
   const direction = Math.sign(delta);
   const rested = push.held === undefined ? 0 : now - push.held;
+  if (size <= REMNANT_PX && now - push.last < REMNANT_MS) {
+    return { fresh: false, push: { ...push, last: now, recent: push.recent * 0.6 + size * 0.4 } };
+  }
   const fresh =
     now - push.last > QUIET_MS ||
     direction !== push.direction ||
@@ -100,6 +109,8 @@ export function pushed(push: Push, delta: number, now: number): { push: Push; fr
 const RULER = 100;
 /** a push or a swipe this long, px, means the next line; a shorter one falls back */
 const MEANT_PX = 36;
+/** this near to a line, on the ruler, the picture looks arrived: the next push is for the line after */
+const NEARLY = 1.2;
 /** how the picture moves: after a finger, after a wheel, and when it finds its own way to a line */
 const FINGER = { ease: 0.09, top: 40 };
 const WHEEL = { ease: 0.22, top: 9 };
@@ -173,7 +184,7 @@ export function scrollFilm(film: HTMLElement, stops: readonly number[]): () => v
   let bounds: [back: number, on: number] = [0, RULER];
   let from = 0;
   const begin = () => {
-    from = place();
+    from = moving && Math.abs(target - place()) < NEARLY ? target : place();
     bounds = [nextStop(stops, from, -1) ?? stops[0]!, nextStop(stops, from, 1) ?? stops.at(-1)!];
   };
   const within = (to: number) => Math.min(bounds[1], Math.max(bounds[0], to));
@@ -182,7 +193,8 @@ export function scrollFilm(film: HTMLElement, stops: readonly number[]): () => v
     const meant = Math.abs(to - from) * (length() / RULER) >= MEANT_PX;
     const onStop = stops.find((stop) => Math.abs(stop - from) <= 0.5);
     if (meant) settle(to > from ? bounds[1] : bounds[0]);
-    else if (onStop !== undefined) settle(onStop);
+    // never left standing between two lines
+    else settle(onStop ?? (to - bounds[0] < bounds[1] - to ? bounds[0] : bounds[1]));
   };
 
   let quiet: gsap.core.Tween | undefined;
@@ -198,8 +210,10 @@ export function scrollFilm(film: HTMLElement, stops: readonly number[]): () => v
     const next = pushed(push, delta, event.timeStamp);
     push = next.push;
     if (next.fresh) {
+      const going = moving && (target - place()) * delta > 0;
       begin();
-      target = from;
+      // a push the way the picture is going joins in; anything else takes it over where it is
+      if (!going) target = from;
     }
     // held by a line: what is left of the push is thrown away
     if (push.held !== undefined) return;
@@ -208,7 +222,12 @@ export function scrollFilm(film: HTMLElement, stops: readonly number[]): () => v
     go(to, finale ? FINALE : WHEEL);
     quiet?.kill();
     if (to === bounds[0] || to === bounds[1]) push.held = performance.now();
-    else quiet = gsap.delayedCall(QUIET_MS / 1000, () => release(target));
+    else {
+      quiet = gsap.delayedCall(QUIET_MS / 1000, () => {
+        push.held = performance.now();
+        release(target);
+      });
+    }
   };
 
   let finger: { y: number; to: number } | undefined;

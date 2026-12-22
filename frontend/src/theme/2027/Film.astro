@@ -33,7 +33,11 @@ const { name, applyHref } = Astro.props;
 /** the ink of each line: dark on a bright sky and on the map, light at night and under the sea */
 const LIGHT_SHOTS = new Set([5, 6, 7, 8, 9, 10]);
 const t = cs.film;
-/** a piece's picture: its background, and the mask of the paper grain that lies on it */
+/**
+ * A piece's picture: its background, and the mask of the paper grain that lies on it. It lies on an
+ * element inside the piece, never on the piece itself: the film writes the piece's style in every
+ * frame, and with the picture in it the browser took it for a new one each time and drew it again.
+ */
 const bg = (image: string) => `--film-art:url("${image}")`;
 const at = ([x, y]: readonly [number, number]) =>
   `inset-inline-start:${x}%;inset-block-start:${y}%`;
@@ -48,107 +52,217 @@ const port = ROUTE[ROUTE.length - 1]!;
 >
   <div class="film__stage">
     <div class="film__map" aria-hidden="true">
-      <div class="film__on-map film__map-sea" style={bg(art.mapSea)}></div>
-      <div class="film__on-map film__map-frame" style={bg(art.mapFrame)}></div>
-      <div class="film__on-map film__route" style={bg(art.route(ROUTE))}></div>
-      <div class="film__on-map film__island film__island--c" style={bg(art.island(2))}></div>
-      <div class="film__on-map film__island film__island--d" style={bg(art.island(3))}></div>
-      <div class="film__on-map film__island film__island--a" style={bg(art.island(0))}></div>
-      <div class="film__on-map film__island film__island--b" style={bg(art.island(1))}></div>
-      <div class="film__on-map film__serpent" style={bg(art.serpent)}></div>
-      <div class="film__on-map film__compass" style={bg(art.compass)}></div>
-      <div class="film__on-map film__compass film__needle" style={bg(art.needle)}></div>
+      <div class="film__on-map film__map-sea">
+        <i class="film__art" style={bg(art.mapSea)} />
+      </div>
+      <div class="film__on-map film__map-frame">
+        <i class="film__art" style={bg(art.mapFrame)} />
+      </div>
+      <div class="film__on-map film__route">
+        <i class="film__art" style={bg(art.route(ROUTE))} />
+      </div>
+      <div class="film__on-map film__island film__island--c">
+        <i class="film__art" style={bg(art.island(2))} />
+      </div>
+      <div class="film__on-map film__island film__island--d">
+        <i class="film__art" style={bg(art.island(3))} />
+      </div>
+      <div class="film__on-map film__island film__island--a">
+        <i class="film__art" style={bg(art.island(0))} />
+      </div>
+      <div class="film__on-map film__island film__island--b">
+        <i class="film__art" style={bg(art.island(1))} />
+      </div>
+      <div class="film__on-map film__serpent">
+        <i class="film__art" style={bg(art.serpent)} />
+      </div>
+      <div class="film__on-map film__compass">
+        <i class="film__art" style={bg(art.compass)} />
+      </div>
+      <div class="film__on-map film__compass film__needle">
+        <i class="film__art" style={bg(art.needle)} />
+      </div>
       <div class="film__spot" style={at(port)}>
-        <div class="film__on-map film__cross" style={bg(art.cross)}></div>
+        <div class="film__on-map film__cross">
+          <i class="film__art" style={bg(art.cross)} />
+        </div>
         <span class="film__port note">{story.pristav}</span>
       </div>
       <div class="film__spot" style={at(start)}>
-        <div class="film__on-map film__boat" style={bg(art.shipTop)}></div>
+        <div class="film__on-map film__boat">
+          <i class="film__art" style={bg(art.shipTop)} />
+        </div>
       </div>
     </div>
 
     <div class="film__view" aria-hidden="true">
-      <div class="film__sky" style={bg(art.skyDay)}></div>
-      <div class="film__sky film__sky--dusk" style={bg(art.skyDusk)}></div>
-      <div class="film__sky film__sky--night" style={bg(art.skyNight)}></div>
-      <div class="film__sky film__sky--dawn" style={bg(art.skyDawn)}></div>
-      <div class="film__piece film__stars" style={bg(art.stars)}></div>
-      <div class="film__piece film__sun" style={bg(art.sun)}></div>
-      <div class="film__piece film__moon" style={bg(art.moon)}></div>
+      <div class="film__sky">
+        <i class="film__art" style={bg(art.skyDay)} />
+      </div>
+      <div class="film__sky film__sky--dusk">
+        <i class="film__art" style={bg(art.skyDusk)} />
+      </div>
+      <div class="film__sky film__sky--night">
+        <i class="film__art" style={bg(art.skyNight)} />
+      </div>
+      <div class="film__sky film__sky--dawn">
+        <i class="film__art" style={bg(art.skyDawn)} />
+      </div>
+      <div class="film__piece film__stars">
+        <i class="film__art" style={bg(art.stars)} />
+      </div>
+      <div class="film__piece film__sun">
+        <i class="film__art" style={bg(art.sun)} />
+      </div>
+      <div class="film__piece film__moon">
+        <i class="film__art" style={bg(art.moon)} />
+      </div>
       <div class="film__world">
-        <div class="film__piece film__cloud film__cloud--a" style={bg(art.cloud)}></div>
-        <div class="film__piece film__cloud film__cloud--b" style={bg(art.cloud)}></div>
-        <div class="film__piece film__gulls" style={bg(art.gulls)}></div>
-        <div class="film__piece film__horizon" style={bg(art.horizon)}></div>
-        <div class="film__piece film__wave film__wave--back" style={bg(art.waveBack)}></div>
-        <div
-          class="film__piece film__wave film__wave--back film__night"
-          style={bg(art.waveBackNight)}
-        ></div>
+        <div class="film__piece film__cloud film__cloud--a">
+          <i class="film__art" style={bg(art.cloud)} />
+        </div>
+        <div class="film__piece film__cloud film__cloud--b">
+          <i class="film__art" style={bg(art.cloud)} />
+        </div>
+        <div class="film__piece film__gulls">
+          <i class="film__art" style={bg(art.gulls)} />
+        </div>
+        <div class="film__piece film__horizon">
+          <i class="film__art" style={bg(art.horizon)} />
+        </div>
+        <div class="film__piece film__wave film__wave--back">
+          <i class="film__art" style={bg(art.waveBack)} />
+        </div>
+        <div class="film__piece film__wave film__wave--back film__night">
+          <i class="film__art" style={bg(art.waveBackNight)} />
+        </div>
         <div class="film__shore film__dock">
-          <div class="film__piece film__shore-art" style={bg(art.dock)}></div>
-          <div class="film__piece film__shore-art film__cargo" style={bg(art.cargo)}></div>
+          <div class="film__piece film__shore-art">
+            <i class="film__art" style={bg(art.dock)} />
+          </div>
+          <div class="film__piece film__shore-art film__cargo">
+            <i class="film__art" style={bg(art.cargo)} />
+          </div>
         </div>
         <div class="film__shore film__isle">
-          <div class="film__piece film__shore-art" style={bg(art.isle)}></div>
+          <div class="film__piece film__shore-art">
+            <i class="film__art" style={bg(art.isle)} />
+          </div>
         </div>
-        <div class="film__piece film__water" style={bg(art.water)}></div>
-        <div class="film__piece film__night film__night--water" style={bg(art.waterNight)}></div>
-        <div class="film__piece film__rays" style={bg(art.rays)}></div>
-        <div class="film__piece film__fish" style={bg(art.fish)}></div>
-        <div class="film__piece film__fish film__fish--deep" style={bg(art.fish)}></div>
+        <div class="film__piece film__water">
+          <i class="film__art" style={bg(art.water)} />
+        </div>
+        <div class="film__piece film__night film__night--water">
+          <i class="film__art" style={bg(art.waterNight)} />
+        </div>
+        <div class="film__piece film__rays">
+          <i class="film__art" style={bg(art.rays)} />
+        </div>
+        <div class="film__piece film__fish">
+          <i class="film__art" style={bg(art.fish)} />
+        </div>
+        <div class="film__piece film__fish film__fish--deep">
+          <i class="film__art" style={bg(art.fish)} />
+        </div>
         <div class="film__berth">
           <div class="film__ship">
             <div class="film__bob">
               <div class="film__glow"></div>
-              <div class="film__piece film__ship-look" style={bg(art.shipMerchant)}></div>
-              <div
-                class="film__piece film__ship-look film__ship-look--black"
-                style={bg(art.shipBlack)}
-              ></div>
-              <div class="film__piece film__flame film__flame--a" style={bg(art.flame)}></div>
-              <div class="film__piece film__flame film__flame--b" style={bg(art.flame)}></div>
-              <div class="film__piece film__flame film__flame--c" style={bg(art.flame)}></div>
-              <div class="film__piece film__flame film__flame--d" style={bg(art.flame)}></div>
-              <div class="film__piece film__flame film__flame--e" style={bg(art.flame)}></div>
-              <div class="film__piece film__flame film__flame--f" style={bg(art.flame)}></div>
-              <div class="film__piece film__flame film__flame--g" style={bg(art.flame)}></div>
-              <div class="film__piece film__flame film__flame--h" style={bg(art.flame)}></div>
+              <div class="film__piece film__ship-look">
+                <i class="film__art" style={bg(art.shipMerchant)} />
+              </div>
+              <div class="film__piece film__ship-look film__ship-look--black">
+                <i class="film__art" style={bg(art.shipBlack)} />
+              </div>
+              <div class="film__piece film__flame film__flame--a">
+                <i class="film__art" style={bg(art.flame)} />
+              </div>
+              <div class="film__piece film__flame film__flame--b">
+                <i class="film__art" style={bg(art.flame)} />
+              </div>
+              <div class="film__piece film__flame film__flame--c">
+                <i class="film__art" style={bg(art.flame)} />
+              </div>
+              <div class="film__piece film__flame film__flame--d">
+                <i class="film__art" style={bg(art.flame)} />
+              </div>
+              <div class="film__piece film__flame film__flame--e">
+                <i class="film__art" style={bg(art.flame)} />
+              </div>
+              <div class="film__piece film__flame film__flame--f">
+                <i class="film__art" style={bg(art.flame)} />
+              </div>
+              <div class="film__piece film__flame film__flame--g">
+                <i class="film__art" style={bg(art.flame)} />
+              </div>
+              <div class="film__piece film__flame film__flame--h">
+                <i class="film__art" style={bg(art.flame)} />
+              </div>
               <div class="film__embers">
-                <div class="film__piece film__spark" style={bg(art.embers)}></div>
-                <div class="film__piece film__spark" style={bg(art.embers)}></div>
+                <div class="film__piece film__spark">
+                  <i class="film__art" style={bg(art.embers)} />
+                </div>
+                <div class="film__piece film__spark">
+                  <i class="film__art" style={bg(art.embers)} />
+                </div>
               </div>
             </div>
           </div>
         </div>
-        <div class="film__piece film__bubbles" style={bg(art.bubbles)}></div>
-        <div class="film__piece film__wave film__wave--front" style={bg(art.waveFront)}></div>
-        <div
-          class="film__piece film__wave film__wave--front film__night"
-          style={bg(art.waveFrontNight)}
-        ></div>
+        <div class="film__piece film__bubbles">
+          <i class="film__art" style={bg(art.bubbles)} />
+        </div>
+        <div class="film__piece film__wave film__wave--front">
+          <i class="film__art" style={bg(art.waveFront)} />
+        </div>
+        <div class="film__piece film__wave film__wave--front film__night">
+          <i class="film__art" style={bg(art.waveFrontNight)} />
+        </div>
         <div class="film__shine"></div>
-        <div class="film__piece film__swell film__swell--near" style={bg(art.swellNear)}></div>
-        <div
-          class="film__piece film__swell film__swell--nearest"
-          style={bg(art.swellNearest)}
-        ></div>
-        <div class="film__piece film__night film__night--swell" style={bg(art.swellNight)}></div>
-        <div class="film__piece film__seabed" style={bg(art.seabed)}></div>
-        <div class="film__piece film__wreck" style={bg(art.wreck)}></div>
-        <div class="film__piece film__arms" style={bg(art.arms)}></div>
-        <div class="film__piece film__jones" style={bg(art.jones)}></div>
-        <div class="film__piece film__pact" style={bg(art.pact)}></div>
+        <div class="film__piece film__swell film__swell--near">
+          <i class="film__art" style={bg(art.swellNear)} />
+        </div>
+        <div class="film__piece film__swell film__swell--nearest">
+          <i class="film__art" style={bg(art.swellNearest)} />
+        </div>
+        <div class="film__piece film__night film__night--swell">
+          <i class="film__art" style={bg(art.swellNight)} />
+        </div>
+        <div class="film__piece film__seabed">
+          <i class="film__art" style={bg(art.seabed)} />
+        </div>
+        <div class="film__piece film__wreck">
+          <i class="film__art" style={bg(art.wreck)} />
+        </div>
+        <div class="film__piece film__arms">
+          <i class="film__art" style={bg(art.arms)} />
+        </div>
+        <div class="film__piece film__jones">
+          <i class="film__art" style={bg(art.jones)} />
+        </div>
+        <div class="film__piece film__pact">
+          <i class="film__art" style={bg(art.pact)} />
+        </div>
       </div>
-      <div class="film__piece film__brand" style={bg(art.brand)}></div>
+      <div class="film__piece film__brand">
+        <i class="film__art" style={bg(art.brand)} />
+      </div>
     </div>
 
     {/* the swap of the sea for the map happens behind a bank of clouds */}
     <div class="film__veil" aria-hidden="true">
-      <div class="film__piece film__puff film__puff--a" style={bg(art.cloud)}></div>
-      <div class="film__piece film__puff film__puff--b" style={bg(art.cloud)}></div>
-      <div class="film__piece film__puff film__puff--c" style={bg(art.cloud)}></div>
-      <div class="film__piece film__puff film__puff--d" style={bg(art.cloud)}></div>
+      <div class="film__piece film__puff film__puff--a">
+        <i class="film__art" style={bg(art.cloud)} />
+      </div>
+      <div class="film__piece film__puff film__puff--b">
+        <i class="film__art" style={bg(art.cloud)} />
+      </div>
+      <div class="film__piece film__puff film__puff--c">
+        <i class="film__art" style={bg(art.cloud)} />
+      </div>
+      <div class="film__piece film__puff film__puff--d">
+        <i class="film__art" style={bg(art.cloud)} />
+      </div>
     </div>
 
     <div class="film__words">
@@ -264,24 +378,22 @@ const port = ROUTE[ROUTE.length - 1]!;
     .film__piece,
     .film__on-map {
       position: absolute;
+    }
+
+    /* every piece is cut from paper: the grain of the landing page's collage lies on it, masked by
+       the piece's own drawing and mixed inside the piece alone (isolation), so a piece that moves
+       carries its paper with it and nothing is mixed again while it moves */
+    .film__art {
+      position: absolute;
+      inset: 0;
+      isolation: isolate;
       background-image: var(--film-art);
       background-repeat: no-repeat;
       background-position: center;
       background-size: 100% 100%;
     }
 
-    /* every piece is cut from paper: the grain of the landing page's collage lies on it, masked by
-       the piece's own drawing and mixed inside the piece alone (isolation), so a piece that moves
-       carries its paper with it and nothing is mixed again while it moves */
-    .film__sky,
-    .film__piece,
-    .film__on-map {
-      isolation: isolate;
-    }
-
-    .film__sky::after,
-    .film__piece::after,
-    .film__on-map::after {
+    .film__art::after {
       content: '';
       position: absolute;
       inset: 0;

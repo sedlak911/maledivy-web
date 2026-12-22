@@ -1522,15 +1522,15 @@ test.describe('the projection', () => {
     const play = await openHall(page);
     await expect(hall(page)).toHaveAttribute('data-show', 'idle');
     await play.click();
-    await expect
-      .poll(async () => (await look(page)).full, 'the hall is the full screen')
-      .toBe(true);
     await expect(hall(page)).toHaveAttribute('data-show', 'opening');
-    // on their way: the curtains by translate, the lights by opacity, the hand of the title round
+    // at once: the lights are down in 1.2 s of the real clock. On their way: the curtains by translate, the lights by opacity, the hand of the title round
     // once, and nothing else
     const moving = await hallMoving(page);
     expect(moving).toEqual(expect.arrayContaining(['opacity', 'rotate', 'translate']));
     for (const property of moving) expect(['opacity', 'rotate', 'translate']).toContain(property);
+    await expect
+      .poll(async () => (await look(page)).full, 'the hall is the full screen')
+      .toBe(true);
     // meanwhile the screen says what is on
     await expect(page.locator('main .cinema__card--title')).toContainText(LONG.nazev);
     await expect(page.locator('main .cinema__card--title')).toHaveCSS('opacity', '1');
