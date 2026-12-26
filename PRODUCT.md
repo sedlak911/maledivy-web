@@ -46,6 +46,8 @@ Hotovo před verzí 0.1: research, `DESIGN.md`, základ repa a laboratoř, obsah
    - 8B Opravy z revize. Hotovo: Docker image se zase sestaví, `make merge` odmítne nečistý strom, stránka roku po táboře nenabízí přihlášky, noční vlna platí, sestavení hlídá inline skripty a časovač počasí běží i přes symlink; co plán odložil, je v code review § 18 (Plán 8C).
    - 8C Zbytek kroku 8. Hotovo: testy čekají na hero a čtou čerstvé sestavení, `?debug` umí `cas` a `pohyb`, počasí se ptá včas a staré údaje ze Zpět mizí, kino čeká na fotku nejvýš 10 s, stíny pásky a hran kartonu následují světlo, popisy Aktualit a Galerie a titulek Ke stažení říkají, co stránky ukazují, a nové hlídače čtou víc (zdvojená `id`, všechny uvozovky, CSS v Dockeru, krátké cesty v dokumentaci); co plán odložil, je v code review § 18 a v plánu 8D.
    - 8D Textury, tokeny a rozdělení `site.spec.ts`. Hotovo: dlaždice textur hlídá test pixelů, tokeny mají jeden zdroj v `DESIGN.md` a `site.spec.ts` je rozdělený po oblastech se stejnými testy.
+9. Finální podoba stránek s ukázkovým obsahem (majitel 2026-12-21, ADR 0037 až 0047). Hotovo na `feat/foundation`, do `main` nesloučeno: každá stránka má vlastní scénu a konec, hlavní stránka den na táboře, web bordó jako táborovou barvu, příběh ročníku a kino jsou přepracované. Zbývá skutečný obsah od majitele a zkouška v Safari a ve Firefoxu; jak práce dopadla, je v `docs/review/2026-12-22-retrospektiva.md`.
+10. Produkční verze (majitel 2026-12-26, plán `docs/superpowers/plans/2026-12-26-produkcni-verze.md`, ADR 0048 až 0051). Obsah z vlastních dokumentů tábora bez návrhů, stránky bez prázdných míst, stránka Kokosy a provoz připravený na nasazení. Do 1.0 zbývá, co může dodat jen majitel (`docs/obsah-chybi.md`), a rozhodnutí o serveru.
 
 Před každým krokem projdi `docs/review/`: `2026-11-09-code-review.md` § Podle kroků roadmapy a připomínky majitele v `2026-11-09-uzivatelske-review.md`. Co ke kroku patří, se opravuje v rámci něj. Položky označené „hned“ nečekají na žádný krok.
 
@@ -87,7 +89,7 @@ Rozhodnutí majitele z 2026-11-09. Člověk se musí všude intuitivně proklika
 
 Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotogalerie**, **O nás**, **Informace** a vpravo žluté **Přihláška**, vždy viditelné.
 
-- **Informace** nejsou odkaz: spustí kartony na provázcích s odkazy **Kontakty**, **Ke stažení** a **Pro rodiče**.
+- **Informace** nejsou odkaz: spustí kartony na provázcích s odkazy **Kontakty**, **Ke stažení**, **Pro rodiče** a **Kokosy** (ADR 0050; starý web měl Kokosy v menu taky).
 - **Tábor 2027** vede na aktuální ročník. Rok v názvu i cíl `/tabor/` se přepnou na další ročník po posledním dni tábora.
 - Na telefonu je vidět logo, Přihláška a tlačítko menu. Menu se otevře jako papírový list s Info rovnou rozbaleným. Kartony na provázku jsou jen na větších obrazovkách.
 - Den a noc se dál přepíná kliknutím na slunce (ADR 0008).
@@ -102,11 +104,11 @@ Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotog
 | Nástěnka | `/aktuality/`, `/aktuality/[slug]/` | Táborová nástěnka (ADR 0021): kartonová deska, články jako přišpendlené lístečky, akce jako plakátky, fotogalerie jako hromádky instaxů. Každý kus nese své datum a štítek Fotky, Akce nebo Článek. Nadcházející akce visí nahoře s razítkem Chystáme, dokud neproběhne, ostatní od nejnovější. Nad deskou je filtr podle druhu ze štítků Vše, Akce, Fotky a Články, funguje i bez JS. Na telefonu jeden sloupec. Víkendovky jsou běžné aktuality, samostatná sekce akcí není. Nahrazuje Články. |
 | Fotogalerie | `/galerie/` | § Fotogalerie. |
 | O nás | `/o-nas/` | O táboře, jeden den na táboře, vedoucí s fotkami a popisky, celotáborová fotka, reference. Nábor do týmu ne, na příští rok je vedoucích dost. |
-| Kontakty | `/kontakty/` | Důležití lidé s telefonem a dobou, kdy volat, pořadatel a IČO, sociální sítě. |
-| Ke stažení | `/ke-stazeni/` | Nahoře dokumenty: přihláška, posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, GDPR, vázané na ročník. Pod nimi oddíl Pro média: logo (SVG, PNG), barvy z palety, profilový a úvodní obrázek pro sociální sítě (hotovo v 6A). Podklady na trička, tapety a pamětní listy až později. |
+| Kontakty | `/kontakty/` | Dvě karty: mám otázku před přihlášením a potřebuji sehnat dítě na táboře (vždycky, s číslem tábora, dokud nejede jiné, ADR 0048). Kudy na tábor: vlakem a autem, s kreslenou mapou. Kam psát dopisy, pořadatel a IČO, sociální sítě. |
+| Ke stažení | `/ke-stazeni/` | Dokumenty ročníku (přihláška, posudek, bezinfekčnost, souhlas s léky, propozice, GDPR), jen když pro něj platí. Pro děti: omalovánka, papírový stan, trénink na kokosy a seznam věcí. Tapety na počítač a telefon. Pro média: logo (SVG, PNG), barvy z palety, profilový a úvodní obrázek (6A). |
 | Pro rodiče | `/pro-rodice/` | Co sbalit, jak dítě připravit, pošta a balíčky, telefony a návštěvy, zdravotník a léky, doprava, ubytování, strava, storno a platba, časté otázky. Co se opakuje každý rok. |
 | Přihláška | `/prihlaska/` | Jestli jsou přihlášky otevřené, co si připravit, přihláška ke stažení, co bude dál. Od 0.2 rozcestí: přihlásit se do účtu, nebo přihlásit dítě bez účtu. |
-| Ke stažení | `/ke-stazeni/` | Loga, barvy, bannery a profilovky pro sociální sítě. Později pohyblivé tapety a podklady k potisku triček. |
+| Kokosy | `/kokosy/` | Pro děti (ADR 0050): deset tábornických zkoušek k odškrtnutí a trénink doma podle karet ze starého webu. Uzly krok za krokem, morseovka a velký polský kříž s překladačem vlastní zprávy, buzola a sever v přírodě, ohně, rostliny, stopy a první pomoc. Bez JS celá, jen bez překladače. |
 | Ochrana osobních údajů | `/ochrana-osobnich-udaju/` | Návrh v `src/content/privacy.md` (`draft: true`); produkce ho nesestaví a patička ani lišta o cookies na něj neodkazují, dokud ho majitel nepotvrdí a nezveřejní. Zástupné texty a potvrzení v `docs/obsah-chybi.md`. |
 | 404 | — | Papírová „Tady ostrov není“. |
 
@@ -114,7 +116,7 @@ Logo vede na hlavní stránku. Položky **Tábor 2027**, **Nástěnka**, **Fotog
 
 Pod navigací notifikační pruh se zprávou ze `site.notice`, zavíratelný.
 
-Pod hero leží každý blok jako lísteček na velkém listu (ADR 0016, 0017, P35) v pořadí, které určil majitel 2026-11-10.
+Pod hero leží bloky na velkém listu (ADR 0016, 0017, P35).
 
 | # | Blok | Co obsahuje | Vede na |
 |---|---|---|---|
@@ -122,13 +124,17 @@ Pod hero leží každý blok jako lísteček na velkém listu (ADR 0016, 0017, P
 | — | **Během tábora** | Jen ve dnech tábora, hned pod hero: kontakty na lidi, kteří jsou právě na táboře, adresa pro dopisy a balíčky, odkaz na Instagram. Feed z Instagramu až ve 0.2 přes náš server: přímé vložení by znamenalo cizí cookies. | Kontakty |
 | 2 | **Dětský tábor Maledivy** | Bílý lísteček s textem ze starého webu (P22). | — |
 | 3 | **Karta tábora** | Termín, délka, místo, věk, kapacita, cena a co zahrnuje, nástupní místo, stav, hlavní vedoucí. | Ročník |
-| 4 | **Krátce o táboře** | Čtyři body na lístečcích čtyř barev a odkaz Více o nás. | O nás |
-| — | **Citace rodiče** | Jedna, až budou reference. | O nás |
-| 5 | **Výběr z alba** | Několik skutečných fotek z posledního alba. | Fotogalerie |
-| 6 | **Nejnovější aktualita** | Jedna, s datem a štítkem. | Nástěnka |
-| 7 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, Ke stažení, ochrana osobních údajů, datum aktualizace, zdroj počasí, autor webu. | — |
+| 4 | **Den na táboře** | Scéna, kterou přehrává scroll: ráno, dopoledne, odpoledne, večer a noc (ADR 0040, 0042). | O nás |
+| 5 | **Krátce o táboře** | Čtyři body na lístečcích čtyř barev, pod nimi řádek Více o nás. Citace rodiče, až budou reference. | O nás |
+| 6 | **Lidé** | Kreslené postavičky vedoucích a kdo jede jako zdravotnice. | O nás |
+| 7 | **Upoutávka na ročník** | Moře a loď v dálce, z příběhu nic (ADR 0042). | Ročník |
+| 8 | **Galerie a novinka** | Fotky z posledního alba; bez nich tři kreslené instaxy s názvy alb (ADR 0048). Vedle nejnovější novinka s datem a štítkem. | Fotogalerie, Nástěnka |
+| 9 | **Jak se přihlásit** | Čtyři kroky. | Přihláška |
+| 10 | **Časté otázky** | Čtyři, na které se rodiče ptají nejčastěji. | Pro rodiče |
+| 11 | **Kam dál** | Přihláška, Pro rodiče, Kontakty. | — |
+| 12 | **Patička** | Pořadatel, IČO, adresa, kontakt s dobou, sociální sítě, Ke stažení, ochrana osobních údajů, datum aktualizace, zdroj počasí, autor webu. | — |
 
-Jeden den na táboře a tým se stěhují na O nás, příběh ročníku i s průtrhem na stránku ročníku (z hlavní stránky už odešel, do té doby ho ukazuje `lab/pribeh`). Rozcestník Kam dál a seznam dalších akcí odpadají, nahrazuje je menu a Nástěnka.
+Pořadí určil schválený návrh z 2026-12-21 (ADR 0042). Příběh ročníku je na stránce ročníku (z hlavní stránky odešel, do té doby ho ukazuje `lab/pribeh`).
 
 ### Stránka ročníku
 
@@ -138,7 +144,7 @@ Spolu s hlavní stránkou nejnavštěvovanější stránka, proto si na ní nejv
 - **Po odhalení** je stránka film (majitel 2026-12-18): jeviště zůstane v okně a scroll přehrává příběh ročníku záběr po záběru, plynule, bez střihu; pod obrazem běží jedna věta ke každému záběru. Poslední záběr drží tlačítko přihlášky a odkaz na termín, cenu a místo na hlavní stránce. Stránka je upoutávka: údaje tábora nenese, ty jsou každý rok stejné a patří jinam. Musí běžet na telefonu. Film má vlastní denní dobu, kterou určuje příběh, a denní ani roční dobu webu nečte (to dělá jen hlavní stránka). Od večera 2026-12-18 má film třináct záběrů s postavami, slova leží přímo v obraze, lišta během přehrávání zmizí a stránka končí posledním záběrem s tlačítkem Přihlásit se na tábor, bez patičky (doplněk ADR 0033).
 - **Změna 2026-12-22** (ADR 0045): scroll jde plynule za prstem a kolečkem a u každé věty se zastaví, ovládání jsou jen znaky a příběh jde pustit, aby běžel sám.
 - Rám filmu je společný pro všechny ročníky (jeviště, scroll, co se stane bez pohybu), obrázky, záběry a slova nese složka tématu, takže starší ročníky fungují dál.
-- **Po táboře** stránka zůstane celá, místo přihlášky ukáže „Proběhlo“ a odkaz na album.
+- **Po táboře** stránka zůstane celá, místo přihlášky ukáže „Tento tábor už proběhl.“ a tlačítko „Fotky z tábora“ do galerie; film končí stejným tlačítkem. Než se do obsahu zapíše další tábor, má hlavní stránka místo karty turnusu kartu proběhlého: tábor je za námi, fotky jsou nebo budou ve fotogalerii, termín dalšího ještě neznáme a dá se na něj zeptat (`sections/AfterCamp.astro`). Upoutávka na příběh patří jen k roku, který přijde.
 - Archiv začíná rokem 2027. Starší ročníky přibudou, jen když k nim majitel dodá téma a podklady.
 - Tvary jsou vlastní papírové. Název filmu a jména postav smí být v textu, všechna v jednom souboru, aby šla rychle vyměnit; obraz, logo, písmo ani hudba z filmů ne. Texty napíše Claude jako návrh a majitel je přepíše na hotovém webu.
 
@@ -224,8 +230,8 @@ Fotky: originály **mimo git** v `media/` u majitele, na server nejdou. Na web j
 - **Zálohy:** databázové dumpy denně šifrovaně přes rclone do S3‑kompatibilního úložiště (Cloudflare R2). Originály fotek jsou mimo server u majitele (ADR 0010). Obnova v `docs/ops/backup.md`.
 - **Měření:** bez cookies; návštěvnost a cesty po webu ze serveru, hledané výrazy z Google Search Console, kampaně přes parametry v odkazech (ADR 0011).
 - **Cookies:** web žádné nesbírá. Při první návštěvě to jednou řekne kartonový pruh dole s lampičkou a tlačítkem Rozumím (ADR 0011, postaveno v 6A, ADR 0026); po zavření se neukáže znovu a bez JS se neukáže vůbec. Odkaz na ochranu osobních údajů má, až bude zveřejněná. Scéna se souhlasem přes celou obrazovku je připravená jen v labu pro případ, že by cookies někdy byly potřeba.
-- **Vyhledávače:** titulky, popisy a strukturovaná data jsou hotové (ADR 0027), `noindex` drží lab a skryté stránky. Přesměrování 301 ze starých adres WordPressu přijde s verzí 1.0 (`research/hledana-slova.md` § 6).
-- **Přesměrování:** hlavní adresy starého webu (`/prihlaska/`, `/o-nas/`, `/kontakty/`, `/aktuality/`) má nový web stejné; `/feed/` vede na RSS, ostatní na papírovou 404.
+- **Vyhledávače:** titulky, popisy a strukturovaná data jsou hotové (ADR 0027), `noindex` drží lab a skryté stránky. Přesměrování 301 ze starých adres WordPressu je připravené v `ops/redirects.map`.
+- **Přesměrování:** hlavní adresy starého webu (`/prihlaska/`, `/o-nas/`, `/kontakty/`, `/aktuality/`, `/pro-rodice/`, `/kokosy/`) má nový web stejné. Články, galerie, dokumenty a kanály RSS vedou na svou novou stránku, ostatní na papírovou 404.
 
 ## Ne-cíle (teď)
 
