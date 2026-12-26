@@ -65,4 +65,7 @@ Návrh: `docs/superpowers/specs/2026-12-21-finalni-podoba-stranek-design.md`. Pr
 
 ## 12. Kontroly
 
-- [ ] `make check`, celé `make shots` po částech, `make perf` samostatně, prohlídka všech stránek v obou sestaveních.
+- [x] `make check` (1 468 testů) a `make perf` (26 z 26) nad `54e2ffc`.
+- [ ] Celá prohlížečová sada nad `54e2ffc`: zastavená zhruba v půlce, 1 343 testů prošlo, 1 376 se nespustilo (zbytek tabletu a počítač). Čtyři pády: tři při zátěži, samostatně prošly, čtvrtý byl zastaralý test ceny a je opravený.
+- [ ] Zkouška v Safari na iPhonu a ve Firefoxu.
+- [x] Retrospektiva: `docs/review/2026-12-22-retrospektiva.md`.

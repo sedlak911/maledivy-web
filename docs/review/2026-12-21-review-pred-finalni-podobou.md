@@ -32,6 +32,8 @@ Podklady: tři nové průzkumy (konkurence, podstránky ve světě, obsah pro ro
 | R13 | film na počítači, 11. věta | Krémový text na světlé ranní obloze je špatně čitelný. | vidět | tmavý text, nebo tmavší obloha |
 | R14 | Pro rodiče, Platba | Variabilní symbol je rodné číslo dítěte. Je to údaj, který není k platbě potřeba. | obsah | číslo přihlášky; rozhoduje majitel |
 
+**Stav k 22. 12. 2026:** opravené jsou R1 až R9 a R11 až R13. R10 se nechává být: hlásí ho sám prohlížeč při odchodu na stránku bez přechodu, navigaci nevadí a oprava by znamenala přechody na celém webu. R14 čeká na majitele. Jak práce dopadla, je v `docs/review/2026-12-22-retrospektiva.md`.
+
 ## Stránky
 
 | Stránka | Co vadí (úsudek) | Co rodič nenajde |
