@@ -27,10 +27,10 @@ const SHORT_ROOTS: Record<string, string> = {
   'theme/': 'frontend/src/',
 };
 
-/** Paths allowed to be absent, each with the reason. */
+/** Paths allowed to be absent, each with the reason: git ignores them, so a fresh clone has neither. */
 const ABSENT_OK = new Map<string, string>([
-  // media/ is git-ignored: originals live only with the owner, a fresh clone has none.
   ['media/', 'git-ignored, originals only with the owner (ADR 0010)'],
+  ['research/refs/', 'git-ignored, photos of the cameras are looked at and never published'],
 ]);
 
 /** Backticked tokens of a markdown text, with the line each stands on. */
