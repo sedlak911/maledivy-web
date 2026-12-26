@@ -1,6 +1,45 @@
-# old dt-maledivy.cz (WordPress) URL → new path. The main pages of the old site (/prihlaska/,
-# /o-nas/, /kontakty/, /aktuality/, /pro-rodice/) are pages of the new one under the same address,
-# so only what has no page of its own is here; everything else lands on the paper 404.
-# Format: "<old uri>" "<new path>";
-"/feed/"        "/rss.xml";
-"/feed"         "/rss.xml";
+# Addresses of the old dt-maledivy.cz (WordPress) and where they lead now, read from its sitemap, pages,
+# feeds and documents on 2026-12-26. Its main pages (/aktuality/, /kontakty/, /o-nas/, /prihlaska/,
+# /pro-rodice/) and /kokosy/ have a page here under the same address and must not be listed.
+#
+# Format: "<old address without its last slash>" "<new address>";
+# nginx.conf takes the last slash off before it looks here, so each line holds for both forms. An
+# address as it is written goes first, whatever its case; then the patterns below, the first that fits.
+# A picture of the old site is no page and stays a 404. Held by frontend/tools/redirects.test.ts.
+
+# pages
+"/home" "/";
+"/home/o-nas" "/o-nas/";
+"/tabor-2022" "/tabor/";
+
+# posts; the galleries of 2022 and 2023 have no article here
+"/prvni-navsteva-borace" "/aktuality/prvni-navsteva-borace/";
+"/zmena-ceny" "/aktuality/zmena-ceny/";
+"/brigada-v-boraci" "/aktuality/brigada-v-boraci/";
+"/po-stopach-borace" "/aktuality/po-stopach-borace/";
+"/vikendovka-2023" "/aktuality/vikendovka-2023/";
+"/jarni-vikendovka-2024" "/aktuality/jarni-vikendovka-2024/";
+"/vikendovka-2025" "/aktuality/vikendovka-2025/";
+"/fotogalerie-2022" "/galerie/";
+"/fotogalerie-2023" "/galerie/";
+"/fotogalerie-2024" "/aktuality/fotogalerie-2024/";
+"/fotogalerie-2025" "/aktuality/fotogalerie-2025/";
+"/fotogalerie-2026" "/aktuality/fotogalerie-2026-2/";
+"/fotogalerie-2026-2" "/aktuality/fotogalerie-2026-2/";
+
+# documents: to the page about the same thing, the others to Ke stažení
+"/wp-content/uploads/2026/01/prihlaska_tabor_dtMD_2026.pdf" "/prihlaska/";
+"/wp-content/uploads/2025/03/prihlaska_vikendovka_2025.pdf" "/aktuality/vikendovka-2025/";
+"/wp-content/uploads/2024/04/Prihlaska_vikendovka_2024-1.pdf" "/aktuality/jarni-vikendovka-2024/";
+"/wp-content/uploads/2023/03/Prihlaska_vikendovka_4_2023.pdf" "/aktuality/vikendovka-2023/";
+"/wp-content/uploads/2023/03/Vikendovka-propozice.pdf" "/aktuality/vikendovka-2023/";
+"/wp-content/uploads/2022/10/Prihlaska_Po_Stopach_Borace.docx" "/aktuality/po-stopach-borace/";
+"~*^/wp-content/uploads/.+\.(pdf|docx?)$" "/ke-stazeni/";
+
+# feeds, the one of every post included, and the maps of the site
+"/sitemap.rss" "/rss.xml";
+"/wp-sitemap.xml" "/sitemap.xml";
+"~^/(.+/)?feed$" "/rss.xml";
+
+# lists of posts
+"~^/(category|tag|author)/" "/aktuality/";

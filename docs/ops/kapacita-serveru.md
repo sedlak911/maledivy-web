@@ -10,6 +10,8 @@ Tato část má přednost před zbytkem dokumentu, který popisuje původní pln
 
 **Majitel rozhodl pro 1.0:** jeden levný stroj v minimální sestavě, bez Dokploy, bez paperless na serveru, fronta přes procrastinate, buildy v GitHub Actions, zálohy zatím skriptem z majitelova Macu na lokální disk. Rozpočet do ~600 Kč měsíčně a na stroji musí zbýt místo pro majitelovy vlastní projekty. Pro srovnání: dnešní webhosting stojí ~1 600 Kč ročně, zrušený Hetzner stál 45 € měsíčně.
 
+**Návrh změny 2026-12-26, čeká na majitele (ADR 0049):** produkci by místo GitHub Actions sestavoval server. Actions nemají fotky (repozitář je veřejný, ty v něm nejsou) a ve veřejném repozitáři plánované běhy po 60 dnech bez aktivity samy skončí. Týká se to všech míst níže, kde se staví v Actions nebo kde na serveru žádné buildy nejsou. Náhled na GitHub Pages v Actions zůstává. Pro velikost stroje to znamená 4 GB RAM, nebo 2 GB se swapem: sestavení na Macu bere 0,7–0,9 GB, s novými fotkami 1,3 GB [změřeno 2026-12-26, dřív ~520 MB].
+
 **Nároky minimální sestavy [odhad]:** WireGuard, AdGuard, Caddy, nginx pro tři prostředí, FastAPI (prod 2 workery, dev a test po 1, jdou vypnout), worker procrastinate, jeden Postgres se samostatnou databází a rolí pro každé prostředí, GoAccess. V klidu ~1,1–1,3 GB RAM, ve špičce ~1,6–2 GB; disk ~12–15 GB a média přibývají ~0,7–1,2 GB ročně.
 
 **VPS SSD je na RAM levnější než VPS ON** (ověřeno na https://vedos.cz/vps-ssd/ 2026-11-09). Sdílené vlákno, KVM, ceny za měsíc při roční platbě, měsíční fakturace +10 %:
@@ -80,7 +82,7 @@ Tato část má přednost před zbytkem dokumentu, který popisuje původní pln
 | Valkey/Redis pro paperless | 5–15 MB | < 50 MB | zanedbatelné | < 0,1 GB | odhad |
 | paperless-ngx (web, Celery, beat, consumer v jednom kontejneru) | 500–800 MB | +0,5–1,5 GB při OCR | OCR vytíží svá vlákna na desítky sekund na dokument | image 820 MB komprimovaně (~2 GB rozbaleně) + dokumenty | fórum: „+500mb ram on idle“ je podle autorů normální (Cloudron, issue #7439); dok: „runs on Raspberry Pi“; špička odhad |
 | Dokploy (dokploy + postgres:16 + Traefik, Swarm) | 0,6–1,2 GB | víc při buildech na serveru | ve výchozím stavu builduje na serveru | požaduje 30 GB; image 826 MB komprimovaně | dok: „at least 2GB of RAM and 30GB of disk“; fórum: samotný kontejner 464–633 MiB (#3755), 0,8–1 GB v novějších verzích (#4728) |
-| Astro build (`npm ci` + build) | — | ~520 MB + `npm ci` | jedno jádro na minuty | node_modules 348 MB | změřeno |
+| Astro build (`npm ci` + build) | — | ~520 MB + `npm ci`; 2026-12-26 už 0,7–1,3 GB (ADR 0049) | jedno jádro na minuty | node_modules 348 MB, 2026-12-26 426 MB | změřeno |
 | Garage (S3) | — | — | — | image 21 MB | dok: „RAM: 1 GB, Disk: at least 16 GB“ |
 | GoAccess | desítky MB | ~100 MB | krátká špička na běh | malý | odhad |
 
@@ -153,9 +155,9 @@ Všechna čísla v této části jsou odhady se zapsanými předpoklady, pokud n
 - **Aktualizace verzí:** pinované verze obrazů zvedá Renovate, ne Diun se socketem.
 - **Kdyby UI přece jen:** pinovaná verze Dokploy, panel jen přes WireGuard (komfortní varianta), časté aktualizace.
 
-**Kde se builduje.**
+**Kde se builduje.** Platí jen, pokud majitel nepotvrdí ADR 0049; podle něj staví server a noční přestavba je `make nightly` (`docs/ops/deploy.md` § Noční sestavení).
 - **CI:** GitHub Actions, image do GHCR. Úložiště a přenos GHCR jsou „currently free“ [dok]; GitHub Free dává $12 výpočtu Actions měsíčně, podle mého výpočtu ~2 000 minut Linuxu.
-- **Noční přestavba** z `docs/ops/deploy.md` patří do plánovaného workflow v Actions. Cron běží v UTC, pozor na letní čas.
+- **Noční přestavba** by patřila do plánovaného workflow v Actions. Cron běží v UTC, pozor na letní čas.
 - **Přestavba po změně v administraci (ADR 0010):** udělat ji levnou. Backend vytvoří velikosti obrázků jednou při nahrání, takže Astro build jen renderuje HTML. Přestavba prod pak může běžet na stroji A jako jednorázový kontejner s limitem ~1 GB a obsah nemusí přes GitHub. V minimální variantě spouštět přestavbu v Actions (`repository_dispatch`).
 
 **Izolace.**

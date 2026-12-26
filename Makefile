@@ -2,7 +2,7 @@
 FRONTEND := npm --prefix frontend run
 COMPOSE  := docker compose
 
-.PHONY: help install dev dev-lan build preview lint format test rehearse shots check perf merge hooks tokens textures edges motion weather brand head og wallpapers assets up down logs
+.PHONY: help install dev dev-lan build preview lint format test rehearse shots check perf merge hooks tokens textures edges motion weather brand head og wallpapers assets up nightly down logs
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -94,9 +94,22 @@ assets: tokens textures edges motion brand head ## regenerate every build-time a
 up: ## start the web container (and any COMPOSE_PROFILES set in .env); refuses placeholder secrets
 	@if [ -f .env ] && grep -q '^[^#]*change-me' .env; then \
 		echo "make up: .env still holds change-me, set real values first"; exit 1; fi
+	@if [ -f .env ] && grep -q '^COMPOSE_PROFILES=.*observability' .env \
+		&& ! grep -q '^CLICKSTACK_API_KEY=.' .env; then \
+		echo "make up: the observability profile needs CLICKSTACK_API_KEY in .env"; exit 1; fi
 	@# the host timer writes here; compose would create it as root (docs/ops/deploy.md)
 	mkdir -p weather
-	$(COMPOSE) up -d --build
+	BUILD_DAY=$$(TZ=Europe/Prague date +%F) $(COMPOSE) up -d --build
+
+# The records of the pages' errors go first, after the 30 days privacy.md promises: a build that fails
+# every night must not keep them. A failed build stops here and the web of yesterday runs on. Docker would keep the built pages for
+# as long as no file changes, the day is what makes it build them again (frontend/Dockerfile). It is
+# the day in Prague, as the pages count it: in UTC it is still yesterday just after midnight.
+nightly: ## on the server after midnight: the pages of the new day on fresh base images (docs/ops/deploy.md)
+	-$(COMPOSE) exec -T web find /var/log/js-errors -type f -mtime +30 -delete
+	BUILD_DAY=$$(TZ=Europe/Prague date +%F) $(COMPOSE) build --pull web
+	$(COMPOSE) up -d --no-build web
+	docker image prune -f --filter label=org.opencontainers.image.title=maledivy-web
 
 down: ## stop containers
 	$(COMPOSE) down

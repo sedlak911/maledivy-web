@@ -1,5 +1,7 @@
 # Template. Copy to docker-compose.yaml (git-ignored) and fill .env from .env.dist.
 # Profiles: (none) = web only · dev = Astro dev + Mailpit · observability = otel · backend (phase 3)
+# Every image names its whole version and every port is of this machine only: Docker's own rules pass
+# by ufw, so a bare "4321:4321" is open to the internet (frontend/tools/compose.test.ts).
 
 # Docker's json-file logs grow without a limit and carry visitors' IPs: keep a few small files
 x-logging: &logging
@@ -14,6 +16,8 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       target: web
+      args:
+        BUILD_DAY: ${BUILD_DAY:-} # the date, from `make up` and `make nightly` (frontend/Dockerfile)
     image: maledivy-web:local
     restart: unless-stopped
     ports:
@@ -21,18 +25,28 @@ services:
     volumes:
       # the host timer writes weather.json here (docs/ops/deploy.md); the image has no such file
       - ./weather:/srv/weather:ro
+      # errors of the pages' scripts, one file a day (docs/ops/observability.md)
+      - js_errors:/var/log/js-errors
+    # nginx starts as its own user (frontend/Dockerfile) and writes to /tmp and the volume above, so
+    # it needs no capability at all: Docker (20.10 and later) lets any user of a container bind port 80
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
 
   dev:
     profiles: [dev]
-    image: node:24-alpine
+    image: node:24.24.0-alpine # the one the site is built with (frontend/Dockerfile)
     working_dir: /app
+    # 0.0.0.0 is inside the container; what this machine opens is under ports
     command: sh -c "npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0 --port 4321"
     environment:
       LAB_ENABLED: "1"
       CLAUDECODE: ""
     ports:
-      - "${DEV_PORT:-4321}:4321"
+      - "127.0.0.1:${DEV_PORT:-4321}:4321"
     volumes:
       - ./frontend:/app
       - dev_node_modules:/app/node_modules
@@ -40,22 +54,24 @@ services:
 
   mailpit:
     profiles: [dev]
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.35.1
     restart: unless-stopped
     ports:
-      - "${MAILPIT_UI_PORT:-8026}:8025"
-      - "${MAILPIT_SMTP_PORT:-1026}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1026}:1025"
     logging: *logging
 
   otel-collector:
     profiles: [observability]
-    image: otel/opentelemetry-collector-contrib:latest
+    image: otel/opentelemetry-collector-contrib:0.167.0
     restart: unless-stopped
     command: ["--config=/etc/otelcol/collector.yaml"]
     environment:
       SITE_ORIGIN: ${SITE_ORIGIN}
       CLICKSTACK_OTLP_ENDPOINT: ${CLICKSTACK_OTLP_ENDPOINT}
-      CLICKSTACK_API_KEY: ${CLICKSTACK_API_KEY:?set in .env}
+      # not `:?`: compose reads the whole file whatever profile is on, and a site without this
+      # collector would not start for the want of its key; `make up` asks for it with the profile
+      CLICKSTACK_API_KEY: ${CLICKSTACK_API_KEY:-}
     volumes:
       - ./ops/otel/collector.yaml:/etc/otelcol/collector.yaml:ro
     ports:
@@ -64,3 +80,4 @@ services:
 
 volumes:
   dev_node_modules:
+  js_errors:

@@ -7,7 +7,9 @@
 | Backend Postgres dump (verze 0.2) | kontejner `backend-db` | denně |
 | Kód, obsah, generované assety | git | commit |
 
-Originály fotek na server nejdou (ADR 0010): jsou v `media/` u majitele a zálohuje je majitel mimo tento projekt. Na webu je jen výběr zmenšený při sestavení, bez EXIF a GPS, takže je v gitu a v image. Docker volume pro fotky ve 0.1 není a nginx na `/media/` vrací 404. Co smí volume obsahovat od 0.2, rozhodne 0.2 (zmenšené veřejné varianty bez metadat, originály nikdy).
+Originály fotek na server nejdou (ADR 0010): jsou v `media/` u majitele a zálohuje je majitel mimo tento projekt. Na webu je jen výběr zmenšený při sestavení, bez EXIF a GPS. **V gitu fotky nejsou a být nesmějí,** repozitář je veřejný a z historie se nedají smazat; na serveru jsou jen v sestaveném image. Podle návrhu v ADR 0049 (potvrdí majitel) dostane server ještě složku se zmenšeným výběrem, ze kterého v noci staví. Zálohovat ji není třeba, Mac ji kdykoli pošle znovu. Docker volume pro fotky ve 0.1 není a nginx na `/media/` vrací 404. Co smí volume obsahovat od 0.2, rozhodne 0.2 (zmenšené veřejné varianty bez metadat, originály nikdy).
+
+Nezálohuje se schválně: chyby stránek (volume `js_errors`, žijí 30 dní) a počasí.
 
 ## Jak
 
@@ -31,6 +33,7 @@ Originály fotek na server nejdou (ADR 0010): jsou v `media/` u majitele a zálo
 ## Obnova
 
 1. `pg_restore -d <databáze> /backup/<služba>/<datum>.dump` (od verze 0.2, dokud není backend, není co obnovovat).
-2. Ověřit `make up` a náhodný vzorek fotek v galerii (jsou v image, obnovují se novým sestavením).
+2. Na novém serveru: repozitář z gitu, `docker-compose.yaml` a `.env` ze šablon, z Macu znovu poslat výběr fotek (jakmile platí ADR 0049; v gitu fotky nejsou), pak `make up`.
+3. Ověřit web podle `deploy.md` § Postup a náhodný vzorek fotek v galerii.
 
 Test obnovy: jednou za čtvrt roku, zapsat datum sem. Poslední test: — (obnova se zatím nikdy nezkoušela, čeká na VPS před 1.0).
