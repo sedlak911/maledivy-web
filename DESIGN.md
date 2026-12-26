@@ -746,7 +746,7 @@ Od verze 0.2 platí pro všechno za přihlášením: účet rodiče, stránky ve
 | CSS (gzip) | ≤ 30 kB na hlavní stránce (ADR 0047) |
 | HTML (gzip) | ≤ 62 kB na hlavní stránce, ≤ 40 kB na ostatních stránkách (gzip úrovně 6 jako nginx; hlídá sestavení, ADR 0028 a 0042) |
 | Fonty | ≤ 3 rodiny, ≤ 120 kB, 1 preload (dnes výjimka do 219 kB, ADR 0028) |
-| Obrázky nad ohybem | ≤ 250 kB (grain + masky + nejvýš 1 rastrová vrstva); dnes výjimka do 308 kB, ADR 0028 |
+| Obrázky nad ohybem | ≤ 250 kB (grain + masky + nejvýš 1 rastrová vrstva); dnes výjimka do 310 kB, ADR 0028 a 0051 |
 | Hero vrstvy | ≤ ~25 kompozitovaných vrstev na mobilu; žádný animovaný filter, mask, shadow; blur ≤ 10 px na pohyblivém |
 | Testování | skutečný iPhone (iOS 26 i starší iOS 18), střední Android; `make perf` měří produkční sestavení přes Playwright (ADR 0028) |
 

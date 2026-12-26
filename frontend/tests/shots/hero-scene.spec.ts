@@ -318,6 +318,30 @@ test.describe('after the graphic review', () => {
     expect(still.sky).toBe(0);
   });
 
+  // ADR 0051: a page on a clear day carried 7,7 kB of snow, rain, leaves and blossom
+  test('what falls is fetched only when it falls', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      const name = /\/edges\/falling-([a-z-]+)\.svg/.exec(request.url())?.[1];
+      if (name) asked.push(name);
+    });
+    await page.route('**/weather.json', (route) => route.fulfill({ status: 204 }));
+    await page.clock.setFixedTime(new Date('2026-07-15T12:00:00+02:00'));
+    await open(page);
+    expect(asked, 'a clear day in summer').toEqual([]);
+
+    const layers = (kind: string) =>
+      page.viewportSize()!.width <= 768 ? [`${kind}-near`] : [`${kind}-far`, `${kind}-near`];
+    for (const [query, kind] of [
+      ['?pocasi=snih', 'snow'],
+      ['?sezona=autumn', 'fall'],
+    ] as const) {
+      asked.length = 0;
+      await open(page, `/lab/hero/${query}`);
+      await expect.poll(() => [...asked].sort(), query).toEqual(layers(kind));
+    }
+  });
+
   test('a sample of the sky keeps the time of day the page has', async ({ page }) => {
     // the sample reading says is_day; a sky is not a time of day (code review K10)
     await page.route('**/weather.json', (route) => route.fulfill({ status: 204 }));

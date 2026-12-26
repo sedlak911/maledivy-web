@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { SHAPE_NAMES } from '../src/components/materials/shapes';
 import { generateShapeFiles, rawEdgeFiles } from './generate-edges';
-import { compactPathData, compactSvg } from './lib/svg-path';
+import { compactPathData, compactSvg, simplifyPathData } from './lib/svg-path';
 import { mulberry32 } from './lib/noise';
 
 /** the points of an absolute M/L/Z path and of a compact m/l/z one, as numbers */
@@ -39,6 +39,58 @@ function walk(compact: string): [number, number][] {
   }
   return points;
 }
+
+describe('simplifyPathData', () => {
+  /** how far a point lies from the nearest side of a polyline */
+  const off = ([px, py]: [number, number], line: [number, number][]) =>
+    Math.min(
+      ...line.slice(1).map(([bx, by], i) => {
+        const [ax, ay] = line[i]!;
+        const [dx, dy] = [bx - ax, by - ay];
+        const t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1);
+        const at = Math.min(1, Math.max(0, t));
+        return Math.hypot(px - ax - at * dx, py - ay - at * dy);
+      }),
+    );
+
+  it('a straight run is its two ends, a corner stays', () => {
+    expect(simplifyPathData('M0 0 L1 0 L2 0.05 L3 0 L4 0 L4 3', 0.1)).toBe('M0 0 L4 0 L4 3');
+  });
+
+  it('no point of the outline lies farther from the simple one than it may', () => {
+    const rnd = mulberry32(11);
+    const points = Array.from({ length: 900 }, (_, i): [number, number] => {
+      const turn = (i / 900) * Math.PI * 2;
+      const r = 200 + 9 * Math.sin(turn * 7) + rnd() * 0.4;
+      return [
+        Math.round((r * Math.cos(turn) + 250) * 100) / 100,
+        Math.round((r * Math.sin(turn) + 250) * 100) / 100,
+      ];
+    });
+    const d = `${points.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ')} Z`;
+    const simple = simplifyPathData(d, 0.1);
+    const kept = absolute(simple);
+    expect(kept.length).toBeLessThan(points.length * 0.7);
+    expect(kept[0]).toEqual(points[0]);
+    expect(simple.endsWith('Z')).toBe(true);
+    for (const point of points) expect(off(point, [...kept, kept[0]!])).toBeLessThanOrEqual(0.1001);
+  });
+
+  it('each piece of a path is its own, and one with curves is left as it is', () => {
+    expect(simplifyPathData('M0 0 L1 0 L2 0 Z M5 5 L6 6 L7 7 Z', 0.1)).toBe(
+      'M0 0 L2 0 Z M5 5 L7 7 Z',
+    );
+    expect(simplifyPathData('M0 0 Q5 3 10 0 L12 0 L14 0', 0.1)).toBe('M0 0 Q5 3 10 0 L12 0 L14 0');
+  });
+
+  // it reads the points before compactPathData does: what it cannot pair would be gone without a word
+  it('numbers that make no points are an error that shows the path, never a shape without them', () => {
+    for (const d of ['M0,0 L5,0 L5,5 Z', 'M0 0 L1 1 L2 L3 3', 'M0 0 L1 1 L2']) {
+      expect(() => simplifyPathData(d, 0.1), d).toThrow(d);
+      expect(() => compactSvg(`<svg><path d="${d}"/></svg>`), d).toThrow(d);
+    }
+  });
+});
 
 describe('compactPathData', () => {
   it('every point of a compact path lies within 0.05 of the original', () => {

@@ -43,8 +43,9 @@ export const OVER_BUDGET: Partial<Record<BudgetKey, BudgetException>> = {
       "the owner's consent to download a Czech subset (experimental.glyphs of the Google provider)",
   },
   imageFirstViewBytes: {
-    // 307 079 B on / at noon (2026-11-15), after the lighter paper and cardboard tiles (plan 7B, task 4)
-    ceiling: 308_000,
+    // 309 778 B on / in snow, 308 072 B on a clear noon (2026-12-26). It was 307 079 B before what
+    // falls from the sky moved out of the page into files, which took 7 kB off its HTML (ADR 0051)
+    ceiling: 310_000,
     why: 'the paper textures of the first view (grain, fibre, cardboard, speckle, marker)',
     lifts: "the owner's decision: a finer grain, or a new budget",
   },

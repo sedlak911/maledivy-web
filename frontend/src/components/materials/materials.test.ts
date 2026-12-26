@@ -10,6 +10,7 @@ import GoProShot from './GoProShot.astro';
 import Instax from './Instax.astro';
 import Paper from './Paper.astro';
 import Rip from './Rip.astro';
+import { sharedCuts } from './shapes';
 import { parseCss } from '../../../tools/lib/css-walk';
 import { photoFor } from '../../lib/photos';
 import {
@@ -259,6 +260,26 @@ describe('instax gloss band (review 6)', () => {
 });
 
 describe('cut shape variants (review 5: E2)', () => {
+  it('copies of one shape may share its outlines, written once round them', async () => {
+    const once = sharedCuts('palm-leaf');
+    // the value of --mask, its quotes unescaped as the browser reads them
+    const maskOf = (html: string) =>
+      / --mask: (url\(&quot;.*?&quot;\)|var\([^)]+\))/
+        .exec(html)![1]!
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'");
+    for (const seed of [1, 2, 3, 4]) {
+      const alone = maskOf(await render(Paper, { shape: 'palm-leaf', seed }));
+      const copy = maskOf(await render(Paper, { shape: 'palm-leaf', seed, shared: true }));
+      const name = /^var\((--mask-palm-leaf-[123])\)$/.exec(copy)![1]!;
+      expect(once).toContain(`${name}: ${alone}`);
+    }
+    await expect(render(Paper, { shared: true })).rejects.toThrow(/shared/);
+    await expect(render(Paper, { shape: 'palm-leaf', edge: 'torn', shared: true })).rejects.toThrow(
+      /shared/,
+    );
+  });
+
   it('a cut shape picks one of three outlines by seed; torn shapes keep their rim', async () => {
     const mask = (html: string) => html.match(/--mask:\s*url\(([^)]+)\)/)![1];
     const a = await render(Paper, { shape: 'coconut', color: 'wood', seed: 1 });
@@ -339,6 +360,22 @@ describe('grain registration (review 3: C1)', () => {
       offsets.push(m![0]);
     }
     expect(new Set(offsets).size).toBe(4);
+  });
+});
+
+describe('a piece of a drawing (Cutting)', () => {
+  const cutout = 'data:image/svg+xml,%3Csvg/%3E';
+
+  it('carries its colour and its outline and nothing else: there are over a hundred on a page', async () => {
+    const html = await render(Paper, { cutout, color: 'palm', seed: 21, static: true });
+    expect(html.match(/style="([^"]*)"/)![1]).toMatch(
+      /^--paper-color: var\(--paper-palm\); --mask: url\([^)]*\)$/,
+    );
+  });
+
+  it('one that leans keeps its side', async () => {
+    const html = await render(Paper, { cutout, tilt: 'sm', tiltSign: -1, seed: 21 });
+    expect(html).toContain('--tilt-sign: -1');
   });
 });
 

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { FALL_TILE, heroScene, starTile, TILE, weatherTile } from './hero-scene';
+import { existsSync } from 'node:fs';
+import {
+  FALL_TILE,
+  FALLING,
+  fallingUrl,
+  heroScene,
+  starTile,
+  TILE,
+  weatherTile,
+} from './hero-scene';
 
 const scene = heroScene(2027);
 const leaves = [...scene.palms.left, ...scene.palms.right];
@@ -166,6 +175,15 @@ describe('the weather tiles', () => {
       }
     },
   );
+});
+
+describe('what falls lies in files, not in the page (ADR 0051)', () => {
+  it.each(FALLING)('%s has its two layers in public/', (kind) => {
+    for (const depth of ['near', 'far'] as const) {
+      const file = new URL(`../../public${fallingUrl(kind, depth)}`, import.meta.url);
+      expect(existsSync(file), `${file.pathname}: run make edges`).toBe(true);
+    }
+  });
 });
 
 describe('what falls, after the graphic review', () => {

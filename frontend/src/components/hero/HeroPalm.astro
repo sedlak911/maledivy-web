@@ -50,7 +50,14 @@ const COCONUTS = [
         ]}
         style={`--hero-leaf-angle: ${(leaf.flip ? -leaf.angleDeg : leaf.angleDeg).toFixed(1)}deg; --hero-leaf-delay: ${leaf.delayS.toFixed(2)}s`}
       >
-        <Paper shape="palm-leaf" color={leaf.color} lift={3} static={false} seed={leaf.seed} />
+        <Paper
+          shape="palm-leaf"
+          shared
+          color={leaf.color}
+          lift={3}
+          static={false}
+          seed={leaf.seed}
+        />
       </div>
     ))}
   </div>

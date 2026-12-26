@@ -1,17 +1,17 @@
 ---
 /**
  * What falls from the sky (DESIGN.md § Motion, ADR 0007): paper rain, snow, autumn leaves and spring
- * blossom (review P16), one
- * mask tile on a long strip that moves by exactly one tile; and fog on the sea's own waterline. All
- * of it is display: none until the data asks for it. A storm's bolts hang from the clouds (HeroCloud).
+ * blossom (review P16), one mask tile on a long strip that moves by exactly one tile; and fog on the
+ * sea's own waterline. All of it is display: none until the data asks for it, and only then does the
+ * browser fetch the tile (ADR 0051). A storm's bolts hang from the clouds (HeroCloud).
  *
  * It comes in three depths (review P7, P8, P18): the far layers lie in the back of the scene, behind
  * the logo, the near ones and the fog in front of it, and one more band of fog in front of the palms
  * and the camp.
  */
-import { FALL_TILE, TILE, weatherTile } from '../../lib/hero-scene';
+import { FALL_TILE, fallingUrl, TILE } from '../../lib/hero-scene';
 import Paper from '../materials/Paper.astro';
-import { seaTileDataUri, svgDataUri } from '../materials/shapes';
+import { seaTileDataUri } from '../materials/shapes';
 
 interface Props {
   seed: number;
@@ -28,36 +28,16 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
 {depth === 'far' && (
   <div class="hero-weather hero-weather--far" aria-hidden="true">
     <div class="hero-fall hero-fall--far hero-layer--far" style={farLeaves}>
-      <Paper
-        cutout={svgDataUri(weatherTile('fall', seed + 1))}
-        color="palm"
-        lift={0}
-        seed={seed + 58}
-      />
+      <Paper cutout={fallingUrl('fall', 'far')} color="palm" lift={0} seed={seed + 58} />
     </div>
     <div class="hero-petals hero-petals--far hero-layer--far" style={farLeaves}>
-      <Paper
-        cutout={svgDataUri(weatherTile('petals', seed + 1))}
-        color="moon"
-        lift={0}
-        seed={seed + 60}
-      />
+      <Paper cutout={fallingUrl('petals', 'far')} color="moon" lift={0} seed={seed + 60} />
     </div>
     <div class="hero-rain hero-rain--far hero-layer--far" style={far}>
-      <Paper
-        cutout={svgDataUri(weatherTile('rain', seed + 1))}
-        color="sea"
-        lift={0}
-        seed={seed + 54}
-      />
+      <Paper cutout={fallingUrl('rain', 'far')} color="sea" lift={0} seed={seed + 54} />
     </div>
     <div class="hero-snow hero-snow--far hero-layer--far" style={far}>
-      <Paper
-        cutout={svgDataUri(weatherTile('snow', seed + 1))}
-        color="moon"
-        lift={0}
-        seed={seed + 56}
-      />
+      <Paper cutout={fallingUrl('snow', 'far')} color="moon" lift={0} seed={seed + 56} />
     </div>
   </div>
 )}
@@ -73,31 +53,16 @@ const farLeaves = `--hero-tile: ${FALL_TILE.height * 0.7}px; --hero-tile-wide: $
       </div>
     </div>
     <div class="hero-fall hero-fall--near" style={leaves}>
-      <Paper
-        cutout={svgDataUri(weatherTile('fall', seed))}
-        color="palm"
-        lift={1}
-        seed={seed + 53}
-      />
+      <Paper cutout={fallingUrl('fall', 'near')} color="palm" lift={1} seed={seed + 53} />
     </div>
     <div class="hero-petals hero-petals--near" style={leaves}>
-      <Paper
-        cutout={svgDataUri(weatherTile('petals', seed))}
-        color="moon"
-        lift={1}
-        seed={seed + 61}
-      />
+      <Paper cutout={fallingUrl('petals', 'near')} color="moon" lift={1} seed={seed + 61} />
     </div>
     <div class="hero-rain hero-rain--near" style={near}>
-      <Paper cutout={svgDataUri(weatherTile('rain', seed))} color="sea" lift={1} seed={seed + 55} />
+      <Paper cutout={fallingUrl('rain', 'near')} color="sea" lift={1} seed={seed + 55} />
     </div>
     <div class="hero-snow hero-snow--near" style={near}>
-      <Paper
-        cutout={svgDataUri(weatherTile('snow', seed))}
-        color="moon"
-        lift={1}
-        seed={seed + 57}
-      />
+      <Paper cutout={fallingUrl('snow', 'near')} color="moon" lift={1} seed={seed + 57} />
     </div>
   </div>
 )}

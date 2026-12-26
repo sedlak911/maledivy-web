@@ -8,7 +8,7 @@
  * the `hardware` slot, beside the sheet: inside it the scissor cut would take what sticks out.
  */
 import { cutOutline } from '../../../tools/lib/cut';
-import { isShapeName, shapeDataUri, shapeRatio, shapeRimDataUri } from './shapes';
+import { isShapeName, shapeDataUri, shapeRatio, shapeRimDataUri, sharedCut } from './shapes';
 import type { MaterialProps } from './types';
 import { assertLift, castLift, defaultTiltSign, hasRim, materialStyle, pageSeed } from './types';
 import './materials.css';
@@ -18,6 +18,8 @@ type Props = MaterialProps & {
   id?: string | undefined;
   /** as tall as the place it lies in, down to the sheet: papers of one row end together */
   fill?: boolean;
+  /** a scissor-cut shape whose outlines an element round it carries once (shapes.ts, sharedCuts) */
+  shared?: boolean;
 };
 
 const {
@@ -34,6 +36,7 @@ const {
   relief = false,
   dogEar = false,
   fill = false,
+  shared = false,
   as: Tag = 'div',
   id,
   class: className,
@@ -50,6 +53,9 @@ if (shape !== undefined && !isShapeName(shape)) {
     `Paper: unknown shape "${shape}" — add it to src/assets/shapes and run npm run edges`,
   );
 }
+if (shared && (shape === undefined || edge !== 'cut')) {
+  throw new Error('Paper: shared is for a scissor-cut shape only');
+}
 assertLift(lift, isStatic, 'Paper');
 
 const variant = shape ? 'm-paper--shape' : cutout ? 'm-paper--cutout' : 'm-paper--sheet';
@@ -62,13 +68,16 @@ const style = [
     edge,
     cut: () => outline.polygon,
     mask: shape
-      ? `url("${shapeDataUri(shape, edge, seed)}")`
+      ? shared
+        ? sharedCut(shape, seed)
+        : `url("${shapeDataUri(shape, edge, seed)}")`
       : cutout
         ? `url("${cutout}")`
         : undefined,
     maskRim: shape && edge === 'torn' ? `url("${shapeRimDataUri(shape)}")` : undefined,
     ratio: shape ? shapeRatio(shape) : undefined,
     isSheet: !shape && !cutout,
+    isPiece: cutout !== undefined && tilt === 'none',
   }),
   outline.flap && `--flap: ${outline.flap}`,
 ]

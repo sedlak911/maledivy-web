@@ -156,7 +156,9 @@ export const TILE = 480;
 /** a few leaves on a small tile would fall in a visible grid: this one is wider than a window */
 export const FALL_TILE = { width: 1536, height: 960 } as const;
 
-type Pieces = 'rain' | 'snow' | 'fall' | 'petals';
+/** what falls: rain and snow with the weather, leaves and blossom with the season */
+export const FALLING = ['rain', 'snow', 'fall', 'petals'] as const;
+type Pieces = (typeof FALLING)[number];
 
 const path = (points: [number, number][]) =>
   `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
@@ -242,6 +244,17 @@ function pieces(kind: Pieces, rand: () => number): string[] {
     ]);
   });
 }
+
+/**
+ * The two layers of what falls lie in files of their own (public/edges/, tools/generate-edges.ts;
+ * ADR 0051): the browser asks for one only when it shows, and a page on a clear day carries none.
+ * Until a file comes its mask hides the whole layer, so nothing flashes.
+ */
+export const FALLING_SEED = { near: 2027, far: 2028 } as const;
+export const fallingFile = (kind: Pieces, depth: keyof typeof FALLING_SEED) =>
+  `falling-${kind}-${depth}`;
+export const fallingUrl = (kind: Pieces, depth: keyof typeof FALLING_SEED) =>
+  `/edges/${fallingFile(kind, depth)}.svg`;
 
 /** the mask of one layer of what falls; nothing crosses the edge, so the tile closes on itself */
 export function weatherTile(kind: Pieces, seed: number): string {

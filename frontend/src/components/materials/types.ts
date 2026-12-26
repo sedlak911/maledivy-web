@@ -201,6 +201,12 @@ export interface MaterialStyleInput {
   maskRim?: string;
   ratio?: number;
   isSheet: boolean;
+  /**
+   * A piece of a drawing (props/Cutting.astro): it lies straight and nothing lies on it, so it needs
+   * neither a lean of its own nor its own place in the grain. A page has over a hundred of them, and
+   * these two lines were 2 kB of the landing page.
+   */
+  isPiece?: boolean;
 }
 
 /**
@@ -211,8 +217,8 @@ export function materialStyle(i: MaterialStyleInput): string {
   const variant = 1 + (Math.abs(i.seed) % 3);
   const parts: Array<string | false | undefined> = [
     `--paper-color: var(--paper-${i.color})`,
-    `--tilt-sign: ${i.tiltSign}`,
-    texOffset(i.seed),
+    !i.isPiece && `--tilt-sign: ${i.tiltSign}`,
+    !i.isPiece && texOffset(i.seed),
     i.mask && `--mask: ${i.mask}`,
     i.maskRim && `--mask-rim: ${i.maskRim}`,
     i.ratio !== undefined && `--ratio: ${i.ratio.toFixed(4)}`,

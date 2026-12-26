@@ -4,6 +4,7 @@
  *   the white fibre rim that sits behind a torn edge (torn-rim-*).
  * - Hero shapes: every src/assets/shapes/*.svg becomes <name>.cut-{1,2,3}.svg (straight scissor runs
  *   with small kinks), <name>.torn.svg (fBm tear) and <name>.torn-rim.svg.
+ * - What falls in the hero, two layers of each kind (public/edges/falling-*, src/lib/hero-scene.ts).
  * - cutPolygon(): the per-sheet clip-path that takes the ruler-straight rectangle away.
  * Everything is deterministic from a seed, so output is committed and diffable. Amplitudes are
  * in CSS px; shapes convert through their design width so every piece tears by the same px.
@@ -14,6 +15,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svgPathProperties } from 'svg-path-properties';
+import { FALLING, FALLING_SEED, fallingFile, weatherTile } from '../src/lib/hero-scene';
 import { compactSvg } from './lib/svg-path';
 import { cutOutline, cutPolygon } from './lib/cut';
 import { fbm1d, gaussian, mulberry32, smoothstep01 } from './lib/noise';
@@ -727,6 +729,11 @@ export function rawEdgeFiles(root: string): Map<string, string> {
     strip(`tape-${variant}`, generateTape(2027 + variant * 17));
   }
   strip('flute', generateFlute(2027));
+  for (const kind of FALLING) {
+    for (const depth of ['near', 'far'] as const) {
+      strip(fallingFile(kind, depth), weatherTile(kind, FALLING_SEED[depth]));
+    }
+  }
   const design = parseDesignMd(readFileSync(resolve(root, '../DESIGN.md'), 'utf8'));
   for (const variant of [1, 2, 3]) {
     const seed = 2027 + variant * 31;

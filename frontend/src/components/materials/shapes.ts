@@ -65,6 +65,22 @@ export function shapeDataUri(
   return svgDataUri(shapeSvg(name, edge, seed));
 }
 
+const SCISSOR_RUNS = [1, 2, 3] as const;
+
+/**
+ * The three cuts of a shape as custom properties, for a place that lays many copies of it: written
+ * once on the element round them, and each copy (Paper, `shared`) names its cut. The landing page
+ * wrote one palm leaf seven times over, too far apart for gzip to see.
+ */
+export const sharedCuts = (name: ShapeName): string =>
+  SCISSOR_RUNS.map(
+    (run) => `--mask-${name}-${run}: url("${svgDataUri(file(name, `cut-${run}`))}")`,
+  ).join('; ');
+
+/** the cut a copy takes from them, the same run its seed picks without sharing */
+export const sharedCut = (name: ShapeName, seed: number): string =>
+  `var(--mask-${name}-${cutVariant(seed).slice(-1)})`;
+
 export function shapeRimDataUri(name: ShapeName): string {
   return svgDataUri(shapeRimSvg(name));
 }

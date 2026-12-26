@@ -55,6 +55,10 @@ const COMPOSED: Record<string, { sheet: string; why: string; allowed?: string[] 
     // only a colour the type of a paper allows is reachable by such a name; the rest need a read of their own
     allowed: paperColors(),
   },
+  '--mask-': {
+    sheet: 'src/components/materials/shapes.ts',
+    why: 'the three cuts of a shape laid many times over: sharedCuts declares them once on the element round the copies and each copy takes one by its seed; no token sheet holds them',
+  },
 };
 
 /** what DESIGN.md defines for the design.md format and the site does not read */
