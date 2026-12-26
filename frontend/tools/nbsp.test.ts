@@ -14,6 +14,11 @@ describe('nbspText (Czech typography)', () => {
     expect(nbspText('7 dní, 12 let, 3 200 Kč, 15 %')).toBe(
       `7${NB}dní, 12${NB}let, 3${NB}200${NB}Kč, 15${NB}%`,
     );
+    // the size of a file and of a picture, as the downloads say them
+    expect(nbspText('1080 × 1080 px, 1,1 MB nebo 48 kB')).toBe(
+      `1080 × 1080${NB}px, 1,1${NB}MB nebo 48${NB}kB`,
+    );
+    expect(nbspText('5 kBovek')).toBe('5 kBovek');
   });
 
   it('binds a year or a number to the word that announces it (roku 2026, str. 12)', () => {
@@ -61,6 +66,19 @@ describe('nbspHtml', () => {
     );
     expect(nbspHtml("<div data-x='a > k nám'>k nám</div>")).toBe(
       `<div data-x='a > k nám'>k${NB}nám</div>`,
+    );
+  });
+
+  it('holds "e-mail" together, in the text of the page alone', () => {
+    const WJ = '\u2060';
+    expect(nbspHtml('<p>Přijde s e-mailem.</p>')).toBe(`<p>Přijde s${NB}e-${WJ}mailem.</p>`);
+    expect(nbspHtml('<title>Telefon a e-mail</title><p title="e-mail">E-mail</p>')).toBe(
+      `<title>Telefon a${NB}e-mail</title><p title="e-mail">E-${WJ}mail</p>`,
+    );
+    expect(nbspHtml('<p>dtmaledivy@gmail.com, web-e-mail</p>')).not.toContain(WJ);
+    // a name with a hyphen of its own, at the end of a line in the privacy page
+    expect(nbspHtml('<p>ze služby <a href="https://open-meteo.com">Open-Meteo</a></p>')).toBe(
+      `<p>ze služby <a href="https://open-meteo.com">Open-${WJ}Meteo</a></p>`,
     );
   });
 

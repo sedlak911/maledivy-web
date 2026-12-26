@@ -1,5 +1,5 @@
 import cs from '../i18n/cs.json';
-import { fill, pragueDay } from './format';
+import { fill, formatSoubor, pragueDay } from './format';
 import { isLabEnabled } from './lab-flag';
 import type {
   ArticleData,
@@ -39,6 +39,15 @@ export function withoutSamples<T extends { ukazka?: unknown }>(
     delete rest.ukazka;
     return rest;
   });
+}
+
+/**
+ * What comes with the price stands under its year, as the price does: last year's says so, and a
+ * camp that is over speaks of it in the past.
+ */
+export function includedTitle({ cena, rok, stav }: Pick<EventData, 'cena' | 'rok' | 'stav'>) {
+  if (cena && cena.rok !== rok) return fill(cs.event.vCeneZRoku, { rok: cena.rok });
+  return stav === 'probehlo' ? cs.event.vCeneBylo : cs.event.vCene;
 }
 
 export type SampleField = 'termin' | 'cena' | 'kapacita';
@@ -81,7 +90,7 @@ export function privacyPublished(
 
 /** what a page gets: the lists that may be left out of the file are there, empty */
 export type PublishedLanding = LandingData & {
-  prihlaska: NonNullable<LandingData['prihlaska']>;
+  prihlaska: Required<NonNullable<LandingData['prihlaska']>>;
   mapa: NonNullable<LandingData['mapa']>;
   rocniky: NonNullable<LandingData['rocniky']>;
 };
@@ -92,15 +101,27 @@ function whole<T extends { draft?: boolean }>(items: T[], showDrafts: boolean): 
   return out.length === items.length ? out : [];
 }
 
+/** The parts of a day may be out while its hours, or what happens in the rain, still wait. */
+function publishedDay(day: LandingData['den'], showDrafts: boolean): LandingData['den'] {
+  if (!day || published([day], showDrafts).length === 0) return undefined;
+  const { hodiny, dest, ...rest } = day;
+  return {
+    ...rest,
+    ...(hodiny && published([hodiny], showDrafts).length > 0 && { hodiny }),
+    ...(dest && published([dest], showDrafts).length > 0 && { dest }),
+  };
+}
+
 export function publishedLanding(
   landing: LandingData,
   showDrafts = isLabEnabled(import.meta.env.LAB_ENABLED),
 ): PublishedLanding {
-  const keep = <T extends { draft?: boolean }>(item: T | undefined) =>
-    item && published([item], showDrafts)[0];
+  const kroky = whole(landing.prihlaska?.kroky ?? [], showDrafts);
+  const rok = whole(landing.prihlaska?.rok ?? [], showDrafts);
+  const { poznamky } = landing.prihlaska ?? {};
   return {
     oTabore: { ...landing.oTabore, body: published(landing.oTabore.body, showDrafts) },
-    den: keep(landing.den),
+    den: publishedDay(landing.den, showDrafts),
     proRodice: published(landing.proRodice, showDrafts),
     obraz: landing.obraz,
     momentky: published(landing.momentky ?? [], showDrafts),
@@ -108,8 +129,12 @@ export function publishedLanding(
     rocniky: published(landing.rocniky ?? [], showDrafts),
     prihlaska: {
       pripravit: published(landing.prihlaska?.pripravit ?? [], showDrafts),
-      kroky: whole(landing.prihlaska?.kroky ?? [], showDrafts),
-      rok: whole(landing.prihlaska?.rok ?? [], showDrafts),
+      kroky,
+      rok,
+      poznamky: {
+        ...(kroky.length > 0 && poznamky?.kroky && { kroky: poznamky.kroky }),
+        ...(rok.length > 0 && poznamky?.rok && { rok: poznamky.rok }),
+      },
     },
   };
 }
@@ -155,6 +180,18 @@ export function mainEvent<T extends Dated>(events: T[], today = pragueDay()): T 
   return events.filter((e) => e.typ === 'tabor' && !isOver(e, today)).sort(byTime)[0];
 }
 
+/**
+ * The camp that has just been, for the weeks when the next one is not entered yet: the landing page
+ * has a card for it instead of an empty half (sections/AfterCamp.astro).
+ */
+export function lastCamp<T extends Dated>(events: T[], today = pragueDay()): T | undefined {
+  if (mainEvent(events, today)) return undefined;
+  return events
+    .filter((e) => e.typ === 'tabor' && isOver(e, today))
+    .sort(byTime)
+    .at(-1);
+}
+
 export function otherEvents<T extends EventData>(events: T[], today = pragueDay()): T[] {
   return events.filter((e) => e.typ === 'vikendovka' && !isOver(e, today)).sort(byTime);
 }
@@ -166,15 +203,16 @@ export function shownEvent<T extends Dated>(event: T, today: string): T {
 
 /**
  * The main button says what will happen. While registration is not open it must not point at a
- * form: the only one around would be last year's. Open, it leads to the application page, which
- * holds the form of the year (PRODUCT.md § Stránky).
+ * form: the only one around would be last year's. Open or full, it leads to the application page,
+ * which holds the form of the year and says when it is a file (PRODUCT.md § Stránky).
  */
 export function ctaFor(event: EventData | undefined): { text: string; href: string } {
   if (event?.stav === 'prihlasky-otevreny' && event.prihlaskaUrl) {
     return { text: cs.cta.prihlasit, href: routes.registration };
   }
   if (event?.stav === 'plno') {
-    return { text: cs.cta.poradnik, href: event.prihlaskaUrl ?? routes.contacts };
+    const href = event.prihlaskaUrl ? routes.registration : routes.contacts;
+    return { text: cs.cta.poradnik, href };
   }
   if (event?.stav === 'pripravujeme' && event.od) {
     return { text: cs.cta.zeptatPrihlasky, href: routes.contacts };
@@ -287,39 +325,49 @@ const applicationDocumentId = (rok: number) => `prihlaska-${rok}`;
 
 /**
  * What a parent can do on the application page. In 0.1 the form is a link or a document of the
- * year (ADR 0010): open or full, where to apply and the application of that year to download,
- * unless the link is the document itself. Before that, only a way to ask, never the application of
- * another year (PRODUCT.md § Stránky).
+ * year (ADR 0010): open or full, where to apply and the application of that year to download. A
+ * link that is the document itself says that it downloads a file, and a full camp asks for a place
+ * on its waiting list then, since a file is none. Before that, only a way to ask, never the
+ * application of another year (PRODUCT.md § Stránky).
  */
 export function applicationActions(
   event: EventData | undefined,
   docs: (DocumentData & { id: string })[],
 ): PageAction[] {
-  if (!event || (event.stav !== 'prihlasky-otevreny' && event.stav !== 'plno')) {
-    return [{ ...ctaFor(event), primary: true }];
-  }
-  const apply: PageAction = event.prihlaskaUrl
-    ? {
-        text: event.stav === 'plno' ? cs.cta.poradnik : cs.cta.prihlasit,
-        href: event.prihlaskaUrl,
-        primary: true,
-      }
-    : { ...ctaFor(event), primary: true };
+  const full = event?.stav === 'plno';
+  const open = event?.stav === 'prihlasky-otevreny' && event.prihlaskaUrl !== undefined;
+  if (!event || !(open || full)) return [{ ...ctaFor(event), primary: true }];
   const doc = docs.find((d) => d.id === applicationDocumentId(event.rok) && d.rocnik === event.rok);
-  if (!doc || doc.soubor === apply.href) return [apply];
+  const download = doc && {
+    text: fill(cs.cta.stahnout, { velikost: formatSoubor(doc.soubor, doc.velikost) }),
+    href: doc.soubor,
+  };
+  const isFile = event.prihlaskaUrl !== undefined && event.prihlaskaUrl === doc?.soubor;
+  if (download && isFile && !full) return [{ ...download, primary: true }];
+  const form = isFile ? undefined : event.prihlaskaUrl;
   return [
-    apply,
     {
-      text: fill(cs.cta.stahnout, { velikost: doc.velikost }),
-      href: doc.soubor,
-      primary: false,
+      text: full ? cs.cta.poradnik : cs.cta.prihlasit,
+      href: form ?? routes.contacts,
+      primary: true,
     },
+    ...(download ? [{ ...download, primary: false }] : []),
   ];
 }
 
-/** A document without a valid year does not show (DESIGN.md § Dokumenty). */
-export function currentDocuments<T extends DocumentData>(docs: T[], event?: EventData): T[] {
-  return event ? docs.filter((doc) => doc.rocnik === event.rok) : [];
+/**
+ * The documents of the camp's year, the application first and the others by name. A document
+ * without a valid year does not show (DESIGN.md § Dokumenty).
+ */
+export function currentDocuments<T extends DocumentData & { id?: string }>(
+  docs: T[],
+  event?: EventData,
+): T[] {
+  if (!event) return [];
+  const later = (doc: T) => Number(doc.id !== applicationDocumentId(event.rok));
+  return docs
+    .filter((doc) => doc.rocnik === event.rok)
+    .sort((a, b) => later(a) - later(b) || a.nazev.localeCompare(b.nazev, 'cs'));
 }
 
 /**
@@ -371,6 +419,7 @@ export function navEntries(year: number): NavEntry[] {
         { text: cs.nav.kontakty, href: routes.contacts },
         { text: cs.nav.keStazeni, href: routes.downloads },
         { text: cs.nav.proRodice, href: routes.parents },
+        { text: cs.kokosy.nazev, href: routes.coconuts },
       ],
     },
   ];

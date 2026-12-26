@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import baleni from '../content/baleni.json';
 import landing from '../content/landing.json';
-import { pathBox } from './cut-path';
-import { CAMP_MAP, CAMP_TAGS, WAY_MAP } from './maps';
+import { parsePath, pathBox } from './cut-path';
+import { CAMP_MAP, CAMP_TAGS, RIDGE_WOOD, WAY_BEYOND, WAY_FRAME, WAY_HILLS, WAY_MAP } from './maps';
 import { lay, MOTIFS, type MotifName } from './motifs';
-import { PAGE_SCENES } from './page-scenes';
+import { HEAD, PAGE_SCENES, SCENE_FROM, sceneFrom } from './page-scenes';
 import { BLOCK_MOTIFS, parentStages, STAGE_LOOK } from './parents';
 import { portrait, PORTRAIT } from './people';
 import { landingSchema, MAP_PLACES, PARENT_STAGES } from './schemas';
@@ -44,6 +44,29 @@ describe('the drawn motifs', () => {
   });
 });
 
+describe('the scene at the head of a page', () => {
+  it('leaves the words their half: only ground and the far wood stand there', () => {
+    for (const [name, scene] of Object.entries(PAGE_SCENES)) {
+      expect(sceneFrom(scene), name).toBeGreaterThanOrEqual(SCENE_FROM);
+      // the picture has something in its right half, so the words have an end
+      expect(sceneFrom(scene), name).toBeLessThan(HEAD.width * 0.6);
+    }
+  });
+
+  it('begins with the first thing that stands in it, not with its ground or its far wood', () => {
+    const front = [
+      { color: 'palm', d: 'M0 284H2400V352H0Z' },
+      { color: 'sand', d: 'M900 300H1300V340H900Z' },
+      { color: 'coral', d: 'M1300 200H1400V300H1300Z' },
+    ] as const;
+    const back = [{ color: 'palm', d: 'M100 100H400V290H100Z' }] as const;
+    expect(sceneFrom({ focus: 1500, back: [...back], front: [...front] })).toBe(1300);
+    // two trees with a line between them are one path, as wide as a hill
+    const trees = [{ color: 'palm', d: 'M1200 90H1300V290H1200ZM2100 90H2200V290H2100Z' }] as const;
+    expect(sceneFrom({ focus: 1500, back: [...trees], front: [...front] })).toBe(1200);
+  });
+});
+
 describe('the page for parents', () => {
   it('every block has its picture, and every picture its block', () => {
     const ids = data.proRodice.map(({ id }) => id);
@@ -63,6 +86,46 @@ describe('the map of the campsite', () => {
   it('every place it names has its tag', () => {
     for (const id of MAP_PLACES) expect(CAMP_TAGS[id], id).toBeDefined();
     expect(data.mapa?.map(({ id }) => id).toSorted()).toEqual([...MAP_PLACES].toSorted());
+  });
+});
+
+describe('the way to the camp', () => {
+  it('goes on past the frame, so a wide window never comes to a cut edge', () => {
+    const boxes = WAY_MAP.front.map(({ d }) => pathBox(d));
+    expect(Math.min(...boxes.map(({ x }) => x))).toBeLessThanOrEqual(-WAY_BEYOND);
+    expect(Math.max(...boxes.map(({ x, width }) => x + width))).toBeGreaterThanOrEqual(
+      WAY_FRAME.width + WAY_BEYOND,
+    );
+  });
+
+  /** the height of the hills at x, from their curves */
+  const ridge = (x: number): number => {
+    let from = [0, 0];
+    for (const { code, n } of parsePath(WAY_HILLS)) {
+      if (code === 'Q' && x >= from[0]! && x <= n[2]!) {
+        const at = (t: number, k: 0 | 1) =>
+          (1 - t) ** 2 * from[k]! + 2 * (1 - t) * t * n[k]! + t * t * n[k + 2]!;
+        let [low, high] = [0, 1];
+        for (let i = 0; i < 40; i++) {
+          const middle = (low + high) / 2;
+          if (at(middle, 0) < x) low = middle;
+          else high = middle;
+        }
+        return at(low, 1);
+      }
+      from = n.slice(-2);
+    }
+    throw new Error(`no hill at ${x}`);
+  };
+
+  it('the wood on the ridge grows from behind the hill, no trunk in the air', () => {
+    // a spruce 52 wide has 23 units of trunk; its crown must still look out over the hill
+    for (const [x, foot] of RIDGE_WOOD) {
+      expect(foot - ridge(x), `${x}`).toBeGreaterThanOrEqual(23);
+      expect(foot - ridge(x), `${x}`).toBeLessThanOrEqual(36);
+    }
+    expect(WAY_MAP.back[0]!.color).toBe('palm-dark');
+    expect(WAY_MAP.back[1]!.d).toBe(WAY_HILLS);
   });
 });
 

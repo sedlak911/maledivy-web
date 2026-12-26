@@ -10,11 +10,14 @@ import Shelf from '../../components/album/Shelf.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
+import { albumHasPage } from '../../lib/content';
 import { loadGallery } from '../../lib/load';
 import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
 
 const albums = await loadGallery();
+/** what an album here can do is promised only while one is here: the rest lead to Rajče */
+const lead = albums.some(albumHasPage) ? cs.pages.galerie.uvod : cs.pages.galerie.uvodRajce;
 ---
 
 <Layout
@@ -23,7 +26,7 @@ const albums = await loadGallery();
   crumbs={[{ name: cs.gallery.nadpis, path: routes.gallery }]}
 >
   <Sheet>
-    <PageHead scene="line" title={cs.gallery.nadpis} lead={cs.pages.galerie.uvod} />
+    <PageHead scene="line" title={cs.gallery.nadpis} {lead} />
     <Shelf albums={albums} />
     <NextSteps to={['oNas', 'nastenka', 'prihlaska']} seed={1500} />
   </Sheet>

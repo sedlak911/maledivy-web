@@ -18,8 +18,9 @@ import { pageTitle } from '../../lib/title';
 
 /**
  * Everything to download on one page, the documents first (PRODUCT.md § Stránky): the documents
- * of the coming camp only, since last year's form must not look like this year's. Under them the
- * kit for the media: the logo, the colours and the pictures for social networks (plan 6A).
+ * of the coming camp only, since last year's form must not look like this year's. Under them what
+ * children print, the wallpapers, and last the kit for the media: the logo, the colours and the
+ * pictures for social networks (plan 6A, spec 2026-12-21).
  */
 const [events, documents, packing] = await Promise.all([
   loadEvents(),
@@ -38,24 +39,26 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
   <Sheet>
     <div class="documents">
       <PageHead scene="folder" title={cs.nav.keStazeni} lead={cs.pages.keStazeni.uvod} />
-      {ofTheYear.length > 0 ? (
-        <DocumentEnvelope documents={ofTheYear} heading="h2" />
-      ) : (
-        <section class="documents__empty">
-          <div class="documents__intro">
-            <Motif name="folder" fit={[5, 4]} seed={1541} />
-            <h2 class="display-md">{cs.documents.nadpis}</h2>
-          </div>
-          <p class="body measure">{fill(cs.documents.zadne, { rok: year })}</p>
-          <a class="tap-link body" href={routes.registration}>
-            {cs.nav.prihlaseni}
-          </a>
-        </section>
-      )}
+      <section class="documents__papers">
+        <div class="documents__intro">
+          <Motif name="folder" fit={[5, 4]} seed={1541} />
+          <h2 class="display-md">{cs.documents.nadpis}</h2>
+        </div>
+        {ofTheYear.length > 0 ? (
+          <DocumentEnvelope documents={ofTheYear} titled={false} />
+        ) : (
+          <>
+            <p class="body measure">{fill(cs.documents.zadne, { rok: year })}</p>
+            <a class="tap-link body documents__apply" href={routes.registration}>
+              {cs.nav.prihlaseni}
+            </a>
+          </>
+        )}
+      </section>
       <ForChildren seed={1550} packing={Boolean(packing)} />
-      <BrandKit />
-      {/* last: two large pictures that wait until the page comes near them */}
+      {/* two large pictures that wait until the page comes near them */}
       <Wallpapers />
+      <BrandKit />
       <NextSteps to={['prihlaska', 'proRodice', 'galerie']} seed={1580} />
     </div>
   </Sheet>
@@ -68,8 +71,9 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
       gap: var(--space-2xl);
     }
 
-    .documents__empty {
+    .documents__papers {
       display: grid;
+      gap: var(--space-xs);
     }
 
     .documents__intro {
@@ -77,9 +81,20 @@ const ofTheYear = currentDocuments(documents, mainEvent(events));
       gap: var(--space-s);
       align-items: center;
     }
-    .documents .documents__empty {
-      justify-items: start;
-      gap: var(--space-xs);
+
+    .documents__apply {
+      justify-self: start;
+    }
+
+    /* plain blocks: a grid as tall as the page is cut where a sheet ends (styles/print.css) */
+    @media print {
+      .documents {
+        display: block;
+      }
+
+      .documents > :global(* + *) {
+        margin-block-start: var(--space-l);
+      }
     }
   }
 </style>

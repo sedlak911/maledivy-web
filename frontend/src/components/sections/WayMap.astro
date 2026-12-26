@@ -22,10 +22,10 @@ const place = ([x, y]: readonly [number, number]) =>
 
 <div class="way">
   <div class="way__ruler">
-    <Cutting pieces={WAY_MAP.back} frame={WAY_FRAME} {seed} />
-    <Cutting pieces={WAY_MAP.front} frame={WAY_FRAME} seed={seed + 60} />
+    <Cutting pieces={WAY_MAP.back} frame={WAY_FRAME} {seed} printed />
+    <Cutting pieces={WAY_MAP.front} frame={WAY_FRAME} seed={seed + 60} printed />
     <div class="way__train">
-      <Cutting pieces={WAY_MAP.train} frame={WAY_FRAME} seed={seed + 90} />
+      <Cutting pieces={WAY_MAP.train} frame={WAY_FRAME} seed={seed + 90} printed />
     </div>
     <ul class="way__tags">
       {(['brno', 'tisnov', 'borac', 'tabor'] as const).map((name) => (
@@ -47,12 +47,25 @@ const place = ([x, y]: readonly [number, number]) =>
       scrollbar-width: none;
     }
 
+    /* the country past the frame (WAY_BEYOND) belongs to a window wider than the frame alone:
+       under it a finger pushing the picture aside would come to bare ground */
     .way__ruler {
       position: relative;
       inline-size: max(100%, 62rem);
       max-inline-size: 90rem;
       margin-inline: auto;
       aspect-ratio: 1400 / 430;
+      overflow-x: clip;
+    }
+
+    @media (min-width: 90rem) {
+      .way {
+        overflow-x: clip;
+      }
+
+      .way__ruler {
+        overflow-x: visible;
+      }
     }
 
     .way__train {
@@ -114,6 +127,18 @@ const place = ([x, y]: readonly [number, number]) =>
             animation-range: cover 32% cover 78%;
           }
         }
+      }
+    }
+
+    @media print {
+      .way {
+        inline-size: auto;
+        margin-inline: 0;
+        overflow: clip;
+      }
+
+      .way__ruler {
+        inline-size: 100%;
       }
     }
   }

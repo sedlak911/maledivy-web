@@ -28,7 +28,14 @@ const wide = fit ? Math.min(fit[0], (fit[1] * width) / height) : (size * width) 
   aria-hidden="true"
   style={`aspect-ratio:${width}/${height};inline-size:${Number(wide.toFixed(2))}rem`}
 >
-  <Cutting {pieces} frame={{ x: 0, y: 0, width, height }} {seed} {onLift} small={wide <= SMALL} />
+  <Cutting
+    {pieces}
+    frame={{ x: 0, y: 0, width, height }}
+    {seed}
+    {onLift}
+    small={wide <= SMALL}
+    printed
+  />
 </div>
 
 <style>

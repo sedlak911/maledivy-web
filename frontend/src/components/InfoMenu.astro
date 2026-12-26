@@ -1,6 +1,6 @@
 ---
 /**
- * Informace in the bar (DESIGN.md § Navigace): a button that drops three cartons, each with a paper
+ * Informace in the bar (DESIGN.md § Navigace): a button that drops its cartons, each with a paper
  * tag and its link. A native popover centred under the button by CSS anchor positioning: Esc, a
  * click outside and the focus coming back need no script, the browser itself tells assistive
  * technology whether it is open, and a link inside closes it through the head script (ADR 0005).
@@ -166,7 +166,7 @@ const SIDES = ['start', 'end'] as const;
     /* a carton in front of the strings of the one under it */
     .info-menu__row {
       position: relative;
-      z-index: calc(3 - var(--stagger-index));
+      z-index: calc(4 - var(--stagger-index));
     }
 
     /* the carton and its strings fall together, the next a stagger later */

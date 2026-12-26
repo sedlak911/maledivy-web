@@ -4,13 +4,11 @@ import NextSteps from '../../components/NextSteps.astro';
 import Organizer from '../../components/Organizer.astro';
 import PageHead from '../../components/PageHead.astro';
 import Motif from '../../components/props/Motif.astro';
-import DraftNote from '../../components/DraftNote.astro';
 import Letter from '../../components/sections/Letter.astro';
 import WayMap from '../../components/sections/WayMap.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { published } from '../../lib/content';
 import { fill, telHref } from '../../lib/format';
 import { loadLanding, loadSite, loadTeam } from '../../lib/load';
 import { routes } from '../../lib/routes';
@@ -18,9 +16,9 @@ import { pageTitle } from '../../lib/title';
 
 /**
  * Whom to call and why, the way there and who runs the camp (PRODUCT.md § Stránky, spec
- * 2026-12-21). The second reason, a child at the camp, waits for a number of its own
- * (site.behemTabora.telefon): until then it is a draft with the leader's, and production leaves
- * it out.
+ * 2026-12-21). For a child at the camp the number is the one of the camp days
+ * (site.behemTabora.telefon) or, without it, the leader's: the camp's own instructions send parents
+ * to him when they need their child (research/oficialni-dokumenty-tabora-2026-12.md, ADR 0048).
  */
 const [{ kontakt, poradatel, socialni, behemTabora }, team, landing] = await Promise.all([
   loadSite(),
@@ -33,9 +31,7 @@ const primary = team.find(
 );
 /** everyone else with a number, so the contact on the card is not listed twice */
 const lide = team.filter((person) => person.telefon && person.telefon !== kontakt.telefon);
-const [urgent] = published([
-  { telefon: behemTabora?.telefon ?? kontakt.telefon, draft: !behemTabora?.telefon },
-]);
+const urgent = behemTabora?.telefon ?? kontakt.telefon;
 const posta = landing.proRodice.find(({ id }) => id === 'posta');
 /** the village, not the campsite: its exact place is the owner's to give (docs/obsah-chybi.md) */
 const MAPY = `https://mapy.com/zakladni?q=${encodeURIComponent(t.mapaHledat)}`;
@@ -73,23 +69,25 @@ const SEED = 900;
           </p>
         </div>
       </Paper>
-      {urgent && (
-        <Paper color="note-sky" lift={2} tilt="xs" tiltSign={1} seed={SEED + 1} fill>
-          <div class="contact__card">
-            {urgent.draft && <DraftNote />}
-            <div class="contact__why">
-              <Motif name="tent" fit={[5, 4.5]} seed={SEED + 20} onLift={2} />
-              <h2 class="display-sm">{t.sehnat}</h2>
-            </div>
-            <p class="contact__number">
-              <a class="tap-link" href={telHref(urgent.telefon)}>
-                {urgent.telefon}
-              </a>
-            </p>
-            <p class="body">{t.sehnatText}</p>
+      <Paper color="note-sky" lift={2} tilt="xs" tiltSign={1} seed={SEED + 1} fill>
+        <div class="contact__card">
+          <div class="contact__why">
+            <Motif name="tent" fit={[5, 4.5]} seed={SEED + 20} onLift={2} />
+            <h2 class="display-sm">{t.sehnat}</h2>
           </div>
-        </Paper>
-      )}
+          <p class="contact__number">
+            <a class="tap-link" href={telHref(urgent)}>
+              {urgent}
+            </a>
+          </p>
+          <p class="body">{t.sehnatText}</p>
+          <p class="body">
+            <a class="tap-link" href="#dopis">
+              {t.sehnatDopis}
+            </a>
+          </p>
+        </div>
+      </Paper>
     </div>
     <section class="contact__way" id="cesta">
       <div class="contact__way-words">
@@ -103,7 +101,7 @@ const SEED = 900;
       </div>
       <WayMap seed={SEED + 100} />
     </section>
-    <div class="contact__more">
+    <div class="contact__more" id="dopis">
       {behemTabora?.adresa ? (
         <Letter adresa={behemTabora.adresa} />
       ) : (

@@ -1,0 +1,109 @@
+---
+/**
+ * One step of a knot (lib/knots.ts) on a printed card: the runs of the rope laid one over another
+ * from the bottom up, each with its darker edge, so what lies over what is what one sees.
+ */
+import { runs, whipping, type KnotStep, type Rope } from '../../lib/knots';
+import Paper from '../materials/Paper.astro';
+
+interface Props {
+  step: KnotStep;
+  seed: number;
+}
+
+const { step, seed } = Astro.props;
+const { width, height, pole, ropes } = step;
+const laid = step.runs.map(({ rope, from, to }) => ({ rope, d: runs(ropes[rope]!, from, to) }));
+const bound = Object.entries(step.free).map(([rope, end]) =>
+  whipping(ropes[rope as Rope]!, end, 9),
+);
+---
+
+<Paper color="gloss" lift={2} onLift={1} tilt="xs" {seed} class="knot-card">
+  <svg class="knot" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+    {pole && (
+      <>
+        <rect class="knot__pole" y={pole.y} {width} height={pole.thick} />
+        <path
+          class="knot__bark"
+          d={`M0 ${pole.y + 11}H${width}M0 ${pole.y + 25}H${width}M0 ${pole.y + 37}H${width}`}
+        />
+      </>
+    )}
+    {laid.map(({ rope, d }) => (
+      <g class:list={['rope', pole ? 'rope--wraps' : rope === 'b' && 'rope--other']}>
+        <path class="rope__edge" {d} />
+        <path class="rope__body" {d} />
+        <path class="rope__strands" {d} />
+      </g>
+    ))}
+    {bound.map((d) => (
+      <path class="rope__thread" {d} />
+    ))}
+  </svg>
+</Paper>
+
+<style>
+  @layer components {
+    :global(.knot-card) {
+      --paper-pad: var(--space-xs);
+    }
+
+    .knot {
+      inline-size: 100%;
+      block-size: auto;
+    }
+
+    .knot__pole {
+      fill: var(--paper-wood);
+    }
+
+    .knot__bark {
+      fill: none;
+      stroke: var(--paper-kraft);
+      stroke-width: 1.5;
+      opacity: 0.5;
+    }
+
+    .rope path {
+      fill: none;
+    }
+
+    .rope__edge {
+      stroke: var(--paper-wine);
+      stroke-width: 16;
+    }
+
+    .rope__body {
+      stroke: var(--paper-coral);
+      stroke-width: 12;
+    }
+
+    .rope--other .rope__edge {
+      stroke: var(--paper-deep);
+    }
+
+    .rope--other .rope__body {
+      stroke: var(--paper-lagoon);
+    }
+
+    /* round a pole a rope goes over the edge, it is not cut there */
+    .rope--wraps :is(.rope__edge, .rope__body) {
+      stroke-linecap: round;
+    }
+
+    .rope__thread {
+      fill: none;
+      stroke: var(--paper-moon);
+      stroke-width: 17;
+    }
+
+    /* the strands of a twisted rope */
+    .rope__strands {
+      stroke: var(--paper-gloss);
+      stroke-width: 9;
+      stroke-dasharray: 1.4 7;
+      opacity: 0.55;
+    }
+  }
+</style>

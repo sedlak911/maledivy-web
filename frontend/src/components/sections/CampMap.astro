@@ -42,13 +42,13 @@ const place = ([x, y]: readonly [number, number]) =>
       <p class="body">{cs.mapa.poznamka}</p>
     </div>
     <div class="camp-map__drawing">
-      <Cutting pieces={CAMP_MAP.back} frame={CAMP_FRAME} {seed} />
+      <Cutting pieces={CAMP_MAP.back} frame={CAMP_FRAME} {seed} printed />
       <div class="camp-map__train">
-        <Cutting pieces={CAMP_MAP.train} frame={CAMP_FRAME} seed={seed + 20} />
+        <Cutting pieces={CAMP_MAP.train} frame={CAMP_FRAME} seed={seed + 20} printed />
       </div>
-      <Cutting pieces={CAMP_MAP.land} frame={CAMP_FRAME} seed={seed + 30} />
+      <Cutting pieces={CAMP_MAP.land} frame={CAMP_FRAME} seed={seed + 30} printed />
       <div class="camp-map__things">
-        <Cutting pieces={CAMP_MAP.things} frame={CAMP_FRAME} seed={seed + 80} />
+        <Cutting pieces={CAMP_MAP.things} frame={CAMP_FRAME} seed={seed + 80} printed />
       </div>
       <div class="camp-map__tags" aria-hidden="true">
         {mapa.map(({ id, nazev }) => (
@@ -186,6 +186,17 @@ const place = ([x, y]: readonly [number, number]) =>
         :global(html[data-motion='paused']) :is(.camp-map__things, .camp-map__train) {
           animation-name: none;
         }
+      }
+    }
+
+    @media print {
+      .camp-map__drawing {
+        inline-size: 100%;
+        margin-inline: 0;
+      }
+
+      .camp-map__legend {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
   }

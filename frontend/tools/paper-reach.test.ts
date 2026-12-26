@@ -89,6 +89,14 @@ const ALSO_ALLOWED: Record<string, { why: string; selectors: string[] }> = {
       '.hero-leaf--flip :global(.m__paper)',
     ],
   },
+  'src/components/sections/Years.astro': {
+    why: 'on a printed sheet a pennant is its words: the cloth is a mask, and Safari prints a mask as a black shape (ADR 0052)',
+    selectors: ['.years :global(.years__pennant > .m__lift > .m__paper)'],
+  },
+  'src/styles/print.css': {
+    why: 'what a note is on a printed sheet, a frame round its words, whatever component it is in (ADR 0052)',
+    selectors: ['.m-paper--sheet > .m__lift > .m__paper'],
+  },
   'src/lab/lab.css': {
     why: 'prototypes of the lab, out of the production build (was skipped as a folder)',
     selectors: [

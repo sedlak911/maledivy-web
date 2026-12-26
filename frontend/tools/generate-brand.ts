@@ -54,7 +54,7 @@ export const KIT_DATA = fileURLToPath(
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 /** the grain's strength of tokens.css: `text` under words, `deco` on a piece without any */
-function texStrength(kind: 'text' | 'deco'): number {
+export function texStrength(kind: 'text' | 'deco'): number {
   const value = readFileSync(TOKENS_CSS, 'utf8').match(
     new RegExp(`--tex-strength-${kind}:\\s*([\\d.]+)`),
   );
@@ -131,12 +131,12 @@ export function brandKitData(brandDir: string): {
   };
 }
 
-interface Tile {
+export interface Tile {
   data: Buffer;
   size: number;
 }
 
-async function readTile(name: string): Promise<Tile> {
+export async function readTile(name: string): Promise<Tile> {
   const { data, info } = await sharp(join(TEXTURE_SOURCES_DIR, `${name}-1024.png`))
     .greyscale()
     .raw()
@@ -149,7 +149,7 @@ async function readTile(name: string): Promise<Tile> {
  * bytes (an opaque alpha for 4). The tile is grey around 0x80; hard-light on a light colour still
  * darkens it a little, so each channel is shifted back to the token's value on average.
  */
-function paper(
+export function paper(
   hex: string,
   tile: Tile,
   strength: number,
@@ -182,7 +182,7 @@ function paper(
 }
 
 /** one layer of a drop-shadow from a piece's alpha: its colour, blurred by σ, at `alpha` */
-async function shadowLayer(
+export async function shadowLayer(
   alpha: Buffer,
   width: number,
   height: number,

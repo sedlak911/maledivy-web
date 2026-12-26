@@ -153,5 +153,33 @@ const sag = (i: number) => {
         }
       }
     }
+
+    /* the years in a row, without the string and the cloth: only the words are worth the ink */
+    @media print {
+      .years__string {
+        display: none;
+      }
+
+      .years__pennants {
+        gap: var(--space-s) var(--space-l);
+        justify-content: start;
+      }
+
+      .years__pennants li {
+        inline-size: auto;
+        block-size: auto;
+        translate: none;
+      }
+
+      .years :global(.years__pennant > .m__lift > .m__paper) {
+        background: none;
+        mask: none;
+      }
+
+      .years__words {
+        padding: 0;
+        text-align: start;
+      }
+    }
   }
 </style>

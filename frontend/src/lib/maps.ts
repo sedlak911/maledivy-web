@@ -122,7 +122,13 @@ export const CAMP_TAGS: Record<MapPlace, readonly [number, number]> = {
   reka: [600, 170],
 };
 
+/**
+ * The way fills a window up to 90 rem. A wider one shows more country on both sides of it: the
+ * ground, the rails, the hills and the wood go on for WAY_BEYOND past the frame, which is enough
+ * for a window of 2560 px, so the picture never ends in a cut edge.
+ */
 export const WAY_FRAME = { x: 0, y: 0, width: 1400, height: 430 } as const;
+export const WAY_BEYOND = 620;
 
 /** Brno: blocks of flats, a street and the two spires on the hill */
 const CITY: CutPiece[] = [
@@ -137,45 +143,71 @@ const CITY: CutPiece[] = [
   },
 ];
 
+/** the hills over the valley, and the wood on their ridge, which stands behind them */
+export const WAY_HILLS =
+  'M330 330Q470 170 610 236 720 90 870 190 980 60 1120 160 1290 70 1420 220 1550 110 1700 196 1850 90 2020 180V340H330Z';
+export const RIDGE_WOOD: readonly [x: number, y: number][] = [
+  [556, 246],
+  [600, 260],
+  [776, 178],
+  [822, 192],
+  [868, 214],
+  [1174, 166],
+  [1222, 156],
+  [1270, 157],
+  [1318, 172],
+  [1362, 198],
+  [1500, 196],
+  [1552, 186],
+  [1604, 192],
+  [1790, 180],
+  [1846, 168],
+  [1902, 170],
+];
+
 export const WAY_MAP: { back: CutPiece[]; front: CutPiece[]; train: CutPiece[] } = {
   back: [
-    {
-      color: 'palm-dark',
-      d: 'M330 330Q470 170 610 236 720 90 870 190 980 60 1120 160 1290 70 1420 220V340H330Z',
-    },
+    // crowns alone: the trunks are behind the hill. On the hill itself they were brown marks in the
+    // air, the crowns being the hill's own paper
+    ...lay('spruce', at(52, ...RIDGE_WOOD)).filter(({ color }) => color === 'palm-dark'),
+    { color: 'palm-dark', d: WAY_HILLS },
+    { color: 'palm', d: 'M300 330Q520 230 700 288T1020 262 1410 270Q1700 300 2020 252V352H300Z' },
+    ...CITY,
+    ...lay('village', at(168, [700, 306], [1010, 300, true])),
+    ...lay(
+      'tree',
+      at(58, [584, 312], [806, 308], [908, 304], [-48, 334], [-196, 334], [-420, 334], [1560, 318]),
+    ),
+    ...lay('tent', at(62, [1190, 306], [1252, 300], [1314, 306])),
     ...lay(
       'spruce',
       at(
-        52,
-        [560, 262],
-        [604, 256],
-        [780, 214],
-        [822, 206],
-        [866, 214],
-        [1180, 212],
-        [1226, 200],
-        [1272, 206],
-        [1318, 214],
-        [1362, 226],
+        58,
+        [1372, 312],
+        [1138, 306],
+        [-110, 336],
+        [-154, 332],
+        [-350, 336],
+        [-500, 334],
+        [1470, 316],
+        [1700, 320],
+        [1760, 316],
       ),
     ),
-    { color: 'palm', d: 'M300 330Q520 230 700 288T1020 262 1410 270V352H300Z' },
-    ...CITY,
-    ...lay('village', at(168, [700, 306], [1010, 300, true])),
-    ...lay('tree', at(58, [584, 312], [806, 308], [908, 304])),
-    ...lay('tent', at(62, [1190, 306], [1252, 300], [1314, 306])),
-    ...lay('spruce', at(58, [1372, 312], [1138, 306])),
   ],
   front: [
-    { color: 'palm', d: 'M-10 322Q300 306 700 318T1410 308V400Q1000 420 640 404T-10 408Z' },
+    {
+      color: 'palm',
+      d: 'M-620 326Q-320 336 -10 322T700 318 1410 308 2020 318V402Q1700 392 1410 400T640 404 -10 408 -620 402Z',
+    },
     {
       color: 'lagoon',
-      d: 'M430 414Q640 372 860 392T1410 354V392Q1130 420 860 420T430 430Z',
+      d: 'M430 414Q640 372 860 392T1410 354Q1700 330 2020 352V396Q1700 372 1410 392 1130 420 860 420T430 430Z',
     },
-    { color: 'wood', d: 'M-10 350H1100V356H-10Z' },
+    { color: 'wood', d: 'M-620 350H1100V356H-620Z' },
     {
       color: 'kraft',
-      d: `${Array.from({ length: 46 }, (_, i) => `M${i * 24} 347h9v13h-9Z`).join('')}`,
+      d: `${Array.from({ length: 72 }, (_, i) => `M${(i - 26) * 24} 347h9v13h-9Z`).join('')}`,
     },
     {
       color: 'sand',
@@ -190,5 +222,5 @@ export const WAY_TAGS = {
   brno: [214, 385],
   tisnov: [700, 385],
   borac: [1010, 385],
-  tabor: [1252, 250],
+  tabor: [1252, 226],
 } as const;

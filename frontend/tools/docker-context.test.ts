@@ -14,6 +14,8 @@ import { describe, expect, it } from 'vitest';
 export const OUTSIDE: Record<string, string> = {
   'ops/redirects.map':
     'read behind existsSync by integrations/site-check.ts: a build without it skips the check of the old addresses (Docker), make check runs it',
+  'ops/nginx/security-headers.conf':
+    'integrations/site-check.ts compares its script-src with the finished pages and fails without it (S9), so the Dockerfile copies it, see below',
   'media/':
     'the photo originals lie beside the repo, outside git (ADR 0010); the build without them fails with the first published photo (Z132, before 1.0)',
 };
@@ -140,6 +142,19 @@ describe('the build stays inside frontend/', () => {
         "readFileSync('../ops/a.map');\nexistsSync('src/a');\nnew URL('../docs/', config.root);",
       ),
     ).toEqual(['integrations/x.ts:1 ../ops/a.map', 'integrations/x.ts:3 ../docs/']);
+  });
+
+  it('the Dockerfile gives the build the policy, at the place the build reads it from', () => {
+    const dockerfile = readFileSync(join(ROOT, 'Dockerfile'), 'utf8').split('\n');
+    const line = (re: RegExp) => dockerfile.findIndex((source) => re.test(source));
+    const workdir = /^WORKDIR (\S+)$/.exec(dockerfile[line(/^WORKDIR /)] ?? '')?.[1] ?? '';
+    // `new URL('../ops/…', config.root)`, where the root is the working folder of the build stage
+    const target = posix.join(workdir, '../ops/nginx/security-headers.conf');
+    const copied = dockerfile.indexOf(`COPY ops/nginx/security-headers.conf ${target}`);
+    expect(copied, `COPY … ${target}`).toBeGreaterThan(line(/^FROM \S+ AS build$/));
+    expect(copied).toBeLessThan(line(/^RUN npm run build$/));
+    const ignored = readFileSync(join(ROOT, '../.dockerignore'), 'utf8');
+    expect(ignored, 'the context has ops/').not.toMatch(/^\/?ops/m);
   });
 
   it('every listed exception is still used', () => {

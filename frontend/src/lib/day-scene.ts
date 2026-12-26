@@ -1,5 +1,5 @@
 import { disc, movePath } from './cut-path';
-import { lay, type CutPiece, type Place } from './motifs';
+import { lay, type CutPiece, type MotifName, type Place } from './motifs';
 
 /**
  * The day at camp as one picture (spec 2026-12-21, ADR 0040): the clearing with its tents, over it
@@ -9,6 +9,15 @@ import { lay, type CutPiece, type Place } from './motifs';
  * tall; a phone shows its middle.
  */
 export const STAGE = { x: 0, y: 0, width: 1600, height: 900 } as const;
+
+/** the thing of each part of the day, in the order of landing.den.polozky */
+export const DAY_PICTURES: readonly MotifName[] = [
+  'kettle',
+  'target',
+  'bowl',
+  'backpack',
+  'campfire',
+];
 
 const at = (width: number, ...spots: [x: number, y: number, flip?: boolean][]): Place[] =>
   spots.map(([x, y, flip]) => ({ x, y, width, ...(flip ? { flip } : {}) }));

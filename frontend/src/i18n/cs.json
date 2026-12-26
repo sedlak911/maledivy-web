@@ -88,7 +88,9 @@
     "zdravotnice": "Zdravotnice",
     "platba": "Platba",
     "storno": "Storno",
-    "naTabore": "Na táboře",
+    "vCene": "V ceně je",
+    "vCeneZRoku": "V roce {rok} bylo v ceně",
+    "vCeneBylo": "V ceně bylo",
     "nastup": "Nástup",
     "vRoce": "v roce",
     "stav": {
@@ -116,7 +118,6 @@
   "gallery": {
     "nadpis": "Galerie",
     "prohlednout": "Prohlédnout album",
-    "rajce": "Fotky na Rajčeti",
     "album": "Celé album na Rajčeti",
     "jenAlbum": "Album na Rajčeti",
     "naRajceti": "album na Rajčeti",
@@ -183,8 +184,16 @@
     "vsechnyOtazky": "Všechny otázky a odpovědi",
     "rocnik": {
       "nadpis": "Co chystáme na rok {rok}",
-      "film": "Podívat se, co víme",
-      "dilna": "Nahlédnout do dílny"
+      "dilna": "Nahlédnout do dílny",
+      "nadpisFilm": "Příběh roku {rok}",
+      "textFilm": "Každý ročník má vlastní celotáborový příběh. Ten pro rok {rok} už si můžete přehrát.",
+      "film": "Přehrát příběh"
+    },
+    "poTabore": {
+      "nadpis": "Tábor {rok} je za námi",
+      "fotky": "Fotky z něj už jsou ve fotogalerii.",
+      "galerie": "Fotogalerie",
+      "dalsi": "Termín tábora {rok} zatím neznáme."
     }
   },
   "behemTabora": {
@@ -247,10 +256,25 @@
     "poradnik": "Zapsat do pořadníku",
     "zeptat": "Zeptat se na termín",
     "zeptatPrihlasky": "Zeptat se na přihlášky",
-    "stahnout": "Stáhnout přihlášku ({velikost})"
+    "stahnout": "Stáhnout přihlášku ({velikost})",
+    "fotky": "Fotky z tábora"
   },
   "format": {
     "terminUpresnime": "Termín upřesníme",
+    "mesice": [
+      "Leden",
+      "Únor",
+      "Březen",
+      "Duben",
+      "Květen",
+      "Červen",
+      "Červenec",
+      "Srpen",
+      "Září",
+      "Říjen",
+      "Listopad",
+      "Prosinec"
+    ],
     "kc": "{castka} Kč",
     "mista": {
       "jedno": "zbývá {n} místo",
@@ -290,7 +314,7 @@
     "casti": {
       "prihlaseni": {
         "nazev": "Než se přihlásíte",
-        "text": "Pro koho tábor je, kolik stojí a co když se plány změní."
+        "text": "Co napsat do přihlášky, jak se platí a co když se plány změní."
       },
       "priprava": {
         "nazev": "Před odjezdem",
@@ -306,7 +330,7 @@
       },
       "navrat": {
         "nazev": "Po návratu",
-        "text": "Co si vyzvednout a na co dát pozor doma."
+        "text": "Kde na děti počkáte a kdy budou fotky."
       }
     }
   },
@@ -323,6 +347,7 @@
     "tabor": {
       "nazev": "{nazev} pro děti {od}–{do} let",
       "popis": "Tábor DT Maledivy {rok}: {stav}. Termín, místo a cenu zveřejníme, jakmile je budeme znát.",
+      "popisFilmu": "{nazev}: příběh ročníku jako film vystřižený z papíru, který se přehrává scrollováním.",
       "oTabore": "{nazev}, {misto}: {delka} ve stanech pro děti {od}–{do} let.",
       "oTaboreBezDelky": "{nazev}, {misto}: ve stanech pro děti {od}–{do} let.",
       "termin": "Termín {termin}.",
@@ -337,7 +362,8 @@
     "galerie": {
       "nazev": "Fotky z dětského tábora",
       "popis": "Fotky z dětského tábora Maledivy v Borači u Doubravníku, rok po roku, a celá alba na Rajčeti.",
-      "uvod": "Vyberte si rok. Každé album jde prohlížet, promítat i stáhnout."
+      "uvod": "Vyberte si rok. Každé album jde prohlížet, promítat i stáhnout.",
+      "uvodRajce": "Vyberte si rok. Celá alba jsou na Rajčeti."
     },
     "album": {
       "nazev": "Fotky: {album}",
@@ -358,7 +384,8 @@
       "uvod": "Nejrychlejší je zavolat.",
       "prihlasit": "Chci dítě přihlásit nebo se na něco zeptat",
       "sehnat": "Dítě je na táboře a potřebuji ho sehnat",
-      "sehnatText": "Volejte hlavnímu vedoucímu, dítěti vzkaz předá. Když je to naléhavé, volejte kdykoli.",
+      "sehnatText": "Mobily děti na táboře nemají. V nutném případě se s dítětem mluví přes hlavního vedoucího.",
+      "sehnatDopis": "Nespěchá to? Napište dítěti dopis.",
       "cesta": "Kudy k nám",
       "cestaText": "Vlakem z Brna přes Tišnov do Borače, do vesnice mezi lesy u řeky Svratky.",
       "mapa": "Otevřít Borač na Mapy.com",
@@ -385,14 +412,13 @@
       "nazev": "Přihláška na dětský tábor {rok}",
       "nadpis": "Přihláška na tábor {rok}",
       "detail": "Co už víme o táboře",
-      "prehled": "{misto} · pro děti od {od} do {do} let",
+      "udaje": "Termín, cena a místo",
       "pripravit": "Co si připravit",
       "popis": "Přihláška na dětský tábor Maledivy {rok} v Borači u Doubravníku: jestli jsou přihlášky otevřené, co si připravit a jak to jde za sebou.",
       "uvod": "Čtyři kroky a hotovo. Když si nebudete vědět rady, zavolejte.",
       "kroky": "Jak to jde za sebou",
       "rok": "Rok s táborem",
       "cena": "Co to stojí",
-      "vCene": "V ceně je",
       "storno": "Podmínky storna",
       "doklady": "Co odevzdáte při odjezdu"
     },
@@ -455,6 +481,10 @@
       "keStazeni": {
         "nazev": "Ke stažení",
         "text": "Dokumenty, omalovánka a tapety."
+      },
+      "kokosy": {
+        "nazev": "Kokosy",
+        "text": "Deset zkoušek a trénink doma."
       }
     }
   },
@@ -474,7 +504,41 @@
       "nazev": "Co sbalit",
       "text": "Seznam na dva týdny ve stanu. Dá se odškrtávat v telefonu i vytisknout.",
       "odkaz": "Otevřít seznam"
+    },
+    "kokosy": {
+      "nazev": "Trénink na kokosy",
+      "text": "Uzly krok za krokem, morseovka s překladačem, stopy, ohně i první pomoc.",
+      "odkaz": "Začít trénovat"
     }
+  },
+  "kokosy": {
+    "nazev": "Kokosy",
+    "titulek": "Kokosy: deset táborových zkoušek",
+    "popis": "Deset táborových zkoušek a trénink doma: uzly krok za krokem, morseovka s překladačem, mapa a buzola, stopy, ohně a první pomoc.",
+    "lead": "Chceš mít náskok? Začni trénovat už doma.",
+    "deset": "Deset kokosů",
+    "umim": "Umím",
+    "trenovat": "Trénovat",
+    "stav": "Umíš {n} z {celkem}",
+    "hotovo": "Umíš všech deset. Na táboře nám to předveď!",
+    "znovu": "Začít znovu",
+    "ohne": "Ohně",
+    "rostliny": "Rostliny",
+    "stopy": "Stopy",
+    "sifra": "Napiš tajnou zprávu",
+    "sifraText": "Nahoře je morseovka, pod ní velký polský kříž.",
+    "vzor": "Ahoj",
+    "vzorText": "Takhle se napíše Ahoj: nahoře morseovkou, pod tím velkým polským křížem.",
+    "prehrat": "Přehrát",
+    "zastavit": "Zastavit",
+    "tecka": "tečka",
+    "carka": "čárka",
+    "morse": "Morseovka",
+    "kriz": "Velký polský kříž",
+    "krizVzor": "Tábor",
+    "krizVzorText": "Takhle vypadá slovo Tábor:",
+    "cisla": "Koho zavolat",
+    "lekarnicka": "Co patří do lékárničky"
   },
   "packing": {
     "nazev": "Co sbalit",
@@ -484,7 +548,8 @@
     "vytisknout": "Vytisknout seznam",
     "smazat": "Smazat odškrtnutí",
     "doma": "Tohle nechte doma",
-    "znaceni": "Podepsat a sbalit spolu"
+    "zavazadlo": "Kufr nebo taška",
+    "znaceni": "Co podepsat"
   },
   "mapa": {
     "nadpis": "Jak to u nás vypadá",

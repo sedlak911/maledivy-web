@@ -22,6 +22,8 @@ import ship from './shapes/ship.svg?raw';
 
 const { rok } = theme;
 const t = cs.landing.rocnik;
+/** the theme is out and its page plays the film; before that nothing may say there is one */
+const out = themeShown();
 const SEA = { x: 0, y: 0, width: 2400, height: 260 } as const;
 /** a swell cut in short arcs, a little longer than the strip on both sides */
 const swell = (top: number, step: number, deep: number) => {
@@ -84,11 +86,11 @@ const stars = Array.from({ length: 36 }, (_, i) =>
     <Paper color="note-white" lift={2} tilt="sm" tiltSign={-1} seed={rok + 80}>
       <div class="teaser__card">
         <h2 class="display-md" id="rocnik-nadpis">
-          {fill(t.nadpis, { rok })}
+          {fill(out ? t.nadpisFilm : t.nadpis, { rok })}
         </h2>
-        <p class="body">{fill(cs.workshop.text, { rok })}</p>
+        <p class="body">{fill(out ? t.textFilm : cs.workshop.text, { rok })}</p>
         <PaperButton href={routes.year(rok)} variant="secondary" tiltSign={1}>
-          {themeShown() ? t.film : t.dilna}
+          {out ? t.film : t.dilna}
         </PaperButton>
       </div>
     </Paper>
@@ -284,6 +286,22 @@ const stars = Array.from({ length: 36 }, (_, i) =>
             animation-direction: reverse;
           }
         }
+      }
+    }
+
+    @media print {
+      .teaser {
+        inline-size: auto;
+        min-block-size: 0;
+        margin-inline: 0;
+      }
+
+      .teaser__scene {
+        display: none;
+      }
+
+      .teaser__words {
+        padding: 0;
       }
     }
   }

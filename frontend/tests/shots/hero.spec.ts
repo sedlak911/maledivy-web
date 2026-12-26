@@ -229,15 +229,15 @@ test.describe('the first screen', () => {
     }
   });
 
-  test('printing leaves the collage out', async ({ page }) => {
+  test('printing leaves the collage out, and the room it slides away in', async ({ page }) => {
     await open(page);
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('.hero-group--back')).toBeHidden();
     await expect(page.locator('.hero-group--front')).toBeHidden();
-    const height = await page
-      .locator('.first-screen')
-      .evaluate((el) => getComputedStyle(el).minBlockSize);
-    expect(height).toBe('0px');
+    const top = await page
+      .locator('.page-sheet')
+      .evaluate((el) => el.getBoundingClientRect().top + scrollY);
+    expect(top).toBe(0);
   });
 });
 

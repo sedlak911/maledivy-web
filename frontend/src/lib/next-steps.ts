@@ -12,6 +12,7 @@ const STEPS = {
   galerie: { href: routes.gallery, motif: 'camera' },
   nastenka: { href: routes.news, motif: 'sign' },
   keStazeni: { href: routes.downloads, motif: 'folder' },
+  kokosy: { href: routes.coconuts, motif: 'coconutHalf' },
 } as const satisfies Record<string, { href: string; motif: MotifName }>;
 
 export type NextStep = keyof typeof STEPS;

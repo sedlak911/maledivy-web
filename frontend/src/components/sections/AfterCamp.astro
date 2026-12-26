@@ -1,0 +1,84 @@
+---
+/**
+ * The landing page's card between two camps: from the last day of one until the next is entered.
+ * The camp is over, its photos are or will be in the gallery, and whoever asks about next summer
+ * has a way to. It stands where the card of the camp stood, on the same paper and the same anchor.
+ */
+import cs from '../../i18n/cs.json';
+import { fill } from '../../lib/format';
+import { routes } from '../../lib/routes';
+import Paper from '../materials/Paper.astro';
+import PaperButton from '../PaperButton.astro';
+import Motif from '../props/Motif.astro';
+
+interface Props {
+  /** the camp that has been, and the year of the next one */
+  rok: number;
+  dalsi: number;
+  /** what the page for parents says about the photos (landing.proRodice, `fotky`) */
+  fotky?: string[] | undefined;
+  /** its album is in the gallery already */
+  album: boolean;
+  cta: { text: string; href: string };
+  seed: number;
+}
+
+const { rok, dalsi, fotky = [], album, cta, seed } = Astro.props;
+const t = cs.landing.poTabore;
+---
+
+<Paper
+  as="section"
+  id="termin"
+  color="parchment"
+  lift={2}
+  tilt="xs"
+  tiltSign={1}
+  {seed}
+  class="after-camp"
+>
+  <div class="after-camp__body">
+    <Motif name="camera" fit={[8, 6]} seed={seed + 1} onLift={2} />
+    <div class="after-camp__words">
+      <h2 class="display-md">{fill(t.nadpis, { rok })}</h2>
+      {(album ? [t.fotky] : fotky).map((text) => (
+        <p class="body">{text}</p>
+      ))}
+      <a class="tap-link body" href={routes.gallery}>
+        {t.galerie}
+      </a>
+      <p class="body">{fill(t.dalsi, { rok: dalsi })}</p>
+      <PaperButton href={cta.href} variant="primary" tiltSign={-1} seed={seed + 2}>
+        {cta.text}
+      </PaperButton>
+    </div>
+  </div>
+</Paper>
+
+<style>
+  @layer components {
+    :global(.after-camp) {
+      --paper-pad: var(--space-l);
+    }
+
+    .after-camp__body {
+      display: grid;
+      gap: var(--space-l);
+      justify-items: start;
+    }
+
+    .after-camp__words {
+      display: grid;
+      gap: var(--space-s);
+      justify-items: start;
+    }
+
+    @media (min-width: 40rem) {
+      .after-camp__body {
+        grid-template-columns: 8rem minmax(0, 1fr);
+        align-items: start;
+        padding-block: var(--space-m);
+      }
+    }
+  }
+</style>

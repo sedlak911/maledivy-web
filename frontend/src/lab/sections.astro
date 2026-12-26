@@ -144,7 +144,7 @@ const cards: Record<string, EventData> = {
       <DayTimeline den={undefined} />
     </div>
     <div data-empty="den-prazdny">
-      <DayTimeline den={{ polozky: [], dest: [] }} />
+      <DayTimeline den={{ polozky: [] }} />
     </div>
     <div data-empty="tym-prazdny">
       <Team team={[]} />
@@ -187,7 +187,11 @@ const cards: Record<string, EventData> = {
   <section class="lab__section" id="gallery-states">
     <h2 class="display-md">Galerie bez fotek a s jednou</h2>
     <div data-fixture="galerie-bez-fotek">
-      <GalleryPreview albums={[album('tabor-2026', [], 'https://www.rajce.idnes.cz/ukazka')]} />
+      <GalleryPreview
+        albums={['tabor-2026', 'tabor-2025', 'tabor-2024'].map((id) =>
+          album(id, [], `https://www.rajce.idnes.cz/ukazka-${id}`),
+        )}
+      />
     </div>
     <div data-fixture="galerie-jedna">
       <GalleryPreview

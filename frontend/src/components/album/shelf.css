@@ -34,6 +34,20 @@
     --paper-pad: 0;
   }
 
+  /* the camera in the free place, its foot where the albums have theirs */
+  .shelf__room {
+    grid-row: var(--album-shelf-2);
+    grid-column: var(--album-place-2);
+    display: grid;
+    place-items: end center;
+    min-inline-size: 0;
+    padding-block-end: var(--space-s);
+  }
+
+  .shelf__room--full-2 {
+    display: none;
+  }
+
   /* more room above an album than below it, and its foot on the row's: it stands on the shelf,
      not in the middle of it, and a cover a long title made taller grows upwards */
   .shelf__album {
@@ -108,6 +122,16 @@
       display: none;
     }
 
+    .shelf__room {
+      grid-row: var(--album-shelf-3);
+      grid-column: var(--album-place-3);
+      display: grid;
+    }
+
+    .shelf__room--full-3 {
+      display: none;
+    }
+
     .shelf__body {
       --album-pad: var(--space-m);
     }
@@ -125,6 +149,16 @@
     }
 
     .shelf__row--spare-4 {
+      display: none;
+    }
+
+    .shelf__room {
+      grid-row: var(--album-shelf-4);
+      grid-column: var(--album-place-4);
+      display: grid;
+    }
+
+    .shelf__room--full-4 {
       display: none;
     }
   }

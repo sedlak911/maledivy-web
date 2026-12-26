@@ -19,15 +19,17 @@ import { fill } from '../../../lib/format';
 import { loadPacking } from '../../../lib/load';
 import { NOTE_PAPER, type NoteTone } from '../../../lib/notes';
 import type { MotifName } from '../../../lib/motifs';
+import { paperColumns } from '../../../lib/packing';
 import { routes } from '../../../lib/routes';
 import { pageTitle } from '../../../lib/title';
+import '../../../components/ink-check.css';
 
 export async function getStaticPaths() {
   return (await loadPacking()) ? [{ params: { page: undefined } }] : [];
 }
 
 // getStaticPaths has seen to it that it is out
-const { uvod, hromadky, doma, znaceni, draft } = (await loadPacking())!;
+const { uvod, hromadky, doma, zavazadlo, znaceni, draft } = (await loadPacking())!;
 const t = cs.packing;
 const total = hromadky.reduce((sum, { veci }) => sum + veci.length, 0);
 /** each pile's picture and paper; a pile the list does not know gets the backpack */
@@ -38,7 +40,8 @@ const LOOK: Record<string, [MotifName, NoteTone]> = {
   hygiena: ['wash', 'white'],
   jidlo: ['bowl', 'yellow'],
   program: ['torch', 'sky'],
-  volno: ['teddy', 'white'],
+  dopisy: ['postbox', 'white'],
+  'do-vlaku': ['backpack', 'yellow'],
   'do-ruky': ['papers', 'brown'],
 };
 const SEED = 820;
@@ -72,30 +75,41 @@ const SEED = 820;
       </PaperButton>
     </div>
     <div class="packing__piles">
-      {hromadky.map(({ id, nadpis, veci }, i) => {
-        const [motif, tone] = LOOK[id] ?? (['backpack', 'white'] as const);
-        return (
-          <section class="packing__pile" id={id}>
-            <Paper color={NOTE_PAPER[tone]} lift={1} seed={SEED + i}>
-              <div class="packing__head">
-                <h2 class="display-sm">{nadpis}</h2>
-                <Motif name={motif} fit={[5, 3.75]} seed={SEED + 50 + i * 9} onLift={1} />
-              </div>
-              <ul class="packing__list">
-                {veci.map(({ co, kolik }, k) => (
-                  <li>
-                    <label class="packing__thing">
-                      <input type="checkbox" name={`${id}-${k}`} autocomplete="off" />
-                      <span class="body">{co}</span>
-                      {kolik && <span class="packing__count">{kolik}</span>}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </Paper>
-          </section>
-        );
-      })}
+      {paperColumns(hromadky).map((column) => (
+        <div class="packing__column">
+          {column.map((pile) => {
+            const { id, nadpis, veci } = pile;
+            const i = hromadky.indexOf(pile);
+            const [motif, tone] = LOOK[id] ?? (['backpack', 'white'] as const);
+            return (
+              <section class="packing__pile" id={id}>
+                <Paper color={NOTE_PAPER[tone]} lift={1} seed={SEED + i}>
+                  <div class="packing__head">
+                    <h2 class="display-sm">{nadpis}</h2>
+                    <Motif name={motif} fit={[5, 3.75]} seed={SEED + 50 + i * 9} onLift={1} />
+                  </div>
+                  <ul class="packing__list">
+                    {veci.map(({ co, kolik }, k) => (
+                      <li>
+                        <label class="packing__thing">
+                          <input
+                            class="ink-check"
+                            type="checkbox"
+                            name={`${id}-${k}`}
+                            autocomplete="off"
+                          />
+                          <span class="body">{co}</span>
+                          {kolik && <span class="packing__count">{kolik}</span>}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </Paper>
+              </section>
+            );
+          })}
+        </div>
+      ))}
     </div>
     <div class="packing__rest">
       <Paper color="note-white" lift={1} tilt="xs" tiltSign={-1} seed={SEED + 20}>
@@ -109,7 +123,18 @@ const SEED = 820;
           ))}
         </ul>
       </Paper>
-      <Paper color="note-yellow" lift={1} tilt="xs" tiltSign={1} seed={SEED + 21}>
+      {zavazadlo && (
+        <Paper color="note-sky" lift={1} tilt="xs" tiltSign={1} seed={SEED + 22}>
+          <div class="packing__head">
+            <h2 class="display-sm">{t.zavazadlo}</h2>
+            <Motif name="suitcase" fit={[5, 3.75]} seed={SEED + 160} onLift={1} />
+          </div>
+          {zavazadlo.map((text) => (
+            <p class="body">{text}</p>
+          ))}
+        </Paper>
+      )}
+      <Paper color="note-yellow" lift={1} tilt="xs" tiltSign={-1} seed={SEED + 21}>
         <div class="packing__head">
           <h2 class="display-sm">{t.znaceni}</h2>
           <Motif name="form" size={4} seed={SEED + 150} onLift={1} />
@@ -124,16 +149,32 @@ const SEED = 820;
 </Layout>
 
 <script>
-  import '../../../scripts/packing';
+  // one tag for the page; nothing runs on import (code review K3)
+  import { initPacking } from '../../../scripts/packing';
+  import { run } from '../../../scripts/run';
+
+  run([['initPacking', () => initPacking(document)]]);
 </script>
 
 <style>
   @layer components {
-    .packing__bar:not([hidden]) {
+    .packing__bar {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-s) var(--space-l);
       align-items: center;
+    }
+
+    /* its place is there from the first paint: on a slow line the script comes seconds after the
+       list, which would jump down under the reader's thumb. Where none will run it takes no room */
+    .packing__bar[hidden] {
+      visibility: hidden;
+    }
+
+    @media (scripting: none) {
+      .packing__bar[hidden] {
+        display: none;
+      }
     }
 
     .packing__state {
@@ -146,6 +187,11 @@ const SEED = 820;
         columns: 3 17rem;
         column-gap: var(--space-l);
       }
+    }
+
+    /* a column of the printed sheet (lib/packing.ts); the screen flows the piles itself */
+    .packing__column {
+      display: contents;
     }
 
     .packing__pile {
@@ -177,35 +223,6 @@ const SEED = 820;
       cursor: pointer;
     }
 
-    /* a box drawn in ink, a tick of ink in it */
-    .packing__thing input {
-      appearance: none;
-      display: grid;
-      place-content: center;
-      inline-size: 1.4rem;
-      block-size: 1.4rem;
-      margin: 0;
-      border: 2px solid var(--color-heading);
-      border-radius: var(--rounded-sm);
-      rotate: -2deg;
-      cursor: pointer;
-    }
-
-    .packing__thing input::before {
-      content: '';
-      inline-size: 0.5rem;
-      block-size: 0.95rem;
-      border: solid var(--color-heading);
-      border-width: 0 3px 3px 0;
-      rotate: 42deg;
-      translate: 0 -2px;
-      opacity: 0;
-    }
-
-    .packing__thing input:checked::before {
-      opacity: 1;
-    }
-
     .packing__thing input:checked ~ .body {
       color: var(--color-text-muted);
       text-decoration: line-through;
@@ -228,37 +245,83 @@ const SEED = 820;
       padding-inline-start: 1.2em;
     }
 
-    /* for the lid of the case: words and boxes on white paper, nothing of the site round them */
+    /* for the lid of the case: words and boxes, the whole list on one sheet of A4 (styles/print.css
+       has taken the site from round them). Four columns of small type; the count stands behind the
+       words, where a narrow column has room for it */
     @media print {
-      :global(body:has(.packing)) {
-        background: none;
-      }
-
-      :global(body:has(.packing) :is(.site-nav, .site-footer, .notice-bar, .cookie-note)),
-      .packing__bar:not([hidden]),
-      :global(.packing .next),
-      :global(.packing .page-head__scene),
+      .packing__bar,
       :global(.packing .motif) {
         display: none;
       }
 
-      :global(.packing .page-head__words) {
-        max-inline-size: none;
-        padding: 0;
+      :global(.packing) {
+        --sheet-gap: var(--space-s);
+        --display-lg: 3.25rem;
+      }
+
+      :global(.packing .page-head__lead) {
+        font-size: var(--text-body);
       }
 
       .packing__piles {
-        columns: 3;
-        font-size: 0.8rem;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-s);
+        columns: auto;
+      }
+
+      .packing__column {
+        display: block;
       }
 
       .packing__pile {
-        padding-block-end: var(--space-2xs);
+        padding-block-end: var(--space-s);
+      }
+
+      .packing__pile,
+      .packing__rest {
+        --paper-pad: var(--space-2xs) var(--space-2xs) var(--space-xs);
+      }
+
+      .packing__head {
+        margin-block-end: var(--space-2xs);
       }
 
       .packing__thing {
+        display: block;
         min-block-size: 0;
-        padding-block: 2px;
+        padding: 2px 0 2px 1.1rem;
+        font-size: 0.85rem;
+        line-height: 1.25;
+        text-indent: -1.1rem;
+      }
+
+      /* a box of its own may go to the next line */
+      .packing__count {
+        display: inline-block;
+        margin-inline-start: 0.4em;
+        text-indent: 0;
+      }
+
+      .packing__thing :global(.ink-check) {
+        display: inline-block;
+        inline-size: 0.8rem;
+        block-size: 0.8rem;
+        margin-inline-end: 0.3rem;
+        border-width: 1px;
+        rotate: none;
+        vertical-align: -0.1rem;
+      }
+
+      .packing__thing .body,
+      .packing__rest .body {
+        font-size: 0.85rem;
+        line-height: 1.25;
+      }
+
+      .packing__rest {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-s);
       }
     }
   }

@@ -155,19 +155,19 @@ test.describe('the navigation', () => {
     await expect(page.locator('.site-nav__home')).toHaveAttribute('href', '/');
   });
 
-  test('Info drops three cartons on strings under it', async ({ page }) => {
+  test('Info drops four cartons on strings under it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openWithBar(page);
     const info = page.locator('.site-nav__items .info-menu > button');
     await clickInBar(page, '.site-nav__items .info-menu > button');
     const panel = page.locator('.info-menu__panel');
     await expect(panel).toBeVisible();
-    await expect(panel.locator('a')).toHaveText(['Kontakty', 'Ke stažení', 'Pro rodiče']);
+    await expect(panel.locator('a')).toHaveText(['Kontakty', 'Ke stažení', 'Pro rodiče', 'Kokosy']);
     await settled(page, '.info-menu');
     const button = (await info.boundingBox())!;
     const box = (await panel.boundingBox())!;
     const middle = (b: { x: number; width: number }) => b.x + b.width / 2;
-    // gravity lines them up: centred under the button, one axis for all three (owner's review P2)
+    // gravity lines them up: centred under the button, one axis for all of them (owner's review P2)
     expect(Math.abs(middle(box) - middle(button)), 'centred under the button').toBeLessThanOrEqual(
       2,
     );
@@ -181,7 +181,7 @@ test.describe('the navigation', () => {
       .evaluateAll((links) =>
         links.map((a) => Boolean(a.closest('.m-paper')?.parentElement?.closest('.m-cardboard'))),
       );
-    expect(onPaperOnCarton).toEqual([true, true, true]);
+    expect(onPaperOnCarton).toEqual([true, true, true, true]);
     for (const row of await panel.locator('.info-menu__row').all()) {
       await expect(row.locator('.info-menu__string'), 'two strings to each carton').toHaveCount(2);
     }
@@ -203,7 +203,7 @@ test.describe('the navigation', () => {
         return { delay: ms(css.transitionDelay), duration: ms(css.transitionDuration) };
       }),
     );
-    expect(falls).toHaveLength(3);
+    expect(falls).toHaveLength(4);
     for (let i = 1; i < falls.length; i++) {
       expect(falls[i]!.delay, 'each a little after the one above').toBeGreaterThan(
         falls[i - 1]!.delay,
@@ -258,7 +258,7 @@ test.describe('the navigation', () => {
     await info.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.info-menu__panel')).toBeVisible();
-    for (const name of ['Kontakty', 'Ke stažení', 'Pro rodiče']) {
+    for (const name of ['Kontakty', 'Ke stažení', 'Pro rodiče', 'Kokosy']) {
       await page.keyboard.press('Tab');
       await expect(page.locator(':focus')).toHaveText(name);
     }
@@ -331,7 +331,7 @@ test.describe('the navigation', () => {
     ).toEqual([]);
   });
 
-  test('on a phone the menu holds four pages, then Info with its three links', async ({ page }) => {
+  test('on a phone the menu holds four pages, then Info with its four links', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWithBar(page);
     await expect(page.locator('.site-nav__cta')).toBeVisible();
@@ -347,9 +347,14 @@ test.describe('the navigation', () => {
       'Kontakty',
       'Ke stažení',
       'Pro rodiče',
+      'Kokosy',
     ]);
     await expect(page.locator('#site-menu .paper-menu__group a')).toHaveCount(0);
-    await expect(page.locator('#site-menu .paper-menu__item a')).toHaveCount(7);
+    await expect(page.locator('#site-menu .paper-menu__item a')).toHaveCount(8);
+    // all of it on one screen, the settings too: nothing to scroll for
+    const sheet = page.locator('#site-menu .paper-menu__sheet');
+    const hidden = await sheet.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(hidden).toBeLessThanOrEqual(0);
   });
 });
 
@@ -674,6 +679,29 @@ test.describe('the top of the page', () => {
     }
   });
 
+  test('no strip of bare sheet shows between the shore and the water', async ({ page }) => {
+    for (const width of [390, 800, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, '/kontakty/');
+      const m = await page.evaluate(() => {
+        const footer = document.querySelector('.site-footer')!;
+        const waves = footer.querySelector('.site-footer__waves')!.getBoundingClientRect();
+        // the lowest trough of the light wave, on its ruler of 96; the last two corners are its foot
+        const d = footer.querySelector('.site-footer__wave-sea')!.getAttribute('d')!;
+        const trough = Math.max(
+          ...[...d.matchAll(/ (\d+(?:\.\d+)?)(?=L)/g)]
+            .map((m) => Number(m[1]))
+            .filter((y) => y < 96),
+        );
+        return {
+          trough: waves.top + (trough / 96) * waves.height,
+          bank: footer.querySelector('.site-footer__bank')!.getBoundingClientRect().bottom,
+        };
+      });
+      expect(m.bank, `${width} px`).toBeGreaterThan(m.trough + 1);
+    }
+  });
+
   test('there is one h1 and it is the logo', async ({ page }) => {
     await open(page);
     await expect(page.locator('h1')).toHaveCount(1);
@@ -934,7 +962,7 @@ test.describe('a browser without popover', () => {
     await open(page, '/o-nas/');
     await withoutPopover(page);
     const links = page.locator('.info-menu__panel a');
-    await expect(links).toHaveText(['Kontakty', 'Ke stažení', 'Pro rodiče']);
+    await expect(links).toHaveText(['Kontakty', 'Ke stažení', 'Pro rodiče', 'Kokosy']);
     for (const link of await links.all()) await expect(link).toBeVisible();
     const top = await page
       .locator('.info-menu__panel')

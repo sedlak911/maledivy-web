@@ -6,6 +6,8 @@ import {
   formatFotky,
   formatKc,
   formatMista,
+  formatMonth,
+  formatSoubor,
   formatTermin,
   formatVelikost,
   pragueDay,
@@ -48,6 +50,22 @@ describe('formatKc and formatDate', () => {
   });
   it('a date has no leading zeros', () => {
     expect(formatDate('2026-09-01')).toBe('1. 9. 2026');
+  });
+  it('the month of a date by its name', () => {
+    expect(formatMonth('2027-07-03')).toBe('Červenec');
+    expect(formatMonth('2027-12-31')).toBe('Prosinec');
+    expect(formatMonth('2027-01-01')).toBe('Leden');
+  });
+});
+
+describe('formatSoubor', () => {
+  it('says what kind of file a link opens, and how big it is', () => {
+    expect(formatSoubor('/dokumenty/prihlaska-2027.pdf', '236 kB')).toBe('PDF, 236 kB');
+    expect(formatSoubor('https://example.com/a.DOCX?v=2', '1 MB')).toBe('DOCX, 1 MB');
+  });
+  it('an address that names no kind says the size alone', () => {
+    expect(formatSoubor('https://example.com/soubor/42', '1 MB')).toBe('1 MB');
+    expect(formatSoubor('/pdf/', '1 MB')).toBe('1 MB');
   });
 });
 

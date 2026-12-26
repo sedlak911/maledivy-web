@@ -259,6 +259,23 @@ describe('Cinema', () => {
     expect(uses.map((d) => `${d.file} ${d.prop}`)).toEqual(['src/styles/tokens.css --sheet-paper']);
   });
 
+  // one tile as tall as the page is painted whole for every tile of the screen (ADR 0053)
+  it("the big sheet's paper lies in tiles of the texture, both ways, wherever it is used", () => {
+    const all = cssDeclarations();
+    const sheets = all.filter((d) => d.value.includes('var(--sheet-paper)'));
+    expect(sheets.length).toBeGreaterThan(1);
+    for (const { file, selector, atRules } of sheets) {
+      const size = all.find(
+        (d) =>
+          d.file === file &&
+          d.selector === selector &&
+          d.atRules.join() === atRules.join() &&
+          d.prop === 'background-size',
+      );
+      expect(size?.value, `${file} ${selector}`).toBe('var(--tex-size) var(--tex-size)');
+    }
+  });
+
   it('the cinema lists every photo once, in album order', async () => {
     const html = await render(LONG.photos);
     const reel = html.match(/<ol [^>]*class="cinema__reel"[^>]*>([\s\S]*?)<\/ol>/);

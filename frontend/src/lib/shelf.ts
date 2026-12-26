@@ -58,9 +58,12 @@ export interface ShelfBoard {
 
 type Shelvable = Pick<GalleryData, 'rok' | 'typ' | 'externi' | 'fotky'> & { id: string };
 
+/** for each count of albums on a shelf: the first free place of the last shelf, if it has one */
+export type ShelfRoom = Partial<Record<PerShelf, { shelf: number; place: number }>>;
+
 export function shelfLayout<T extends Shelvable>(
   albums: T[],
-): { albums: ShelfAlbum<T>[]; boards: ShelfBoard[] } {
+): { albums: ShelfAlbum<T>[]; boards: ShelfBoard[]; room: ShelfRoom } {
   const standing = albumOrder(albumsWithContent(albums));
   let before: ShelfCover<T> | undefined;
   const placed = standing.map((album, i): ShelfAlbum<T> => {
@@ -88,7 +91,13 @@ export function shelfLayout<T extends Shelvable>(
     row: i + 1,
     spare: PER_SHELF.filter((k) => i + 1 > Math.ceil(placed.length / k)),
   }));
-  return { albums: placed, boards };
+  const room = Object.fromEntries(
+    PER_SHELF.filter((k) => placed.length % k).map((k) => [
+      k,
+      { shelf: Math.ceil(placed.length / k), place: (placed.length % k) + 1 },
+    ]),
+  ) as ShelfRoom;
+  return { albums: placed, boards, room };
 }
 
 /**

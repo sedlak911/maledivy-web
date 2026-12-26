@@ -1,0 +1,376 @@
+---
+/**
+ * Kokosy (ADR 0050): the camp's ten tests and what of them a child can train at home, after the
+ * training cards of the old site, on the old site's address. Everything stands there without a
+ * script; scripts/kokosy.ts remembers what the child can do and turns its message into cipher.
+ */
+import Cipher from '../../components/kokosy/Cipher.astro';
+import Knot from '../../components/kokosy/Knot.astro';
+import Nuts from '../../components/kokosy/Nuts.astro';
+import Things from '../../components/kokosy/Things.astro';
+import Paper from '../../components/materials/Paper.astro';
+import NextSteps from '../../components/NextSteps.astro';
+import PageHead from '../../components/PageHead.astro';
+import Motif from '../../components/props/Motif.astro';
+import Sheet from '../../components/Sheet.astro';
+import cs from '../../i18n/cs.json';
+import Layout from '../../layouts/Layout.astro';
+import { KNOTS } from '../../lib/knots';
+import { loadCoconuts, loadPacking } from '../../lib/load';
+import type { MotifName } from '../../lib/motifs';
+import { NOTE_PAPER } from '../../lib/notes';
+import { routes } from '../../lib/routes';
+import type { Training } from '../../lib/schemas';
+import { pageTitle } from '../../lib/title';
+
+const { uvod, kokosy, uzly, orientace, zalesactvi, sifry, prvniPomoc } = await loadCoconuts();
+const packing = await loadPacking();
+const t = cs.kokosy;
+const SEED = 500;
+/** a part bears the name of the coconut it trains */
+const nameOf = (part: Training) => kokosy.find(({ trenink }) => trenink === part)!.nazev;
+const MAPS = { zorientovani: 'mapNorth', azimut: 'mapBearing' } as const;
+const PICTURES = {
+  parez: 'stump',
+  kostel: 'church',
+  snih: 'snowTree',
+  pagoda: 'pagoda',
+  strazni: 'watchFire',
+  hranice: 'pyre',
+  borovice: 'pine',
+  sedmikraska: 'daisy',
+  kanec: 'boarTrack',
+  zajic: 'hareTrack',
+} as const satisfies Record<string, MotifName>;
+const drawn = <T extends { id: keyof typeof PICTURES }>(list: readonly T[]) =>
+  list.map(({ id, ...rest }) => ({ ...rest, motif: PICTURES[id] }));
+---
+
+<Layout
+  title={pageTitle(t.titulek)}
+  description={t.popis}
+  crumbs={[{ name: t.nazev, path: routes.coconuts }]}
+>
+  <Sheet class="kokosy">
+    <PageHead scene="coconuts" title={t.nazev}>
+      {uvod.map((text) => (
+        <p class="page-head__lead">{text}</p>
+      ))}
+      <p class="page-head__lead">{t.lead}</p>
+    </PageHead>
+    <Nuts {kokosy} seed={SEED} />
+    <section class="training" id="uzly">
+      <h2 class="display-md">{nameOf('uzly')}</h2>
+      <div class="training__knots">
+        {uzly.map(({ id, nazev, text, kroky }, i) => (
+          <div class:list={['knots', `knots--${id}`]}>
+            <Paper color={NOTE_PAPER.white} lift={1} seed={SEED + 100 + i} fill>
+              <div class="knots__body">
+                <div>
+                  <h3 class="display-sm">{nazev}</h3>
+                  <p class="body">{text}</p>
+                  {id === 'dracak' && (
+                    <div class="knots__dragon">
+                      <Motif name="dragon" fit={[15, 10]} seed={SEED + 180} onLift={1} />
+                    </div>
+                  )}
+                </div>
+                <ol class="knots__steps">
+                  {kroky.map((words, k) => (
+                    <li>
+                      <Knot step={KNOTS[id][k]!} seed={SEED + 110 + i * 10 + k} />
+                      <p class="body">{words}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </Paper>
+          </div>
+        ))}
+      </div>
+    </section>
+    <section class="training" id="sifry">
+      <h2 class="display-md">{nameOf('sifry')}</h2>
+      <Cipher {sifry} seed={SEED + 150} />
+    </section>
+    <section class="training" id="orientace">
+      <h2 class="display-md">{nameOf('orientace')}</h2>
+      <div class="training__pair">
+        {orientace.mapa.map(({ id, nazev, kroky }, i) => (
+          <Paper color={NOTE_PAPER.yellow} lift={1} seed={SEED + 200 + i} fill>
+            <div class="training__map">
+              <Motif name={MAPS[id]} fit={[20, 14.5]} seed={SEED + 210 + i * 12} onLift={1} />
+            </div>
+            <h3 class="display-sm">{nazev}</h3>
+            <ol class="body training__steps">
+              {kroky.map((words) => (
+                <li>{words}</li>
+              ))}
+            </ol>
+          </Paper>
+        ))}
+      </div>
+      <Things
+        nadpis={orientace.sever.nazev}
+        text={orientace.sever.text}
+        things={drawn(orientace.sever.znaky)}
+        tone="sky"
+        seed={SEED + 240}
+      />
+    </section>
+    <section class="training" id="zalesactvi">
+      <h2 class="display-md">{nameOf('zalesactvi')}</h2>
+      <Things
+        nadpis={t.ohne}
+        things={drawn(zalesactvi.ohne)}
+        rada={zalesactvi.ohneRada}
+        tone="yellow"
+        seed={SEED + 300}
+      />
+      <div class="training__pair">
+        <Things
+          nadpis={t.rostliny}
+          things={drawn(zalesactvi.rostliny)}
+          tone="white"
+          seed={SEED + 340}
+        />
+        <Things nadpis={t.stopy} things={drawn(zalesactvi.stopy)} tone="brown" seed={SEED + 370} />
+      </div>
+    </section>
+    <section class="training" id="prvni-pomoc">
+      <h2 class="display-md">{nameOf('prvni-pomoc')}</h2>
+      <Paper color={NOTE_PAPER.white} lift={1} seed={SEED + 400}>
+        <h3 class="display-sm">{t.cisla}</h3>
+        <ul class="numbers">
+          {prvniPomoc.cisla.map(({ cislo, kdo }) => (
+            <li>
+              <span class="numbers__number">{cislo}</span>
+              <span class="body">{kdo}</span>
+            </li>
+          ))}
+        </ul>
+      </Paper>
+      <div class="training__three">
+        {prvniPomoc.zasahy.map(({ nazev, kroky }, i) => (
+          <Paper color={NOTE_PAPER.yellow} lift={1} seed={SEED + 410 + i} fill>
+            <h3 class="display-sm">{nazev}</h3>
+            <ol class="body training__steps">
+              {kroky.map((words) => (
+                <li>{words}</li>
+              ))}
+            </ol>
+          </Paper>
+        ))}
+        <Paper color={NOTE_PAPER.sky} lift={1} seed={SEED + 420} fill>
+          <div class="training__box">
+            <h3 class="display-sm">{t.lekarnicka}</h3>
+            <Motif name="firstAid" fit={[5, 4]} seed={SEED + 430} onLift={1} />
+          </div>
+          <ul class="body training__list">
+            {prvniPomoc.lekarnicka.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </Paper>
+      </div>
+    </section>
+    <NextSteps
+      to={[...(packing ? (['coSbalit'] as const) : []), 'keStazeni', 'prihlaska']}
+      seed={SEED + 460}
+    />
+  </Sheet>
+</Layout>
+
+<script>
+  // one tag for the page; nothing runs on import (code review K3)
+  import { initCipher, initNuts } from '../../scripts/kokosy';
+  import { run } from '../../scripts/run';
+
+  run([
+    ['initNuts', () => initNuts(document)],
+    ['initCipher', () => initCipher(document)],
+  ]);
+</script>
+
+<style>
+  @layer components {
+    /* a picture is as wide as its note, never the other way round */
+    .training,
+    .training__knots,
+    .training__pair,
+    .training__three,
+    .training__map {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-l);
+    }
+
+    @media (min-width: 48rem) {
+      .training__pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 62rem) {
+      .training__three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .knots__body {
+      display: grid;
+      gap: var(--space-m);
+    }
+
+    .knots__dragon {
+      margin-block-start: var(--space-m);
+    }
+
+    .knots__steps {
+      display: grid;
+      gap: var(--space-m);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: knot;
+    }
+
+    .knots__steps li {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      counter-increment: knot;
+    }
+
+    .knots__steps .body::before {
+      content: counter(knot) '. ';
+      font-weight: 700;
+      color: var(--color-heading);
+    }
+
+    /* on a phone a tall picture stands beside its sentence */
+    @media (max-width: 33.99rem) {
+      .knots--dracak .knots__steps li {
+        grid-template-columns: 9.5rem minmax(0, 1fr);
+        gap: var(--space-s);
+        align-items: center;
+      }
+    }
+
+    @media (min-width: 34rem) {
+      .knots__steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .knots--dracak .knots__steps {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    /* the knot of three steps lies across under the two short ones, its name beside its pictures */
+    @media (min-width: 62rem) {
+      .training__knots {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .knots--dracak {
+        grid-column: 1 / -1;
+      }
+
+      .knots--dracak .knots__body {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+        gap: var(--space-xl);
+      }
+    }
+
+    .training__map {
+      place-items: center;
+      margin-block-end: var(--space-s);
+    }
+
+    .training__steps {
+      display: grid;
+      gap: var(--space-xs);
+      margin: var(--space-xs) 0 0;
+      padding-inline-start: 1.4em;
+    }
+
+    .training__steps li::marker {
+      font-weight: 700;
+      color: var(--color-heading);
+    }
+
+    .training__box {
+      display: flex;
+      gap: var(--space-s);
+      align-items: start;
+      justify-content: space-between;
+    }
+
+    .training__list {
+      columns: 2;
+      column-gap: var(--space-m);
+      margin: var(--space-xs) 0 0;
+      padding-inline-start: 1.1em;
+    }
+
+    .numbers {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(9rem, 42%), 1fr));
+      gap: var(--space-m);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .numbers li {
+      display: grid;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .numbers__number {
+      font-family: var(--font-face-display, var(--font-display)), cursive;
+      font-size: clamp(3.5rem, 2.8rem + 3vw, 5rem);
+      line-height: 1;
+      color: var(--color-camp);
+    }
+
+    /* a sheet of its own for every coconut that is trained at home */
+    @media print {
+      .training,
+      .training__knots {
+        display: block;
+      }
+
+      .training {
+        break-before: page;
+      }
+
+      .training > :global(* + *),
+      .training__knots > :global(* + *) {
+        margin-block-start: var(--space-m);
+      }
+
+      .training__pair,
+      .knots__steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .knots--dracak .knots__steps {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .training__three {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .training__list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--space-l);
+        columns: auto;
+      }
+    }
+  }
+</style>

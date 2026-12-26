@@ -20,3 +20,5 @@ Seznam kokosů:
 - kokos uzlů
 - kokos smyslů
 - kokos odvahy
+
+Uzly, morseovku, práci s buzolou a další karty najdeš na stránce [Kokosy](/kokosy/).

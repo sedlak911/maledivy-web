@@ -1,7 +1,7 @@
 ---
 nazev: 'Ochrana osobních údajů'
 popis: 'Co si web DT Maledivy pamatuje ve vašem prohlížeči, proč nesbírá cookies, jak zachází s fotkami dětí a komu se ozvat.'
-aktualizovano: '2026-11-13'
+aktualizovano: '2026-12-26'
 draft: true
 ---
 
@@ -24,7 +24,8 @@ Jen vaše volby, aby platily i na dalších stránkách a při příští návš
 - `lighting-mode`: vzhled zvolený v Nastavení, den nebo noc. Při volbě Podle slunce se neukládá nic.
 - `lighting`: den nebo noc přepnuté klepnutím na slunce nebo měsíc na hlavní stránce, s časem přepnutí. Volba propadne nejpozději za 17 hodin.
 - `motion-paused`: jestli máte v Nastavení animace vypnuté, nebo zapnuté.
-- `packing`: co jste si odškrtli v seznamu věcí na tábor. Tlačítkem pod seznamem to celé smažete.
+- `packing`: co jste si odškrtli v seznamu věcí na tábor. Tlačítkem nad seznamem to celé smažete.
+- `kokosy`: které tábornické zkoušky jste si odškrtli na stránce Kokosy. Tlačítkem nad nimi je zase smažete. Zpráva, kterou si tam převedete do šifry, se neukládá ani nikam neposílá.
 - `maledivy-debug`: jen když někdo otevře adresu webu s `?debug`, aby našel chybu. Leží v úložišti karty (sessionStorage) a zavřením karty zmizí.
 
 Všechno to můžete kdykoli smazat v nastavení prohlížeče, u uložených dat webů.
@@ -40,6 +41,8 @@ Ne. Písma, obrázky i skripty jsou přímo na našem webu a prohlížeč si pro
 ## Co si zapisuje server?
 
 Server, na kterém web běží, si o každém požadavku zapisuje technický záznam: adresu IP, čas, kterou stránku prohlížeč chtěl, ze které stránky přichází a jaký je to prohlížeč. Potřebujeme ho, abychom poznali chyby a útoky na web. Na serveru také zjišťujeme, kolik lidí web navštěvuje a kudy po něm chodí, bez cookies a bez čehokoli ve vašem prohlížeči.
+
+Když se na stránce pokazí skript, prohlížeč to našemu serveru ohlásí: text chyby, soubor, ve kterém vznikla, a na které stránce. K tomu si zapíšeme, jaký je to prohlížeč, ale ne vaši adresu IP. Záznam po 30 dnech mažeme.
 
 Web běží u [hosting], který pro nás server provozuje jako zpracovatel. Záznamy uchováváme [doba uchování logů].
 

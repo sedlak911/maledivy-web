@@ -8,13 +8,14 @@ import { chromeOf } from '../lib/content';
 import { pragueDay } from '../lib/format';
 import { loadEvents, loadPrivacy, loadSite } from '../lib/load';
 import headScript from '../scripts/head.inline.js?raw';
-import { theme, themeShown } from '../theme/current';
+import { theme, themeShown } from '../theme/year';
 import type { ComponentProps } from 'astro/types';
 import '../styles/tokens.generated.css';
 import '../styles/edges.generated.css';
 import '../styles/motion.generated.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
+import '../styles/print.css';
 import { routes, siteOrigin } from '../lib/routes';
 import { breadcrumbs, jsonLd, type Crumb } from '../lib/structured-data';
 import cs from '../i18n/cs.json';
@@ -100,7 +101,10 @@ const notice = frame?.notice;
         <link rel="alternate" type="application/rss+xml" title={cs.share.rss} href={routes.rss} />
       </>
     )}
+    {/* tools/generate-icon.ts; the size keeps the .ico for browsers that take no vector */}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {/* data, not a script: no CSP exception, see docs/ops/security.md */}
     {data.length > 0 && <script is:inline type="application/ld+json" set:html={jsonLd(data)} />}
     <Font cssVariable="--font-face-display" preload />

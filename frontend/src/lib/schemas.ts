@@ -1,4 +1,5 @@
 import { z } from 'astro/zod';
+import { LETTERS } from './morse';
 import { ALBUM_MODES, photoId } from './photo-id';
 
 /**
@@ -23,7 +24,7 @@ const SLUG_RULE = 'a-z and 0-9, words joined by single dashes';
 /** the ways to view an album lie next to its photos, /galerie/<album>/<mode>/ (lib/photo-id.ts) */
 const albumModes = new Set<string>(ALBUM_MODES);
 
-const eventStates = z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probehlo']);
+export const eventStates = z.enum(['pripravujeme', 'prihlasky-otevreny', 'plno', 'probehlo']);
 /** a camp or a weekend: an event, and the album of its photos */
 const eventKinds = z.enum(['tabor', 'vikendovka']);
 
@@ -156,6 +157,8 @@ export const faqSchema = z
     poradi: z.number().int(),
     /** the block of /pro-rodice/ that answers it in full: that page then does not say it twice */
     blok: z.string().min(1).optional(),
+    /** a way on from the answer, to a page of this site */
+    odkaz: link.optional(),
     draft,
   })
   .strict();
@@ -184,11 +187,112 @@ export const packingSchema = z
       )
       .min(1),
     doma: z.array(z.string().min(1)).min(1),
+    /** the case itself: how big, and what goes into it first */
+    zavazadlo: paragraphs.optional(),
     znaceni: paragraphs,
     draft,
   })
   .strict();
 export type PackingData = z.infer<typeof packingSchema>;
+
+/** the parts of /kokosy/ where a child can train at home; the anchor of each */
+export const TRAININGS = ['uzly', 'orientace', 'zalesactvi', 'sifry', 'prvni-pomoc'] as const;
+export type Training = (typeof TRAININGS)[number];
+
+const named = { nazev: z.string().min(1), text: z.string().min(1) };
+/** one of a few drawn things, each with the picture its id names */
+const drawn = <const T extends readonly [string, ...string[]]>(...ids: T) =>
+  z
+    .array(z.object({ id: z.enum(ids), ...named }).strict())
+    .length(ids.length)
+    .refine((list) => new Set(list.map(({ id }) => id)).size === ids.length, 'each of them once');
+const steps = z.array(z.string().min(1)).min(1);
+
+/**
+ * The camp's ten tests and what of them can be trained at home (/kokosy/, ADR 0050), after the
+ * training cards of the old site: the camp's own words, so there is no draft here. What is drawn
+ * has its picture by its id: a knot in lib/knots.ts, the rest in lib/motifs.ts.
+ */
+export const coconutsSchema = z
+  .object({
+    uvod: paragraphs,
+    kokosy: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(slug, `an id is ${SLUG_RULE}`),
+            nazev: z.string().min(1),
+            trenink: z.enum(TRAININGS).optional(),
+          })
+          .strict(),
+      )
+      .length(10),
+    uzly: z
+      .array(
+        z.object({ id: z.enum(['ambulak', 'dracak', 'lodak']), ...named, kroky: steps }).strict(),
+      )
+      .length(3),
+    orientace: z
+      .object({
+        mapa: z
+          .array(
+            z
+              .object({
+                id: z.enum(['zorientovani', 'azimut']),
+                nazev: z.string().min(1),
+                kroky: steps,
+              })
+              .strict(),
+          )
+          .length(2),
+        sever: z
+          .object({
+            ...named,
+            znaky: z
+              .array(
+                z
+                  .object({ id: z.enum(['parez', 'kostel', 'snih']), text: z.string().min(1) })
+                  .strict(),
+              )
+              .length(3),
+          })
+          .strict(),
+      })
+      .strict(),
+    zalesactvi: z
+      .object({
+        ohne: drawn('pagoda', 'strazni', 'hranice'),
+        ohneRada: z.string().min(1),
+        rostliny: drawn('borovice', 'sedmikraska'),
+        stopy: drawn('kanec', 'zajic'),
+      })
+      .strict(),
+    sifry: z
+      .object({
+        morseText: z.string().min(1),
+        /** the helper word of each letter in syllables: a long one is a dash, a short one a dot */
+        slova: z.record(z.enum(LETTERS), z.string().min(1)),
+        krizText: z.string().min(1),
+      })
+      .strict(),
+    prvniPomoc: z
+      .object({
+        cisla: z
+          .array(z.object({ cislo: z.string().regex(/^1\d\d$/), kdo: z.string().min(1) }).strict())
+          .min(1),
+        zasahy: z
+          .array(
+            z
+              .object({ id: z.enum(['krvaceni', 'nos']), nazev: z.string().min(1), kroky: steps })
+              .strict(),
+          )
+          .length(2),
+        lekarnicka: z.array(z.string().min(1)).min(1),
+      })
+      .strict(),
+  })
+  .strict();
+export type CoconutsData = z.infer<typeof coconutsSchema>;
 
 /** what a piece of news is about, shown as its label (PRODUCT.md § Stránky, Aktuality) */
 export const stitekSchema = z.enum(['fotky', 'akce', 'clanek']);
@@ -337,16 +441,25 @@ export const siteSchema = z
   })
   .strict();
 
-/** the frames a moment may lie in (components/sections/Moments.astro) */
+/** a stop of the day at camp: a part of it, or an hour */
+const dayStop = z.object({ cas: z.string().min(1), text: z.string().min(1) }).strict();
+
 const applicationLine = z.object({ text: z.string().trim().min(1), draft }).strict();
 const applicationStep = z
   .object({ nadpis: z.string().trim().min(1), text: z.string().trim().min(1), draft })
   .strict();
 /** a year of the application, month by month */
 const applicationMonth = z
-  .object({ kdy: z.string().trim().min(1), co: z.string().trim().min(1), draft })
+  .object({
+    kdy: z.string().trim().min(1),
+    co: z.string().trim().min(1),
+    /** the month of the camp: `kdy` is the usual one, the date of the camp decides once it is set */
+    tabor: z.literal(true).optional(),
+    draft,
+  })
   .strict();
 
+/** the frames a moment may lie in (components/sections/Moments.astro) */
 export const MOMENT_FRAMES = [
   'instax',
   'classic',
@@ -380,12 +493,14 @@ export const landingSchema = z
       .strict(),
     den: z
       .object({
-        polozky: z.array(z.object({ cas: z.string().min(1), text: z.string().min(1) }).strict()),
-        dest: paragraphs,
-        /** the same day hour by hour, for the page about us */
+        polozky: z.array(dayStop),
+        /** the same day hour by hour, for the page about us: confirmed apart from its parts */
         hodiny: z
-          .array(z.object({ cas: z.string().min(1), text: z.string().min(1) }).strict())
+          .object({ polozky: z.array(dayStop).min(1), draft })
+          .strict()
           .optional(),
+        /** what happens when it rains, confirmed apart too */
+        dest: z.object({ text: paragraphs, draft }).strict().optional(),
         draft,
       })
       .strict()
@@ -467,6 +582,11 @@ export const landingSchema = z
         /** the way to a place at the camp, shown whole or not at all */
         kroky: z.array(applicationStep).max(4),
         rok: z.array(applicationMonth).max(8),
+        /** which year the steps and the months are from, said under each */
+        poznamky: z
+          .object({ kroky: z.string().min(1).optional(), rok: z.string().min(1).optional() })
+          .strict()
+          .optional(),
       })
       .strict()
       .optional(),

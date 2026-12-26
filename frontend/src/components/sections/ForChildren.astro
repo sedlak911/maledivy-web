@@ -1,8 +1,9 @@
 ---
 /**
  * For children on /ke-stazeni/ (spec 2026-12-21, ADR 0043): the campsite to colour in, a paper
- * tent to cut out and glue, and the packing list, each a note with its picture. The files are
- * drawn from the site's own drawings when it is built (lib/printables.ts).
+ * tent to cut out and glue, the training for the coconuts (ADR 0050) and the packing list, each a
+ * note with its picture. The files are drawn from the site's own drawings when it is built
+ * (lib/printables.ts).
  */
 import cs from '../../i18n/cs.json';
 import { NOTE_PAPER } from '../../lib/notes';
@@ -21,6 +22,7 @@ const t = cs.proDeti;
 const items = [
   { motif: 'spruce', ...t.omalovanka, href: routes.printable('omalovanka'), tone: 'yellow' },
   { motif: 'tent', ...t.stan, href: routes.printable('stan'), tone: 'sky' },
+  { motif: 'coconutHalf', ...t.kokosy, href: routes.coconuts, tone: 'brown' },
   ...(packing
     ? [{ motif: 'suitcase', ...t.seznam, href: routes.packing, tone: 'white' } as const]
     : []),
@@ -73,11 +75,25 @@ const items = [
 
     .for-children ul {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
       gap: var(--space-l);
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+
+    /* two and two, and all in one row where they fit: never one alone under the rest */
+    @media (min-width: 40rem) {
+      .for-children ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 62rem) {
+      .for-children ul {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+      }
     }
 
     .for-children__note {
@@ -90,6 +106,18 @@ const items = [
       display: grid;
       place-items: end center;
       block-size: 7rem;
+    }
+
+    /* two and two whatever the window: Safari asks the window, not the sheet, how wide it is */
+    @media print {
+      .for-children {
+        --paper-pad: var(--space-m);
+      }
+
+      .for-children ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: row;
+      }
     }
   }
 </style>

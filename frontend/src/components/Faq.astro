@@ -45,10 +45,12 @@ const { otazka, name } = Astro.props;
     }
 
     /* the paper of the FAQ is the night's cream at night: the wave drawn for dark paper, as on the big sheet */
-    html[data-lighting='night'] .faq {
-      --wave-1: var(--edge-underline-on-dark-1);
-      --wave-2: var(--edge-underline-on-dark-2);
-      --wave-3: var(--edge-underline-on-dark-3);
+    @media screen {
+      html[data-lighting='night'] .faq {
+        --wave-1: var(--edge-underline-on-dark-1);
+        --wave-2: var(--edge-underline-on-dark-2);
+        --wave-3: var(--edge-underline-on-dark-3);
+      }
     }
 
     /* the row: the marker in a column of its own, so a question that wraps stays clear of it */
@@ -152,6 +154,40 @@ const { otazka, name } = Astro.props;
 
       .faq[open]::details-content {
         block-size: auto;
+      }
+    }
+
+    /* on paper a closed question still has its answer, and nothing to open it with */
+    @media print {
+      .faq {
+        border-block-end: 1px solid var(--paper-kraft);
+        border-radius: var(--rounded-none);
+        background: none;
+        box-shadow: none;
+      }
+
+      .faq__tab {
+        display: block;
+        padding: var(--space-xs) 0 var(--space-3xs);
+      }
+
+      .faq__tab::before,
+      .faq__tab::after {
+        content: none;
+      }
+
+      .faq__answer,
+      .faq:not([open]) .faq__answer {
+        padding: 0 0 var(--space-xs);
+        opacity: 1;
+        translate: none;
+      }
+
+      /* a rule of its own: a browser that does not know the slot throws the whole of it away */
+      .faq::details-content {
+        block-size: auto;
+        content-visibility: visible;
+        transition: none;
       }
     }
   }

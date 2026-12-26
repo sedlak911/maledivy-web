@@ -18,7 +18,8 @@
     "edges": "tsx tools/generate-clouds.ts src/assets/shapes && tsx tools/generate-edges.ts",
     "motion": "tsx tools/generate-motion.ts",
     "head": "tsx tools/generate-head.ts",
-    "brand": "tsx tools/generate-logo.ts public/brand && tsx tools/generate-brand.ts public/brand",
+    "brand": "tsx tools/generate-logo.ts public/brand && tsx tools/generate-brand.ts public/brand && tsx tools/generate-icon.ts public",
+    "rehearse": "tsx tools/rehearse.ts",
     "shots": "playwright test tests/shots",
     "shots:dev": "playwright test -c playwright.dev.config.ts",
     "perf": "playwright test -c playwright.perf.config.ts"

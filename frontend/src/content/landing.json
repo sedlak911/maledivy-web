@@ -33,73 +33,78 @@
       "polozky": [
         {
           "cas": "Ráno",
-          "text": "Budíček, rozcvička, snídaně a dopolední svačina."
+          "text": "Snídaně od dvojice zkušených kuchařů."
         },
         {
           "cas": "Dopoledne",
-          "text": "Hry a tábornické dovednosti."
+          "text": "Svačina a třeba lukostřelba, práce s buzolou nebo trénink na kokosy, naše tábornické zkoušky."
         },
         {
           "cas": "V poledne",
-          "text": "Oběd a chvíle klidu."
+          "text": "Oběd u dlouhých stolů v jídelním stanu."
         },
         {
           "cas": "Odpoledne",
-          "text": "Svačina a celotáborová hra v lesích okolo tábořiště."
+          "text": "Další svačina a třeba celotáborová hra v lesích okolo."
         },
         {
           "cas": "Večer",
-          "text": "Večeře, nástup a spánek ve stanech."
+          "text": "Večeře, a pak do spacáku. Ve stanu spí dva a plyšák."
         }
       ],
-      "dest": ["Když prší, program se přesune, ale nekončí. Hrajeme dál, jen jinak."],
-      "draft": true,
-      "hodiny": [
-        {
-          "cas": "7:30",
-          "text": "Budíček a rozcvička"
-        },
-        {
-          "cas": "8:15",
-          "text": "Snídaně"
-        },
-        {
-          "cas": "8:45",
-          "text": "Ranní nástup: co nás dnes čeká"
-        },
-        {
-          "cas": "9:00",
-          "text": "Dopolední program, kolem desáté svačina"
-        },
-        {
-          "cas": "12:00",
-          "text": "Oběd a polední klid na čtení, karty a dopisy domů"
-        },
-        {
-          "cas": "14:00",
-          "text": "Odpolední hra v lese, sport nebo dílny, kolem čtvrté svačina"
-        },
-        {
-          "cas": "18:30",
-          "text": "Večerní nástup, body a příběh dne"
-        },
-        {
-          "cas": "19:00",
-          "text": "Večeře"
-        },
-        {
-          "cas": "19:45",
-          "text": "Večerní program nebo táborák"
-        },
-        {
-          "cas": "21:00",
-          "text": "Hygiena a čtení, mladší jdou spát"
-        },
-        {
-          "cas": "22:00",
-          "text": "Večerka"
-        }
-      ]
+      "hodiny": {
+        "polozky": [
+          {
+            "cas": "7:30",
+            "text": "Budíček a rozcvička"
+          },
+          {
+            "cas": "8:15",
+            "text": "Snídaně"
+          },
+          {
+            "cas": "8:45",
+            "text": "Ranní nástup: co nás dnes čeká"
+          },
+          {
+            "cas": "9:00",
+            "text": "Dopolední program, kolem desáté svačina"
+          },
+          {
+            "cas": "12:00",
+            "text": "Oběd a polední klid na čtení, karty a dopisy domů"
+          },
+          {
+            "cas": "14:00",
+            "text": "Odpolední hra v lese, sport nebo dílny, kolem čtvrté svačina"
+          },
+          {
+            "cas": "18:30",
+            "text": "Večerní nástup, body a příběh dne"
+          },
+          {
+            "cas": "19:00",
+            "text": "Večeře"
+          },
+          {
+            "cas": "19:45",
+            "text": "Večerní program nebo táborák"
+          },
+          {
+            "cas": "21:00",
+            "text": "Hygiena a čtení, mladší jdou spát"
+          },
+          {
+            "cas": "22:00",
+            "text": "Večerka"
+          }
+        ],
+        "draft": true
+      },
+      "dest": {
+        "text": ["Když prší, program se přesune, ale nekončí. Hrajeme dál, jen jinak."],
+        "draft": true
+      }
     },
     "proRodice": [
       {
@@ -107,21 +112,20 @@
         "kdy": "prihlaseni",
         "nadpis": "První tábor",
         "text": [
-          "Před prvním táborem pomůže, když si dítě vyzkouší noc bez vás, třeba u babičky nebo u kamaráda. Projděte si spolu, jak vypadá den na táboře, a sbalte se společně.",
-          "Napište nám i věci, o kterých se těžko mluví, třeba noční pomočování. Řešíme je diskrétně."
+          "Do přihlášky napište i věci, o kterých se těžko mluví: noční pomočování, strach, co dítě nejí a čemu se vyhýbá. Dotazník se na ně ptá.",
+          "Nanečisto si dítě tábor vyzkouší na jarní víkendovce, když se zrovna koná. Naposledy byla v dubnu 2025."
         ],
         "odkaz": {
           "text": "Jak vypadá den na táboře",
           "href": "/o-nas/#den"
-        },
-        "draft": true
+        }
       },
       {
         "id": "platba",
         "kdy": "prihlaseni",
         "nadpis": "Platba",
         "text": [
-          "V roce 2026 se platilo na účet 2402166539/2010 do konce května a do poznámky patřilo jméno dítěte."
+          "V roce 2026 se platila celá částka předem, převodem na účet 2402166539/2010 do konce května a se jménem dítěte v poznámce. Údaje k platbě jsme poslali po přijetí přihlášky."
         ]
       },
       {
@@ -145,6 +149,10 @@
           {
             "kdy": "od července",
             "vracime": "nic"
+          },
+          {
+            "kdy": "vážné zdravotní důvody s lékařskou zprávou",
+            "vracime": "30 %"
           }
         ],
         "poznamka": "Takhle to platilo v roce 2026.",
@@ -164,62 +172,61 @@
         "kdy": "priprava",
         "nadpis": "Co sbalit",
         "text": [
-          "Celý seznam na čtrnáct dní ve stanu, po hromádkách a s počty. Můžete ho odškrtávat v telefonu nebo si ho vytisknout a dát do víka kufru."
+          "Celý seznam na čtrnáct dní ve stanu, po hromádkách a s počty. Můžete ho odškrtávat v telefonu, nebo si ho vytisknout a dát do víka kufru."
         ],
         "odkaz": {
           "text": "Otevřít seznam věcí",
           "href": "/pro-rodice/co-sbalit/"
-        },
-        "draft": true
+        }
       },
       {
         "id": "doklady",
         "kdy": "priprava",
-        "nadpis": "Lékařský posudek",
+        "nadpis": "Papíry od lékaře",
         "text": [
-          "Dítě potřebuje posudek o zdravotní způsobilosti od svého dětského lékaře. Platí dva roky, pokud se jeho zdraví nezměnilo, takže stačí i loňský. Objednejte se na jaře, v červnu bývá plno."
-        ],
-        "draft": true
+          "Posudek o zdravotní způsobilosti vystaví dětský lékař. Platí dva roky, takže stačí i loňský, pokud se zdraví dítěte nezměnilo. Bez něj, bez potvrzení o bezinfekčnosti a bez souhlasu s podáváním informací o zdravotním stavu dítě odjet nemůže."
+        ]
       },
       {
         "id": "leky",
         "kdy": "priprava",
         "nadpis": "Léky a alergie",
         "text": [
-          "Všechno, co dítě bere, napište do přihlášky. Léky předáte při odjezdu zdravotnici: v původním balení, se jménem dítěte, s rozpisem dávek a na celý pobyt. U těžké alergie nám předem zavolejte."
-        ],
-        "draft": true
+          "Do přihlášky napište, co dítě bere: kolikrát denně, v kolik a kolik. Při odjezdu předáte léky zdravotnici podepsané, v původním balení a v podepsané krabičce nebo sáčku. Platí to i pro EpiPen."
+        ]
       },
       {
         "id": "kapesne",
         "kdy": "priprava",
         "nadpis": "Kapesné",
         "text": [
-          "Stačí 300 až 500 Kč na pohlednice, zmrzlinu a výlet. Dejte je do obálky se jménem, na přání je uschová vedoucí."
+          "Stačí 200 až 500 Kč, nejlíp v drobných. Menším dětem je dejte do podepsané obálky, uschovat si je můžou u vedoucích."
         ],
-        "draft": true
+        "poznamka": "Částka je z pokynů na rok 2022."
       },
       {
         "id": "doprava",
         "kdy": "odjezd",
         "nadpis": "Doprava",
         "text": [
-          "Na tábořiště jedeme vlakem. V roce 2026 byl sraz na nádraží v Králově Poli, kde si děti i se zavazadly převezmeme. Zavazadla doveze dodávka, takže děti mají ve vlaku jen malý batůžek s pitím a svačinou."
+          "Na tábořiště jedeme vlakem. V roce 2026 byl sraz na nádraží v Králově Poli, kde si děti i se zavazadly převezmeme. Cesta trvá asi 45 minut s přestupem v Tišnově a s dětmi jede i zdravotnice.",
+          "Zavazadla doveze dodávka, takže děti mají ve vlaku jen malý batůžek s pitím, svačinou a pláštěnkou."
         ]
       },
       {
         "id": "do-ruky",
         "kdy": "odjezd",
         "nadpis": "Co nám dáte do ruky",
-        "text": ["Tohle do kufru nebalte, převezmeme si to na nádraží:"],
+        "text": [
+          "Do kufru to nebalte, převezmeme si to na nádraží. Dítě předává aspoň jeden zákonný zástupce."
+        ],
         "seznam": [
           "posudek od lékaře",
-          "prohlášení o bezinfekčnosti, podepsané nejdřív den předem",
-          "kopii kartičky zdravotní pojišťovny",
-          "léky s rozpisem dávek",
-          "kapesné v obálce se jménem"
-        ],
-        "draft": true
+          "potvrzení o bezinfekčnosti, podepsané nejdřív den předem",
+          "souhlas s podáváním informací o zdravotním stavu",
+          "kartičku zdravotní pojišťovny",
+          "léky s rozpisem dávek"
+        ]
       },
       {
         "id": "louceni",
@@ -235,7 +242,7 @@
         "kdy": "tabor",
         "nadpis": "Ubytování",
         "text": [
-          "Děti spí ve stanech s podsadou. Ve stanu jsou dvě lůžka a malý stoleček na osobní a hygienické potřeby. Zavazadla bývají pod lůžkem, tak podle toho vybírejte i typ zavazadla. Mladší a menší děti ho mohou mít na lůžku."
+          "Děti spí ve stanech s podsadou. Ve stanu jsou dvě lůžka a malý stoleček na osobní a hygienické potřeby. Matrace v nich nejsou, karimatku si děti vezou s sebou. Zavazadla bývají pod lůžkem, naležato se tam vejde nejvýš 30 cm. Mladší a menší děti ho mohou mít na lůžku."
         ]
       },
       {
@@ -243,7 +250,7 @@
         "kdy": "tabor",
         "nadpis": "Strava",
         "text": [
-          "Pět jídel denně: snídaně, dopolední svačina, oběd, další svačina a večeře. Vaří zkušení kuchaři. Alergie nebo intoleranci uveďte v přihlášce, domluvíme se na úpravě nebo jiném řešení stravy."
+          "Pět jídel denně: snídaně, dopolední svačina, oběd, další svačina a večeře, k tomu pitný režim. Vaří zkušení kuchaři. Alergie nebo intoleranci uveďte v přihlášce, domluvíme se na úpravě nebo jiném řešení stravy."
         ]
       },
       {
@@ -251,9 +258,8 @@
         "kdy": "tabor",
         "nadpis": "Zdravotnice",
         "text": [
-          "O zdraví dětí se stará zdravotnice Vendula Poláčková. Co dítě užívá, uveďte v přihlášce."
-        ],
-        "draft": true
+          "O zdraví dětí se stará zdravotnice Vendula Poláčková. Co dítě užívá, na co je alergické a co máme vědět o jeho zdraví, uveďte v přihlášce."
+        ]
       },
       {
         "id": "stesk",
@@ -269,16 +275,16 @@
         "kdy": "tabor",
         "nadpis": "Telefony a kontakt s dítětem",
         "text": [
-          "Děti se na táboře odpoutají od mobilních telefonů. V naléhavém případě volejte hlavnímu vedoucímu Marku Holčákovi na 736 210 687."
-        ],
-        "draft": true
+          "Mobily a jiná elektronika zůstávají doma: narušují program a není je kde nabíjet. V nutném případě volejte hlavnímu vedoucímu Marku Holčákovi na 736 210 687."
+        ]
       },
       {
         "id": "posta",
         "kdy": "tabor",
         "nadpis": "Pošta pro děti",
         "text": [
-          "Adresa na tábor: jméno a příjmení dítěte, Dětský tábor MaléDivy, Borač, 592 61, pošta Doubravník."
+          "Adresa na tábor: jméno a příjmení dítěte, Dětský tábor MaléDivy, Borač, 592 61, pošta Doubravník.",
+          "Dětem přibalte dopisní papír, nadepsané obálky a známky, ať můžou odepsat."
         ]
       },
       {
@@ -286,36 +292,44 @@
         "kdy": "tabor",
         "nadpis": "Návštěvy",
         "text": [
-          "Návštěvy během tábora prosím neplánujte. Po odjezdu rodičů se začne stýskat i dětem, ke kterým nikdo nepřijel."
-        ],
-        "draft": true
+          "Návštěvy během tábora nejsou možné. Narušují program a trápí děti, za kterými rodiče přijet nemůžou."
+        ]
       },
       {
         "id": "nemoc",
         "kdy": "tabor",
         "nadpis": "Když dítě onemocní",
         "text": [
-          "Drobnosti ošetří zdravotnice na místě, s většími jedeme k lékaři. O nemoci nebo úrazu vám dáme vědět. Mějte proto po celou dobu zapnutý telefon a napište nám náhradní kontakt."
-        ],
-        "draft": true
+          "Postará se o něj zdravotnice. Souhlas s podáním léků a s převozem do nemocnice, kdyby byl nutný, podepisujete předem. Do přihlášky proto patří telefon na oba rodiče."
+        ]
       },
       {
         "id": "vyzvednuti",
         "kdy": "navrat",
         "nadpis": "Vyzvednutí",
         "text": [
-          "Místo a hodinu návratu najdete v pokynech k odjezdu. Vrátíme vám posudek a léky, které zbyly."
-        ],
-        "draft": true
+          "Vracíme se na stejné místo, ze kterého jsme vyjeli. Hodinu návratu vždycky upřesníme."
+        ]
       },
       {
         "id": "kliste",
         "kdy": "navrat",
         "nadpis": "Klíšťata",
         "text": [
-          "Když dítě mělo klíště, řekneme vám, kdy a kde. Místo pár týdnů sledujte a při zarudnutí, horečce nebo bolesti hlavy jděte k lékaři."
+          "Odstraněné klíště vám můžeme schovat k rozboru, dostanete ho při příjezdu. Jestli o to stojíte, vyplníte ve formuláři před táborem."
+        ]
+      },
+      {
+        "id": "fotky",
+        "kdy": "navrat",
+        "nadpis": "Fotky",
+        "text": [
+          "Fotky z tábora přibudou ve fotogalerii. V minulých letech to bylo v září nebo na začátku října."
         ],
-        "draft": true
+        "odkaz": {
+          "text": "Fotogalerie",
+          "href": "/galerie/"
+        }
       },
       {
         "id": "ztraty",
@@ -329,14 +343,10 @@
       {
         "id": "potvrzeni",
         "kdy": "navrat",
-        "nadpis": "Fotky a potvrzení",
+        "nadpis": "Potvrzení o účasti",
         "text": [
-          "Fotky přibudou ve fotogalerii. Potvrzení o účasti a platbě pro pojišťovnu nebo zaměstnavatele vám vystavíme, formulář nám dejte při odjezdu."
+          "Potvrzení o účasti a platbě pro pojišťovnu nebo zaměstnavatele vám vystavíme, formulář nám dejte při odjezdu."
         ],
-        "odkaz": {
-          "text": "Fotogalerie",
-          "href": "/galerie/"
-        },
         "draft": true
       }
     ],
@@ -380,144 +390,125 @@
     "prihlaska": {
       "pripravit": [
         {
-          "text": "Jméno, datum narození a adresu dítěte",
-          "draft": true
+          "text": "Jméno, datum narození a bydliště dítěte"
         },
         {
-          "text": "Telefon a e-mail na oba rodiče",
-          "draft": true
+          "text": "Jména a telefony obou rodičů a e-mail, na který máme psát"
         },
         {
-          "text": "Zdravotní pojišťovnu dítěte",
-          "draft": true
+          "text": "Kartičku zdravotní pojišťovny dítěte"
         },
         {
-          "text": "Alergie, léky a všechno, co máme vědět o zdraví dítěte",
-          "draft": true
+          "text": "Kolik dítě váží, kvůli dávkování léků"
         },
         {
-          "text": "S kým chce být dítě ve stanu",
-          "draft": true
+          "text": "Alergie, astma, dlouhodobé nemoci a léky: kolikrát denně, v kolik a kolik"
+        },
+        {
+          "text": "Jestli dítě umí plavat"
+        },
+        {
+          "text": "Čeho se bojí, co nejí a čemu se vyhýbá"
         }
       ],
       "kroky": [
         {
           "nadpis": "Vyplníte přihlášku",
-          "text": "Stáhnete si ji tady, vyplníte, podepíšete a pošlete nám ji e-mailem nebo poštou.",
-          "draft": true
+          "text": "Pošlete nám ji co nejdřív, naskenovanou e-mailem nebo poštou. V roce 2026 šla poprvé vyplnit i online."
         },
         {
-          "nadpis": "Potvrdíme místo",
-          "text": "Do několika dnů se ozveme, že má dítě místo. Když je plno, zapíšeme ho do pořadníku.",
-          "draft": true
+          "nadpis": "Pošleme údaje k platbě",
+          "text": "Dostanete je, jakmile přihlášku přijmeme."
         },
         {
           "nadpis": "Zaplatíte",
-          "text": "Pošleme vám údaje k platbě a číslo přihlášky, které napíšete jako variabilní symbol.",
-          "draft": true
+          "text": "Celou částku předem převodem, se jménem dítěte v poznámce."
         },
         {
-          "nadpis": "Sbalíte a jedeme",
-          "text": "Měsíc před táborem dostanete pokyny k odjezdu. Seznam věcí najdete na webu už teď.",
-          "draft": true
+          "nadpis": "Sejdeme se na nádraží",
+          "text": "Předáte nám dítě s batůžkem, papíry od lékaře a léky. Kufr odveze dodávka a jede se vlakem do Borače."
         }
       ],
       "rok": [
         {
           "kdy": "Leden",
-          "co": "Otevřeme přihlášky, loňští mají přednost.",
-          "draft": true
+          "co": "Vyjde přihláška."
         },
         {
-          "kdy": "Březen",
-          "co": "Dobrý čas na očkování proti klíšťové encefalitidě.",
-          "draft": true
+          "kdy": "Duben",
+          "co": "Do konce měsíce se dá odhlásit bez poplatku."
         },
         {
           "kdy": "Květen",
-          "co": "Zaplacení celé částky a návštěva dětského lékaře.",
-          "draft": true
+          "co": "Do konce měsíce se platí celá částka."
         },
         {
-          "kdy": "Červen",
-          "co": "Pokyny k odjezdu přijdou e-mailem.",
-          "draft": true
-        },
-        {
-          "kdy": "Červenec",
+          "kdy": "Srpen",
           "co": "Čtrnáct dní v Borači.",
-          "draft": true
+          "tabor": true
         },
         {
           "kdy": "Září",
-          "co": "Fotky, vzpomínky a pozvánka na víkendovku.",
-          "draft": true
+          "co": "Ve fotogalerii přibudou fotky."
         }
-      ]
+      ],
+      "poznamky": {
+        "kroky": "Takhle to chodilo v roce 2026.",
+        "rok": "Podle minulých let. Co platí letos, je na kartě tábora."
+      }
     },
     "mapa": [
       {
         "id": "stany",
         "nazev": "Stany",
-        "text": "Áčka s dřevěnou podsadou do podkovy, všechna vchodem dovnitř. V každém dvě lůžka a stolek.",
-        "draft": true
+        "text": "Áčka s dřevěnou podsadou do podkovy, všechna vchodem dovnitř. V každém dvě lůžka a stolek."
       },
       {
         "id": "louka",
         "nazev": "Louka",
-        "text": "Nástupy, míčové hry, lukostřelba a spaní pod širákem.",
-        "draft": true
+        "text": "Tráva uprostřed podkovy, na lukostřelbu i na spaní pod širákem."
       },
       {
         "id": "jidelna",
         "nazev": "Jídelna",
-        "text": "Velký vojenský stan s dlouhými stoly. Jíme tu, a když prší, tak si tu i hrajeme.",
-        "draft": true
+        "text": "Velký vojenský stan s dlouhými stoly, kde se jí."
       },
       {
         "id": "kuchyne",
         "nazev": "Kuchyň",
-        "text": "Dřevěný srub s výdejním okénkem. Pět jídel denně a vždycky kotlík čaje.",
-        "draft": true
+        "text": "Dřevěný srub s výdejním okénkem, odkud jde pět jídel denně."
       },
       {
         "id": "ohniste",
         "nazev": "Ohniště",
-        "text": "Kruh z kamenů na mýtině v lese, kolem lavice z klád. Tady začíná i končí každý táborák.",
-        "draft": true
+        "text": "Kruh z velkých kamenů na lesní mýtině, kolem lavice z klád a nad ohněm někdy i kotlík."
       },
       {
         "id": "typi",
         "nazev": "Týpí",
-        "text": "Stojí v křoví kousek za stany. Hrajeme si u něj, když zrovna není program.",
-        "draft": true
+        "text": "Bílé týpí v křovinách kousek za stany, místo na hraní."
       },
       {
         "id": "zdravotnice",
         "nazev": "Zdravotnice",
-        "text": "Její stan najde každé dítě hned první den.",
-        "draft": true
+        "text": "Vendula Poláčková hlídá léky, které dětem dáte, a jde se za ní, když něco bolí."
       },
       {
         "id": "reka",
         "nazev": "Řeka Svratka",
-        "text": "Teče hned za stromy a za ní jezdí vlak, na který se mává. Děti k ní chodí jen s vedoucími.",
-        "draft": true
+        "text": "Teče hned za stromy. Po druhém břehu jezdí vlak, kterým na tábor přijedeme."
       }
     ],
     "rocniky": [
       {
         "rok": 2022,
-        "tema": "Ready Player One",
-        "draft": true
+        "tema": "Ready Player One"
       },
       {
-        "rok": 2023,
-        "draft": true
+        "rok": 2023
       },
       {
-        "rok": 2024,
-        "draft": true
+        "rok": 2024
       },
       {
         "rok": 2025,

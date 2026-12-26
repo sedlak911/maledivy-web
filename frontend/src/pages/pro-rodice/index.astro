@@ -50,5 +50,19 @@ const open = faq.filter(({ blok }) => !blok || !blocks.has(blok));
     .for-parents > :global(.page-head) {
       margin-block-end: calc(-1 * var(--space-l));
     }
+
+    @media print {
+      .for-parents {
+        display: block;
+      }
+
+      .for-parents > :global(.page-head) {
+        margin-block-end: 0;
+      }
+
+      .for-parents > :global(* + *) {
+        margin-block-start: var(--space-l);
+      }
+    }
   }
 </style>

@@ -46,6 +46,11 @@ export function yearDescription(year: number): string {
   return fill(cs.pages.tabor.popis, { rok: year, stav });
 }
 
+/** The year's film (theme/<year>/Film.astro): its page shows no date, price or place, so none is named. */
+export function filmDescription(nazev: string): string {
+  return fill(cs.pages.tabor.popisFilmu, { nazev });
+}
+
 /** The title of Ke stažení: documents are promised only once the year's are out. */
 export function downloadsTitle(hasDocuments: boolean): string {
   const t = cs.pages.keStazeni;

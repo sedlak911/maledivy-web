@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardItems, boardWindows, MAX_PIECES, MAX_PINS } from './board';
+import { boardItems, boardWindows, MAX_PIECES, MAX_PINS, wideItems } from './board';
 import type { ArticleData } from './schemas';
 
 type Article = ArticleData & { id: string; body: string };
@@ -19,6 +19,31 @@ const many = (stitek: ArticleData['stitek'], n: number, prefix = stitek): Articl
   Array.from({ length: n }, (_, i) =>
     article({ id: `${prefix}-${i}`, stitek, datum: `2026-03-${String(30 - i).padStart(2, '0')}` }),
   );
+
+describe('wideItems', () => {
+  const piece = (id: string, datum: string, coming = false) => ({ id, datum, coming });
+
+  it('the newest piece of a year takes the row when the year has an odd number of them', () => {
+    const items = [
+      piece('soon', '2026-12-01', true),
+      piece('a', '2026-09-01'),
+      piece('b', '2025-10-01'),
+      piece('c', '2025-03-01'),
+      piece('d', '2022-10-01'),
+      piece('e', '2022-04-01'),
+      piece('f', '2022-01-01'),
+    ];
+    // the coming one is a group of its own, although it is written in the same year
+    expect([...wideItems(items, true)]).toEqual(['soon', 'a', 'd']);
+  });
+
+  it('without the strips of the years the board is one group', () => {
+    const items = [piece('a', '2026-09-01'), piece('b', '2025-10-01'), piece('c', '2024-03-01')];
+    expect([...wideItems(items, false)]).toEqual(['a']);
+    expect([...wideItems(items.slice(1), false)]).toEqual([]);
+    expect([...wideItems([], true)]).toEqual([]);
+  });
+});
 
 describe('boardItems', () => {
   it('the fasteners give way in order: pins, then tape, then nothing', () => {

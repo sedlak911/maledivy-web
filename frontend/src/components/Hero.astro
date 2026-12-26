@@ -698,13 +698,11 @@ const scene = heroScene(seed);
       gap: var(--space-s) var(--space-m);
     }
 
+    /* the scenery is for a screen (styles/print.css): the sheet begins with the note under it, not
+       with the room the scene keeps to slide away in */
     @media print {
-      .hero-group {
-        display: none;
-      }
-
       :global(.first-screen:has(.hero)) {
-        min-block-size: 0;
+        display: none;
       }
     }
   }

@@ -71,8 +71,6 @@ const FOR_DESIGN_MD: Record<string, string> = {
     'component card-parchment references {colors.surface-alt}, the format fails a reference that does not resolve (broken-ref), and tokens-from-design checks text on it at 7:1',
   '--color-shadow':
     'component shadow-layer references {colors.shadow} and generate-brand.ts draws the shadows of the kit from it; CSS takes the colour as channels for an alpha (--shadow-table-rgb)',
-  '--rounded-none':
-    'components button-primary, button-secondary and input reference {rounded.none} (§ Shapes: no radius is the norm); a cut piece has no radius to set',
 };
 
 interface Token {

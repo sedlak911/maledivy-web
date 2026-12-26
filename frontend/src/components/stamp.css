@@ -19,9 +19,11 @@
 
   /* at night the paper is dark: multiplied into it the coral sank and the word was gone (2 : 1).
      The night's own red ink stands on it, printed plain */
-  html[data-lighting='night'] .stamp {
-    border-color: var(--ink-danger);
-    color: var(--ink-danger);
-    mix-blend-mode: normal;
+  @media screen {
+    html[data-lighting='night'] .stamp {
+      border-color: var(--ink-danger);
+      color: var(--ink-danger);
+      mix-blend-mode: normal;
+    }
   }
 }

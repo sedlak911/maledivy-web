@@ -117,9 +117,20 @@
     }
   }
 
+  /* two side by side, and the odd one of a year over the whole row. With one kind chosen the years
+     are gone and with them the rows they made, so there everything pairs up again. How a piece looks
+     in the wide row is its own width's to say (below), so it follows by itself */
   @container board (min-width: 48rem) {
     .board__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .board__item--wide {
+      grid-column: 1 / -1;
+    }
+
+    .board:has(input:not([value='vse']):checked) .board__item--wide {
+      grid-column: auto;
     }
   }
 
@@ -166,6 +177,11 @@
     container-type: inline-size;
     inline-size: var(--board-w, 100%);
     margin-inline-start: var(--board-at, 0%);
+  }
+
+  /* the longest word of a poster's name fits on the narrowest phone too */
+  .board-poster .board__title {
+    font-size: min(var(--display-md), 18cqi);
   }
 
   /* a phone keeps the paper for the words, as a note on the landing page does */
@@ -252,5 +268,101 @@
   .board-prints__label-body {
     display: grid;
     gap: var(--space-3xs);
+  }
+
+  /* ---------- in the wide row ---------- */
+
+  /* the pile fanned out: the top print in the middle over the two beside it */
+  @container (min-width: 40rem) {
+    .board-prints__pile {
+      grid-template-columns: repeat(3, minmax(0, calc(var(--board-print-w) * 0.86)));
+      justify-content: center;
+    }
+
+    .board-prints__print:nth-child(2) {
+      grid-column: 3;
+    }
+
+    .board-prints__print:nth-child(3) {
+      grid-column: 2;
+    }
+
+    /* side by side the sideways shift of a pile would only pull them apart unevenly */
+    .board-prints__print:not(:last-child) {
+      translate: 0 calc(var(--board-print-w) * 0.04);
+    }
+  }
+
+  /* the poster on its side: what and when on the left, the words beside it */
+  @container (min-width: 40rem) {
+    .board-poster__body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-xs) var(--space-xl);
+      align-items: center;
+      min-block-size: 0;
+    }
+
+    .board-poster__head {
+      grid-column: 1 / -1;
+    }
+
+    .board-poster__excerpt {
+      grid-area: 2 / 2 / span 2;
+      margin: 0;
+    }
+  }
+
+  /* a note keeps the measure of its words and hangs in the middle of the row */
+  @container board (min-width: 48rem) {
+    .board__item--wide > .board-note {
+      inline-size: min(100%, 40rem);
+      margin-inline: auto;
+    }
+  }
+
+  /* ---------- on paper ---------- */
+
+  /* the news one under another, without the board and the pictures pinned to it */
+  @media print {
+    .board__surface {
+      --paper-pad: 0;
+    }
+
+    .board__grid {
+      display: block;
+      padding: 0;
+    }
+
+    .board__year {
+      padding-inline: 0;
+      background: none;
+      color: var(--color-heading);
+      clip-path: none;
+    }
+
+    .board__item {
+      margin-block: 0 var(--space-m);
+      translate: none;
+      break-inside: avoid;
+    }
+
+    .board-prints__pile {
+      display: none;
+    }
+
+    .board-note,
+    .board-poster,
+    .board-prints,
+    .board-prints__label {
+      inset: auto;
+      inline-size: 100%;
+      margin: 0;
+    }
+
+    .board-poster__body {
+      display: block;
+      min-block-size: 0;
+    }
   }
 }

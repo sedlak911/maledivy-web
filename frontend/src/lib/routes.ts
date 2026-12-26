@@ -30,6 +30,8 @@ export const routes = {
   albumZip: (album: string) => `/galerie/${album}/stahnout.zip`,
   /** the cinema with its show starting at once: where the tab Kino leads */
   show: (album: string) => `/galerie/${album}/kino/#${SHOW_ANCHOR}`,
+  /** the card of the camp on the landing page: its dates, price and place (EventCard) */
+  camp: '/#termin',
   about: '/o-nas/',
   team: '/o-nas/#tym',
   contacts: '/kontakty/',
@@ -41,6 +43,8 @@ export const routes = {
   parentsBlock: (id: 'platba' | 'storno') => `/pro-rodice/#pro-rodice-${id}`,
   /** a draft until the owner confirms the list: production builds it and links to it only then */
   packing: '/pro-rodice/co-sbalit/',
+  /** the camp's ten tests and their training at home */
+  coconuts: '/kokosy/',
   registration: '/prihlaska/',
   /** a draft until the owner confirms it: production builds it and links to it only then */
   privacy: '/ochrana-osobnich-udaju/',

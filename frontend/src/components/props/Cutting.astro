@@ -6,6 +6,11 @@
  *
  * A `small` one (a picture beside a heading, a face on a small print) is one svg in the same colours:
  * at that size nobody sees the grain, and each Paper costs the page a mask and a layer.
+ *
+ * On a sheet of paper every drawing is that svg (ADR 0052): a mask prints with a hairline round its
+ * box, in Safari as a black shape on a coloured one. A `printed` drawing brings it along, hidden on
+ * the screen; the outlines are the same text as those of the masks, so gzip has them for a few bytes.
+ * A drawing without it stays out of the print, as the scenery does.
  */
 import { pathBox, pathCut, steps, type Box } from '../../lib/cut-path';
 import type { CutPiece } from '../../lib/motifs';
@@ -19,16 +24,18 @@ interface Props {
   /** the lift of what the drawing lies on */
   onLift?: 0 | 1 | 2;
   small?: boolean;
+  /** it says something, so it is on paper too */
+  printed?: boolean;
 }
 
-const { pieces, frame, seed, onLift = 0, small = false } = Astro.props;
+const { pieces, frame, seed, onLift = 0, small = false, printed = false } = Astro.props;
 const percent = (value: number, of: number) => `${Number(((value / of) * 100).toFixed(2))}%`;
 const laid = (small ? [] : pieces).map((piece) => ({ ...piece, box: pathBox(piece.d) }));
 ---
 
-{small ? (
+{(small || printed) && (
   <svg
-    class="cutting cutting--small"
+    class:list={['cutting', small ? 'cutting--small' : 'cutting--printed']}
     viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}
     aria-hidden="true"
   >
@@ -40,8 +47,9 @@ const laid = (small ? [] : pieces).map((piece) => ({ ...piece, box: pathBox(piec
       />
     ))}
   </svg>
-) : (
-  <div class="cutting" aria-hidden="true">
+)}
+{!small && (
+  <div class="cutting cutting--cut" aria-hidden="true">
     {laid.map(({ d, color, evenodd, lift = 1, box }, i) => (
       <div
         class="cutting__piece"
@@ -74,6 +82,26 @@ const laid = (small ? [] : pieces).map((piece) => ({ ...piece, box: pathBox(piec
       block-size: 100%;
       overflow: visible;
       filter: var(--lift-1);
+    }
+
+    .cutting--printed {
+      display: none;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    @media print {
+      .cutting--printed {
+        display: block;
+      }
+
+      .cutting--cut {
+        display: none;
+      }
+
+      .cutting--small {
+        filter: none;
+      }
     }
 
     .cutting__piece {

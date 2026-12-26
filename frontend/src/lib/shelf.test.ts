@@ -43,6 +43,21 @@ describe('shelfLayout', () => {
     expect(shelfLayout([album('vikendovka', 2098, { fotky: 0 })])).toEqual({
       albums: [],
       boards: [],
+      room: {},
+    });
+  });
+
+  it('knows the first free place of its last shelf, where the camera stands', () => {
+    const three = SEVEN.slice(2, 5);
+    // two on a shelf: the third stands alone; three fill one; of four the last place is free
+    expect(shelfLayout(three).room).toEqual({
+      2: { shelf: 2, place: 2 },
+      4: { shelf: 1, place: 4 },
+    });
+    expect(shelfLayout(SEVEN).room).toEqual({
+      2: { shelf: 4, place: 2 },
+      3: { shelf: 3, place: 2 },
+      4: { shelf: 2, place: 4 },
     });
   });
 

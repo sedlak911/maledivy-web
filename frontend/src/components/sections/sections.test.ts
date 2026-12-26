@@ -15,6 +15,7 @@ import {
   type SiteData,
 } from '../../lib/schemas';
 import { shelfLayout } from '../../lib/shelf';
+import { PROMISES } from '../../../tools/site-check';
 import campJson from '../../content/events/tabor-2027.json';
 import cs from '../../i18n/cs.json';
 import CookieNote from '../CookieNote.astro';
@@ -22,10 +23,12 @@ import DocumentEnvelope from '../DocumentEnvelope.astro';
 import DraftNote from '../DraftNote.astro';
 import Hero from '../Hero.astro';
 import Organizer from '../Organizer.astro';
+import AfterCamp from './AfterCamp.astro';
 import DuringCamp from './DuringCamp.astro';
 import EventCard from './EventCard.astro';
 import FramedPhoto from './FramedPhoto.astro';
 import GalleryPreview from './GalleryPreview.astro';
+import Letter from './Letter.astro';
 import TeamCard from './TeamCard.astro';
 
 let container: AstroContainer;
@@ -78,6 +81,67 @@ describe('a draft says so wherever it can show (code review S4)', () => {
       container.renderToString(DocumentEnvelope, { props: { documents: [document(draft)] } });
     expect(await envelope(true)).toMatch(mark);
     expect(await envelope(false)).not.toMatch(mark);
+  });
+});
+
+/*
+ * The documents and the letter are not on the site until the camp has them, so no production build
+ * meets them before that day: a class renamed here would stop the build only then.
+ */
+describe('what the site check looks for on a page is what the component draws', () => {
+  const promised = (path: string) => PROMISES.find((promise) => promise.path === path)!.shows;
+
+  it('the documents of the year, few and many', async () => {
+    const paper = (n: number) =>
+      documentSchema.parse({
+        nazev: `Dokument ${n}`,
+        soubor: `/dokumenty/${n}.pdf`,
+        rocnik: 2027,
+        velikost: '1 MB',
+      });
+    for (const documents of [[1], [1, 2, 3, 4, 5]].map((ns) => ns.map(paper))) {
+      const html = await container.renderToString(DocumentEnvelope, { props: { documents } });
+      expect(html).toMatch(promised(routes.downloads));
+      expect(html).toContain('ročník 2027, PDF, 1 MB');
+    }
+  });
+
+  it('the letter for a child', async () => {
+    const adresa = ['Jméno dítěte', 'Dětský tábor'];
+    const html = await container.renderToString(Letter, { props: { adresa, seed: 1 } });
+    expect(html).toMatch(promised(routes.contacts));
+  });
+});
+
+describe('the card between two camps', () => {
+  const card = (album: boolean) =>
+    container.renderToString(AfterCamp, {
+      props: {
+        rok: 2027,
+        dalsi: 2028,
+        album,
+        fotky: ['Fotky z tábora přibudou ve fotogalerii.'],
+        cta: { text: cs.cta.zeptat, href: routes.contacts },
+        seed: 7,
+      },
+    });
+
+  it('says which camp has been, that the next has no date yet and where to ask', async () => {
+    const html = await card(false);
+    expect(html).toContain('Tábor 2027 je za námi');
+    expect(html).toContain('Termín tábora 2028 zatím neznáme.');
+    expect(html).toMatch(new RegExp(`href="${routes.contacts}"`));
+    // the notice and the old addresses lead to #termin, whichever card lies there
+    expect(html).toMatch(/<section[^>]*\sid="termin"/);
+  });
+
+  it('promises the photos until the album is there, then leads to them', async () => {
+    expect(await card(false)).toContain('Fotky z tábora přibudou ve fotogalerii.');
+    const with_ = await card(true);
+    expect(with_).toContain(cs.landing.poTabore.fotky);
+    expect(with_).not.toContain('přibudou');
+    for (const html of [with_, await card(false)])
+      expect(html).toContain(`href="${routes.gallery}"`);
   });
 });
 
@@ -317,11 +381,25 @@ describe('the landing preview follows the album, whatever frame a photo has (rev
     );
   });
 
-  it('without photos only the way to Rajče, without an album nothing', async () => {
-    const html = await preview([album('tabor', 2096, [], RAJCE)]);
+  it('without photos the first three albums of the shelf as drawings, each to Rajče (ADR 0048)', async () => {
+    const albums = [2096, 2095, 2094, 2093].map((year) =>
+      album('tabor', year, [], `${RAJCE}/${year}`),
+    );
+    const html = await preview(albums);
+    // the note leads to the shelf, since there is no album of ours to lead to
     expect(albumLink(html)).toBeUndefined();
-    expect(prints(html)).toEqual([]);
-    expect(html).toContain(`href="${RAJCE}"`);
+    expect(html).toContain(`href="${routes.gallery}"`);
+    expect(prints(html).map(({ frame, href, name }) => ({ frame, href, name }))).toEqual(
+      [2096, 2095, 2094].map((year) => ({
+        frame: 'instax',
+        href: `${RAJCE}/${year}`,
+        name: undefined,
+      })),
+    );
+    expect(html, 'a drawing never passes for a photo of the camp').not.toContain('<img');
+  });
+
+  it('without an album nothing', async () => {
     expect((await preview([])).trim()).toBe('');
   });
 });

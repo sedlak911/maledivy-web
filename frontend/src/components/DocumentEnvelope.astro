@@ -1,38 +1,41 @@
 ---
 /**
  * Documents to download (DESIGN.md § Dokumenty): an envelope with sheets peeking out, a strip of
- * paper for each document with its name, year and size. The caller gives it only the documents of
- * the year that counts; with none there is no envelope.
+ * paper for each document with its name, year, kind and size. The caller gives it only the
+ * documents of the year that counts; with none there is no envelope. Three and more lie side by
+ * side as the page allows.
  */
 import cs from '../i18n/cs.json';
-import { fill } from '../lib/format';
+import { fill, formatSoubor } from '../lib/format';
 import type { DocumentData } from '../lib/schemas';
 import DraftNote from './DraftNote.astro';
 import Paper from './materials/Paper.astro';
 
 interface Props {
   documents: DocumentData[];
-  /** one level under the section it lies in */
-  heading?: 'h2' | 'h3';
+  /** its own title; none where the section it lies in is about nothing else */
+  titled?: boolean;
 }
 
-const { documents, heading: Heading = 'h3' } = Astro.props;
+const { documents, titled = true } = Astro.props;
 ---
 
 {documents.length > 0 && (
-  <div class="envelope">
+  <div class:list={['envelope', { 'envelope--wide': documents.length > 2 }]}>
     <div class="envelope__peek" aria-hidden="true">
       <Paper color="cream" lift={1} tilt="sm" tiltSign={-1} class="envelope__sheet" />
       <Paper color="cream" lift={1} tilt="xs" tiltSign={1} class="envelope__sheet" />
     </div>
     <Paper color="parchment" lift={2} class="envelope__body">
-      <Heading class="body envelope__title">{cs.documents.nadpis}</Heading>
+      {titled && <h3 class="body envelope__title">{cs.documents.nadpis}</h3>}
       <ul class="envelope__list">
         {documents.map(({ nazev, soubor, rocnik, velikost, draft }) => (
           <li>
             <Paper color="cream" lift={3} onLift={2} class="envelope__strip">
               <a href={soubor}>{nazev}</a>
-              <p class="body-sm">{fill(cs.documents.rocnik, { rocnik, velikost })}</p>
+              <p class="body-sm">
+                {fill(cs.documents.rocnik, { rocnik, velikost: formatSoubor(soubor, velikost) })}
+              </p>
               {draft && <DraftNote />}
             </Paper>
           </li>
@@ -48,6 +51,10 @@ const { documents, heading: Heading = 'h3' } = Astro.props;
       position: relative;
       max-inline-size: 36rem;
       padding-block-start: var(--space-m);
+    }
+
+    .envelope--wide {
+      max-inline-size: none;
     }
 
     /* the sheets stick out over the envelope's top edge, and it lies over the rest of them */
@@ -86,7 +93,8 @@ const { documents, heading: Heading = 'h3' } = Astro.props;
 
     .envelope__list {
       display: grid;
-      gap: var(--space-2xs);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: var(--space-2xs) var(--space-s);
       margin: 0;
       padding: 0;
       list-style: none;

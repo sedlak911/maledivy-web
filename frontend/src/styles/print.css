@@ -1,0 +1,137 @@
+/*
+ * The site on paper (ADR 0052): the words and the drawings that say something, in the ink of the
+ * day on the printer's own white. The colours of the night are for the screen only (tokens.css), so
+ * whoever prints in the evening gets the same sheet. In `utilities`, so a component's own rule
+ * never brings back what does not belong here, whatever its selector. How a component lies on paper
+ * is its own @media print.
+ */
+@layer utilities {
+  @media print {
+    @page {
+      margin: 12mm;
+    }
+
+    /* the sheet is a picture of one moment: whatever moved would be caught on its way */
+    *,
+    ::before,
+    ::after {
+      transition: none;
+      animation: none;
+    }
+
+    /* what answers a click, and the scenery: fixed on the window it would lie over every sheet */
+    .hero,
+    .site-nav,
+    .notice-bar,
+    .cookie-note,
+    .cookie-note-room,
+    .site-footer,
+    .next,
+    .paper-button,
+    .page-head__scene,
+    .scene,
+    .prop-row,
+    .board__filter,
+    .wallpapers,
+    .m__fastener {
+      display: none;
+    }
+
+    /* ten points to the rem, eleven to a line of text. On the screen the sizes follow the window; a
+       sheet has one width, and Safari would measure the window it prints from. It would also round
+       every letter to a whole pixel, which makes a line longer than anywhere else */
+    html {
+      font-size: 83%;
+      text-rendering: geometricprecision;
+
+      --display-hero: 5rem;
+      --display-lg: 4rem;
+      --display-md: 2.75rem;
+      --display-sm: 2rem;
+      --text-note: 1.35rem;
+      --text-body: 1.1rem;
+      --text-body-sm: 1rem;
+      --text-ui: 1.05rem;
+    }
+
+    /* browsers leave the backgrounds out unless told otherwise; then they would tone the whole sheet */
+    html,
+    body,
+    .page-sheet {
+      /* as tall as its words: the height of a window would push an empty sheet out of Firefox */
+      min-block-size: 0;
+      padding: 0;
+      background: none;
+    }
+
+    /* one part under another in plain blocks: a grid as tall as the page breaks badly between two
+       sheets, and columns inside it lose what did not fit on the first */
+    .sheet {
+      display: block;
+      margin: 0;
+      padding: 0;
+    }
+
+    .sheet > * + * {
+      margin-block-start: var(--sheet-gap, var(--space-l));
+    }
+
+    /* a part stays whole where it fits on one sheet. WebKit breaks only between plain blocks: a grid,
+       a row of flex or floats that comes to the end of the sheet it cuts through the words */
+    .sheet > *,
+    .sheet section {
+      break-inside: avoid;
+    }
+
+    .page-head__words {
+      max-inline-size: none;
+      padding-block-end: 0;
+    }
+
+    .page-head__lead {
+      max-inline-size: none;
+    }
+
+    /* a note is a frame round its words: straight, and with no shadow, which would turn the words
+       in it into a picture of them. The line lies inside: outside it would show on the sheet before */
+    .m__lift {
+      filter: none;
+    }
+
+    .m-paper--sheet {
+      rotate: none;
+    }
+
+    .m-paper--sheet > .m__lift > .m__paper {
+      clip-path: none;
+      mask: none;
+      border-radius: var(--rounded-soft);
+      outline: 1px solid var(--paper-kraft);
+      outline-offset: -1px;
+    }
+
+    .m-paper--sheet > .m__lift > .m__rim {
+      display: none;
+    }
+
+    /* a sign of the Morse alphabet is a coloured background, which a printer leaves out */
+    .signs {
+      print-color-adjust: exact;
+    }
+
+    :is(h1, h2, h3, h4) {
+      break-after: avoid;
+    }
+
+    .m-paper--sheet,
+    .faq,
+    li {
+      break-inside: avoid;
+    }
+
+    p {
+      orphans: 3;
+      widows: 3;
+    }
+  }
+}

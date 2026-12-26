@@ -48,4 +48,16 @@ describe('swapping the theme', () => {
     expect(current).not.toContain('Film');
     expect([...folders(source('./current-film.ts'))]).toEqual([...folders(source('./year.ts'))]);
   });
+
+  // Vite sends the styles of whatever a page imports: what every page takes must not bring pieces
+  it('what is on every page takes the data of the theme, never its pieces', () => {
+    const layout = source('../layouts/Layout.astro');
+    expect(layout).toContain("from '../theme/year'");
+    expect(layout).not.toContain('theme/current');
+    // the story in its rip is a prototype of the lab
+    expect(source('./current.ts')).not.toMatch(/Pribeh/);
+    expect([...folders(source('../lab/pribeh.astro').replaceAll('../theme/', './'))]).toEqual([
+      ...folders(source('./year.ts')),
+    ]);
+  });
 });

@@ -70,5 +70,15 @@ const core = team.filter(({ funkce }) => funkce !== 'vedouci');
         grid-template-columns: repeat(5, minmax(0, 1fr));
       }
     }
+
+    @media print {
+      .people {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .people__prints {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
   }
 </style>

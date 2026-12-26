@@ -9,6 +9,7 @@ import Hero from '../components/Hero.astro';
 import DayStage from '../components/sections/DayStage.astro';
 import DuringCamp from '../components/sections/DuringCamp.astro';
 import AboutCamp from '../components/sections/AboutCamp.astro';
+import AfterCamp from '../components/sections/AfterCamp.astro';
 import EventCard from '../components/sections/EventCard.astro';
 import LandingTeam from '../components/sections/LandingTeam.astro';
 import Steps from '../components/sections/Steps.astro';
@@ -23,7 +24,15 @@ import Sheet from '../components/Sheet.astro';
 import type { SiteData } from '../lib/schemas';
 import cs from '../i18n/cs.json';
 import Layout from '../layouts/Layout.astro';
-import { campYear, ctaFor, leaderPhone, mainEvent, nurseOf, splitReferences } from '../lib/content';
+import {
+  campYear,
+  ctaFor,
+  lastCamp,
+  leaderPhone,
+  mainEvent,
+  nurseOf,
+  splitReferences,
+} from '../lib/content';
 import { landingDescription } from '../lib/descriptions';
 import { formatTermin } from '../lib/format';
 import { siteOrigin } from '../lib/routes';
@@ -61,6 +70,9 @@ const [realSite, events, team, references, landing, gallery, articles, faq] = aw
 ]);
 const site = sample ? { ...realSite, behemTabora: sample.behemTabora } : realSite;
 const event = mainEvent(events);
+/** nothing is coming yet and a camp has been: its card stands where the coming one would */
+const past = lastCamp(events);
+const coming = campYear(events);
 const cta = ctaFor(event);
 const vedouci = leaderPhone(team);
 const zdravotnice = nurseOf(team);
@@ -85,7 +97,7 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
 >
   <Hero
     slot="hero"
-    seed={campYear(events)}
+    seed={coming}
     weatherSource="/weather.json"
     slovo={showTheme ? theme.slovo : undefined}
     sample={theme.draft}
@@ -123,9 +135,22 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
           <p class="body">{text}</p>
         ))}
       </Note>
-      {event && (
+      {(event || past) && (
         <div class="landing-notes__card">
-          <EventCard event={event} cta={cta} vedouci={vedouci} zdravotnice={zdravotnice} />
+          {event ? (
+            <EventCard event={event} cta={cta} vedouci={vedouci} zdravotnice={zdravotnice} />
+          ) : (
+            past && (
+              <AfterCamp
+                rok={past.rok}
+                dalsi={coming}
+                fotky={landing.proRodice.find(({ id }) => id === 'fotky')?.text}
+                album={gallery.some(({ typ, rok }) => typ === 'tabor' && rok === past.rok)}
+                {cta}
+                seed={SEED + 2}
+              />
+            )
+          )}
           <span
             class="m__fastener m__fastener--tape m__fastener--paper"
             style={cardTape}
@@ -142,12 +167,18 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
       {reference && <Quote reference={reference} />}
     </div>
     <LandingTeam {team} text={faq.find(({ id }) => id === 'kdo')?.odpoved[0]} />
-    {propShown() && <Teaser />}
+    {/* a year that has been has nothing left to announce */}
+    {propShown() && theme.rok === coming && <Teaser />}
     <div class="landing-notes">
       <GalleryPreview albums={gallery} seed={SEED + 20} />
       <NewsNote article={newest} seed={SEED + 30} />
     </div>
-    <Steps kroky={landing.prihlaska.kroky} seed={SEED + 600} brief />
+    <Steps
+      kroky={landing.prihlaska.kroky}
+      poznamka={landing.prihlaska.poznamky.kroky}
+      seed={SEED + 600}
+      brief
+    />
     <TopQuestions {faq} telefon={site.kontakt.telefon} />
     <NextSteps to={['prihlaska', 'proRodice', 'kontakty']} seed={SEED + 700} />
   </Sheet>
@@ -186,11 +217,6 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
       }
     }
 
-    /* the way on to the page about us lies after the points, at their right */
-    .landing-notes > :global(.about__more) {
-      justify-self: end;
-    }
-
     @media (min-width: 62rem) {
       .landing-notes {
         grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -208,14 +234,15 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
         grid-column: 6 / -1;
       }
 
-      /* the album takes eight columns, the newest news the four beside it; the way on above leans
-           right, the news left and the album right again, so that no neighbours lean alike */
+      /* the album takes eight columns, the newest news the four beside it, in one row with the
+           prints under the album's note; the two notes lean opposite ways */
       .landing-notes > :global(.gallery-preview) {
         grid-column: 1 / span 8;
       }
 
       .landing-notes > :global(.news-note) {
         grid-column: 9 / -1;
+        align-self: end;
       }
     }
 
@@ -232,6 +259,25 @@ const cardTape = `${tapeStyle(SEED + 1, TILT_DEG.xs, [16, 22])}; --tape-color: v
     @media (min-width: 62rem) {
       .landing-notes > :global(.landing-notes__intro) {
         --paper-pad: var(--space-m);
+      }
+    }
+
+    /* one note under another: the twelve columns are for a window */
+    @media print {
+      .landing-notes {
+        display: block;
+      }
+
+      .landing-notes--first {
+        margin-block-start: 0;
+      }
+
+      .landing-notes > :global(* + *) {
+        margin-block-start: var(--space-m);
+      }
+
+      .landing-notes__landscape {
+        display: none;
       }
     }
   }

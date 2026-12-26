@@ -22,7 +22,9 @@ test('the previous price is secondary and carries its year', async ({ page }) =>
   // the card of the camp: on the landing page (the lab shows the year's page as its film)
   await open(page, routes.home);
   const price = page.locator('.event-card__fact').filter({ hasText: 'Cena' });
-  await expect(price.locator('.display-sm')).toHaveText('Upřesníme');
+  // until the owner gives the price: a made-up one, and it says so (ADR 0038)
+  if (camp.ukazka?.cena) await expect(price.locator('[data-ukazka]')).toHaveText('ukázka');
+  else await expect(price.locator('.display-sm')).toHaveText('Upřesníme');
   await expect(price.locator('.event-card__note')).toContainText(String(camp.cena.rok));
 });
 
@@ -51,5 +53,6 @@ test('the application has a direct route to camp facts while registration is bei
 }) => {
   test.skip(camp.stav !== 'pripravujeme', 'only before registration');
   await open(page, routes.registration);
-  await expect(page.locator('.application a[href="' + routes.year(camp.rok) + '"]')).toBeVisible();
+  // the card with them is on the landing page whatever the state: the year's page may be its film
+  await expect(page.locator('.application a[href="' + routes.camp + '"]')).toBeVisible();
 });

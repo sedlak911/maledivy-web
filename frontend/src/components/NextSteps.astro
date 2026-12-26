@@ -55,7 +55,7 @@ const TONES: readonly NoteTone[] = ['yellow', 'sky', 'white'];
 
     .next__steps {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--space-m) var(--space-l);
       margin: 0;
       padding: 0;
@@ -93,6 +93,36 @@ const TONES: readonly NoteTone[] = ['yellow', 'sky', 'white'];
       font-size: var(--display-sm);
       line-height: var(--leading-display-sm);
       color: var(--color-heading);
+    }
+
+    /* all in one row as soon as they fit, never one alone under the others: on a tablet held
+       upright the picture stands over the words, there is no room beside them */
+    @media (min-width: 40rem) {
+      .next__steps {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+      }
+
+      .next__body {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-s);
+      }
+
+      .next__body > :global(.motif) {
+        justify-self: start;
+      }
+    }
+
+    @media (min-width: 62rem) {
+      .next__body {
+        grid-template-columns: 5.5rem 1fr;
+        gap: var(--space-m);
+      }
+
+      .next__body > :global(.motif) {
+        justify-self: center;
+      }
     }
 
     @media (hover: hover) and (pointer: fine) {

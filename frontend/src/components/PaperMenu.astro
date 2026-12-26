@@ -142,7 +142,7 @@ const rows: Row[] = items.flatMap((entry): Row[] =>
     }
 
     .paper-menu__sheet {
-      /* seven rows do not fit a phone held sideways */
+      /* eight rows do not fit a phone held sideways */
       max-block-size: calc(100svh - 72px - var(--space-m));
       overflow: clip auto;
       /* the torn edge takes the bottom of the sheet, under the rows and whatever the slot brings */
@@ -167,7 +167,8 @@ const rows: Row[] = items.flatMap((entry): Row[] =>
     .paper-menu__row {
       position: relative;
       display: flow-root;
-      block-size: 4rem;
+      /* eight of them, the group's name and the settings are one screen of a phone (844 px) */
+      block-size: 3.65rem;
     }
 
     /* the name of a group, written on the sheet: no string, no tag, nothing to tap */

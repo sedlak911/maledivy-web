@@ -2,6 +2,17 @@
 
 Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se nezobrazí, a co je označené `draft: true`, vidíš jen ve vývoji se štítkem „Návrh, čeká na potvrzení“. Produkční build to vynechá.
 
+Od 26. 12. 2026 je v produkci bez návrhů všechno, co tábor sám zveřejnil v přihlášce 2026, v propozicích 2022 a na starém webu (ADR 0048, zdroje v `research/oficialni-dokumenty-tabora-2026-12.md`).
+
+## Než web nahradí ten starý
+
+| Co | Proč |
+|---|---|
+| **Kde web poběží a kde se sestaví** | Návrh je v `docs/adr/0049-where-production-is-built.md`, postup v `docs/ops/deploy.md`. |
+| **Ochrana osobních údajů** | Text je připravený, chybí v něm hosting a dvě doby uchování (níž). Zveřejni ji nejpozději s přepnutím domény: hlášení chyb stránek běží od prvního dne a vysvětluje je jen ona. |
+| **Termín a cena 2027** | Bez nich karta říká „Termín upřesníme“ a cenu 2026. Web s tím může ven, rodič se ale ptá právě na tohle. |
+| **Fotogalerie 2023** | Je jen v úložišti starého WordPressu. Než se vypne, zachraň ji. |
+
 ## Tábor 2027 (`frontend/src/content/events/tabor-2027.json`)
 
 | Co | Pole | Dnes |
@@ -11,15 +22,53 @@ Co musí dodat nebo potvrdit majitel. Web si nic nevymýšlí: co tu chybí, se 
 | **Kapacita** a volná místa | `kapacita`, `volnaMista` | nezobrazuje se; štítek „zbývá X míst“ jen s pravdivým číslem |
 | Nástupní místo | `nastup` | nádraží Brno-Královo Pole s rokem 2026 |
 | Odkaz na přihlášku a stav | `prihlaskaUrl`, `stav` | `pripravujeme`, tlačítko říká „Zeptat se na termín“. Po změně na `prihlasky-otevreny` řekne „Přihlásit dítě“. |
-| Co je opravdu v ceně | `zahrnuje` | popisek karty je zatím neutrální „Na táboře“, starý web to neříká |
+| Co je v ceně | `zahrnuje` | podle přihlášky 2026: strava, doprava, tábořiště, materiál a program |
 | Zpráva v pruhu | `site.json`, `notice` | „Přihlášky na tábor 2027 připravujeme.“ |
+
+Ukázkový termín, cena a kapacita (`ukazka`) jsou vidět jen v labu, produkce je zahodí.
+
+## Přečti si, co už na webu je
+
+Tyhle texty jsou v produkci. Drží se dokumentů tábora, formuloval je ale Claude. Co má být jinak, oprav v obsahu nebo mi řekni.
+
+| Stránka | Na co se podívat |
+|---|---|
+| Hlavní stránka | Den na táboře po částech dne (ráno, dopoledne, v poledne, odpoledne, večer) a čtyři kroky přihlášení. |
+| Pro rodiče | Platba, storno, léky, kapesné 200 až 500 Kč (z pokynů 2022), návštěvy, telefony, klíšťata. |
+| Co sbalit (`/pro-rodice/co-sbalit/`) | Seznam věcí je z propozic 2022, počty taky. |
+| Kontakty | Karta „Dítě je na táboře a potřebuji ho sehnat“ má číslo hlavního vedoucího, protože jiné není. |
+| Kokosy (`/kokosy/`) | Deset kokosů, uzly, šifry a první pomoc jsou z karet starého webu. Popisky ohňů, buzoly, stop a rostlin napsal Claude podle zdrojů v podkladech. |
+| O nás | Popis míst na mapě tábořiště. Přesné souřadnice nikde nejsou a být nemají. |
+| Po táboře (na webu až v létě) | Karta „Tábor 2027 je za námi“ na hlavní stránce a tlačítko „Fotky z tábora“ na stránce ročníku. Uvidíš je dnes po `make rehearse`; na konci vypíše, jak stránky otevřít. |
+| Ikona v záložce prohlížeče | Krémová palma na vínovém kartonu. Dosud tam bylo výchozí logo Astra, starý web měl černou palmu. |
+
+## Návrhy textu ke kontrole (`draft: true`)
+
+Produkce je neukáže. Po potvrzení stačí `draft: true` smazat.
+
+| Soubor | Co potvrdit |
+|---|---|
+| `landing.json`, `den.hodiny` | Hodiny denního programu od budíčku v 7:30 po večerku ve 22:00. Bez nich den ukazuje části dne. |
+| `landing.json`, `den.dest` | Věta, že program za deště pokračuje. |
+| `landing.json`, `proRodice` | `pojisteni`, `louceni`, `stesk`, `ztraty`, `potvrzeni`. |
+| `faq.json` | `prispevek`, `kamarad`, `skody`, `stesk`, `balicky`, `dest`, `myti`. |
+| `gallery.json`, 2026 | Deset ukázkových fotek přírody pod CC0 místo fotek z tábora (popisek „Ukázka“). |
+| `landing.json`, `momentky` | Pět ukázek rámečků, viz § Momentky na O nás. |
+| `privacy.md` | Celý text, viz § Ochrana osobních údajů. |
+
+## Rozhodni
+
+- **Telefony na web:** v přihlášce 2026 je i číslo na zdravotnici. Na web jsem ho nedal, dnes je na něm jen číslo hlavního vedoucího. Má-li tam být další, patří do `team.json`.
+- **Poštovní adresa na přihlášky:** přihláška 2026 uvádí soukromou adresu. Na webu není, stránka říká jen „naskenovanou e-mailem nebo poštou“.
+- **Variabilní symbol:** starý web chtěl rodné číslo dítěte, přihláška 2026 jen jméno v poznámce. Web o něm mlčí. Rodné číslo je citlivý údaj, doporučuju ho nechtít.
+- **Kapesné:** 200 až 500 Kč je z roku 2022, ověř, jestli to ještě stačí.
 
 ## Lidé (`frontend/src/content/team.json`)
 
 - **Dopis** rodičům od hlavního vedoucího (`dopis` u `marek`): bez něj se nezobrazí.
-- Fotky hlavního vedoucího, zdravotnice a instruktorů (`foto`): dnes papírový štítek se jménem. Vybíráš je ty (GDPR). Fotku hlavního vedoucího zapiš poprvé s `fotoDraft: true`. Produkce ji neukáže, lab ano, s poznámkou Návrh, čeká na potvrzení.
-- **Role podle majitele (9. 11. 2026):** Marek Holčák hlavní vedoucí, Dominik Sedlák program, Kateřina Čerteková účetní a kuchařka, Vendy Poláčková zdravotnice, Michal Sedlák hospodář, ostatní oddíloví vedoucí. Čiči je oddílová vedoucí a výtvarnice, kreslí pamětní listy (půjdou do Ke stažení). `team.json` má ze starého webu Dominika a Kateřinu jako zástupce hlavního vedoucího: potvrdit, jestli platí i to, a složení týmu 2027. Dořeší se v kroku s obrazy (review P27).
-- **Portréty z obrazů na stanech 2026** (malované, v kostýmech) jsou v `media/tym/obrazy-2026/` jako zástupné pro obrazy v O nás. Skutečnou fotku hlavního vedoucího na kartu tábora dodá majitel.
+- Vedoucí jsou na webu jako kreslené postavičky, portréty jsi nechtěl. Fotku (`foto`) jde přidat kdykoli; zapiš ji poprvé s `fotoDraft: true`, produkce ji neukáže a lab ano.
+- **Role podle majitele (9. 11. 2026):** Marek Holčák hlavní vedoucí, Dominik Sedlák program, Kateřina Čerteková účetní a kuchařka, Vendy Poláčková zdravotnice, Michal Sedlák hospodář, ostatní oddíloví vedoucí. Čiči je oddílová vedoucí a výtvarnice, kreslí pamětní listy (půjdou do Ke stažení). `team.json` má ze starého webu Dominika a Kateřinu jako zástupce hlavního vedoucího, přihláška 2026 uvádí jen Kateřinu: potvrdit role a složení týmu 2027.
+- **Portréty z obrazů na stanech 2026** (malované, v kostýmech) jsou v `media/tym/obrazy-2026/` pro obraz v O nás, kdybys je na webu chtěl.
 - Fotka pro obraz v O nás (P27): svislá společná fotka z tábora; soubor do `media/`, název a popis do `landing.json` → `obraz`.
 - Instruktoři jsou uvedení přezdívkou (`Mazel`, `Viki`…), protože dvě Kateřiny by se slily. Stačí změnit `jmeno`.
 - Doba, kdy volat (`site.json`, `kontakt.doba`).
@@ -31,8 +80,8 @@ Blok „Během tábora“ (modrý lísteček s Instagramem a odkazem na Kontakty
 | Co | Pole | Dnes |
 |---|---|---|
 | **Termín tábora 2027** | `od`, `do` v `events/tabor-2027.json` | chybí, blok se na stránce nevykreslí vůbec |
-| **Telefon během tábora** | `site.json`, `behemTabora.telefon` | chybí, lísteček telefon neukáže |
-| **Adresa pro dopisy dětem** (po řádcích) | `site.json`, `behemTabora.adresa` | chybí, obálka s adresou se nevykreslí |
+| **Telefon během tábora** | `site.json`, `behemTabora.telefon` | chybí, lísteček telefon neukáže; Kontakty mají zatím číslo hlavního vedoucího |
+| **Adresa pro dopisy dětem** (po řádcích) | `site.json`, `behemTabora.adresa` | chybí, obálka s adresou se nevykreslí; adresu z roku 2022 má Pro rodiče v části Pošta pro děti |
 
 Ukázkový termín, telefon a adresa jsou jen v `lab/behem-tabora`, nikdy v `src/content/`.
 
@@ -40,11 +89,11 @@ Ukázkový termín, telefon a adresa jsou jen v `lab/behem-tabora`, nikdy v `src
 
 Stav v `events/tabor-2027.json` řídí tlačítka, kartu i pruh se zprávou, próza se ale sama nepřepíše:
 
-1. V `events/tabor-2027.json` doplň `od`, `do`, `cena` s rokem 2027, `prihlaskaUrl` a změň `stav` na `prihlasky-otevreny`. Pruh „připravujeme“ tím zmizí sám.
+1. V `events/tabor-2027.json` doplň `od`, `do`, `cena` s rokem 2027, `prihlaskaUrl`, zkontroluj `nastup` a `zahrnuje` a změň `stav` na `prihlasky-otevreny`. Pruh „připravujeme“ tím zmizí sám.
 2. Do `documents.json` přidej přihlášku roku pod klíčem `prihlaska-2027` (`rocnik: 2027`, `velikost`). Stránka `/prihlaska/` ji pak nabídne ke stažení vedle odkazu; přihlášku jiného roku nikdy.
 3. V `site.json` napiš novou zprávu do `notice`, nebo ji smaž.
-4. V `landing.json`, `proRodice`: v blocích `platba`, `doprava` a `storno` přepiš rok a účet na nový ročník. Cena je jen na kartě tábora, na stránce Pro rodiče ji nepiš.
-5. V `faq.json` totéž u `doprava`.
+4. V `landing.json` přepiš věty, které uvádějí rok 2026: v `proRodice` `platba` (i účet), `storno` a `doprava`, v `prihlaska` první krok a poznámku pod kroky. Cena je jen na kartě tábora, na stránce Pro rodiče ji nepiš.
+5. V `faq.json` totéž u `doprava`, `v-cene`, `zaloha` a `storno`.
 6. Web se musí znovu sestavit, ať se změna projeví.
 
 Tábor, jehož poslední den uplynul, přestane být hlavní akcí i bez změny stavu, ale až po dalším sestavení.
@@ -60,7 +109,7 @@ Zástupné texty v hranatých závorkách:
 | Zástupný text | Co doplnit | Kdy |
 |---|---|---|
 | `[hosting]` | kdo web hostuje. Je to zpracovatel, takže s ním spolek potřebuje smlouvu o zpracování. | s výběrem serveru (`docs/ops/kapacita-serveru.md`) |
-| `[doba uchování logů]` | jak dlouho se drží záznamy serveru (logy nginx s adresou IP). Dnes logy Dockeru rostou bez limitu (code review, provoz). | s nasazením |
+| `[doba uchování logů]` | jak dlouho se drží záznamy serveru (logy nginx s adresou IP). Šablona compose drží tři soubory po 10 MB (`docs/ops/security.md`), jak dlouho to vydrží, záleží na návštěvnosti; pevnou dobu určíš až na serveru. | s nasazením |
 | `[doba uchování přihlášek]` | jak dlouho spolek drží přihlášky. Rešerše navrhuje 5 let od konce roku tábora (§ 2 a otázka 9), rozhoduje spolek, případně s účetní. | před zveřejněním |
 
 Potvrdit nebo rozhodnout:
@@ -79,63 +128,41 @@ Potvrdit nebo rozhodnout:
 
 Titulky, popisy a strukturovaná data jsou hotové. Tohle může udělat jen majitel.
 
-- **Seznam věcí na tábor.** „Co sbalit na tábor“ je nejsilnější praktická fráze z průzkumu (`research/hledana-slova.md`). Seznam na webu není, otázka „Co sbalit na tábor?“ je v `faq.json` (`s-sebou`) jako koncept a titulek Pro rodiče ji neslibuje. Až seznam napíšeš, dostane vlastní text na `/pro-rodice/` a koncept se potvrdí.
 - **Firmy.cz** (Seznam): zápis je zdarma, stačí jméno, adresa sídla, telefon a odkaz na web. Pomáhá hlavně na Seznamu. Zapisuje majitel.
 - **Profil firmy na Googlu:** chce fyzickou adresu nebo oblast působení a tábor je sezónní bez provozovny, takže se neví, zda ho Google schválí. Zkusit se dá s adresou sídla spolku (průzkum § 6). Zapisuje majitel.
 - **Našeptávač Seznamu:** průzkum k němu nemá data. Napsat asi 10 frází z průzkumu § 3 do `search.seznam.cz` v anonymním okně a zapsat, co se našeptává (průzkum § 4). Podle toho se případně upraví titulky.
-- **Termín, cena a sraz 2027:** popisy je doplní samy, jakmile je zapíšeš. Už jsou v tabulce Tábor 2027 nahoře (`od`, `do`, `cena`, `nastup`). Do té doby popis ročníku říká „Termín upřesníme“, cenu neuvádí a `Event` ve strukturovaných datech chybí.
+- **Termín, cena a sraz 2027:** popisy je doplní samy, jakmile je zapíšeš (`od`, `do`, `cena`, `nastup`). Do té doby popis ročníku říká „Termín upřesníme“, cenu neuvádí a `Event` ve strukturovaných datech chybí.
 
-## Téma ročníku (`frontend/src/theme/`)
+## Téma ročníku a film (`frontend/src/theme/2027/`)
 
-Bez tohoto web téma neukazuje. Piráti v `theme/2027/` jsou jen ukázka slotů a vidět jsou jen s `LAB_ENABLED`.
+Dokud je téma `draft` (`index.ts`), produkce ukazuje jen dílnu a z příběhu nic neprozradí.
 
-- Název tématu.
-- Slovo do hero (název příběhu nebo ročník).
-- Text sekce Příběh.
-- 6–10 prvků koláže (obrysy nebo aspoň popis: co na obrázku má být).
+- Název tématu a slovo do hero.
+- Třináct vět filmu v `story.ts`. Napsal je Claude podle tvého Dopisu od Jacka a končí náborem v Tortuze; z tábora samotného neprozrazují nic. **Potřebuju od tebe:** potvrdit je, nebo přepsat.
+- Kdy se má téma odhalit.
 
 ## Reference (`frontend/src/content/references.json`)
 
 - **Reference** rodičů se jménem a rokem: dnes žádné a sekce se nezobrazují. Nevymýšlím je ani jako návrh.
 
-## Návrhy textu ke kontrole (`draft: true`)
-
-| Soubor | Co potvrdit |
-|---|---|
-| `landing.json`, `den` | **Jeden den a déšť:** starý web má jen pořadí jídel, zbytek je obecný návrh bez časů. |
-| `landing.json`, `proRodice`, `telefony` | **Telefony** a jak se rodič dovolá. |
-| `landing.json`, `proRodice`, `zdravotnik` | Léky a nemoc. |
-| `faq.json`, `telefon`, `stesk`, `dest`, `s-sebou` | Odpovědi, které starý web neobsahuje. |
-| `gallery.json`, 2026 | Deset ukázkových fotek přírody pod CC0 místo fotek z tábora (`draft: true`, popisek „Ukázka“). |
-| `privacy.md` | **Ochrana osobních údajů:** celý text, viz § Ochrana osobních údajů. |
-
-Po potvrzení stačí `draft: true` smazat.
-
-## Fakta z roku 2026 ke kontrole na rok 2027
-
-- Storno, účet a platba v `landing.json`, `proRodice`. Texty uvádějí rok 2026.
-- Variabilní symbol je rodné číslo dítěte. Přebral jsem to ze starého webu; zvaž, jestli to tak má zůstat, rodné číslo je citlivý údaj.
-- Záloha a její splatnost, pojištění, pokyny k odjezdu a seznam věcí starý web neuvádí (PRODUCT.md je chce v sekci Pro rodiče).
-
 ## Dokumenty (`frontend/src/content/documents.json`)
 
-- Dokumenty na rok 2027: posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, přihláška. Zobrazí se jen dokument s ročníkem 2027, dnes tedy žádný. Oddíl Pro média pod nimi na `/ke-stazeni/` je hotový a dokumenty nepotřebuje.
+- Dokumenty na rok 2027: posudek o zdravotní způsobilosti, bezinfekčnost, souhlas s léky, propozice, přihláška. Zobrazí se jen dokument s ročníkem 2027, dnes tedy žádný.
 
-## Nové stránky (verze 0.1, PRODUCT.md § Struktura webu)
+### Jak přidat dokument
 
-- **Texty k tématu 2027:** monolog a texty čtyř scén napíšu jako návrh, uvidíš je jen v labu. Přepíšeš je na hotovém webu. Jména postav budou v jednom souboru.
-- **O nás:** popisky vedoucích a celotáborová fotka.
-- **Fotogalerie:** výběr nejvýš asi 50 upravených fotek na akci a odkaz na kompletní sadu. Ověřím, jestli jde album na Rajčeti zamknout heslem.
-- **Kino, hudba:** kino je hotové a hraje zatím potichu. Vybereš jednu skladbu pro každý ročník tábora a jednu výchozí pro ostatní alba. Najdu kandidáty s volnou licencí z Openverse, můžeš přidat i vlastní. U každé skladby potřebuji:
-  - název,
-  - autora,
-  - adresu zdroje,
-  - licenci.
-  Skladbu uložím u nás i se zdrojem a licencí. Stažení musíš nejdřív schválit, bez toho se nic nestahuje. Hlasitost přibude do pultu v kině (ADR 0024).
-- **Pro rodiče:** jak dítě připravit na tábor. Starý web to neuvádí.
-- **Během tábora:** kdo je na táboře k zastižení, na jakém čísle a kam posílat dopisy a balíčky.
-- **Přihláška (`/prihlaska/`):** co si rodič má připravit a co se stane po odeslání přihlášky. Starý web to neuvádí. V `frontend/src/content/landing.json` (`prihlaska.pripravit`, `prihlaska.potom`) jsou návrhy od Clauda s `draft: true`: uvidíš je ve vývoji jako dva lístečky pod tlačítkem, produkce je neukáže. **Potřebuju od tebe:** řádky opravit podle toho, jak přihlašování opravdu probíhá, a u potvrzených smazat `draft`.
-- **Kontakty (`/kontakty/`):** další lidé s telefonem (zdravotnice, zástupce hlavního vedoucího), pokud mají být na webu. Dnes má telefon jen hlavní vedoucí.
+1. **Soubor ulož do `frontend/public/dokumenty/`** (složku založ) pod jménem bez diakritiky a mezer, třeba `prihlaska-2027.pdf`. Neodkazuj na starý web: s přepnutím domény soubory z WordPressu zmizí a sestavení takový odkaz odmítne.
+2. **Řádek v `documents.json`**: klíč `prihlaska-2027`, dál `nazev`, `soubor` (`/dokumenty/prihlaska-2027.pdf`), `rocnik` (2027) a `velikost` (`236 kB`). Když velikost nesedí, test řekne správnou.
+3. Přihláška má klíč vždy `prihlaska-<rok>`: podle něj ji web nabídne i na stránce Přihláška.
+4. Opravený dokument ulož pod stejným jménem, rodič dostane nový hned.
+
+### Až otevřeš přihlášky
+
+V `events/tabor-2027.json` vyplň `od`, `do`, `cena` s rokem 2027, `prihlaskaUrl` (formulář, nebo `/dokumenty/prihlaska-2027.pdf`) a změň `stav` na `prihlasky-otevreny`. Zbytek web přepne sám: tlačítka, kartu, zprávu v pruhu, dokumenty i měsíc tábora v kalendáři. Jak to bude vypadat, ukáže předem `make rehearse`: na konci vypíše příkaz, kterým si stránky kteréhokoli stavu otevřeš.
+
+### Po táboře
+
+Po posledním dni tábora web při nejbližším sestavení sám řekne, že tábor proběhl: nabídka mluví o dalším roce, stránka ročníku vede na fotky a na hlavní stránce leží karta „Tábor 2027 je za námi“. Až znáš další tábor, založ `events/tabor-2028.json` podle letošního; karta s termínem se vrátí. Album do `gallery.json` přidej, jakmile je na Rajčeti: karta pak místo „přibudou“ řekne, že fotky už jsou.
 
 ## Jak přidat fotku
 
@@ -151,17 +178,15 @@ Vybíráš ty, nic jiného se na web nedostane. Originál zůstává jen u tebe:
 
 Formáty: `.jpg`, `.jpeg`, `.png`, `.webp`, i velkými písmeny. HEIC z iPhonu převeď na `.jpg`, sestavení ti to řekne. Zapsaná fotka, která ve složce není, sestavení zastaví a zpráva řekne, kam patří.
 
-## Film na stránce ročníku 2027
-
-Třináct vět filmu je v `frontend/src/theme/2027/story.ts`. Napsal je Claude podle tvého Dopisu od Jacka a končí náborem v Tortuze; z tábora samotného neprozrazují nic. **Potřebuju od tebe:** potvrdit je, nebo přepsat. Film se na webu ukáže, až téma přestane být `draft` (`frontend/src/theme/2027/index.ts`).
-
 ## Momentky na O nás
 
 Mezi textem o táboře a týmem může ležet až šest fotek, každá v rámečku podle toho, čím vznikla: `instax`, `classic` (tisk 10 × 15), `film` (kinofilm), `phone` (telefon, hodí se fotka na výšku), `gopro`, `dslr`, `drone`. Zapisují se do `momentky` v `frontend/src/content/landing.json`: `soubor`, `alt`, případně `popisek` a `ramecek`. Dnes je tam pět ukázek s `draft: true`; produkce je neukáže. **Potřebuju od tebe:** vybrat skutečné fotky (do `media/momentky/`) a napsat k nim popisky, nebo říct, že sekci nechceš.
 
-## Články a galerie
+## Články, galerie a kino
 
 - **Fotogalerie 2023** se nepřevedla: je to 241 obrázků v úložišti WordPressu, bez textu a bez alba na Rajčeti. Než se WordPress vypne, je potřeba je odtamhle zachránit.
 - Fotogalerie 2022 je samostatná stránka starého webu a taky se nepřevedla. V `gallery.json` jsou jen roky s ověřeným albem na Rajčeti: 2024, 2025, 2026.
+- **Výběr fotek:** nejvýš asi 50 upravených na akci a odkaz na kompletní sadu. Ověřím, jestli jde album na Rajčeti zamknout heslem.
+- **Kino, hudba:** kino je hotové a hraje zatím potichu. Vybereš jednu skladbu pro každý ročník tábora a jednu výchozí pro ostatní alba. Najdu kandidáty s volnou licencí z Openverse, můžeš přidat i vlastní. U každé potřebuju název, autora, adresu zdroje a licenci; skladba bude uložená u nás. Stažení musíš nejdřív schválit. Hlasitost přibude do pultu v kině (ADR 0024).
 - `zmena-ceny` (2022) mluví o ceně 4 800 Kč. Je datovaný, ale zvaž, jestli ho na novém webu chceš.
 - Autoři článků nejsou uvedení: WEDOS.protection seznam autorů nevydal.

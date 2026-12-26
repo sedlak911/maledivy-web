@@ -1,12 +1,13 @@
-import { disc } from './cut-path';
+import { disc, pathBox } from './cut-path';
 import { lay, type CutPiece, type MotifName, type Place } from './motifs';
 
 /**
  * The picture at the head of each page (spec 2026-12-21, ADR 0037): one strip of ground across the
  * whole window and on it what the page is about, drawn from lib/motifs.ts. The ruler is 2400 wide
  * and 360 tall; a laptop shows its middle, from 480 to 1920. The words of the page lie over the
- * left half of that, so the drawing keeps to the right of 1130 and leaves only ground and a far
- * tree under them. A phone shows about a thousand units round `focus`.
+ * left half of that, so what stands in the scene keeps to the right of SCENE_FROM and leaves them
+ * only ground, hills and the wood at the far ends. A phone shows about a thousand units round
+ * `focus`.
  */
 export interface PageScene {
   /** the middle of what a phone shows, on the ruler */
@@ -18,6 +19,8 @@ export interface PageScene {
 }
 
 export const HEAD = { x: 0, y: 0, width: 2400, height: 360 } as const;
+/** nothing but ground stands left of this: there are the words (PageHead.astro) */
+export const SCENE_FROM = 1076;
 
 const band = (color: CutPiece['color'], top: number, bottom: number, shift = 0): CutPiece => ({
   color,
@@ -105,6 +108,33 @@ export const PAGE_SCENES = {
         ['teddy', at(96, [1850, 340])],
         ['torch', at(84, [1130, 344, true])],
         ['bowl', at(104, [1660, 350])],
+      ),
+    ],
+  },
+  /** Kokosy: two palms on a beach, a hammock between them, coconuts in the sand */
+  coconuts: {
+    focus: 1560,
+    back: [
+      { color: 'lagoon', d: 'M0 262Q600 254 1200 262T2400 258V330H0Z' },
+      { color: 'sea', d: 'M0 278Q500 270 1100 279T2400 274V330H0Z' },
+      ...things(['boat', at(118, [1240, 276])]),
+    ],
+    front: [
+      band('sand', 290, 352),
+      ...things(['palm', at(208, [1476, 330], [1806, 326, true])]),
+      {
+        color: 'coral',
+        d: 'M1484 178 1492 176Q1640 282 1792 172L1800 176Q1650 330 1484 178Z',
+        lift: 2,
+      },
+      {
+        color: 'moon',
+        d: 'M1546 226Q1642 276 1738 222L1744 214 1738 236Q1642 292 1544 240Z',
+        lift: 2,
+      },
+      ...things(
+        ['coconut', at(46, [1372, 344], [1592, 346], [1646, 338], [1902, 344])],
+        ['coconutHalf', at(66, [1274, 346])],
       ),
     ],
   },
@@ -218,3 +248,20 @@ export const PAGE_SCENES = {
 } as const satisfies Record<string, PageScene>;
 
 export type PageSceneName = keyof typeof PAGE_SCENES;
+
+/**
+ * Where the first thing of a scene stands, on the ruler: never left of SCENE_FROM, in most scenes a
+ * good way right of it. The words of the page have the room up to there. The ground, the hills and a
+ * road at their foot run under the words, and the wood at the far end stands outside their column.
+ * Measured shape by shape: things of one colour are one path, and two trees with a line between
+ * them would pass for a hill.
+ */
+export function sceneFrom({ back, front }: PageScene): number {
+  const starts = [...back, ...front]
+    .flatMap(({ d }) => d.split(/(?=M)/).filter(Boolean))
+    .map(pathBox)
+    .filter(({ x, y, width }) => width <= HEAD.width / 3 && y <= 280 && x + width >= 540)
+    // pathBox leaves a unit of air round the path
+    .map(({ x }) => x + 1);
+  return Math.min(...starts);
+}

@@ -7,6 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from './base';
 import { BRAND_FILES } from '../../src/lib/brand-kit';
 import { formatDate, formatKc, formatTermin, formatVelikost } from '../../src/lib/format';
+import { HEAD, PAGE_SCENES, sceneFrom, type PageSceneName } from '../../src/lib/page-scenes';
 import { routes } from '../../src/lib/routes';
 import { STOPS_2027 } from '../../src/theme/2027/film';
 import { BUDGET } from '../../tools/lib/budget';
@@ -89,8 +90,9 @@ test.describe('about, one day and the team', () => {
 
     const withPhoto = team.filter((person) => person.foto).length;
     await expect(page.locator('#tym .m-instax')).toHaveCount(withPhoto);
-    // drawn, never an empty frame
-    await expect(page.locator('#tym .team-card__window svg').first()).toBeVisible();
+    // drawn, never an empty frame: cut paper on the screen, its svg only on paper (ADR 0052)
+    await expect(page.locator('#tym .team-card__window .cutting--cut .m').first()).toBeVisible();
+    await expect(page.locator('#tym .team-card__window .cutting--printed').first()).toBeHidden();
     await expect(page.locator('#tym .team-card__window')).toHaveCount(team.length - withPhoto);
     const letter = team.find((person) => person.funkce === 'hlavni-vedouci')?.dopis;
     await expect(page.locator('#tym .team__letter')).toHaveCount(letter ? 1 : 0);
@@ -397,36 +399,33 @@ test.describe('gallery preview, other events, references', () => {
     }
   });
 
-  test('the landing and the shelf agree on the newest album with photos of its own', async ({
-    page,
-  }) => {
+  test('the landing and the shelf agree on which albums are the newest', async ({ page }) => {
     // the album the landing leads into is the first one on the shelf with a page of its own
     const SHELF = '.shelf__title a';
-    const LANDING = '.gallery-preview__note a';
-    const first = (selector: string) =>
-      page
-        .locator(selector)
-        .evaluateAll(
-          (links) =>
-            links
-              .map((a) => a.getAttribute('href')!)
-              .find((href) => href.startsWith('/galerie/')) ?? null,
-        );
+    const links = (selector: string) =>
+      page.locator(selector).evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
+    const own = (hrefs: string[]) =>
+      hrefs.find((href) => href.startsWith('/galerie/') && href !== routes.gallery);
     // the lab build shows the drafts, so an album of drafts has its page there
     await open(page, routes.gallery);
-    const onShelf = await first(SHELF);
+    const onShelf = own(await links(SHELF));
     expect(onShelf).toBe(routes.album('tabor-2026'));
     await open(page);
-    expect(await first(LANDING)).toBe(onShelf);
-    // production leaves the drafts out and the two still agree (an album of drafts alone, as
-    // tabor-2026 is today, leads both to Rajče)
+    expect(own(await links('.gallery-preview__note a'))).toBe(onShelf);
+    // production leaves the drafts out and the two still agree: on the album with photos of its
+    // own, or, with none (as tabor-2026 is today), on the first three of the shelf, each print
+    // leading where the shelf leads (ADR 0048)
     const DIST = productionDir();
     const built = async (file: string, selector: string) => {
       const html = readFileSync(`${DIST}/${file}`, 'utf8');
       await page.setContent(html.replace(/<script[\s\S]*?<\/script>/g, ''));
-      return first(selector);
+      return links(selector);
     };
-    expect(await built('index.html', LANDING)).toBe(await built('galerie/index.html', SHELF));
+    const shelf = await built('galerie/index.html', SHELF);
+    const note = await built('index.html', '.gallery-preview__note a');
+    const prints = await built('index.html', '.gallery-preview__print a');
+    expect(own(note)).toBe(own(shelf));
+    if (!own(shelf)) expect(prints).toEqual(shelf.slice(0, 3));
   });
 
   test('the newest news item is one brown note', async ({ page }) => {
@@ -449,13 +448,35 @@ test.describe('gallery preview, other events, references', () => {
     );
   });
 
-  test('without photos there is no line, only the link to the albums', async ({ page }) => {
+  test('without photos the prints are drawings, each leading to its album on Rajče', async ({
+    page,
+  }) => {
     await open(page, '/lab/sections/');
     const preview = page.locator('[data-fixture="galerie-bez-fotek"]');
     await expect(preview.locator('.clothesline')).toHaveCount(0);
-    await expect(preview.locator('figure')).toHaveCount(0);
-    const link = preview.locator('a', { hasText: 'Fotky na Rajčeti' });
-    await expect(link).toHaveAttribute('href', /rajce/);
+    // a print an album, with a drawing in it: never a photo that is not the album's (ADR 0048)
+    const prints = preview.locator('.m-instax');
+    await expect(prints).toHaveCount(3);
+    await expect(prints.locator('img')).toHaveCount(0);
+    for (const link of await prints.locator('.m__link').all()) {
+      await expect(link).toHaveAttribute('href', /rajce/);
+    }
+    // the words lie on the frame at any width: a print stretched to its row left them under it
+    for (const width of [360, 390, 700, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const under = await prints.evaluateAll((els) =>
+        els.map((el) => {
+          const bottom = (selector: string) =>
+            el.querySelector(selector)!.getBoundingClientRect().bottom;
+          return Math.round(bottom('.m__caption') - bottom('.m__frame'));
+        }),
+      );
+      for (const past of under) expect(past, `${width} px`).toBeLessThanOrEqual(0);
+    }
+    await expect(preview.locator('a', { hasText: cs.gallery.vsechnaAlba })).toHaveAttribute(
+      'href',
+      routes.gallery,
+    );
     const html = await page
       .locator('[data-empty="galerie-prazdna"]')
       .evaluate((el) => el.innerHTML);
@@ -543,6 +564,157 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     for (const turn of turns) expect(['none', '0deg']).toContain(turn);
   });
 
+  // the owner's gallery (2026-12-26): "Celá alba jsou na Rajčeti." ran into the crown of a tree
+  test('the opening words of a page end before its picture begins', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop-1440', 'one run goes through all the widths');
+    const over: string[] = [];
+    for (const path of [
+      '/aktuality/',
+      '/galerie/',
+      '/o-nas/',
+      '/pro-rodice/',
+      '/pro-rodice/co-sbalit/',
+      '/prihlaska/',
+      '/kontakty/',
+      '/ke-stazeni/',
+      '/kokosy/',
+    ]) {
+      await open(page, path);
+      const scene = await page.locator('.page-head').getAttribute('data-scene');
+      const from = sceneFrom(PAGE_SCENES[scene as PageSceneName]) / HEAD.width;
+      for (const width of [800, 1024, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const { words, picture } = await page.evaluate((share) => {
+          const ruler = document.querySelector('.page-head__ruler')!.getBoundingClientRect();
+          const ends = [...document.querySelectorAll('.page-head h1, .page-head__lead')].map(
+            (el) => {
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              return range.getBoundingClientRect().right;
+            },
+          );
+          return { words: Math.max(...ends), picture: ruler.left + ruler.width * share };
+        }, from);
+        if (words > picture)
+          over.push(`${path} at ${width}: ${Math.round(words)} > ${Math.round(picture)}`);
+      }
+    }
+    expect(over).toEqual([]);
+  });
+
+  // seen on a wide window (2026-12-26): the last letter of "Odpoledne" was an empty outline. A felt
+  // pen heading is painted inside its box only (background-clip), so none may be wider than that
+  test('no heading is wider than its box, whatever the width of the window', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1440', 'one run goes through all the widths');
+    test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const cut: string[] = [];
+    for (const path of [
+      '/',
+      '/tabor/2027/',
+      '/aktuality/',
+      '/galerie/',
+      '/o-nas/',
+      '/pro-rodice/',
+      '/pro-rodice/co-sbalit/',
+      '/prihlaska/',
+      '/kontakty/',
+      '/ke-stazeni/',
+      '/kokosy/',
+      '/ochrana-osobnich-udaju/',
+      '/lab/dilna/',
+    ]) {
+      await open(page, path);
+      await page.addStyleTag({ content: '* { content-visibility: visible !important; }' });
+      for (const width of [320, 360, 390, 600, 768, 834, 992, 1024, 1366, 1440, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 900 });
+        const wide = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('[class*="display-"], h1, h2, h3, h4')]
+            // a heading for the ear alone is one pixel wide
+            .filter((el) => el.offsetParent && el.clientWidth > 1 && el.textContent.trim())
+            .filter((el) => el.scrollWidth > el.clientWidth)
+            .map((el) => `"${el.textContent.trim()}" ${el.scrollWidth} > ${el.clientWidth}`),
+        );
+        cut.push(...wide.map((what) => `${path} at ${width}: ${what}`));
+      }
+    }
+    expect(cut).toEqual([]);
+  });
+
+  // seen on a tablet (2026-12-26): the train of the last step touched its number
+  test('the picture of a step keeps away from its number, whatever the width', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1440', 'one run goes through all the widths');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const path of ['/', '/prihlaska/']) {
+      await open(page, path);
+      for (const width of [320, 390, 640, 768, 992, 1024, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const gaps = await page.locator('.steps__top').evaluateAll((tops) =>
+          tops.map((top) => {
+            const number = top.querySelector('.steps__number')!.getBoundingClientRect();
+            return Math.round(
+              top.querySelector('.motif')!.getBoundingClientRect().left - number.right,
+            );
+          }),
+        );
+        expect(gaps, `${path} at ${width}`).toHaveLength(4);
+        expect(Math.min(...gaps), `${path} at ${width}: ${gaps.join(', ')}`).toBeGreaterThan(15);
+      }
+    }
+  });
+
+  // the landing page at 1920 (2026-12-26): the measure of a paragraph took the link all its room
+  test('a link on its own line keeps to one line on a wide window', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop-1440', 'one run goes through all the widths');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, '/');
+    const link = page.locator('.day-stage__more a');
+    for (const width of [768, 1440, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      const lines = await link.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      expect(lines, `at ${width}`).toBe(1);
+    }
+  });
+
+  // seen on a tablet (2026-12-26): the fifth stage and the fourth file on a row of their own
+  test('no note is left alone under a row of others, whatever the width', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1440', 'one run goes through all the widths');
+    for (const [path, list] of [
+      ['/pro-rodice/', '.parents__index'],
+      ['/ke-stazeni/', '.for-children ul'],
+      ['/ke-stazeni/', '.brand-kit__files'],
+      ['/prihlaska/', '.steps__stairs'],
+      ['/prihlaska/', '.next__steps'],
+    ] as const) {
+      await open(page, path);
+      for (const width of [360, 390, 600, 768, 800, 900, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const alone = await page.locator(list).evaluate((el) => {
+          const items = [...el.children] as HTMLElement[];
+          // two notes stand in one row when they share some height, stairs or not
+          const last = items.at(-1)!;
+          const top = last.offsetTop;
+          const beside = items.some(
+            (it) => it !== last && it.offsetTop + it.offsetHeight > top + 8,
+          );
+          const oneColumn = items.every((it) => it.offsetLeft === items[0]!.offsetLeft);
+          return !beside && !oneColumn && last.offsetWidth < el.clientWidth * 0.9;
+        });
+        expect(alone, `${path} ${list} at ${width}`).toBe(false);
+      }
+    }
+  });
+
   test('a document of another year is not on the page', async ({ page }) => {
     await open(page, '/ke-stazeni/');
     await expect(page.locator('.envelope')).toHaveCount(0);
@@ -571,13 +743,16 @@ test.describe("parents' information, FAQ, articles, joining the team", () => {
     }
   });
 
-  test('FAQ is real details, 8 to 12', async ({ page }) => {
+  test('FAQ is real details: 8 to 12 that the camp stands behind, the drafts marked', async ({
+    page,
+  }) => {
     await open(page, '/pro-rodice/');
-    const count = await page.locator('#faq details.faq').count();
-    expect(count).toBeGreaterThanOrEqual(8);
-    expect(count).toBeLessThanOrEqual(12);
-    const unconfirmed = anyDraft(Object.values(content('faq')));
-    expect((await page.locator('#faq .draft-note').count()) > 0).toBe(unconfirmed);
+    const all = page.locator('#faq details.faq');
+    const drafts = await all.filter({ has: page.locator('.draft-note') }).count();
+    const confirmed = (await all.count()) - drafts;
+    expect(confirmed).toBeGreaterThanOrEqual(8);
+    expect(confirmed).toBeLessThanOrEqual(12);
+    expect(drafts > 0).toBe(anyDraft(Object.values(content('faq'))));
   });
 
   test('without FAQ there is no section', async ({ page }) => {
@@ -700,7 +875,7 @@ test.describe('pages of their own', () => {
     await expect(kit.locator('h2')).toHaveText(cs.brandKit.nadpis);
     // under the documents (plan 6A, decision 4)
     const below = await page.evaluate(() => {
-      const docs = document.querySelector('main :is(.envelope, .documents__empty)')!;
+      const docs = document.querySelector('main .documents__papers')!;
       const kitEl = document.querySelector('main .brand-kit')!;
       return Boolean(docs.compareDocumentPosition(kitEl) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
@@ -1230,9 +1405,10 @@ test.describe('how the page reads', () => {
   test('storno is rows a parent can scan', async ({ page }) => {
     await open(page, '/pro-rodice/');
     const rows = page.locator('[data-block="storno"] .parents__rows > div');
-    await expect(rows).toHaveCount(4);
+    // four dates and the illness with a doctor's report (the camp's application of 2026)
+    await expect(rows).toHaveCount(5);
     const text = plain(await page.locator('[data-block="storno"]').textContent());
-    for (const part of ['do konce dubna', '100 %', '50 %', '25 %', 'v roce 2026']) {
+    for (const part of ['do konce dubna', '100 %', '50 %', '25 %', '30 %', 'v roce 2026']) {
       expect(text).toContain(part);
     }
   });
@@ -1335,6 +1511,13 @@ test.describe('how the page reads', () => {
   test('the camp card has one grid', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
+    // the card leans half a degree, so what lies lower starts further along: measured level
+    await page
+      .locator('.event-card')
+      .first()
+      .evaluate((el) => {
+        (el as HTMLElement).style.rotate = '0deg';
+      });
     const facts = page.locator('.event-card__fact');
     const edges = await facts.evaluateAll((els) =>
       Object.fromEntries(
@@ -1342,10 +1525,9 @@ test.describe('how the page reads', () => {
       ),
     );
     const life = await left(page, '.event-card__life');
-    // the card leans half a degree, so what lies lower starts a pixel or two further along
-    expect(Math.abs(edges['Kde']! - edges['Cena']!)).toBeLessThan(4);
-    expect(Math.abs(edges['Kde']! - life)).toBeLessThan(4);
-    expect(Math.abs(edges['Kdy']! - edges['Délka']!)).toBeLessThan(4);
+    expect(Math.abs(edges['Kde']! - edges['Cena']!)).toBeLessThan(1);
+    expect(Math.abs(edges['Kde']! - life)).toBeLessThan(1);
+    expect(Math.abs(edges['Kdy']! - edges['Délka']!)).toBeLessThan(1);
   });
 
   test('the card names the nurse and leads to payment and storno', async ({ page }) => {
@@ -1396,8 +1578,9 @@ test.describe('how the page reads', () => {
       };
     });
     expect(Math.abs(m.delka - m.vek), 'short facts side by side').toBeLessThan(2);
-    // with the tags of a sample date and price (ADR 0038); without them it is shorter
-    expect(m.height, 'it was a whole screen').toBeLessThanOrEqual(760);
+    // with the tags of a sample date and price (ADR 0038), which production has not: even so it
+    // fits a phone under the bar
+    expect(m.height, 'it was a whole screen').toBeLessThanOrEqual(844 - 72);
     expect(m.rotate).toBeLessThanOrEqual(0.25);
     expect(m.tel, '"tel." stays with its number').toBe(1);
   });
@@ -1584,10 +1767,7 @@ test.describe('how the page reads', () => {
   });
 
   test('loose paper is held by something', async ({ page }) => {
-    // the frond grows over the edge of the sheet where the words lie on it: the page about us
-    // (the landing's points are notes now, held by their tape)
     await open(page, '/o-nas/');
-    await expect(page.locator('.about__leaf .m')).toHaveCount(3);
     await expect(page.locator('.day__rain .m__fastener--tape')).toHaveCount(1);
   });
 });

@@ -201,6 +201,18 @@ const attrs = {
       outline-color: var(--color-focus-ring-on-dark);
     }
 
+    /* nothing to do yet (the cipher without a message): it lies on the paper and answers nobody */
+    .paper-button:disabled {
+      translate: 0 0;
+      rotate: calc(var(--tilt-sm) * var(--tilt-sign, 1));
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .paper-button:disabled > .paper-button__lift {
+      filter: var(--lift-1);
+    }
+
     /* `display` above would show a hidden button anyway */
     .paper-button[hidden] {
       display: none;

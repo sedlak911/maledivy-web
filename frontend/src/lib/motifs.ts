@@ -25,6 +25,99 @@ export interface MotifDrawing {
 const ring = (cx: number, cy: number, r: number, thick: number) =>
   `${disc(cx, cy, r)}${disc(cx, cy, r - thick)}`;
 
+/** a rectangle round its middle, turned by some degrees */
+const slab = (cx: number, cy: number, wide: number, tall: number, degrees = 0) => {
+  const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  const corner = (x: number, y: number) =>
+    `${(cx + x * cos - y * sin).toFixed(1)} ${(cy + x * sin + y * cos).toFixed(1)}`;
+  const [w, h] = [wide / 2, tall / 2];
+  return `M${corner(-w, -h)}L${corner(w, -h)} ${corner(w, h)} ${corner(-w, h)}Z`;
+};
+/** an arrow from a point on: a shaft and a head, turned by some degrees from pointing right */
+const arrow = (x: number, y: number, long: number, thick: number, degrees = 0) => {
+  const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  const at = (along: number, side: number) =>
+    `${(x + along * cos - side * sin).toFixed(1)} ${(y + along * sin + side * cos).toFixed(1)}`;
+  const [t, head] = [thick / 2, thick * 1.6];
+  return `M${at(0, -t)}L${at(long - head * 1.3, -t)} ${at(long - head * 1.3, -head)} ${at(long, 0)} ${at(long - head * 1.3, head)} ${at(long - head * 1.3, t)} ${at(0, t)}Z`;
+};
+/** the letter S (sever): beside an arrow that points to the north */
+const north = (x: number, y: number) =>
+  movePath(
+    'M10 3Q8 0 5 0 0 0 0 4 0 7 5 8 7.5 8.5 7.5 10 7.5 12 5 12 3 12 2 10L0 11.5Q1.5 14 5 14 10 14 10 10 10 6.5 5 5.8 2.5 5.3 2.5 4 2.5 2.2 5 2.2 7 2.2 8 4Z',
+    x,
+    y,
+    1.2,
+  );
+
+/**
+ * A pile of logs seen from its side: a log across, then the ends of two that lie away from us, and
+ * so on up; `narrow` is how much shorter each floor is than the one under it.
+ */
+function pile(cx: number, foot: number, half: number, narrow: number) {
+  const T = 13;
+  const across: string[] = [];
+  const bark: string[] = [];
+  const cut: string[] = [];
+  for (let floor = 0; floor < 6; floor++) {
+    const y = foot - T / 2 - floor * T;
+    const reach = half - floor * narrow;
+    if (floor % 2) across.push(slab(cx, y, reach * 2, T - 1.5, floor % 4 === 1 ? 0.7 : -0.7));
+    else
+      for (const x of [cx - reach + 11, cx + reach - 11]) {
+        bark.push(disc(x, y, T / 2 + 0.6));
+        cut.push(disc(x, y, T / 2 - 1.6));
+      }
+  }
+  return { across: across.join(''), bark: bark.join(''), cut: cut.join('') };
+}
+const PYRE = pile(60, 116, 54, 0);
+const PAGODA = pile(60, 116, 57, 5.5);
+const FIRE = 'M62 4Q66 22 80 34 94 52 84 78L78 108H40L34 80Q28 58 42 44 48 36 46 24 58 18 62 4Z';
+const FIRE_HEART = 'M62 40Q64 52 72 60 78 74 70 90L66 106H50L46 86Q46 70 54 62 60 54 62 40Z';
+/** the stones round a fire */
+const STONES =
+  'M2 114Q8 108 15 114L16 122H1ZM19 117Q27 111 34 117L35 124H18ZM38 118Q46 112 54 118L55 125H37ZM58 118Q66 112 74 118L75 125H57ZM78 118Q86 112 94 117L95 124H77ZM97 115Q105 109 112 114L114 122H97Z';
+
+/** a sheet of a map: a wood, a brook, a path */
+const MAP_SHEET: CutPiece[] = [
+  { color: 'gloss', d: 'M6 8 214 4 216 152 4 156Z' },
+  {
+    color: 'palm',
+    d: 'M118 14Q152 6 208 12L209 58Q184 72 160 60 128 58 118 14ZM12 118Q44 104 66 126 70 142 62 149L12 150Z',
+  },
+  {
+    color: 'lagoon',
+    d: 'M10 76Q50 62 84 84T150 108 212 96L213 106Q180 122 146 118T80 94 10 86Z',
+  },
+];
+/** the plate of a compass with its dial: `turn` is where its arrow points, up is 0 */
+const plate = (cx: number, cy: number, turn: number): CutPiece[] => {
+  const rad = (turn * Math.PI) / 180;
+  const along = (far: number): [number, number] => [
+    cx + far * Math.sin(rad),
+    cy - far * Math.cos(rad),
+  ];
+  const [dialX, dialY] = along(-16);
+  const [tipX, tipY] = along(18);
+  return [
+    { color: 'sea', d: slab(cx, cy, 56, 104, turn), lift: 2 },
+    { color: 'kraft', d: ring(dialX, dialY, 24, 6), evenodd: true, lift: 2 },
+    // the arrow of the plate, and the needle, which points up the page whatever the plate does: the
+    // map lies the way the land does
+    {
+      color: 'coral',
+      d: `${arrow(tipX, tipY, 28, 5, turn - 90)}M${dialX - 6} ${dialY}L${dialX} ${dialY - 17} ${dialX + 6} ${dialY}Z`,
+      lift: 2,
+    },
+    {
+      color: 'deep',
+      d: `M${dialX - 6} ${dialY}L${dialX} ${dialY + 17} ${dialX + 6} ${dialY}Z`,
+      lift: 2,
+    },
+  ];
+};
+
 export const MOTIFS = {
   /** the camp's tent: canvas over a wooden base, seen from the corner */
   tent: {
@@ -538,6 +631,279 @@ export const MOTIFS = {
       { color: 'gloss', d: 'M56 20 108 136Q56 142 3 136Z' },
       { color: 'moon', d: 'M56 20 74 57 60 138 108 136Z' },
       { color: 'deep', d: 'M56 78 72 138 42 138.5Z' },
+    ],
+  },
+  /** a coconut palm on the beach */
+  palm: {
+    width: 210,
+    height: 300,
+    pieces: [
+      {
+        color: 'palm-dark',
+        d: 'M104 98Q62 78 14 124 62 98 102 110ZM104 98Q156 92 192 146 152 108 104 110ZM104 96Q92 40 44 22 92 48 100 102Z',
+      },
+      { color: 'wood', d: 'M94 298Q112 190 97 98L113 95Q134 184 122 298Z' },
+      {
+        color: 'palm',
+        d: 'M106 98Q58 44 2 84 56 66 102 106ZM106 98Q96 24 30 4 86 34 98 104ZM106 98Q132 24 194 18 142 46 112 104ZM106 98Q168 64 208 112 154 84 108 108Z',
+      },
+      { color: 'wood', d: `${disc(96, 113, 12)}${disc(117, 116, 13)}`, lift: 2 },
+    ],
+  },
+  coconut: {
+    width: 60,
+    height: 58,
+    pieces: [
+      { color: 'wood', d: 'M30 2Q52 3 57 25 59 48 38 56 14 58 4 38 0 12 30 2Z' },
+      { color: 'logo', d: `${disc(24, 20, 3.4)}${disc(36, 19, 3.4)}${disc(31, 29, 3.4)}` },
+    ],
+  },
+  /** half a coconut: the shell, the white inside */
+  coconutHalf: {
+    width: 64,
+    height: 40,
+    pieces: [
+      { color: 'wood', d: 'M2 12Q4 38 32 39 60 38 62 12Z' },
+      { color: 'gloss', d: 'M2 12Q6 2 32 2T62 12Q56 22 32 22T2 12Z' },
+      { color: 'sky', d: 'M12 12Q16 7 32 7T52 12Q46 17 32 17T12 12Z' },
+    ],
+  },
+  /** two ropes tied into one: a reef knot */
+  knot: {
+    width: 100,
+    height: 56,
+    pieces: [
+      {
+        color: 'coral',
+        d: 'M0 14H30Q44 2 60 2 76 4 76 28T60 54Q44 54 30 42H0V34H32Q46 46 60 46 68 44 68 28T60 10Q46 10 34 22H0Z',
+      },
+      {
+        color: 'moon',
+        d: 'M100 14H70Q66 10 60 7L55 12Q62 16 66 22H100ZM100 42H70Q66 46 60 49L55 44Q62 40 66 34H100ZM40 2Q24 4 24 28T40 54L46 51 41 46Q32 44 32 28T41 10L46 5Z',
+        lift: 2,
+      },
+    ],
+  },
+  /** how a bowline is remembered: the dragon out of its pond, and the tree it goes round */
+  dragon: {
+    width: 200,
+    height: 124,
+    pieces: [
+      { color: 'wood', d: 'M144 56H160L166 116H138Z' },
+      {
+        color: 'palm',
+        d: 'M152 2Q182 0 186 26 202 42 184 58 166 74 146 64 118 66 120 42 110 20 132 12 138 2 152 2Z',
+      },
+      { color: 'sea', d: 'M2 104Q8 88 66 88T130 104Q124 122 66 122T2 104Z' },
+      {
+        color: 'sun',
+        d: 'M46 88 34 82 47 76ZM48 72 38 62 54 62ZM57 58 52 44 67 52ZM18 94 20 82 28 92Z',
+      },
+      {
+        color: 'palm-dark',
+        d: 'M46 106Q38 74 56 58 74 44 92 54 100 60 100 66L114 70Q116 78 108 80L90 80Q80 80 80 70 72 66 66 74 60 86 66 106ZM10 106Q22 82 38 106Z',
+        lift: 2,
+      },
+      { color: 'gloss', d: disc(88, 62, 4.4), lift: 2 },
+      { color: 'deep', d: disc(89, 62, 2), lift: 2 },
+    ],
+  },
+  /** a word in Morse code: dots and dashes */
+  morse: {
+    width: 96,
+    height: 56,
+    pieces: [
+      {
+        color: 'moon',
+        d: `${disc(10, 14, 7)}M26 8H58V20H26Z${disc(76, 14, 7)}M4 36H36V48H4Z${disc(54, 42, 7)}${disc(76, 42, 7)}`,
+      },
+    ],
+  },
+  eye: {
+    width: 100,
+    height: 56,
+    pieces: [
+      { color: 'gloss', d: 'M2 28Q26 2 50 2T98 28Q74 54 50 54T2 28Z' },
+      { color: 'lagoon', d: disc(50, 28, 19) },
+      { color: 'deep', d: disc(50, 28, 9) },
+      { color: 'gloss', d: disc(57, 21, 4), lift: 2 },
+    ],
+  },
+  /** the fire like a pyramid of floors, each a little shorter */
+  pagoda: {
+    width: 120,
+    height: 126,
+    pieces: [
+      { color: 'coral', d: FIRE },
+      { color: 'sun', d: FIRE_HEART },
+      { color: 'wood', d: PAGODA.across },
+      { color: 'wood', d: PAGODA.bark, lift: 2 },
+      { color: 'sand', d: PAGODA.cut, lift: 2 },
+      { color: 'kraft', d: STONES, lift: 2 },
+    ],
+  },
+  /** a square of logs of one length */
+  pyre: {
+    width: 120,
+    height: 126,
+    pieces: [
+      { color: 'coral', d: FIRE },
+      { color: 'sun', d: FIRE_HEART },
+      { color: 'wood', d: PYRE.across },
+      { color: 'wood', d: PYRE.bark, lift: 2 },
+      { color: 'sand', d: PYRE.cut, lift: 2 },
+      { color: 'kraft', d: STONES, lift: 2 },
+    ],
+  },
+  /** logs with their ends together, pushed in through the night */
+  watchFire: {
+    width: 136,
+    height: 104,
+    pieces: [
+      { color: 'wood', d: `${slab(42, 58, 52, 12, 18)}${slab(94, 58, 52, 12, -18)}` },
+      {
+        color: 'coral',
+        d: 'M69 4Q74 20 86 32 96 50 86 68 78 80 66 80 48 78 46 60 46 44 58 34 66 24 69 4Z',
+      },
+      { color: 'sun', d: 'M69 36Q72 46 78 54 80 68 70 74 56 74 56 62 58 52 69 36Z' },
+      {
+        color: 'wood',
+        d: `${slab(36, 82, 62, 14, -14)}${slab(100, 82, 62, 14, 14)}M60 74H78L81 98H57Z`,
+        lift: 2,
+      },
+      { color: 'sand', d: `${disc(8, 89, 6.5)}${disc(128, 89, 6.5)}${disc(69, 95, 8)}`, lift: 2 },
+      { color: 'kraft', d: `${disc(8, 89, 3)}${disc(128, 89, 3)}${disc(69, 95, 4)}`, lift: 2 },
+    ],
+  },
+  /** a Scots pine, its trunk red higher up, and its needles two and two */
+  pine: {
+    width: 150,
+    height: 150,
+    pieces: [
+      { color: 'wood', d: 'M42 74H54L58 148H38Z' },
+      { color: 'coral-text', d: 'M44 30H50L54 92 58 80 64 84 55 104H42L40 88 28 76 32 71 42 82Z' },
+      {
+        color: 'palm-dark',
+        d: 'M48 2Q70 0 74 14 92 20 82 34 58 40 40 36 18 40 16 26 20 10 48 2ZM20 52Q38 44 42 58 40 72 20 72 2 70 4 60 8 52 20 52ZM70 58Q92 54 94 68 90 80 72 80 54 80 54 70 58 60 70 58Z',
+      },
+      { color: 'wood', d: 'M116 128 122 126 128 150H114Z' },
+      {
+        color: 'palm',
+        d: 'M116 130Q104 82 112 34 114 34 113 36 110 84 121 128ZM118 130Q128 84 142 44 144 44 143 48 132 90 124 128Z',
+      },
+    ],
+  },
+  daisy: {
+    width: 110,
+    height: 130,
+    pieces: [
+      {
+        color: 'palm-dark',
+        d: 'M54 126Q28 100 6 108 4 122 54 128ZM54 126Q42 92 24 88 20 102 52 128ZM56 126Q82 100 104 108 106 122 56 128ZM56 126Q68 92 86 88 90 102 58 128Z',
+      },
+      { color: 'palm', d: 'M52 126Q58 92 52 52H57Q64 92 58 126Z' },
+      {
+        color: 'gloss',
+        d: 'M55 38Q46 22 50 4 55-1 60 4 64 22 55 38ZM55 38Q56 20 70 9 78 8 77 16 70 32 55 38ZM55 38Q66 24 84 24 91 28 86 34 72 42 55 38ZM55 38Q72 36 85 48 86 56 79 56 63 52 55 38ZM55 38Q68 48 69 66 64 73 58 68 50 54 55 38ZM55 38Q58 56 46 69 38 70 38 62 42 46 55 38ZM55 38Q46 52 28 54 21 51 25 44 38 36 55 38ZM55 38Q38 42 24 32 22 24 29 23 46 26 55 38ZM55 38Q40 28 38 12 42 5 48 9 56 20 55 38Z',
+        lift: 2,
+      },
+      { color: 'sun', d: disc(55, 38, 11), lift: 2 },
+    ],
+  },
+  /** a wild boar's print: two claws, two small ones behind */
+  boarTrack: {
+    width: 110,
+    height: 120,
+    pieces: [
+      { color: 'sand', d: 'M52 2Q92-1 106 34 112 74 92 104 62 124 28 114 0 96 3 54 10 10 52 2Z' },
+      {
+        color: 'wood',
+        d: 'M51 18Q32 26 30 54 32 76 48 80 53 62 51 18ZM59 18Q78 26 80 54 78 76 62 80 57 62 59 18ZM32 84Q22 86 20 98 30 104 42 94 42 86 32 84ZM78 84Q88 86 90 98 80 104 68 94 68 86 78 84Z',
+      },
+    ],
+  },
+  /** a hare's: the long hind feet land in front of the small fore ones */
+  hareTrack: {
+    width: 110,
+    height: 120,
+    pieces: [
+      { color: 'sky', d: 'M50 2Q90 0 104 36 112 78 90 106 60 124 26 112-1 92 4 48 12 8 50 2Z' },
+      {
+        color: 'lagoon',
+        d: 'M36 12Q46 14 45 32 45 52 38 56 29 54 29 34 28 14 36 12ZM71 14Q81 16 80 34 80 54 73 58 64 56 64 36 63 16 71 14ZM51 66Q59 68 58 77 57 86 51 86 44 84 44 76 45 67 51 66ZM60 92Q68 94 67 102 66 110 60 110 54 108 54 101 54 93 60 92Z',
+      },
+    ],
+  },
+  /** a stump: its rings lie closer on the side to the north */
+  stump: {
+    width: 170,
+    height: 110,
+    pieces: [
+      {
+        color: 'wood',
+        d: 'M14 34H112L118 82Q128 92 140 96 112 100 96 94 64 108 34 94 18 100 0 98 14 88 16 78Z',
+      },
+      { color: 'sand', d: 'M12 34Q14 12 63 11T114 34Q112 56 63 57T12 34Z', lift: 2 },
+      {
+        color: 'wood',
+        evenodd: true,
+        d: 'M24 34Q28 17 68 17T108 34Q104 51 68 51T24 34ZM27 34Q30 48 68 48T105 34Q102 20 68 20T27 34ZM42 34Q46 23 74 23T103 34Q100 45 74 45T42 34ZM45 34Q48 42 74 42T100 34Q98 26 74 26T45 34ZM60 34Q64 29 80 29T98 34Q96 39 80 39T60 34Z',
+        lift: 2,
+      },
+      { color: 'coral', d: `${arrow(122, 34, 30, 5)}${north(156, 26)}`, lift: 2 },
+    ],
+  },
+  /** an old church: the tower to the west, the altar to the sunrise */
+  church: {
+    width: 170,
+    height: 120,
+    pieces: [
+      { color: 'sun', d: disc(142, 74, 22) },
+      { color: 'gloss', d: 'M20 40H50V116H20ZM48 72H112V116H48ZM110 80H128Q136 98 130 116H110Z' },
+      {
+        color: 'coral-text',
+        d: 'M35 4 56 42H14ZM46 74 56 50H108L116 74ZM108 82 114 64Q130 66 134 82Z',
+        lift: 2,
+      },
+      {
+        color: 'deep',
+        d: 'M31 54H39V68H31ZM60 86Q65 78 70 86V102H60ZM80 86Q85 78 90 86V102H80ZM28 96H42V116H28Z',
+      },
+      { color: 'palm', d: 'M2 114Q60 108 168 113L168 120H2Z', lift: 2 },
+    ],
+  },
+  /** snow that stays on the shaded side of a tree */
+  snowTree: {
+    width: 170,
+    height: 120,
+    pieces: [
+      { color: 'palm', d: 'M2 104Q60 96 168 103L168 119H2Z' },
+      {
+        color: 'wood',
+        d: 'M40 2H78L82 84Q92 100 104 106 78 108 64 102 46 110 22 108 38 98 40 82Z',
+      },
+      {
+        color: 'gloss',
+        d: 'M78 42Q88 62 90 78 112 92 142 98 156 104 148 112 100 116 70 108 84 100 80 84Z',
+        lift: 2,
+      },
+      { color: 'coral', d: `${arrow(108, 46, 34, 5)}${north(148, 38)}`, lift: 2 },
+    ],
+  },
+  /** the compass laid along the edge of the map, all of it turned to the north */
+  mapNorth: {
+    width: 220,
+    height: 160,
+    pieces: [...MAP_SHEET, ...plate(33, 84, 0)],
+  },
+  /** the edge of the compass from where one stands to where one goes */
+  mapBearing: {
+    width: 220,
+    height: 160,
+    pieces: [
+      ...MAP_SHEET,
+      ...plate(118, 88, 52),
+      { color: 'wine', d: `${disc(91, 144, 6)}M179 76 176 74 186 46 210 54 189 62Z`, lift: 2 },
     ],
   },
   /** the first aid box */

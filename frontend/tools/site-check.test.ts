@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
@@ -12,10 +13,12 @@ import {
   checkInlineScripts,
   checkPageHeads,
   checkPageWeight,
+  checkScriptPolicy,
   devTraces,
   headSecrets,
   metadataKinds,
   redirectsPage,
+  missingFonts,
   themeTraces,
   unusedFonts,
 } from './site-check';
@@ -57,6 +60,26 @@ describe('checkBuiltSite: what must never reach a visitor', () => {
   it('finds a link into the lab', () => {
     const found = checkBuiltSite([page('/', '<a href="/lab/paper/">x</a>')], nothingElse);
     expect(found).toContain('/: link into the lab');
+  });
+
+  // the applications of the past years lie in WordPress, and it goes with the switch of the domain
+  it('finds a link to a file of the old site', () => {
+    const old = 'https://dt-maledivy.cz/wp-content/uploads/2027/01/prihlaska.pdf';
+    const found = (href: string) =>
+      checkBuiltSite([page('/', `<a href="${href}">x</a>`)], nothingElse);
+    expect(found(old)).toEqual([
+      `/: file of the old site ${old}, it belongs into public/dokumenty/`,
+    ]);
+    for (const href of [
+      old.replace('https:', 'http:'),
+      old.replace('https:', ''),
+      old.replace('//', '//www.'),
+      '/wp-content/uploads/2027/01/prihlaska.pdf',
+    ])
+      expect(found(href), href).toEqual([expect.stringContaining('file of the old site')]);
+    // the site's own address and another site that runs on WordPress are no business of this check
+    for (const href of ['https://dt-maledivy.cz/', 'https://example.com/wp-content/x.pdf'])
+      expect(found(href), href).toEqual([]);
   });
 
   it('finds a link to a page that was not built', () => {
@@ -449,6 +472,9 @@ describe('checkPageHeads: what a shared link and a search engine read', () => {
     expect(checkPageHeads([year], SITE, ['/tabor/2027/'])).toEqual([
       '/tabor/2027/: the organiser is not on the page',
     ]);
+    // the year's film shows no address, no phone and no camp, so its page names none (ADR 0054)
+    const film = { ...year, html: `${year.html}<p class="film__title">x</p>` };
+    expect(checkPageHeads([film], SITE, ['/tabor/2027/'])).toEqual([]);
   });
 
   it('every indexed subpage has one breadcrumb trail, the landing none', () => {
@@ -529,7 +555,9 @@ describe('checkPageHeads: what a shared link and a search engine read', () => {
     ]);
     const downloads =
       'Dokumenty k táboru 2027 ke stažení. Pro média logo, barvy a obrázky pro sociální sítě.';
-    expect(promise('/ke-stazeni/', downloads, '<div class="envelope"></div>')).toEqual([]);
+    for (const papers of ['envelope', 'envelope envelope--wide']) {
+      expect(promise('/ke-stazeni/', downloads, `<div class="${papers}"></div>`)).toEqual([]);
+    }
     expect(promise('/ke-stazeni/', downloads, '')).toEqual([
       `/ke-stazeni/: the description promises documents to download, which the page does not show: ${downloads}`,
     ]);
@@ -593,6 +621,15 @@ describe('checkEvents: an Event only for a camp with confirmed dates', () => {
     ]);
     expect(checkEvents([page('/', ''), withEvent('/tabor/2027/')], [dated])).toEqual([
       '/: its camp has confirmed dates, but the page gives no Event',
+    ]);
+  });
+
+  it("the year's film shows none of the camp's facts, so it gives no Event (ADR 0054)", () => {
+    const film = page('/tabor/2027/', '<div class="film__stage">x</div>');
+    expect(checkEvents([withEvent('/'), film], [dated])).toEqual([]);
+    const told = { ...film, html: film.html + withEvent('/').html };
+    expect(checkEvents([withEvent('/'), told], [dated])).toEqual([
+      "/tabor/2027/: an Event on the year's film, which shows none of its facts",
     ]);
   });
 });
@@ -678,6 +715,34 @@ describe('unusedFonts: no font goes out that no page asks for', () => {
   });
 });
 
+describe('missingFonts: no page goes out without the fonts it asks for', () => {
+  const asks =
+    '<style>:root{--font-face-display:"Caveat Brush-1a2b",cursive;}</style>' +
+    '<style>:root{--font-face-body:Nunito-3c4d,"Nunito fallback: Arial",sans-serif;}</style>' +
+    '<text style="font-family:var(--font-face-display,var(--font-display)), cursive">x</text>';
+  const face = (name: string) => `<style>@font-face{font-family:${name};src:url(/a.woff2)}</style>`;
+
+  // Google Fonts did not answer (tried with the network off): the build only warned and passed
+  it('a font without its @font-face fails the build, once for all the pages', () => {
+    const files = [
+      { path: 'index.html', text: asks + face('Nunito-3c4d') },
+      { path: 'kontakty/index.html', text: asks + face('Nunito-3c4d') },
+    ];
+    expect(missingFonts(files)).toEqual([
+      'Caveat Brush-1a2b: 2 page(s) ask for this font and no @font-face brings it, Google Fonts did not answer',
+    ]);
+  });
+
+  it('a page with all its fonts, one that asks for none and a stylesheet are left alone', () => {
+    const files = [
+      { path: 'index.html', text: asks + face('"Caveat Brush-1a2b"') + face('Nunito-3c4d') },
+      { path: 'tabor/index.html', text: '<meta http-equiv="refresh" content="0;url=/">' },
+      { path: '_astro/Layout.css', text: '.a{--font-face-display:none}' },
+    ];
+    expect(missingFonts(files)).toEqual([]);
+  });
+});
+
 describe('themeTraces: a theme in draft stays hidden', () => {
   const files = [{ path: '_astro/Layout.css', text: '--font-theme:"Pirata One"' }];
 
@@ -685,6 +750,21 @@ describe('themeTraces: a theme in draft stays hidden', () => {
     expect(themeTraces(files, { rok: 2027, draft: true, font: 'Pirata One' })).toEqual([
       '_astro/Layout.css: names Pirata One, the font of a theme still in draft',
     ]);
+  });
+
+  // the classes of the film say what it is made of: a child who opens the stylesheet reads the story
+  it('the film of a draft theme in a stylesheet or a script of the build fails it', () => {
+    const film = [
+      { path: '_astro/_rok_.css', text: '.film__wreck{opacity:0}' },
+      { path: '_astro/Film.js', text: 'q(".film__stage")' },
+      // a strip of film is a frame of the site's own (materials/FilmStrip.astro)
+      { path: '_astro/materials.css', text: '.m-film__rim{fill:none}' },
+    ];
+    expect(themeTraces(film, { rok: 2027, draft: true })).toEqual([
+      '_astro/_rok_.css: carries the film of a theme still in draft',
+      '_astro/Film.js: carries the film of a theme still in draft',
+    ]);
+    expect(themeTraces(film, { rok: 2027, draft: false })).toEqual([]);
   });
 
   it('a confirmed theme or one without a font has nothing to hide', () => {
@@ -782,6 +862,55 @@ describe('checkInlineScripts: what the CSP would block', () => {
   });
 });
 
+describe('checkScriptPolicy: the browser runs the head script only by its hash (code review S9)', () => {
+  const head = '!function(){document.documentElement.dataset.lighting="night"}();';
+  const hashOf = (script: string) =>
+    `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
+  const policy = (sources: string, rest = '') =>
+    `# script-src: see add_header Content-Security-Policy\nadd_header X-Frame-Options "DENY" always;\nadd_header Content-Security-Policy "default-src 'self'; script-src ${sources}; font-src 'self'${rest}" always;\n`;
+  const built = [
+    page('/', `<script>${head}</script><script type="application/ld+json">{}</script>`),
+    page(
+      '/kontakty/',
+      `<script>${head}</script><script type="module" src="/_astro/a.js"></script>`,
+    ),
+  ];
+  const LINE = 'ops/nginx/security-headers.conf:3';
+
+  it('passes when the policy lists the script the pages carry', () => {
+    expect(checkScriptPolicy(built, policy(`'self' ${hashOf(head)}`))).toEqual([]);
+  });
+
+  it('a hash of another script fails the build, with the line and both hashes', () => {
+    const stale = hashOf('the head script of last week');
+    expect(checkScriptPolicy(built, policy(`'self' ${stale}`))).toEqual([
+      `${LINE}: script-src lists ${stale}, the inline script of / and 1 more is ${hashOf(head)}: run \`make head\``,
+    ]);
+    expect(checkScriptPolicy(built.slice(1), policy("'self'"))).toEqual([
+      `${LINE}: script-src lists no hash, the inline script of /kontakty/ is ${hashOf(head)}: run \`make head\``,
+    ]);
+  });
+
+  it('counts every byte, as the browser does: one space more is another script', () => {
+    const spaced = [page('/', `<script>${head} </script>`)];
+    expect(checkScriptPolicy(spaced, policy(`'self' ${hashOf(head)}`))).toHaveLength(1);
+  });
+
+  it('a hash outside script-src lets no script run', () => {
+    const elsewhere = policy("'self'", `; style-src ${hashOf(head)}`);
+    expect(checkScriptPolicy(built, elsewhere)).toHaveLength(1);
+  });
+
+  it('a policy that is not there or says nothing of scripts fails too, or Docker would never ask', () => {
+    expect(checkScriptPolicy(built, undefined)).toEqual([
+      'ops/nginx/security-headers.conf: not there, and the build cannot tell whether the head script will run (frontend/Dockerfile copies it)',
+    ]);
+    expect(
+      checkScriptPolicy(built, '# add_header Content-Security-Policy "script-src \'self\'";\n'),
+    ).toEqual(['ops/nginx/security-headers.conf: no script-src in a Content-Security-Policy']);
+  });
+});
+
 describe('checkBuiltSite: pictures', () => {
   it('an id twice on a page is refused, once for each id', () => {
     expect(
@@ -795,6 +924,25 @@ describe('checkBuiltSite: pictures', () => {
         nothingElse,
       ),
     ).toEqual(['/: id "site-menu" twice', '/: id "a" twice']);
+  });
+
+  it('finds a text confirmed before its places were filled in', () => {
+    const text = '<p>Web běží u [hosting], záznamy držíme [doba uchování logů].</p>';
+    expect(checkBuiltSite([page('/', text)], nothingElse)).toEqual([
+      '/: a place nobody filled in, [hosting]',
+      '/: a place nobody filled in, [doba uchování logů]',
+    ]);
+    // brackets of code and of an attribute are none of a reader's business
+    const code = '<script>a[0]=[1]</script><style>i[x]{}</style><p data-x="[y]">Text</p>';
+    expect(checkBuiltSite([page('/', code)], nothingElse)).toEqual([]);
+  });
+
+  it('what lies inside a value is no attribute of the page', () => {
+    // the film of the year paints its pictures in styles: every SVG in one is a document of its own
+    const art = (n: number) =>
+      `<i id="p${n}" style="background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns='x'%3E%3Cg id='g' href='/none/'/%3E%3C/svg%3E&quot;)"></i>`;
+    expect(checkBuiltSite([page('/', art(1) + art(2))], nothingElse)).toEqual([]);
+    expect(checkBuiltSite([page('/', art(1) + art(1))], nothingElse)).toEqual(['/: id "p1" twice']);
   });
 
   it('reads attributes in single quotes and without quotes', () => {
@@ -815,6 +963,18 @@ describe('checkBuiltSite: pictures', () => {
         nothingElse,
       ),
     ).toEqual(['/: missing file /p1.webp', '/: missing file /p2.webp', '/: missing file /c.webp']);
+  });
+
+  it('an inline style names its mask in quotes written as an entity', () => {
+    const mask = (url: string) =>
+      checkBuiltSite(
+        [page('/', `<div style="--mask: url(&quot;${url}&quot;); --tilt-sign: 1">`)],
+        nothingElse,
+      );
+    expect(mask('/edges/falling-snow-near.svg')).toEqual([
+      '/: missing file /edges/falling-snow-near.svg',
+    ]);
+    expect(mask("data:image/svg+xml,%3Csvg viewBox='0 0 1 1'%3E%3C/svg%3E")).toEqual([]);
   });
 
   it('a picture the page names must be in the build', () => {

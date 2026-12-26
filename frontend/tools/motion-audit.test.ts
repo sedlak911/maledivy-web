@@ -396,7 +396,10 @@ describe('what may animate (spec § 4.8)', () => {
       ...declarations.filter((d) => /\binterpolate-size\b/.test(`${d.prop} ${d.value}`)),
     ];
     expect(uses.map((u) => u.file)).toContain('src/components/Faq.astro');
-    const open = uses.filter((u) => !supported(u.atRules)).map((u) => `${u.file}:${u.line}`);
+    // on a printed sheet every answer simply lies open (ADR 0052)
+    const open = uses
+      .filter((u) => !supported(u.atRules) && !u.atRules.includes('@media print'))
+      .map((u) => `${u.file}:${u.line}`);
     expect(open, 'outside @supports (interpolate-size: allow-keywords)').toEqual([]);
   });
 });

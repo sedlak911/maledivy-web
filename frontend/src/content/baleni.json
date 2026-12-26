@@ -1,7 +1,7 @@
 {
   "main": {
     "uvod": [
-      "Čtrnáct dní ve stanu, počasí všeho druhu. Počty berte jako rozumný základ, na táboře se dá něco i přeprat."
+      "Čtrnáct dní ve stanu u řeky, kde bývají chladné noci. Seznam je z pokynů, které jsme rodičům posílali v roce 2022."
     ],
     "hromadky": [
       {
@@ -9,26 +9,22 @@
         "nadpis": "Na spaní",
         "veci": [
           {
-            "co": "spacák, který zahřeje i kolem 5 °C"
+            "co": "spacák aspoň do −10 °C"
           },
           {
-            "co": "karimatka"
+            "co": "karimatka nebo samonafukovací matrace"
           },
           {
-            "co": "prostěradlo"
+            "co": "deka nebo prostěradlo pod karimatku"
           },
           {
-            "co": "malý polštář"
+            "co": "menší polštářek"
           },
           {
-            "co": "deka navíc"
+            "co": "pyžamo"
           },
           {
-            "co": "pyžamo",
-            "kolik": "2×"
-          },
-          {
-            "co": "teplé ponožky na spaní"
+            "co": "plyšák"
           }
         ]
       },
@@ -37,35 +33,44 @@
         "nadpis": "Oblečení",
         "veci": [
           {
+            "co": "spodní prádlo",
+            "kolik": "16×"
+          },
+          {
+            "co": "ponožky, hlavně vysoké",
+            "kolik": "16×"
+          },
+          {
             "co": "trička s krátkým rukávem",
-            "kolik": "8×"
+            "kolik": "aspoň 5×"
           },
           {
             "co": "trička s dlouhým rukávem",
-            "kolik": "2×"
+            "kolik": "aspoň 5×"
           },
           {
-            "co": "mikina nebo svetr",
-            "kolik": "3×"
+            "co": "tílka"
           },
           {
-            "co": "teplá bunda"
-          },
-          {
-            "co": "dlouhé kalhoty",
-            "kolik": "3×"
+            "co": "tepláky",
+            "kolik": "aspoň 3×"
           },
           {
             "co": "kraťasy",
-            "kolik": "3×"
+            "kolik": "aspoň 3×"
           },
           {
-            "co": "spodní prádlo",
-            "kolik": "14×"
+            "co": "teplejší mikina",
+            "kolik": "aspoň 2×"
           },
           {
-            "co": "ponožky",
-            "kolik": "14×"
+            "co": "tenčí mikina nebo svetr"
+          },
+          {
+            "co": "teplejší bunda na večer"
+          },
+          {
+            "co": "lehčí bunda"
           },
           {
             "co": "plavky"
@@ -80,10 +85,11 @@
         "nadpis": "Boty a déšť",
         "veci": [
           {
-            "co": "pevné vyšlápnuté boty na výlet"
+            "co": "tenisky",
+            "kolik": "2×"
           },
           {
-            "co": "sportovní boty"
+            "co": "pevné boty na túry"
           },
           {
             "co": "sandály nebo pantofle"
@@ -92,7 +98,7 @@
             "co": "holínky"
           },
           {
-            "co": "pořádná pláštěnka s kapucí"
+            "co": "pláštěnka do půli lýtek, nepromokavá bunda nestačí"
           }
         ]
       },
@@ -101,29 +107,35 @@
         "nadpis": "Hygiena",
         "veci": [
           {
-            "co": "kartáček, pasta a kelímek"
+            "co": "kartáček a pasta"
           },
           {
-            "co": "mýdlo a šampon"
+            "co": "šampon a sprchový gel"
           },
           {
             "co": "hřeben"
           },
           {
-            "co": "ručník",
-            "kolik": "2×"
+            "co": "ručník"
           },
           {
             "co": "osuška"
           },
           {
+            "co": "papírové kapesníky"
+          },
+          {
+            "co": "toaletní papír",
+            "kolik": "2 role"
+          },
+          {
             "co": "opalovací krém"
           },
           {
-            "co": "repelent proti klíšťatům"
+            "co": "repelent"
           },
           {
-            "co": "papírové kapesníky a toaletní papír"
+            "co": "prášek na praní a kolíčky"
           }
         ]
       },
@@ -132,19 +144,16 @@
         "nadpis": "Jídlo a pití",
         "veci": [
           {
-            "co": "ešus"
+            "co": "ešus, ne plastový"
           },
           {
-            "co": "hrnek s uchem"
+            "co": "příbor"
           },
           {
-            "co": "lžíce a lžička"
+            "co": "plecháček s uchem"
           },
           {
-            "co": "utěrka"
-          },
-          {
-            "co": "láhev na pití"
+            "co": "láhev na pití aspoň na litr"
           }
         ]
       },
@@ -153,37 +162,52 @@
         "nadpis": "Na program",
         "veci": [
           {
-            "co": "malý batoh na výlety"
+            "co": "batoh na výlety, vejde se do něj láhev, svačina a pláštěnka"
           },
           {
-            "co": "čelovka nebo baterka"
+            "co": "čelovka, je lepší než baterka do ruky"
           },
           {
             "co": "náhradní baterie"
           },
           {
-            "co": "sešit a tužka"
+            "co": "uzlovačka asi 1,5 m"
           },
           {
-            "co": "šátek"
+            "co": "šátek na zavázání očí"
           },
           {
-            "co": "bílé tričko na malování"
+            "co": "psací potřeby a zápisník"
           }
         ]
       },
       {
-        "id": "volno",
-        "nadpis": "Pro volnou chvíli",
+        "id": "dopisy",
+        "nadpis": "Na dopisy domů",
         "veci": [
           {
-            "co": "plyšák"
+            "co": "dopisní papír"
           },
           {
-            "co": "knížka nebo karty"
+            "co": "obálky s nadepsanou adresou"
           },
           {
-            "co": "obálky s adresou a známkou"
+            "co": "pohledy a známky"
+          }
+        ]
+      },
+      {
+        "id": "do-vlaku",
+        "nadpis": "Do batůžku do vlaku",
+        "veci": [
+          {
+            "co": "pití"
+          },
+          {
+            "co": "svačina"
+          },
+          {
+            "co": "pláštěnka"
           }
         ]
       },
@@ -195,30 +219,37 @@
             "co": "posudek od lékaře"
           },
           {
-            "co": "prohlášení o bezinfekčnosti"
+            "co": "potvrzení o bezinfekčnosti"
           },
           {
-            "co": "kopie kartičky pojišťovny"
+            "co": "souhlas s podáváním informací o zdravotním stavu"
           },
           {
-            "co": "léky s rozpisem dávek"
+            "co": "kartička zdravotní pojišťovny"
           },
           {
-            "co": "kapesné v obálce se jménem"
+            "co": "léky s rozpisem dávek, podepsané a v původním balení"
+          },
+          {
+            "co": "kapesné v drobných",
+            "kolik": "200 až 500 Kč"
           }
         ]
       }
     ],
     "doma": [
-      "mobil, tablet a chytré hodinky se SIM kartou",
-      "šperky a drahé oblečení",
-      "nové, neprošlápnuté boty",
-      "zásoby sladkostí a jídlo, které se zkazí",
-      "zapalovač, petardy a nože bez domluvy"
+      "mobil a jiná elektronika, není je kde nabíjet",
+      "cokoli cenného, ve stanu je vlhko a věci se ztrácejí",
+      "zásoby jídla a sladkostí, není je kde skladovat",
+      "nože bez zavírání a jiné ostré předměty",
+      "cigarety a alkohol"
+    ],
+    "zavazadlo": [
+      "Musí se vejít pod lůžko, takže naležato nejvýš 30 cm. Dobrá je i sportovní taška, velký skořepinový kufr ne.",
+      "Oblečení rozdělte do uzavíratelných sáčků a na věci, které dítě používá nejčastěji, přibalte do stanu organizér."
     ],
     "znaceni": [
-      "Podepište všechno, hlavně ešus, hrnek, láhev, spacák, mikiny a boty. Dovnitř víka kufru nalepte tenhle seznam. A balte spolu s dítětem, ať ví, co má a kde to najde."
-    ],
-    "draft": true
+      "Na zavazadlo patří jmenovka. Podepište ešus, příbor, hrnek a krabičku s léky, mladším dětem i oblečení."
+    ]
   }
 }

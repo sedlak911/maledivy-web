@@ -93,8 +93,8 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
       };
     }, NOTE);
     expect(s.bare, 'words lie on a note or the card').toEqual([]);
-    // the camp beside its card; the four points and the way on; the album and the newest news
-    expect(s.notes).toEqual([1, 5, 2]);
+    // the camp beside its card; the four points; the album and the newest news
+    expect(s.notes).toEqual([1, 4, 2]);
   });
 
   test("the notes come in the owner's order", async ({ page }) => {
@@ -163,14 +163,15 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
     await expect(heading).toHaveClass(/visually-hidden/);
     const more = page.locator('.landing-notes a', { hasText: 'Více o nás' });
     await expect(more).toHaveAttribute('href', '/o-nas/');
-    const on = await more.evaluate((a, note) => {
-      const paper = a.closest(note);
-      return {
-        brown: Boolean(paper?.classList.contains('paper-note--brown')),
-        tapes: paper?.querySelectorAll('.m__fastener').length,
-      };
+    // a line under the four on the sheet: a note of its own stood alone in its row (ADR 0048)
+    expect(await more.evaluate((a, note) => a.closest(note) === null, NOTE)).toBe(true);
+    const under = await more.evaluate((a, note) => {
+      const points = [...document.querySelectorAll(`.about ${note}`)];
+      return points.every(
+        (p) => p.getBoundingClientRect().bottom <= a.getBoundingClientRect().bottom,
+      );
     }, NOTE);
-    expect(on).toEqual({ brown: true, tapes: 0 });
+    expect(under).toBe(true);
   });
 
   test('a white note stands off the sheet by its shadow', async ({ page }) => {
@@ -313,7 +314,7 @@ test.describe('the notes on the big sheet (ADR 0016, 0017)', () => {
       }, NOTE);
       // the album's note and the news stand further apart, with the prints between: still opposite
       expect(same.album, `${width} px`).toBe(-same.news);
-      expect(same.pairs, `${width} px`).toBeGreaterThanOrEqual(4);
+      expect(same.pairs, `${width} px`).toBeGreaterThanOrEqual(3);
       expect(same.out, `${width} px`).toEqual([]);
     }
   });

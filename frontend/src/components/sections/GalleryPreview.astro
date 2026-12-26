@@ -6,15 +6,20 @@ import FieldBadge from '../drawings/FieldBadge.astro';
  * album that is follows the shelf's rule (lib/content.ts albumHasPage), and each print is the one
  * the album lays out for its photo (lib/album.ts albumPrints): the same frame and filter as on the
  * album page and the photo's own page, so the view transition morphs between equal shapes, whatever
- * frame the photo names or leaves to the album. Without such an album only the way to Rajče stays,
- * and without an album nothing at all.
+ * frame the photo names or leaves to the album.
+ *
+ * Without such an album the prints are the newest albums on Rajče: a drawing in each, the same as
+ * on the shelf (lib/shelf.ts), with the album's name on the chin, and each leads to its album
+ * (ADR 0048). Without an album at all there is nothing.
  */
 import cs from '../../i18n/cs.json';
 import { albumInput, albumPrints } from '../../lib/album';
 import { albumHasPage } from '../../lib/content';
 import { photoFor, photoTransitionName } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
+import { shelfLayout } from '../../lib/shelf';
 import '../../styles/view-transitions.css';
+import { PRINT_DRAWINGS } from '../drawings/prints';
 import DraftNote from '../DraftNote.astro';
 import Instax from '../materials/Instax.astro';
 import Note from '../Note.astro';
@@ -45,11 +50,19 @@ const prints = album
         name: photoTransitionName(album.id, slot.photo.id),
       }))
   : [];
-const rajce = albums.find((a) => a.externi)?.externi;
+const outside = album
+  ? []
+  : shelfLayout(albums)
+      .albums.slice(0, 3)
+      .flatMap(({ album: { nazev }, cover, link }) =>
+        cover.kind === 'drawing'
+          ? [{ nazev, href: link.href, Drawing: PRINT_DRAWINGS[cover.drawing] }]
+          : [],
+      );
 ---
 
-{(album || rajce) && (
-  <div class:list={['gallery-preview', { 'gallery-preview--outside': !album }]} id="galerie">
+{(album || outside.length > 0) && (
+  <div class="gallery-preview" id="galerie">
     {/* the note is glued: the three prints take the tape, with the news note beside it (DESIGN.md § Hardware) */}
     <Note
       as="section"
@@ -72,12 +85,30 @@ const rajce = albums.find((a) => a.externi)?.externi;
           {cs.gallery.prohlednout} {album.nazev}
         </a>
       )}
-      {!album && rajce && (
-        <a class="tap-link body" href={rajce}>
-          {cs.gallery.rajce}
+      {!album && (
+        <a class="tap-link body" href={routes.gallery}>
+          {cs.gallery.vsechnaAlba}
         </a>
       )}
     </Note>
+    {outside.length > 0 && (
+      <div class="gallery-preview__prints gallery-preview__prints--drawn">
+        {outside.map(({ nazev, href, Drawing }, i) => (
+          <Instax
+            alt={`${nazev}, ${cs.gallery.naRajceti}`}
+            caption={nazev}
+            fastener="tape"
+            href={href}
+            tilt="sm"
+            tiltSign={i % 2 ? 1 : -1}
+            seed={seed + 1 + i}
+            class="gallery-preview__print"
+          >
+            <Drawing slot="drawing" />
+          </Instax>
+        ))}
+      </div>
+    )}
     {prints.length > 0 && (
       <div class="gallery-preview__prints">
         {prints.map(({ photo, format, filtr, href, name }, i) => (
@@ -113,6 +144,8 @@ const rajce = albums.find((a) => a.externi)?.externi;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-xl);
+      /* a print stretched to the tallest of its row leaves its words under its frame */
+      align-items: start;
       inline-size: 100%;
     }
 
@@ -126,11 +159,21 @@ const rajce = albums.find((a) => a.externi)?.externi;
       justify-self: end;
     }
 
+    /* a drawing is read small too, so three in a row on a phone as well */
+    .gallery-preview__prints--drawn {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-s);
+    }
+
+    .gallery-preview__prints--drawn > :global(.gallery-preview__print:nth-child(even)) {
+      justify-self: stretch;
+      margin-block-start: var(--space-s);
+    }
+
     @media (min-width: 36rem) {
       .gallery-preview__prints {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--space-l);
-        align-items: start;
       }
 
       .gallery-preview__prints > :global(.gallery-preview__print) {
@@ -151,9 +194,6 @@ const rajce = albums.find((a) => a.externi)?.externi;
     }
     .gallery-preview__title span {
       inline-size: 4rem;
-    }
-    .gallery-preview--outside :global(.gallery-preview__note) {
-      inline-size: 100%;
     }
   }
 </style>

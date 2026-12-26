@@ -21,6 +21,11 @@ export function formatDate(iso: string): string {
   return `${day}. ${month}. ${year}`;
 }
 
+/** the month of a date, as a heading says it: "Červenec" */
+export function formatMonth(iso: string): string {
+  return cs.format.mesice[parts(iso).month! - 1]!;
+}
+
 export function formatTermin(od?: string, do_?: string): string {
   if (!od || !do_) return cs.format.terminUpresnime;
   if (od === do_) return formatDate(od);
@@ -66,6 +71,12 @@ export function fill(template: string, values: Record<string, string | number>):
 export function formatVelikost(bytes: number): string {
   if (bytes < 999_500) return `${Math.max(1, Math.round(bytes / 1000))} kB`;
   return `${String(Math.round(bytes / 100_000) / 10).replace('.', ',')} MB`;
+}
+
+/** what a link downloads: "PDF, 236 kB"; an address that names no kind says the size alone */
+export function formatSoubor(soubor: string, velikost: string): string {
+  const kind = /\.(pdf|docx?|odt)(?:[?#]|$)/i.exec(soubor)?.[1];
+  return kind ? `${kind.toUpperCase()}, ${velikost}` : velikost;
 }
 
 /** the number as it is dialled from abroad: with the Czech code unless it brings its own */

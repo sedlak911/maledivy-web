@@ -52,6 +52,32 @@ test('a year opens with a strip of its own, and one kind of news alone has none'
   await expect(news.locator('.board__year').first()).toBeVisible();
 });
 
+test('no year leaves half of the board bare', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/aktuality/');
+  const rows = () =>
+    page
+      .locator('.board:has(.board__filter)')
+      .first()
+      .evaluate((board) => {
+        const grid = board.querySelector('.board__grid')!.getBoundingClientRect();
+        const lines = new Map<number, number>();
+        for (const el of board.querySelectorAll<HTMLElement>('.board__item')) {
+          if (!el.offsetParent) continue;
+          lines.set(el.offsetTop, (lines.get(el.offsetTop) ?? 0) + el.offsetWidth);
+        }
+        return [...lines.values()].map((width) => width / grid.width);
+      });
+  // one piece over the whole row, or two with the gap between them
+  const all = await rows();
+  expect(all.length).toBeGreaterThan(3);
+  for (const share of all) expect(share).toBeGreaterThan(0.9);
+  // one kind alone has no years: its pieces pair up again, and only the last may be odd
+  await page.locator('.board__filter input[value="akce"]').first().check({ force: true });
+  const kind = await rows();
+  for (const share of kind.slice(0, -1)) expect(share).toBeGreaterThan(0.9);
+});
+
 test('a draft pile carries the mark of a draft', async ({ page }) => {
   await open(page);
   const piles = page.locator('#hromadky .board-prints');

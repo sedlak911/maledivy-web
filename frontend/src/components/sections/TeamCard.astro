@@ -49,6 +49,7 @@ const seed = 1200 + person.poradi * 20;
           seed={seed + 1}
           onLift={1}
           small={!big}
+          printed
         />
       </div>
       <p class="note team-card__name">{person.jmeno}</p>
@@ -93,6 +94,14 @@ const seed = 1200 + person.poradi * 20;
     .team-card__role {
       color: var(--color-text-muted);
       text-align: center;
+    }
+
+    /* five in a row on a sheet: a surname has to fit under its face */
+    @media print {
+      .team-card .team-card__name {
+        font-size: 1.15rem;
+        line-height: 1.2;
+      }
     }
   }
 </style>

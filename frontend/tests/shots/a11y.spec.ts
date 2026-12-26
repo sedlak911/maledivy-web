@@ -8,6 +8,8 @@ const album = 'tabor-2026';
 const paths = [
   routes.home,
   routes.parents,
+  routes.packing,
+  routes.coconuts,
   routes.contacts,
   routes.about,
   routes.registration,

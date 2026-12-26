@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import {
   articleSchema,
+  coconutsSchema,
   documentSchema,
   eventSchema,
   faqSchema,
@@ -34,6 +35,7 @@ export const collections = {
   site: defineCollection({ loader: json('site'), schema: siteSchema }),
   landing: defineCollection({ loader: json('landing'), schema: landingSchema }),
   packing: defineCollection({ loader: json('baleni'), schema: packingSchema }),
+  coconuts: defineCollection({ loader: json('kokosy'), schema: coconutsSchema }),
   /** one page of Markdown, its entry `privacy` */
   privacy: defineCollection({
     loader: glob({ pattern: 'privacy.md', base: 'src/content' }),

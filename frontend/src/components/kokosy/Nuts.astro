@@ -1,0 +1,254 @@
+---
+/**
+ * The ten coconuts (/kokosy/, ADR 0050): each a nut of paper with its picture, a box to tick and,
+ * where the camp has cards for it, the way to the training. A ticked one is cracked open. The page
+ * is whole without a script; scripts/kokosy.ts keeps the ticks in this browser and counts them.
+ */
+import cs from '../../i18n/cs.json';
+import { fill } from '../../lib/format';
+import type { MotifName } from '../../lib/motifs';
+import type { CoconutsData } from '../../lib/schemas';
+import Paper from '../materials/Paper.astro';
+import { sharedCuts } from '../materials/shapes';
+import PaperButton from '../PaperButton.astro';
+import Motif from '../props/Motif.astro';
+import '../ink-check.css';
+
+interface Props {
+  kokosy: CoconutsData['kokosy'];
+  seed: number;
+}
+
+const { kokosy, seed } = Astro.props;
+const t = cs.kokosy;
+/** decoration: what the test is, the camp tells on the spot */
+const PICTURE: Record<string, MotifName> = {
+  obratnosti: 'ball',
+  presnosti: 'target',
+  zalesactvi: 'campfire',
+  orientace: 'compass',
+  mlceni: 'moon',
+  'prvni-pomoci': 'firstAid',
+  sifer: 'morse',
+  uzlu: 'knot',
+  smyslu: 'eye',
+  odvahy: 'heart',
+};
+const pictureOf = (id: string) => {
+  const motif = PICTURE[id];
+  if (!motif) throw new Error(`Nuts: no picture for the coconut "${id}"`);
+  return motif;
+};
+---
+
+<section class="nuts" aria-labelledby="deset">
+  <div class="nuts__head">
+    <h2 class="display-md" id="deset">
+      {t.deset}
+    </h2>
+    {/* only the script shows this: without it nobody counts */}
+    <div class="nuts__score" data-nuts-bar hidden>
+      <p class="note" data-nuts-state={t.stav} data-nuts-all={t.hotovo} aria-live="polite">
+        {fill(t.stav, { n: 0, celkem: kokosy.length })}
+      </p>
+      <PaperButton class="nuts__clear" type="button" variant="secondary" seed={seed + 30}>
+        {t.znovu}
+      </PaperButton>
+    </div>
+  </div>
+  <ul class="nuts__row" style={sharedCuts('coconut')}>
+    {kokosy.map(({ id, nazev, trenink }, i) => (
+      <li class="nut">
+        <div class="nut__picture" aria-hidden="true">
+          <Paper
+            shape="coconut"
+            shared
+            color="wood"
+            lift={2}
+            tilt="md"
+            tiltSign={i % 2 ? 1 : -1}
+            seed={seed + i}
+          />
+          <Motif name={pictureOf(id)} fit={[4.6, 3.9]} seed={seed + 40 + i} onLift={2} />
+          <svg class="nut__open" viewBox="0 0 100 100">
+            <path
+              class="nut__flesh"
+              d="M50 9Q80 8 90 32 97 60 77 81 52 96 27 84 6 66 10 38 20 12 50 9Z"
+            />
+            <path
+              class="nut__water"
+              d="M50 24Q70 22 77 39 82 58 68 71 50 80 33 72 19 60 23 41 31 25 50 24Z"
+            />
+            <path class="nut__tick" d="M29 51 38 44 47 57 68 27 77 33 48 74Z" />
+          </svg>
+        </div>
+        <h3 class="nut__name" id={`kokos-${id}`}>
+          {nazev}
+        </h3>
+        <label class="nut__can">
+          <input
+            class="ink-check"
+            type="checkbox"
+            name={id}
+            autocomplete="off"
+            aria-labelledby={`umim-${id} kokos-${id}`}
+          />
+          <span class="body" id={`umim-${id}`}>
+            {t.umim}
+          </span>
+        </label>
+        {trenink && (
+          <a class="tap-link body" href={`#${trenink}`}>
+            {t.trenovat} <span class="visually-hidden">{nazev}</span>
+          </a>
+        )}
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  @layer components {
+    .nuts {
+      display: grid;
+      gap: var(--space-l);
+    }
+
+    .nuts__head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-s) var(--space-xl);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nuts__score {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-l);
+      align-items: center;
+      color: var(--color-heading);
+    }
+
+    /* its place is kept until the script comes, as over the packing list */
+    .nuts__score[hidden] {
+      visibility: hidden;
+    }
+
+    @media (scripting: none) {
+      .nuts__score[hidden] {
+        display: none;
+      }
+    }
+
+    .nuts__row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(9rem, 42%), 1fr));
+      gap: var(--space-l) var(--space-m);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    @media (min-width: 62rem) {
+      .nuts__row {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      /* they fell from a palm, nobody lined them up */
+      .nut:nth-child(even) {
+        translate: 0 1.25rem;
+      }
+    }
+
+    .nut {
+      display: grid;
+      align-content: start;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .nut__picture {
+      position: relative;
+      display: grid;
+      grid-template: 100% / 100%;
+      place-items: center;
+      inline-size: 7.25rem;
+      aspect-ratio: 1;
+      margin-block-end: var(--space-xs);
+    }
+
+    .nut__picture > :global(*) {
+      grid-area: 1 / 1;
+    }
+
+    /* the nut fills 62 % of the box its outline is drawn in (assets/shapes/coconut.svg) */
+    .nut__picture > :global(.m) {
+      inline-size: 158%;
+    }
+
+    /* cracked open: the white of the nut lies over its picture, only the brown rim stays */
+    .nut__open {
+      position: relative;
+      inline-size: 100%;
+      opacity: 0;
+      transition: opacity var(--dur-fast) var(--ease-out);
+    }
+
+    .nut:has(:checked) .nut__open {
+      opacity: 1;
+    }
+
+    .nut__flesh {
+      fill: var(--paper-gloss);
+    }
+
+    .nut__water {
+      fill: var(--paper-sky);
+    }
+
+    .nut__tick {
+      fill: var(--paper-coral);
+    }
+
+    .nut__name {
+      font-family: var(--font-face-note, var(--font-note)), cursive;
+      font-size: var(--text-note);
+      font-weight: var(--font-weight-note);
+      line-height: 1.15;
+      color: var(--color-heading);
+    }
+
+    .nut__can {
+      display: inline-flex;
+      gap: var(--space-xs);
+      align-items: center;
+      min-block-size: 44px;
+      padding-inline: var(--space-xs);
+      cursor: pointer;
+    }
+
+    @media print {
+      .nuts__score,
+      .nut .tap-link {
+        display: none;
+      }
+
+      .nuts__row {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      /* the shell is what its picture is drawn for: a white moon on white paper is no moon. A plain
+         disc: Safari does not print the mask the shell is cut with */
+      .nut__picture {
+        border-radius: var(--rounded-pill);
+        background-color: var(--paper-wood);
+        print-color-adjust: exact;
+      }
+
+      .nut__picture > :global(.m) {
+        display: none;
+      }
+    }
+  }
+</style>

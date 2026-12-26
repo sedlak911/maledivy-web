@@ -83,12 +83,14 @@
 
   /* the big sheet (ADR 0016, DESIGN.md § Paper & Texture, Velký list): one cream recycled paper
      under all of a page. The wrapper round the content carries the same paper: on the page with a
-     hero it slides over the scene and has to be the same sheet */
+     hero it slides over the scene and has to be the same sheet. The colour lies in tiles as the
+     texture does: one as tall as the page Chromium paints whole for every tile of the screen as
+     soon as the page's height is not a whole number of pixels (ADR 0053) */
   body,
   .page-sheet {
     background-color: var(--paper-cream);
     background-image: var(--sheet-paper);
-    background-size: auto, var(--tex-size);
+    background-size: var(--tex-size) var(--tex-size);
     background-blend-mode: normal, var(--tex-blend);
   }
 
@@ -237,15 +239,17 @@
 
   /* headings read on dark paper; a light piece lying on it is back to the ink (its own .on-dark
      says otherwise, and the paper under a rip is the dark paper itself) */
-  .on-dark {
-    --color-heading: var(--color-on-dark);
-    --color-link: var(--color-on-dark);
-    --color-focus-ring: var(--color-focus-ring-on-dark);
-    --wave-1: var(--edge-underline-on-dark-1);
-    --wave-2: var(--edge-underline-on-dark-2);
-    --wave-3: var(--edge-underline-on-dark-3);
+  @media screen {
+    .on-dark {
+      --color-heading: var(--color-on-dark);
+      --color-link: var(--color-on-dark);
+      --color-focus-ring: var(--color-focus-ring-on-dark);
+      --wave-1: var(--edge-underline-on-dark-1);
+      --wave-2: var(--edge-underline-on-dark-2);
+      --wave-3: var(--edge-underline-on-dark-3);
 
-    color: var(--color-on-dark);
+      color: var(--color-on-dark);
+    }
   }
 
   .on-dark .m:not(.on-dark, .rip__under) {
@@ -266,10 +270,12 @@
   }
 
   /* the night has no dark ink to spare for a baked underline, on any paper */
-  html[data-lighting='night'] .on-dark .m:not(.on-dark, .rip__under) {
-    --wave-1: var(--edge-underline-on-dark-1);
-    --wave-2: var(--edge-underline-on-dark-2);
-    --wave-3: var(--edge-underline-on-dark-3);
+  @media screen {
+    html[data-lighting='night'] .on-dark .m:not(.on-dark, .rip__under) {
+      --wave-1: var(--edge-underline-on-dark-1);
+      --wave-2: var(--edge-underline-on-dark-2);
+      --wave-3: var(--edge-underline-on-dark-3);
+    }
   }
 
   /* typographic roles (DESIGN.md § Typography) */

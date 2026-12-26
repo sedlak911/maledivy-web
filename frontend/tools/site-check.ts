@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import cs from '../src/i18n/cs.json';
 import { mainEvent } from '../src/lib/content';
@@ -62,13 +63,47 @@ export function unusedFonts(fonts: string[], files: { path: string; text: string
     .map((font) => `${font}: a font no page asks for`);
 }
 
+/**
+ * The other way round, for every build too. Google Fonts not answering is only a warning to Astro:
+ * the pages go on naming their fonts, no @font-face brings them and the whole site is in Arial (tried
+ * with the network off, 2026-12-26). The night build stops instead and yesterday's site runs on.
+ */
+export function missingFonts(files: { path: string; text: string }[]): string[] {
+  const plain = (name: string) => name.trim().replace(/^["']|["']$/g, '');
+  const missing = new Map<string, number>();
+  for (const { text } of files.filter(({ path }) => path.endsWith('.html'))) {
+    const faces = text.matchAll(/@font-face\s*\{[^}]*?font-family:\s*("[^"]*"|[^;}]+)/g);
+    const brought = new Set([...faces].map(([, name = '']) => plain(name)));
+    for (const [, name = ''] of text.matchAll(/--font-face-[\w-]+:\s*("[^"]*"|[^,;}]+)/g)) {
+      const font = plain(name);
+      if (!brought.has(font)) missing.set(font, (missing.get(font) ?? 0) + 1);
+    }
+  }
+  return [...missing].map(
+    ([font, pages]) =>
+      `${font}: ${pages} page(s) ask for this font and no @font-face brings it, Google Fonts did not answer`,
+  );
+}
+
+/**
+ * The classes of a year's film (theme/<year>/Film.astro, scripts/film.ts) name its pieces; those of
+ * the frame that is a strip of film start with m- (materials/FilmStrip.astro).
+ */
+const FILM_TRACE = /(?<![\w-])film__/;
+
+/** the page of a year whose theme is out: the film and nothing of the camp's facts (ADR 0054) */
+const isFilm = ({ html }: BuiltPage) => FILM_TRACE.test(html);
+
 /** The year's theme is a secret for the children until it is revealed (theme/current.ts). */
 export function themeTraces(files: { path: string; text: string }[], theme: YearTheme): string[] {
   const { draft, font } = theme;
-  if (!draft || !font) return [];
-  return files
-    .filter(({ text }) => text.includes(font))
-    .map(({ path }) => `${path}: names ${font}, the font of a theme still in draft`);
+  if (!draft) return [];
+  return files.flatMap(({ path, text }) => [
+    ...(font && text.includes(font)
+      ? [`${path}: names ${font}, the font of a theme still in draft`]
+      : []),
+    ...(FILM_TRACE.test(text) ? [`${path}: carries the film of a theme still in draft`] : []),
+  ]);
 }
 
 /**
@@ -82,14 +117,32 @@ export function checkBuiltImages(images: BuiltImage[], originals: Set<string>): 
   ]);
 }
 
-/** the values of an attribute in source order: in double quotes, in single quotes or bare (`name=value` up to a space or `>`) */
-const attribute = (html: string, name: string) =>
-  [
-    ...html.matchAll(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'g')),
-  ].map((m) => m[1] ?? m[2] ?? m[3]!);
-
 /** a tag as it opens, a `>` inside a quoted value does not end it */
 const START_TAG = /<[a-z][a-z0-9-]*(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+
+/** one attribute of a tag: in double quotes, in single quotes or bare (`name=value` up to a space or `>`) */
+const ATTRIBUTE = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
+
+/**
+ * The values of an attribute in source order. Read tag by tag and value by value: an `id` inside an
+ * SVG that a `style` paints belongs to that picture, not to the page.
+ */
+const attribute = (html: string, name: string) =>
+  [...html.matchAll(START_TAG)].flatMap(([tag]) =>
+    [...tag.matchAll(ATTRIBUTE)]
+      .filter(([, key]) => key === name)
+      .map((m) => m[2] ?? m[3] ?? m[4]!),
+  );
+
+/** what a page says: no scripts, styles or drawings, a tag for a line's end */
+export const textOf = (html: string) =>
+  html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1\s*>/gi, '').replace(START_TAG, '\n');
+
+/** the inline scripts of a page, byte for byte: neither a file with `src` nor a block of data */
+const inlineScripts = (html: string) =>
+  [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(([, attrs]) => !/\ssrc\s*=|type="application\/ld\+json"/i.test(attrs!))
+    .map(([, , body]) => body!);
 
 /**
  * The CSP lets one inline script through, the hashed one of the head (ADR 0005, 0008, 0020): any other
@@ -98,13 +151,8 @@ const START_TAG = /<[a-z][a-z0-9-]*(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
  */
 export function checkInlineScripts(pages: BuiltPage[], headScript: string): string[] {
   return pages.flatMap(({ path, html }) => [
-    ...[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-      .filter(
-        ([, attrs, body]) =>
-          !/\ssrc\s*=/i.test(attrs!) &&
-          !/type="application\/ld\+json"/i.test(attrs!) &&
-          body!.trim() !== headScript.trim(),
-      )
+    ...inlineScripts(html)
+      .filter((body) => body.trim() !== headScript.trim())
       .map(() => `${path}: an inline script the CSP will block`),
     ...[...html.matchAll(START_TAG)].flatMap(([tag]) => [
       ...[...tag.matchAll(/\s(on[a-z]+)\s*=/gi)].map(
@@ -116,6 +164,46 @@ export function checkInlineScripts(pages: BuiltPage[], headScript: string): stri
     ]),
   ]);
 }
+
+/** The headers nginx sends every page with; the Dockerfile copies the file into the build stage. */
+const POLICY = 'ops/nginx/security-headers.conf';
+
+/**
+ * A browser runs that script only when `script-src` names the hash of exactly its bytes. With another
+ * one the site goes out without its night, its season and its intro, and no server says a word
+ * (code review S9). So every production build compares the finished pages with the policy they will
+ * be sent with, and a build that cannot read the policy fails as well.
+ */
+export function checkScriptPolicy(pages: BuiltPage[], policy: string | undefined): string[] {
+  if (policy === undefined) {
+    return [
+      `${POLICY}: not there, and the build cannot tell whether the head script will run (frontend/Dockerfile copies it)`,
+    ];
+  }
+  const lines = policy.split('\n');
+  const at = lines.findIndex((line) => /^\s*add_header\s+Content-Security-Policy\s/.test(line));
+  const sources = /\bscript-src\s([^;"]*)/.exec(lines[at] ?? '')?.[1];
+  if (sources === undefined) return [`${POLICY}: no script-src in a Content-Security-Policy`];
+
+  const listed: string[] = sources.match(/'sha256-[^']+'/g) ?? [];
+  const blocked = new Map<string, string[]>();
+  for (const { path, html } of pages) {
+    for (const script of new Set(inlineScripts(html))) {
+      const hash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
+      if (!listed.includes(hash)) blocked.set(hash, [...(blocked.get(hash) ?? []), path]);
+    }
+  }
+  return [...blocked].map(([hash, [first, ...more]]) => {
+    const where = more.length > 0 ? `${first} and ${more.length} more` : first;
+    return `${POLICY}:${at + 1}: script-src lists ${listed.join(' ') || 'no hash'}, the inline script of ${where} is ${hash}: run \`make head\``;
+  });
+}
+
+/**
+ * A file of the old WordPress. It goes with it: once the domain leads here, ops/redirects.map sends
+ * a document of the old site to a page, so the link would bring a parent back to where they were.
+ */
+const OLD_SITE_FILE = /^(?:https?:)?\/\/(?:www\.)?dt-maledivy\.cz\/wp-|^\/wp-/i;
 
 export function checkBuiltSite(
   pages: BuiltPage[],
@@ -136,9 +224,17 @@ export function checkBuiltSite(
     if (/sample-(instax|drone|gopro|phone)/.test(html)) problems.push(`${path}: sample picture`);
     if (html.includes('data-theme-sample')) problems.push(`${path}: sample theme`);
 
+    // a draft confirmed before its [places] were filled (docs/obsah-chybi.md § Ochrana osobních údajů)
+    for (const place of new Set(textOf(html).match(/\[[^\]\n]+\]/g) ?? []))
+      problems.push(`${path}: a place nobody filled in, ${place}`);
+
     for (const href of new Set(attribute(html, 'href'))) {
       if (href.startsWith('/lab/')) {
         problems.push(`${path}: link into the lab`);
+        continue;
+      }
+      if (OLD_SITE_FILE.test(href)) {
+        problems.push(`${path}: file of the old site ${href}, it belongs into public/dokumenty/`);
         continue;
       }
       if (href !== '' && !href.startsWith('/') && !href.startsWith('#')) continue;
@@ -159,8 +255,13 @@ export function checkBuiltSite(
       ...attribute(html, 'imagesrcset').flatMap((set) =>
         set.split(',').map((candidate) => candidate.trim().split(/\s+/)[0]!),
       ),
+      // Astro writes a quote inside an attribute as an entity
       ...attribute(html, 'style').flatMap((style) =>
-        [...style.matchAll(/url\(\s*['"]?([^'")]+?)['"]?\s*\)/g)].map((m) => m[1]!),
+        [
+          ...style
+            .replace(/&quot;|&#0*3[49];/g, "'")
+            .matchAll(/url\(\s*['"]?([^'")]+?)['"]?\s*\)/g),
+        ].map((m) => m[1]!),
       ),
       ...attribute(html, 'srcset').flatMap((set) =>
         set.split(',').map((candidate) => candidate.trim().split(/\s+/)[0]!),
@@ -216,14 +317,14 @@ const LEFTOVERS: [RegExp, string][] = [
 ];
 
 /** plan 6B, decision 3: the clauses of a description that hang on a part of their page */
-const PROMISES = [
+export const PROMISES = [
   { path: routes.about, says: /jeden den/i, shows: /<section[^>]* id="?den"?/, what: 'one day' },
   { path: routes.about, says: /zdravotnic/i, shows: />Zdravotnice</, what: 'the nurse' },
-  { path: routes.contacts, says: /dopis/i, shows: /class="letter"/, what: 'a letter' },
+  { path: routes.contacts, says: /dopis/i, shows: /class="letter[\s"]/, what: 'a letter' },
   {
     path: routes.downloads,
     says: /ke stažení/i,
-    shows: /class="envelope"/,
+    shows: /class="envelope[\s"]/,
     what: 'documents to download',
   },
 ];
@@ -419,7 +520,8 @@ export function checkPageHeads(pages: BuiltPage[], site: string, sitemap: string
         if (other) flag(`the same description as ${other}`);
         else descriptions.set(description, path);
       }
-      if ((path === routes.home || YEAR_PAGE.test(path)) && organisers.size === 0) {
+      const camp = path === routes.home || (YEAR_PAGE.test(path) && !isFilm({ path, html }));
+      if (camp && organisers.size === 0) {
         flag('the organiser is not on the page');
       }
       trailProblems(path, html, items, canonical, site, sitemap).forEach(flag);
@@ -486,7 +588,7 @@ export interface Camp {
 /**
  * A search result must not promise a camp that has no date yet (ADR 0027): an Event goes out only
  * for a camp whose dates are confirmed and that is no draft, on the landing and on its year's page;
- * such a camp's landing and year page both give it.
+ * such a camp's landing and year page both give it. A year's film shows no date, so it gives none.
  */
 export function checkEvents(pages: BuiltPage[], camps: Camp[], today?: string): string[] {
   // the camp the landing shows (mainEvent); a content file without kind or state counts as a plan
@@ -500,6 +602,9 @@ export function checkEvents(pages: BuiltPage[], camps: Camp[], today?: string): 
   const events = (html: string) => itemsOf(html).filter((item) => item['@type'] === 'Event');
   const problems = pages.flatMap(({ path, html }) =>
     events(html).flatMap((event) => {
+      if (isFilm({ path, html })) {
+        return [`${path}: an Event on the year's film, which shows none of its facts`];
+      }
       const camp = confirmed.find(
         (camp) => camp.od === event.startDate && camp.do === event.endDate,
       );
@@ -522,7 +627,7 @@ export function checkEvents(pages: BuiltPage[], camps: Camp[], today?: string): 
       ? [routes.home, routes.year(camp.rok)]
       : [routes.year(camp.rok)]) {
       const page = pages.find(({ path }) => path === shown);
-      if (page && events(page.html).length === 0) {
+      if (page && !isFilm(page) && events(page.html).length === 0) {
         problems.push(`${page.path}: its camp has confirmed dates, but the page gives no Event`);
       }
     }

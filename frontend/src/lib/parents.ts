@@ -37,6 +37,7 @@ export const BLOCK_MOTIFS: Record<string, MotifName> = {
   nemoc: 'thermometer',
   vyzvednuti: 'train',
   kliste: 'tick',
+  fotky: 'camera',
   ztraty: 'tshirt',
   potvrzeni: 'form',
 };

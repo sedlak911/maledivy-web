@@ -73,6 +73,7 @@ export const TOKEN_GROUPS = [
   'cinema',
   'picture',
   'print',
+  'cipher',
 ];
 
 export default {

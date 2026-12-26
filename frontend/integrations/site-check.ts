@@ -5,8 +5,9 @@
  * a draft in a meta tag or an Event of a camp without dates. These read the pages this build has
  * just written, so `make check` and `make merge` hold them. A build with the lab on has all of
  * these on purpose, but no build at all may hand out a photo's EXIF, an original from media/, the
- * dev panel or a font no page asks for; a production build also never names the font of a theme
- * still in draft.
+ * dev panel or a font no page asks for, nor pages without the fonts they ask for; a production build
+ * also never names the font of a theme still in draft or carries its film, and never goes out with a
+ * head script its CSP would block.
  * The flag is read from the process, not from a `.env` file, so a `.env` that turns drafts on in a
  * production build fails here rather than publishing them.
  */
@@ -30,9 +31,11 @@ import {
   checkInlineScripts,
   checkPageHeads,
   checkPageWeight,
+  checkScriptPolicy,
   devTraces,
   headSecrets,
   metadataKinds,
+  missingFonts,
   redirectsPage,
   themeTraces,
   unusedFonts,
@@ -91,6 +94,7 @@ export default function siteCheck(): AstroIntegration {
   let content = '';
   let site = '';
   let headScript = '';
+  let policy: string | undefined;
   return {
     name: 'site-check',
     hooks: {
@@ -100,6 +104,8 @@ export default function siteCheck(): AstroIntegration {
         content = fileURLToPath(new URL('src/content/', config.root));
         site = config.site ?? '';
         headScript = readFileSync(new URL('src/scripts/head.inline.js', config.root), 'utf8');
+        const headers = new URL('../ops/nginx/security-headers.conf', config.root);
+        policy = existsSync(headers) ? readFileSync(headers, 'utf8') : undefined;
       },
       'astro:build:done': async ({ dir, pages, logger }) => {
         const root = fileURLToPath(dir);
@@ -116,7 +122,7 @@ export default function siteCheck(): AstroIntegration {
           text: readFileSync(file, 'utf8'),
         }));
         const fonts = filesIn(root, FONT).map((file) => file.slice(root.length));
-        fail([...devTraces(texts), ...unusedFonts(fonts, texts)]);
+        fail([...devTraces(texts), ...unusedFonts(fonts, texts), ...missingFonts(texts)]);
 
         if (isLabEnabled(process.env.LAB_ENABLED)) return;
         const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
@@ -126,12 +132,13 @@ export default function siteCheck(): AstroIntegration {
           if (!isFile(file)) return [];
           return [{ path: `/${pathname.replace(/^\/+/, '')}`, html: readFileSync(file, 'utf8') }];
         });
-        // the image of the Dockerfile's build stage has only frontend/
+        // the build stage of the Dockerfile has frontend/ and the CSP, not the old addresses
         const moved = existsSync(redirects) ? [redirectsPage(readFileSync(redirects, 'utf8'))] : [];
         const sitemap = sitemapPaths(readFileSync(join(root, 'sitemap.xml'), 'utf8'));
         fail([
           ...checkBuiltSite([...built, ...moved], (path) => isFile(join(root, path))),
           ...checkInlineScripts(built, headScript),
+          ...checkScriptPolicy(built, policy),
           ...checkPageHeads(built, site, sitemap),
           ...built.flatMap(({ path, html }) => checkPageWeight(html, path)),
           ...headSecrets(built, secretsIn(content)),

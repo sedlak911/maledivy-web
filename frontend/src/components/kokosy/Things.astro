@@ -1,0 +1,97 @@
+---
+/**
+ * A note with a few drawn things side by side, each with its name and a sentence: the fires, the
+ * plants, the tracks, the signs of the north (/kokosy/). The pictures are the site's motifs.
+ */
+import type { MotifName } from '../../lib/motifs';
+import { NOTE_PAPER, type NoteTone } from '../../lib/notes';
+import Paper from '../materials/Paper.astro';
+import Motif from '../props/Motif.astro';
+
+interface Props {
+  nadpis: string;
+  text?: string;
+  things: readonly { motif: MotifName; nazev?: string; text: string }[];
+  /** a sentence under all of them that has to be read */
+  rada?: string;
+  tone: NoteTone;
+  seed: number;
+}
+
+const { nadpis, text, things, rada, tone, seed } = Astro.props;
+---
+
+<Paper color={NOTE_PAPER[tone]} lift={1} tilt="none" {seed} fill class="things">
+  <h3 class="display-sm">{nadpis}</h3>
+  {text && <p class="body">{text}</p>}
+  <ul class="things__row">
+    {things.map(({ motif, nazev, text: words }, i) => (
+      <li>
+        <div class="things__picture">
+          <Motif name={motif} fit={[9, 7]} seed={seed + 10 * (i + 1)} onLift={1} />
+        </div>
+        {nazev && <h4 class="things__name">{nazev}</h4>}
+        <p class="body">{words}</p>
+      </li>
+    ))}
+  </ul>
+  {rada && <p class="note things__advice">{rada}</p>}
+</Paper>
+
+<style>
+  @layer components {
+    .things__row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+      gap: var(--space-m) var(--space-l);
+      margin: var(--space-s) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .things__picture {
+      display: grid;
+      place-items: end center;
+      block-size: 7rem;
+      margin-block-end: var(--space-xs);
+    }
+
+    /* on a phone the picture stands beside its words: three of them fit on a screen. The narrowest
+       one has no room for both, there it stays above them */
+    @media (min-width: 22.5rem) and (max-width: 33.99rem) {
+      .things__row li {
+        display: grid;
+        grid-template-columns: 8.5rem minmax(0, 1fr);
+        column-gap: var(--space-s);
+        align-content: center;
+      }
+
+      .things__picture {
+        grid-row: 1 / 3;
+        place-items: center;
+        margin-block-end: 0;
+      }
+
+      .things__name {
+        align-self: end;
+      }
+
+      .things__picture + p {
+        align-self: center;
+      }
+    }
+
+    .things__name {
+      font-family: var(--font-face-note, var(--font-note)), cursive;
+      font-size: var(--text-note);
+      font-weight: var(--font-weight-note);
+      line-height: var(--leading-note);
+      color: var(--color-heading);
+    }
+
+    .things__advice {
+      margin-block-start: var(--space-m);
+      color: var(--color-heading);
+    }
+  }
+</style>

@@ -347,7 +347,7 @@
     /* the big sheet's paper (--sheet-paper, tokens.css): the walls of the hall */
     background-color: var(--paper-cream);
     background-image: var(--sheet-paper);
-    background-size: auto, var(--tex-size);
+    background-size: var(--tex-size) var(--tex-size);
     background-blend-mode: normal, var(--tex-blend);
 
     /* the hall takes the focus only to hold the keys; the controls carry the ring */

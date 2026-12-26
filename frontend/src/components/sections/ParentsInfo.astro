@@ -134,10 +134,10 @@ const SEED = 611;
       gap: var(--space-2xl);
     }
 
-    /* five tiles in a row, two abreast on a phone */
+    /* five tiles in a row, never the fifth alone under the rest; two abreast on a phone */
     .parents__index {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: var(--space-s) var(--space-m);
     }
 
@@ -349,6 +349,59 @@ const SEED = 611;
 
       .parents__block {
         --paper-pad: var(--space-s);
+      }
+    }
+
+    /* on paper one part follows another in plain blocks: between two sheets the grid laid the end of
+       one part over the start of the next */
+    @media print {
+      .parents,
+      .parents__path,
+      .parents__part,
+      .parents__intro {
+        display: block;
+      }
+
+      .parents__index,
+      .parents__stop,
+      .parents__part::before {
+        display: none;
+      }
+
+      .parents__part {
+        break-inside: avoid;
+      }
+
+      .parents__part + .parents__part {
+        margin-block-start: var(--space-l);
+      }
+
+      .parents__intro {
+        min-block-size: 0;
+        margin-block-end: var(--space-s);
+        break-after: avoid;
+      }
+
+      /* two columns of floats: a grid would leave holes under the shorter notes, and CSS columns are
+         not there in WebKit's print, which then cuts a note between two sheets */
+      .parents__blocks {
+        display: flow-root;
+        columns: auto;
+        margin: 0;
+      }
+
+      .parents__block {
+        --paper-pad: var(--space-s);
+
+        float: inline-start;
+        clear: inline-start;
+        inline-size: calc(50% - var(--space-m) / 2);
+        padding-block-end: var(--space-s);
+      }
+
+      .parents__block:nth-child(even) {
+        float: inline-end;
+        clear: inline-end;
       }
     }
   }

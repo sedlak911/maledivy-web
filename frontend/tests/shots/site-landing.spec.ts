@@ -148,26 +148,34 @@ test.describe('the landing page', () => {
     expect(gaps).toEqual([]);
   });
 
-  test('the frond keeps clear of the words beside it', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, '/o-nas/');
-    const m = await page.evaluate(() => {
-      const heading = document.querySelector('#den h2')!;
-      const range = document.createRange();
-      range.selectNodeContents(heading);
-      const words = range.getBoundingClientRect();
-      const leaves = [...document.querySelectorAll('.about__leaf .m__paper')].map((leaf) =>
-        leaf.getBoundingClientRect(),
-      );
-      return leaves.map((leaf) => ({
-        left: leaf.left,
-        bottom: leaf.bottom,
-        right: words.right,
-        top: words.top,
-      }));
-    });
-    for (const leaf of m) {
-      expect(leaf.left >= leaf.right || leaf.bottom <= leaf.top).toBe(true);
+  // a browser that cannot play the scene (older Safari), and a visitor who wants no motion, get the
+  // whole day as notes: five of them, and never a hole beside the last one
+  test('the day laid out as notes fills its last row', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    for (const [width, rows] of [
+      [390, 5],
+      [768, 3],
+      [1024, 1],
+      [1440, 1],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const m = await page.locator('.day-stage__words').evaluate((list) => {
+        const box = list.getBoundingClientRect();
+        const { paddingRight } = getComputedStyle(list);
+        const words = [...list.children].map((word) => {
+          const r = word.getBoundingClientRect();
+          return { top: Math.round(r.top), right: r.right, text: word.querySelector('p')! };
+        });
+        return {
+          rows: new Set(words.map(({ top }) => top)).size,
+          hole: Math.round(box.right - parseFloat(paddingRight) - words.at(-1)!.right),
+          narrowest: Math.min(...words.map(({ text }) => text.getBoundingClientRect().width)),
+        };
+      });
+      expect(m.rows, `${width} px`).toBe(rows);
+      expect(m.hole, `${width} px: beside the evening`).toBeLessThanOrEqual(1);
+      expect(m.narrowest, `${width} px: a line of words`).toBeGreaterThanOrEqual(120);
     }
   });
 

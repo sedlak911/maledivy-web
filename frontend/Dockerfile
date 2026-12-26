@@ -5,6 +5,9 @@ WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ .
+# the policy the pages will be sent with: the build fails when it lacks the hash of their one inline
+# script (integrations/site-check.ts), which the browser would then block without a word
+COPY ops/nginx/security-headers.conf /ops/nginx/security-headers.conf
 RUN npm run build
 
 # Stage 2: serve dist/ with nginx and the security headers from ops/nginx

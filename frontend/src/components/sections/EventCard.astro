@@ -10,7 +10,7 @@ import cs from '../../i18n/cs.json';
 import { routes } from '../../lib/routes';
 import { fill, formatDny, formatKc, formatMista, formatTermin, telHref } from '../../lib/format';
 import type { EventData } from '../../lib/schemas';
-import { withSample, type SampleField } from '../../lib/content';
+import { includedTitle, withSample, type SampleField } from '../../lib/content';
 import DraftNote from '../DraftNote.astro';
 import Paper from '../materials/Paper.astro';
 import PaperButton from '../PaperButton.astro';
@@ -131,7 +131,7 @@ const sticker =
         </div>
         {event.zahrnuje.length > 0 && (
           <div class="event-card__life">
-            <Sub class="body event-card__life-title">{t.naTabore}</Sub>
+            <Sub class="body event-card__life-title">{includedTitle(real)}</Sub>
             <ul class="body-sm">
               {event.zahrnuje.map((item) => (
                 <li>{item}</li>

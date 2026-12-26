@@ -3,22 +3,18 @@ import FieldBadge from '../drawings/FieldBadge.astro';
 /**
  * What the camp is, in the words of the old site: an introduction and four points.
  *
- * On the page about us the paragraphs lie on the sheet with one paper frond reaching over its edge
- * (DESIGN.md § Layout allows one overhang here): three leaves from one point, because a single leaf
- * reads as a stray sticker.
+ * On the page about us the paragraphs lie on the sheet, right under the picture of the camp.
  *
  * On the landing page (`notes`) the introduction is a note of its own above the card, so only the
- * points come here: four notes in the tones of P35 under a heading for the reader alone, every
- * other one taped (the screen's hardware budget, DESIGN.md § Hardware, has room for no more beside
- * the album's pegs), and after them the way on, a brown note with no tape (ADR 0016, DESIGN.md
- * § Components → Lístečky).
+ * points come here: four notes in the tones of P35, every other one taped (the screen's hardware
+ * budget, DESIGN.md § Hardware, has room for no more beside the album's pegs), and under them the way
+ * on to the page about us, a plain link as under the other parts of the page (spec 2026-12-21).
  */
 import cs from '../../i18n/cs.json';
 import type { PublishedLanding } from '../../lib/content';
 import { POINT_TONES } from '../../lib/notes';
 import { routes } from '../../lib/routes';
 import DraftNote from '../DraftNote.astro';
-import Paper from '../materials/Paper.astro';
 import Note from '../Note.astro';
 
 interface Props {
@@ -35,39 +31,35 @@ const badges = ['compass', 'tent', 'mountain', 'fire'] as const;
 ---
 
 {notes && (
-  <>
-    <section class="about about--notes">
-      <h2 class="visually-hidden">{cs.about.nadpis}</h2>
-      <div class="about__notes">
-        {body.map(({ nadpis, text, draft }, i) => (
-          <Note
-            tone={POINT_TONES[i % POINT_TONES.length]!}
-            seed={seed + i}
-            tilt="sm"
-            tiltSign={i % 2 ? 1 : -1}
-            tape={i % 2 === 0}
-            class="about__note"
-          >
-            {draft && <DraftNote />}
-            <div class="about__heading">
-              <span>
-                <FieldBadge motif={badges[i % badges.length]!} />
-              </span>
-              <h3 class="display-sm">{nadpis}</h3>
-            </div>
-            {text.map((paragraph) => (
-              <p class="body">{paragraph}</p>
-            ))}
-          </Note>
-        ))}
-      </div>
-    </section>
-    <Note tone="brown" seed={seed + body.length} tiltSign={-1} tape={false} class="about__more">
-      <a class="tap-link body" href={routes.about}>
-        {cs.landing.viceONas}
-      </a>
-    </Note>
-  </>
+  <section class="about about--notes">
+    <h2 class="visually-hidden">{cs.about.nadpis}</h2>
+    <div class="about__notes">
+      {body.map(({ nadpis, text, draft }, i) => (
+        <Note
+          tone={POINT_TONES[i % POINT_TONES.length]!}
+          seed={seed + i}
+          tilt="sm"
+          tiltSign={i % 2 ? 1 : -1}
+          tape={i % 2 === 0}
+          class="about__note"
+        >
+          {draft && <DraftNote />}
+          <div class="about__heading">
+            <span>
+              <FieldBadge motif={badges[i % badges.length]!} />
+            </span>
+            <h3 class="display-sm">{nadpis}</h3>
+          </div>
+          {text.map((paragraph) => (
+            <p class="body">{paragraph}</p>
+          ))}
+        </Note>
+      ))}
+    </div>
+    <a class="tap-link body about__more" href={routes.about}>
+      {cs.landing.viceONas}
+    </a>
+  </section>
 )}
 
 {!notes && (
@@ -86,11 +78,6 @@ const badges = ['compass', 'tent', 'mountain', 'fire'] as const;
           ))}
         </div>
       ))}
-    </div>
-    <div class="about__leaf" aria-hidden="true">
-      <Paper shape="palm-leaf" color="palm-dark" lift={1} static class="about__frond--3" />
-      <Paper shape="palm-leaf" color="palm" lift={1} static class="about__frond--1" />
-      <Paper shape="palm-leaf" color="palm" lift={1} static class="about__frond--2" />
     </div>
   </section>
 )}
@@ -123,16 +110,17 @@ const badges = ['compass', 'tent', 'mountain', 'fire'] as const;
       }
 
       /* neighbours never lean alike (DESIGN.md § Layout). One under another the points lean in
-           turn; two by two the second row lies under the first, so it turns the other way, and so
-           does the way on under the last point. The sign is Paper's own (inline tiltSign): turning
-           the tilt over flips the lean, and the light follows, as --light-angle-local reads both */
+           turn; two by two the second row lies under the first, so it turns the other way. The sign
+           is Paper's own (inline tiltSign): turning the tilt over flips the lean, and the light
+           follows, as --light-angle-local reads both */
       .about__notes > :global(.about__note:nth-child(n + 3)) {
         --tilt: calc(-1 * var(--tilt-sm));
       }
+    }
 
-      :global(.paper-note.about__more) {
-        --tilt: calc(-1 * var(--tilt-xs));
-      }
+    /* under the last of the notes, which lies a little lower than the one beside it */
+    .about__more {
+      justify-self: start;
     }
 
     .about__points {
@@ -148,50 +136,6 @@ const badges = ['compass', 'tent', 'mountain', 'fire'] as const;
       gap: var(--space-xs);
     }
 
-    /* over the sheet's right edge, beside the heading and clear of every word: the leaves grow
-         from one point just off the edge, towards the page */
-    .about__leaf {
-      position: absolute;
-      inset-block-start: var(--space-s);
-      inset-inline-end: calc(-1 * var(--sheet-pad-inline));
-      inline-size: 0;
-      block-size: 0;
-      pointer-events: none;
-    }
-
-    .about__leaf :global(.m) {
-      position: absolute;
-      inset: -2.2rem auto auto 0;
-      inline-size: 11rem;
-      transform-origin: 0 50%;
-    }
-
-    .about__leaf :global(.about__frond--1) {
-      rotate: 160deg;
-    }
-
-    .about__leaf :global(.about__frond--2) {
-      rotate: 188deg;
-    }
-
-    .about__leaf :global(.about__frond--3) {
-      inset-block-start: -1.8rem;
-      inline-size: 9rem;
-      rotate: 214deg;
-    }
-
-    @media (max-width: 48rem) {
-      .about__leaf :global(.m) {
-        inset-block-start: -1.2rem;
-        inline-size: 6rem;
-      }
-
-      .about__leaf :global(.about__frond--3) {
-        inset-block-start: -1rem;
-        inline-size: 5rem;
-      }
-    }
-
     .about__heading {
       display: flex;
       align-items: center;
@@ -203,6 +147,18 @@ const badges = ['compass', 'tent', 'mountain', 'fire'] as const;
     }
     .about__heading h3 {
       overflow-wrap: anywhere;
+    }
+
+    @media print {
+      .about__notes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s) var(--space-m);
+        align-items: stretch;
+      }
+
+      .about__notes > :global(.about__note:nth-child(even)) {
+        margin-block-start: 0;
+      }
     }
   }
 </style>

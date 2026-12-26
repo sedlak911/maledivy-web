@@ -5,14 +5,14 @@ import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
 import { ctaFor, leaderPhone, nurseOf, yearPages, yearStage } from '../../lib/content';
-import { campDescription, yearDescription } from '../../lib/descriptions';
+import { campDescription, filmDescription, yearDescription } from '../../lib/descriptions';
 import { fill, formatTermin } from '../../lib/format';
 import { loadEvents, loadSite, loadTeam } from '../../lib/load';
 import { routes, siteOrigin } from '../../lib/routes';
 import { structuredData } from '../../lib/structured-data';
 import { pageTitle } from '../../lib/title';
-import { theme, themeShown } from '../../theme/current';
 import { Film } from '../../theme/current-film';
+import { theme, themeShown } from '../../theme/year';
 
 /**
  * The page of one year (PRODUCT.md § Stránka ročníku). Until its theme is out it is the workshop
@@ -34,36 +34,47 @@ const name = `${cs.nav.tabor} ${rok}`;
 const title = event
   ? fill(cs.pages.tabor.nazev, { nazev: event.nazev, od: event.vek.od, do: event.vek.do })
   : name;
-const description = event ? campDescription(event) : yearDescription(rok);
-/**
- * the organiser and, once its dates are set, the camp: the Event names its organiser by @id, which
- * resolves on its own page only. The trail names the page by its H1.
- */
-const structured = structuredData(site, siteOrigin(Astro.site), event);
-const crumbs = [{ name: event?.nazev ?? name, path: routes.year(rok) }];
+const heading = event?.nazev ?? name;
+const crumbs = [{ name: heading, path: routes.year(rok) }];
 const stage = yearStage(rok, event, theme, themeShown());
+/**
+ * The organiser and, once its dates are set, the camp: the Event names its organiser by @id, which
+ * resolves on its own page only. The trail names the page by its H1. The film shows none of the
+ * camp's facts, so neither its description nor its data name them (ADR 0027).
+ */
+const structured =
+  stage === 'story' ? undefined : structuredData(site, siteOrigin(Astro.site), event);
+const description =
+  stage === 'story'
+    ? filmDescription(heading)
+    : event
+      ? campDescription(event)
+      : yearDescription(rok);
+/** a camp that is over takes no applications: its page leads to its photos (PRODUCT.md) */
+const photos =
+  event?.stav === 'probehlo' ? { text: cs.cta.fotky, href: routes.gallery } : undefined;
 ---
 
 <Layout title={pageTitle(title)} {description} {structured} {crumbs} footer={stage !== 'story'}>
   {/* the year's film is a teaser and nothing else (owner, 2026-12-18): the camp's figures are on
       the landing page. It ends with the way to the application and has no footer under it */}
   {stage === 'story' ? (
-    <Film name={event?.nazev ?? name} applyHref={routes.registration} />
+    <Film name={heading} cta={photos ?? { text: cs.film.prihlasit, href: routes.registration }} />
   ) : (
     <Sheet>
       {stage === 'workshop' && (
         <ThemeWorkshop
-          name={event?.nazev ?? name}
+          name={heading}
           {rok}
           termin={event?.od ? formatTermin(event.od, event.do) : undefined}
-          cta={event && ctaFor(event)}
+          cta={event && !event.od ? undefined : ctaFor(event)}
           factsHref={event && '#termin'}
         />
       )}
       {event && (
         <EventCard
           event={event}
-          cta={ctaFor(event)}
+          cta={photos ?? ctaFor(event)}
           vedouci={vedouci}
           {zdravotnice}
           heading={stage === 'plain' ? 'h1' : 'h2'}

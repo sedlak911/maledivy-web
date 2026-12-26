@@ -1,0 +1,52 @@
+---
+/**
+ * A letter's code: a dot is round, a dash is long and in the camp's colour. Both are ink, so they
+ * stand out on every note by day and by night. The words say it to a screen reader.
+ */
+import cs from '../../i18n/cs.json';
+
+interface Props {
+  code: string;
+}
+
+const signs = [...Astro.props.code].map((sign) => sign === '-');
+---
+
+<span class="signs">
+  {signs.map((dash) => (
+    <i class:list={[{ dash }]}></i>
+  ))}
+  <span class="visually-hidden">
+    {signs.map((dash) => (dash ? cs.kokosy.carka : cs.kokosy.tecka)).join(' ')}
+  </span>
+</span>
+
+<style>
+  @layer components {
+    .signs {
+      display: inline-flex;
+      gap: calc(var(--cipher-sign, 0.5rem) * 0.55);
+      align-items: center;
+    }
+
+    /* scripts/kokosy.ts lays the signs of a new message, so they are found by their row */
+    .signs :global(i) {
+      flex: none;
+      inline-size: var(--cipher-sign, 0.5rem);
+      block-size: var(--cipher-sign, 0.5rem);
+      border-radius: var(--rounded-pill);
+      background-color: var(--color-heading);
+    }
+
+    .signs :global(i.dash) {
+      inline-size: calc(var(--cipher-sign, 0.5rem) * 2.6);
+      background-color: var(--color-camp);
+    }
+
+    /* the one that is being played */
+    .signs :global(i[data-on]) {
+      outline: 3px solid var(--paper-sun);
+      outline-offset: 2px;
+    }
+  }
+</style>

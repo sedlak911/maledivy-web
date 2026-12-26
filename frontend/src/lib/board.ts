@@ -136,6 +136,24 @@ export function boardItems(
   return items;
 }
 
+/**
+ * The pieces that take the whole width of the board (ADR 0048). Two hang side by side, so a year
+ * with an odd number of them left half of its last row bare, and a year with one piece half of the
+ * board. Its newest piece takes the row instead, and the rest pair up. What is still to come hangs
+ * above the years and is a group of its own; without the strips of the years the board is one group.
+ */
+export function wideItems(
+  items: Pick<BoardItem, 'id' | 'coming' | 'datum'>[],
+  byYear: boolean,
+): Set<string> {
+  const groups = new Map<string, string[]>();
+  for (const { id, coming, datum } of items) {
+    const group = !byYear ? '' : coming ? 'coming' : datum.slice(0, 4);
+    groups.set(group, [...(groups.get(group) ?? []), id]);
+  }
+  return new Set([...groups.values()].filter((ids) => ids.length % 2).map((ids) => ids[0]!));
+}
+
 /** every window of SCREEN_ITEMS neighbours, in the whole board and in each kind's own view */
 export function boardWindows(items: BoardItem[]): { view: string; pieces: number; pins: number }[] {
   const views = new Map<string, Slot[]>([['all', items.map((i) => i.fastener)]]);

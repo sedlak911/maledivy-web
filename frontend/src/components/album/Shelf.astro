@@ -17,33 +17,29 @@
  * Boards and covers are siblings in one grid, so a cover lies over its board without being inside
  * it: the board stays a bare rectangle (`edge="straight"`), and the words lie on the paper alone.
  * Two albums stand on a shelf on a phone, more on a wider one; the board count is the phone's and
- * a wider shelf puts away the ones nothing stands on (shelf.css). Its styles are shelf.css.
+ * a wider shelf puts away the ones nothing stands on (shelf.css). In the first free place of the last
+ * shelf stands the camp's camera, so a shelf with room for more does not look half empty (ADR 0048).
+ * Its styles are shelf.css.
  */
 import cs from '../../i18n/cs.json';
 import { formatFotky } from '../../lib/format';
 import { photoFor } from '../../lib/photos';
 import type { GalleryData } from '../../lib/schemas';
-import { PER_SHELF, shelfLayout, type CoverDrawing } from '../../lib/shelf';
+import { PER_SHELF, shelfLayout } from '../../lib/shelf';
 import DraftNote from '../DraftNote.astro';
-import Beach from '../drawings/Beach.astro';
-import Campfire from '../drawings/Campfire.astro';
-import Tent from '../drawings/Tent.astro';
+import { PRINT_DRAWINGS } from '../drawings/prints';
 import Cardboard from '../materials/Cardboard.astro';
 import Instax from '../materials/Instax.astro';
 import Paper from '../materials/Paper.astro';
 import { hash32 } from '../materials/types';
+import Motif from '../props/Motif.astro';
 import './shelf.css';
 
 interface Props {
   albums: (GalleryData & { id: string })[];
 }
 
-const { albums, boards } = shelfLayout(Astro.props.albums);
-const DRAWINGS: Record<CoverDrawing, typeof Beach> = {
-  beach: Beach,
-  tent: Tent,
-  campfire: Campfire,
-};
+const { albums, boards, room } = shelfLayout(Astro.props.albums);
 /**
  * The print is three fifths of its cover (shelf.css) and its picture 86 % of the print: about a
  * quarter of a phone's width with two covers on a shelf (77 px at 390), and 6.5 to 8.5 rem wherever
@@ -62,10 +58,11 @@ const PRINT_SIZES = [
 const drafted = albums.some(({ cover }) => cover.kind === 'photo' && cover.foto.draft);
 
 /** the grid lines an album stands between at each count on a shelf; the first column is a margin */
-const placeOf = (at: (typeof albums)[number]['at']) =>
-  PER_SHELF.map(
-    (k) => `--album-shelf-${k}: ${at[k].shelf}; --album-place-${k}: ${at[k].place + 1}`,
+const placeOf = (at: typeof room) =>
+  PER_SHELF.flatMap((k) =>
+    at[k] ? [`--album-shelf-${k}: ${at[k].shelf}; --album-place-${k}: ${at[k].place + 1}`] : [],
   ).join('; ');
+const full = PER_SHELF.filter((k) => !room[k]);
 ---
 
 {albums.length > 0 && (
@@ -88,7 +85,7 @@ const placeOf = (at: (typeof albums)[number]['at']) =>
         </div>
       ))}
       {albums.map(({ album, at, paper, tiltSign, cover, link }) => {
-        const Drawing = cover.kind === 'drawing' ? DRAWINGS[cover.drawing] : undefined;
+        const Drawing = cover.kind === 'drawing' ? PRINT_DRAWINGS[cover.drawing] : undefined;
         // the print leans as its cover does (same tilt, same side), so neighbours' prints never lean alike
         const print = {
           lift: 5,
@@ -151,6 +148,15 @@ const placeOf = (at: (typeof albums)[number]['at']) =>
           </article>
         );
       })}
+      {full.length < PER_SHELF.length && (
+        <div
+          class:list={['shelf__room', full.map((k) => `shelf__room--full-${k}`)]}
+          style={placeOf(room)}
+          aria-hidden="true"
+        >
+          <Motif name="camera" size={6} seed={hash32('shelf-camera')} onLift={2} />
+        </div>
+      )}
     </div>
   </section>
 )}

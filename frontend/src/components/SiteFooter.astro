@@ -15,6 +15,7 @@ import { routes } from '../lib/routes';
 import type { SiteData } from '../lib/schemas';
 import Logo from './brand/Logo.astro';
 import Paper from './materials/Paper.astro';
+import { sharedCuts } from './materials/shapes';
 import Organizer from './Organizer.astro';
 
 interface Props {
@@ -43,7 +44,13 @@ function cutWave(seed: number, level: number, swell: number): string {
   return `M0 96L${corners.join('L')}L1200 ${level}L1200 96Z`;
 }
 
-/** the far shore on a ruler of 1600 × 130: trees thicker at the sides, five tents in the clearing */
+/**
+ * The far shore on a ruler of 1600 units: trees thicker at the sides, five tents in the clearing.
+ * Its bank goes on under the water, below the lowest trough of the wave before it: a bank that ended
+ * higher left a strip of bare sheet between the two. The wood is laid three times side by side, so
+ * the height alone gives the drawing its size: a window wider than one wood used to blow it up until
+ * the tops of the trees were cut off.
+ */
 const shore = Array.from({ length: 46 }, (_, i) => {
   const x = 14 + i * 35.2 + ((i * 7) % 5) * 3;
   const clearing = Math.abs(x - 800) < 230;
@@ -58,7 +65,7 @@ const lab = isLabEnabled(import.meta.env.LAB_ENABLED);
 <footer class="site-footer on-dark">
   <svg
     class="site-footer__shore"
-    viewBox="0 -22 1600 152"
+    viewBox="-1000 -22 3600 176"
     preserveAspectRatio="xMidYMax slice"
     aria-hidden="true"
   >
@@ -71,19 +78,26 @@ const lab = isLabEnabled(import.meta.env.LAB_ENABLED);
         ))}
       </g>
     </defs>
-    {(['tree', 'spruce'] as const).map((kind) => (
-      <g class={`site-footer__${kind}s`}>
-        {shore
-          .filter((it) => it.kind === kind)
-          .map(({ x, y, size }) => (
-            <use
-              href={`#shore-${kind}`}
-              transform={`translate(${x.toFixed()} ${y.toFixed()})scale(${size.toFixed(2)})`}
-            />
-          ))}
-      </g>
-    ))}
-    <path class="site-footer__bank" d="M0 108Q400 94 800 104T1600 104V130H0Z"></path>
+    <g id="shore-wood">
+      {(['tree', 'spruce'] as const).map((kind) => (
+        <g class={`site-footer__${kind}s`}>
+          {shore
+            .filter((it) => it.kind === kind)
+            .map(({ x, y, size }) => (
+              <use
+                href={`#shore-${kind}`}
+                transform={`translate(${x.toFixed()} ${y.toFixed()})scale(${size.toFixed(2)})`}
+              />
+            ))}
+        </g>
+      ))}
+    </g>
+    <use href="#shore-wood" x="-1600"></use>
+    <use href="#shore-wood" x="1600"></use>
+    <path
+      class="site-footer__bank"
+      d="M-1000 106Q-500 98 0 108 400 94 800 104T1600 104Q2100 98 2600 106V154H-1000Z"
+    ></path>
     {tents.map(({ x, y }) => (
       <use href="#shore-tent" transform={`translate(${x - 22} ${y})scale(.32)`} />
     ))}
@@ -96,11 +110,12 @@ const lab = isLabEnabled(import.meta.env.LAB_ENABLED);
       <path class="site-footer__wave-deep" d={cutWave(8, 60, 12)}></path>
     </svg>
   </div>
-  <div class="site-footer__palm" aria-hidden="true">
+  <div class="site-footer__palm" style={sharedCuts('palm-leaf')} aria-hidden="true">
     <Paper shape="palm-tree-trunk" color="wood" lift={1} static class="site-footer__trunk" />
     {[1, 2, 3, 4, 5, 6].map((leaf) => (
       <Paper
         shape="palm-leaf"
+        shared
         color="palm-dark"
         lift={1}
         static
@@ -200,13 +215,16 @@ const lab = isLabEnabled(import.meta.env.LAB_ENABLED);
       overflow: clip;
     }
 
-    /* the wood behind the water: it stands on the big sheet, in the air a page leaves for it */
+    /* the wood behind the water: it stands on the big sheet, in the air a page leaves for it. The
+       last 24 units of its 176 are the bank under the water */
     .site-footer__shore {
+      --scene-shore: clamp(6rem, 9.6vw, 11rem);
+
       position: absolute;
-      inset: auto 0 calc(100% + clamp(56px, 7vw, 96px) * 0.58);
+      inset: auto 0 calc(100% + clamp(56px, 7vw, 96px) * 0.58 - var(--scene-shore) * 24 / 152);
       inline-size: 100%;
       max-inline-size: none;
-      block-size: clamp(6rem, 9.6vw, 11rem);
+      block-size: calc(var(--scene-shore) * 176 / 152);
       pointer-events: none;
     }
 

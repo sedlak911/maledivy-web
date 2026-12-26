@@ -5,6 +5,8 @@ import {
   campYear,
   ctaFor,
   currentDocuments,
+  includedTitle,
+  lastCamp,
   mainEvent,
   NAV_CTA,
   navEntries,
@@ -74,10 +76,10 @@ describe('ctaFor: the button says what will happen', () => {
     const e = event({ stav: 'prihlasky-otevreny', ...dates, prihlaskaUrl: url });
     expect(ctaFor(e)).toEqual({ text: 'Přihlásit dítě', href: '/prihlaska/' });
   });
-  it('full: the waiting list', () => {
+  it('full: the waiting list, on the application page when the year has a form', () => {
     expect(ctaFor(event({ stav: 'plno', ...dates, prihlaskaUrl: url }))).toEqual({
       text: 'Zapsat do pořadníku',
-      href: url,
+      href: '/prihlaska/',
     });
     expect(ctaFor(event({ stav: 'plno', ...dates }))).toEqual({
       text: 'Zapsat do pořadníku',
@@ -109,7 +111,7 @@ describe('published: a draft stays out of production', () => {
           { nadpis: 'b', text: ['x'], draft: true },
         ],
       },
-      den: { polozky: [], dest: ['x'], draft: true },
+      den: { polozky: [], draft: true },
       proRodice: [
         { id: 'a', kdy: 'tabor' as const, nadpis: 'a', text: ['x'] },
         { id: 'b', kdy: 'tabor' as const, nadpis: 'b', text: ['x'], draft: true },
@@ -120,6 +122,20 @@ describe('published: a draft stays out of production', () => {
     expect(out.den).toBeUndefined();
     expect(out.proRodice.map((b) => b.id)).toEqual(['a']);
     expect(publishedLanding(landing, true).den).toBeDefined();
+  });
+  it('the parts of a day may be out while its hours and the rain still wait', () => {
+    const landing = {
+      oTabore: { uvod: ['x'], body: [] },
+      den: {
+        polozky: [{ cas: 'Ráno', text: 'x' }],
+        hodiny: { polozky: [{ cas: '7:30', text: 'x' }], draft: true },
+        dest: { text: ['x'], draft: true },
+      },
+      proRodice: [],
+    };
+    expect(landingSchema.safeParse(landing).success).toBe(true);
+    expect(publishedLanding(landing, false).den).toEqual({ polozky: landing.den.polozky });
+    expect(publishedLanding(landing, true).den).toEqual(landing.den);
   });
   it('reaches inside a gallery', () => {
     const g = {
@@ -182,6 +198,22 @@ describe('which events show', () => {
     const gone = open({ typ: 'vikendovka' });
     expect(otherEvents([gone], '2026-08-15')).toEqual([]);
   });
+  it('what the price covered is told in the past once the camp is over', () => {
+    const cena = { castka: 5400, rok: 2027 };
+    expect(includedTitle(event({ rok: 2027, cena }))).toBe('V ceně je');
+    expect(includedTitle(event({ rok: 2027, cena, stav: 'probehlo' }))).toBe('V ceně bylo');
+    expect(includedTitle(event({ rok: 2028, cena }))).toBe('V roce 2027 bylo v ceně');
+  });
+  it('lastCamp is the camp that has just been, only while no other is entered', () => {
+    const t26 = event({ rok: 2026, od: '2026-08-01', do: '2026-08-14' });
+    const t27 = event({ rok: 2027, od: '2027-07-04', do: '2027-07-17' });
+    expect(lastCamp([t26], '2026-08-14'), 'the last day still counts').toBeUndefined();
+    expect(lastCamp([t26], '2026-08-15')).toBe(t26);
+    expect(lastCamp([t26, t27], '2026-11-09'), 'the next one is entered').toBeUndefined();
+    expect(lastCamp([t27, t26], '2027-07-18'), 'the newest of them').toBe(t27);
+    expect(lastCamp([weekend], '2028-01-01'), 'a weekend away is no camp').toBeUndefined();
+    expect(lastCamp([], today)).toBeUndefined();
+  });
   it('otherEvents are coming weekends, in order of date', () => {
     const a = event({ typ: 'vikendovka', stav: 'plno', od: '2027-05-01', do: '2027-05-02' });
     const b = event({ typ: 'vikendovka', stav: 'plno', od: '2027-03-01', do: '2027-03-02' });
@@ -218,6 +250,27 @@ describe('currentDocuments', () => {
   });
   it('nothing without an event', () => {
     expect(currentDocuments(docs, undefined)).toEqual([]);
+  });
+  it('the application comes first, the others by name', () => {
+    const named = (id: string, nazev: string) => ({
+      id,
+      nazev,
+      soubor: `/${id}.pdf`,
+      rocnik: 2027,
+      velikost: '1 MB',
+    });
+    const mixed = [
+      named('bezinfekcnost-2027', 'Potvrzení o bezinfekčnosti'),
+      named('cestne-2027', 'Čestné prohlášení'),
+      named('prihlaska-2027', 'Přihláška na tábor 2027'),
+      named('souhlas-2027', 'Souhlas s podáváním léků'),
+    ];
+    expect(currentDocuments(mixed, event()).map((d) => d.nazev)).toEqual([
+      'Přihláška na tábor 2027',
+      'Čestné prohlášení',
+      'Potvrzení o bezinfekčnosti',
+      'Souhlas s podáváním léků',
+    ]);
   });
 });
 
@@ -377,7 +430,17 @@ describe('what to have ready and what comes next on the application page', () =>
       pripravit: [],
       kroky: [],
       rok: [],
+      poznamky: {},
     });
+  });
+  it('says which year the steps and the months are from, and only over what is shown', () => {
+    const poznamky = { kroky: 'V roce 2026.', rok: 'Podle minulých let.' };
+    const parsed = landingSchema.parse({
+      ...landing,
+      prihlaska: { pripravit: [], kroky: [step], rok: [{ ...month, draft: true }], poznamky },
+    });
+    expect(publishedLanding(parsed, false).prihlaska.poznamky).toEqual({ kroky: 'V roce 2026.' });
+    expect(publishedLanding(parsed, true).prihlaska.poznamky).toEqual(poznamky);
   });
   it('a draft line stays in the lab', () => {
     const parsed = landingSchema.parse({
@@ -425,7 +488,7 @@ describe('content is read only through lib/load', () => {
 });
 
 describe('the menu', () => {
-  it('four pages, Informace with three, the year in the first item', () => {
+  it('four pages, Informace with four, the year in the first item', () => {
     expect(navEntries(2027)).toEqual([
       { text: 'Tábor 2027', href: '/tabor/2027/' },
       { text: 'Nástěnka', href: '/aktuality/' },
@@ -437,6 +500,7 @@ describe('the menu', () => {
           { text: 'Kontakty', href: '/kontakty/' },
           { text: 'Ke stažení', href: '/ke-stazeni/' },
           { text: 'Pro rodiče', href: '/pro-rodice/' },
+          { text: 'Kokosy', href: '/kokosy/' },
         ],
       },
     ]);
@@ -735,22 +799,31 @@ describe('the application page: what a parent can do there (ADR 0010)', () => {
     const open = event({ stav: 'prihlasky-otevreny', prihlaskaUrl: form });
     expect(applicationActions(open, docs)).toEqual([
       { text: 'Přihlásit dítě', href: form, primary: true },
-      { text: 'Stáhnout přihlášku (236 kB)', href: '/prihlaska-2027.pdf', primary: false },
+      { text: 'Stáhnout přihlášku (PDF, 236 kB)', href: '/prihlaska-2027.pdf', primary: false },
     ]);
   });
 
   it('full: the waiting list, and the application still to download', () => {
     const full = event({ stav: 'plno', prihlaskaUrl: form });
-    expect(applicationActions(full, docs).map((action) => action.text)).toEqual([
-      'Zapsat do pořadníku',
-      'Stáhnout přihlášku (236 kB)',
+    expect(applicationActions(full, docs)).toEqual([
+      { text: 'Zapsat do pořadníku', href: form, primary: true },
+      { text: 'Stáhnout přihlášku (PDF, 236 kB)', href: '/prihlaska-2027.pdf', primary: false },
+    ]);
+    // without a form there is nobody but the leader to ask
+    expect(applicationActions(event({ stav: 'plno' }), [])).toEqual([
+      { text: 'Zapsat do pořadníku', href: '/kontakty/', primary: true },
     ]);
   });
 
-  it('a link that is the document itself is offered once', () => {
+  it('a link that is the document itself is offered once, and says that it is a file', () => {
     const open = event({ stav: 'prihlasky-otevreny', prihlaskaUrl: '/prihlaska-2027.pdf' });
     expect(applicationActions(open, docs)).toEqual([
-      { text: 'Přihlásit dítě', href: '/prihlaska-2027.pdf', primary: true },
+      { text: 'Stáhnout přihlášku (PDF, 236 kB)', href: '/prihlaska-2027.pdf', primary: true },
+    ]);
+    // full: a file is no waiting list, so the place on it is asked for and the file says it is one
+    expect(applicationActions({ ...open, stav: 'plno' }, docs)).toEqual([
+      { text: 'Zapsat do pořadníku', href: '/kontakty/', primary: true },
+      { text: 'Stáhnout přihlášku (PDF, 236 kB)', href: '/prihlaska-2027.pdf', primary: false },
     ]);
   });
 

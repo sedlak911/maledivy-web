@@ -11,9 +11,8 @@
  */
 import cs from '../../i18n/cs.json';
 import { dayPapers } from '../../lib/day-paper';
-import { DAY_STAGE, STAGE } from '../../lib/day-scene';
+import { DAY_PICTURES, DAY_STAGE, STAGE } from '../../lib/day-scene';
 import type { PublishedLanding } from '../../lib/content';
-import type { MotifName } from '../../lib/motifs';
 import { NOTE_PAPER, POINT_TONES } from '../../lib/notes';
 import { routes } from '../../lib/routes';
 import DraftNote from '../DraftNote.astro';
@@ -28,7 +27,6 @@ interface Props {
 
 const { den, seed } = Astro.props;
 const parts = den?.polozky ?? [];
-const PICTURES: readonly MotifName[] = ['kettle', 'target', 'bowl', 'backpack', 'campfire'];
 /** the picture keeps its own time, like the film: by night its papers have the colours of the day */
 const SKY = ['sun', 'moon', 'sky', 'dawn', 'deep'] as const;
 const own = dayPapers([
@@ -101,8 +99,13 @@ const own = dayPapers([
               seed={seed + 200 + i}
             >
               <div class="day-stage__card">
-                <Motif name={PICTURES[i]!} fit={[4, 3.75]} seed={seed + 210 + i * 9} onLift={2} />
-                <div>
+                <Motif
+                  name={DAY_PICTURES[i]!}
+                  fit={[4, 3.75]}
+                  seed={seed + 210 + i * 9}
+                  onLift={2}
+                />
+                <div class="day-stage__told">
                   <h3 class="display-sm">{cas}</h3>
                   <p class="body">{text}</p>
                 </div>
@@ -111,11 +114,14 @@ const own = dayPapers([
           </li>
         ))}
       </ol>
-      <p class="day-stage__more">
-        <a class="tap-link body" href={`${routes.about}#den`}>
-          {cs.landing.celyDen}
-        </a>
-      </p>
+      {/* the page about us has more to say of the day only once its hours are confirmed */}
+      {den.hodiny && (
+        <p class="day-stage__more">
+          <a class="tap-link body" href={`${routes.about}#den`}>
+            {cs.landing.celyDen}
+          </a>
+        </p>
+      )}
     </div>
   </section>
 )}
@@ -236,9 +242,11 @@ const own = dayPapers([
       z-index: 1;
     }
 
+    /* five notes and never a hole beside the last one: one under another, two in a row with the
+       evening across both, and the whole day in one row */
     .day-stage__words {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--space-m);
       margin: 0;
       padding: var(--space-l) var(--scene-inline) 0;
@@ -258,11 +266,53 @@ const own = dayPapers([
       justify-self: center;
     }
 
+    /* the padding is the way from the edge of the window: with the measure of a paragraph over it
+       no room was left on a wide window and the link broke after every word */
     .day-stage__more {
+      max-inline-size: none;
       padding: var(--space-m) var(--scene-inline) 0;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
+    @media (min-width: 36rem) {
+      .day-stage__words {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .day-stage__word:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (min-width: 62rem) {
+      .day-stage__words {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .day-stage__word:last-child {
+        grid-column: auto;
+      }
+
+      /* a fifth of the row is narrow: the picture stands above the words */
+      .day-stage__card {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .day-stage__card > :global(.motif) {
+        justify-self: start;
+      }
+
+      /* the name of a part is one word and has to fit: what sticks out of a felt pen heading gets
+         no ink. "Odpoledne" takes 3.9 times its size */
+      .day-stage__told {
+        container-type: inline-size;
+      }
+
+      .day-stage__told > h3 {
+        font-size: min(var(--display-sm), 25cqi);
+      }
+    }
+
+    @media screen and (prefers-reduced-motion: no-preference) {
       @supports (animation-timeline: view()) {
         /* how far the scene has got: a share of the way the window stays pinned */
         @keyframes day-air {
@@ -512,6 +562,42 @@ const own = dayPapers([
             box-shadow: var(--sheet-lift-1);
           }
         }
+      }
+    }
+
+    @media print {
+      .day-stage {
+        inline-size: auto;
+        margin-inline: 0;
+      }
+
+      .day-stage__scene {
+        display: none;
+      }
+
+      .day-stage__title {
+        position: static;
+      }
+
+      .day-stage__words,
+      .day-stage__more {
+        padding-inline: 0;
+      }
+
+      .day-stage__words {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .day-stage__word:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .day-stage__card {
+        grid-template-columns: 4rem 1fr;
+      }
+
+      .day-stage__card > :global(.motif) {
+        justify-self: center;
       }
     }
   }

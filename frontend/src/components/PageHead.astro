@@ -5,7 +5,7 @@
  * On a wide window the words lie over the empty left half of the picture; on a phone the picture is
  * a low strip under them, so the page's first facts stay on the first screen.
  */
-import { HEAD, PAGE_SCENES, type PageSceneName } from '../lib/page-scenes';
+import { HEAD, PAGE_SCENES, sceneFrom, type PageSceneName } from '../lib/page-scenes';
 import { pageSeed } from './materials/types';
 import Cutting from './props/Cutting.astro';
 
@@ -18,9 +18,11 @@ interface Props {
 const { scene, title, lead } = Astro.props;
 const { focus, back, front } = PAGE_SCENES[scene];
 const seed = pageSeed(Astro);
+/** how far left of the middle of the window the picture begins, a share of the ruler */
+const room = Number((0.5 - sceneFrom(PAGE_SCENES[scene]) / HEAD.width).toFixed(4));
 ---
 
-<header class="page-head" data-scene={scene}>
+<header class="page-head" data-scene={scene} style={`--scene-room: ${room}`}>
   <div class="page-head__words">
     <h1 class="display-lg">{title}</h1>
     {lead && <p class="page-head__lead">{lead}</p>}
@@ -44,6 +46,9 @@ const seed = pageSeed(Astro);
 <style>
   @layer components {
     .page-head {
+      --scene-tall: clamp(9.5rem, 25vw, 22.5rem);
+      --scene-ruler: max(100vw, var(--scene-tall) * 2400 / 360);
+
       display: grid;
       align-items: end;
     }
@@ -59,7 +64,9 @@ const seed = pageSeed(Astro);
       gap: var(--space-s);
       align-self: start;
       justify-items: start;
-      max-inline-size: min(42%, 28rem);
+      /* the sheet lies in the middle of the window, so half of it ends where the window's half does;
+         the words end where the first thing of the picture stands (sceneFrom, lib/page-scenes.ts) */
+      max-inline-size: min(28rem, 50% - var(--scene-ruler) * var(--scene-room));
       padding-block-end: 7rem;
     }
 
@@ -68,10 +75,13 @@ const seed = pageSeed(Astro);
       line-height: 1.4;
     }
 
+    /* a sentence or two in a narrow column: no word is left alone on the last line */
+    .page-head__words :global(p) {
+      text-wrap: balance;
+    }
+
     /* the picture reaches from one side of the window to the other */
     .page-head__scene {
-      --scene-tall: clamp(9.5rem, 25vw, 22.5rem);
-
       position: relative;
       inline-size: 100vw;
       block-size: var(--scene-tall);
@@ -83,7 +93,7 @@ const seed = pageSeed(Astro);
       position: absolute;
       inset-block-end: 0;
       inset-inline-start: 50%;
-      inline-size: max(100vw, var(--scene-tall) * 2400 / 360);
+      inline-size: var(--scene-ruler);
       aspect-ratio: 2400 / 360;
       translate: -50% 0;
     }

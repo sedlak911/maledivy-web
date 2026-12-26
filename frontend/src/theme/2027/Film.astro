@@ -26,10 +26,11 @@ interface Props {
   /** the page's H1: the camp's name */
   name: string;
   /** the application page: it says itself whether registration is open */
-  applyHref: string;
+  /** the button it ends with: to the application, after the camp to its photos */
+  cta: { text: string; href: string };
 }
 
-const { name, applyHref } = Astro.props;
+const { name, cta } = Astro.props;
 /** the ink of each line: dark on a bright sky and on the map, light at night and under the sea */
 const LIGHT_SHOTS = new Set([5, 6, 7, 8, 9, 10]);
 const t = cs.film;
@@ -328,8 +329,8 @@ const port = ROUTE[ROUTE.length - 1]!;
         </button>
       </div>
       <p class="film__actions">
-        <PaperButton href={applyHref} variant="primary" tiltSign={-1} seed={theme.rok * 7 + 1}>
-          {t.prihlasit}
+        <PaperButton href={cta.href} variant="primary" tiltSign={-1} seed={theme.rok * 7 + 1}>
+          {cta.text}
         </PaperButton>
       </p>
     </div>

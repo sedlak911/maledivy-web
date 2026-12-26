@@ -136,7 +136,8 @@ test('nav logo: the label is cut along its polygon, the board shows right outsid
     const inside = at(...toPage(mx - nx * 2.5, my - ny * 2.5));
     const outside = at(...toPage(mx + nx * 2.5, my + ny * 2.5));
     expect(inside, 'paper inside the cut').toBeGreaterThan(boardLightness + 8);
-    expect(outside, 'board, at most in shadow, outside the cut').toBeLessThan(boardLightness + 8);
+    // one pixel of the board: a speck of its grain is up to 12 lighter, the paper of the label 190
+    expect(outside, 'board, at most in shadow, outside the cut').toBeLessThan(boardLightness + 20);
   }
 });
 

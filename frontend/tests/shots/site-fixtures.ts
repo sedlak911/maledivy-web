@@ -87,8 +87,12 @@ export async function expanded(page: Page, selector: string): Promise<boolean> {
   return state === true;
 }
 
-/** the integration puts no-break spaces into text, which a parent cannot tell from spaces */
-export const plain = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ');
+/**
+ * The integration puts no-break spaces into text and joins the letter to its hyphen (e-mail,
+ * tools/nbsp.ts): a parent sees neither, so a text is compared without them.
+ */
+export const plain = (text: string | null) =>
+  (text ?? '').replace(/\u00a0/g, ' ').replace(/\u2060/g, '');
 
 export const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;

@@ -28,7 +28,7 @@ interface Props {
   rok: number;
   /** the dates, once they are known */
   termin?: string | undefined;
-  /** the way to apply or to ask; shown once the dates are known */
+  /** the way to apply or to ask; none while the camp's card under it has the only button */
   cta?: { text: string; href: string } | undefined;
   /** where the page keeps the camp's figures, if it has them */
   factsHref?: string | undefined;
@@ -43,16 +43,18 @@ const SEED = 4100;
 <section class="workshop">
   <Paper color="parchment" lift={2} tilt="xs" tiltSign={-1} seed={SEED} class="workshop__note">
     <div class="workshop__words">
-      <span class="workshop__stamp">
-        <Stamp text={t.razitko} />
-      </span>
-      <h1 class="display-lg">{name}</h1>
+      <div class="workshop__name">
+        <span class="workshop__stamp">
+          <Stamp text={t.razitko} />
+        </span>
+        <h1 class="display-lg">{name}</h1>
+      </div>
       <p class="display-sm flat-ink">{t.tema}</p>
       <p class="body">{fill(t.text, { rok })}</p>
       {termin && <p class="body workshop__termin">{termin}</p>}
       {(cta || factsHref) && (
         <p class="workshop__actions">
-          {termin && cta && (
+          {cta && (
             <PaperButton href={cta.href} variant="primary" tiltSign={-1} seed={SEED + 1}>
               {cta.text}
             </PaperButton>
@@ -146,17 +148,20 @@ const SEED = 4100;
     }
 
     .workshop__words {
-      position: relative;
       display: grid;
       gap: var(--space-s);
       justify-items: start;
     }
 
-    /* in the corner above the heading's last line: it covers no word */
+    .workshop__name {
+      justify-self: stretch;
+    }
+
+    /* in the corner; the name flows round it, so it covers no letter however long the name is */
     .workshop__stamp {
-      position: absolute;
-      inset-block-start: calc(-1 * var(--space-s));
-      inset-inline-end: calc(-1 * var(--space-s));
+      float: inline-end;
+      margin-block-start: calc(-1 * var(--space-s));
+      margin-inline: var(--space-xs) calc(-1 * var(--space-s));
     }
 
     .workshop__termin {

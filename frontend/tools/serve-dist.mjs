@@ -4,6 +4,9 @@
  * servers auto-background themselves when they detect an AI agent, which Playwright's webServer
  * reports as "exited early"; this one just serves files in the foreground.
  *
+ * Only this computer can ask: the lab build shows drafts and the theme of the year, and on a shared
+ * Wi-Fi anybody could read them. For a phone there is `make dev-lan`.
+ *
  * Usage: node tools/serve-dist.mjs [port] [dir]; the port defaults to the perf one, never to 4321,
  * which is the owner's dev server.
  */
@@ -72,6 +75,8 @@ const types = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
+  '.pdf': 'application/pdf',
+  '.zip': 'application/zip',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
 };
@@ -141,7 +146,7 @@ if (isMain(import.meta.url)) {
       return;
     }
     send(req, res, 200, types[extname(file)] ?? 'application/octet-stream', readFileSync(file));
-  }).listen(port, () => {
+  }).listen(port, '127.0.0.1', () => {
     console.log(`serving ${root} at http://localhost:${port}`);
   });
 }

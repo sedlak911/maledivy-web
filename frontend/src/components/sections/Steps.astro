@@ -16,12 +16,21 @@ import Motif from '../props/Motif.astro';
 
 interface Props {
   kroky: PublishedLanding['prihlaska']['kroky'];
+  /** which year the way is from */
+  poznamka?: string | undefined;
   seed: number;
   brief?: boolean;
 }
 
-const { kroky, seed, brief = false } = Astro.props;
-const PICTURES: readonly MotifName[] = ['form', 'postbox', 'coin', 'suitcase'];
+const { kroky, poznamka, seed, brief = false } = Astro.props;
+/** each with the box it fits in, in rem: a train is long and in a square one came out tiny */
+const PICTURES: readonly (readonly [MotifName, readonly [number, number]])[] = [
+  ['form', [4.5, 4]],
+  ['postbox', [4.5, 4]],
+  ['coin', [4.5, 4]],
+  // no wider: on a tablet four steps lie in a row and the train must not reach the number
+  ['train', [6.25, 4]],
+];
 ---
 
 {kroky.length > 0 && (
@@ -29,40 +38,39 @@ const PICTURES: readonly MotifName[] = ['form', 'postbox', 'coin', 'suitcase'];
     {kroky.some(({ draft }) => draft) && <DraftNote />}
     <h2 class="display-md">{cs.pages.prihlaska.kroky}</h2>
     <ol class="steps__stairs">
-      {kroky.map(({ nadpis, text }, i) => (
-        <li class="steps__step" style={`--scene-step: ${i}`}>
-          <Paper
-            color={NOTE_PAPER[POINT_TONES[i % POINT_TONES.length]!]}
-            lift={2}
-            tilt="xs"
-            tiltSign={i % 2 ? 1 : -1}
-            seed={seed + i}
-            fill
-          >
-            <div class="steps__top">
-              <span class="steps__number" aria-hidden="true">
-                {i + 1}
-              </span>
-              <Motif
-                name={PICTURES[i % PICTURES.length]!}
-                fit={[4.5, 4]}
-                seed={seed + 100 + i * 9}
-                onLift={2}
-              />
-            </div>
-            <h3 class="display-sm">{nadpis}</h3>
-            {!brief && <p class="body">{text}</p>}
-          </Paper>
-        </li>
-      ))}
+      {kroky.map(({ nadpis, text }, i) => {
+        const [picture, fit] = PICTURES[i % PICTURES.length]!;
+        return (
+          <li class="steps__step" style={`--scene-step: ${i}`}>
+            <Paper
+              color={NOTE_PAPER[POINT_TONES[i % POINT_TONES.length]!]}
+              lift={2}
+              tilt="xs"
+              tiltSign={i % 2 ? 1 : -1}
+              seed={seed + i}
+              fill
+            >
+              <div class="steps__top">
+                <span class="steps__number" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <Motif name={picture} fit={fit} seed={seed + 100 + i * 9} onLift={2} />
+              </div>
+              <h3 class="display-sm">{nadpis}</h3>
+              {!brief && <p class="body">{text}</p>}
+            </Paper>
+          </li>
+        );
+      })}
     </ol>
-    {brief && (
-      <p class="body">
-        <a class="tap-link" href={routes.registration}>
+    <div class="steps__foot">
+      {poznamka && <p class="body-sm">{poznamka}</p>}
+      {brief && (
+        <a class="tap-link body" href={routes.registration}>
           {cs.dal.kam.prihlaska.text}
         </a>
-      </p>
-    )}
+      )}
+    </div>
   </section>
 )}
 
@@ -83,6 +91,13 @@ const PICTURES: readonly MotifName[] = ['form', 'postbox', 'coin', 'suitcase'];
 
     .steps__step {
       --paper-pad: var(--space-m);
+    }
+
+    .steps__foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-l);
+      align-items: center;
     }
 
     .steps__top {
@@ -114,6 +129,17 @@ const PICTURES: readonly MotifName[] = ['form', 'postbox', 'coin', 'suitcase'];
 
       .steps__step {
         translate: 0 calc(var(--scene-step) * 1.5rem);
+      }
+    }
+
+    @media print {
+      .steps__stairs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding-block-end: 0;
+      }
+
+      .steps__step {
+        translate: none;
       }
     }
   }

@@ -2,11 +2,13 @@
 /**
  * One day at camp (DESIGN.md § Časová osa dne): a dotted route like on a map. The page about us has
  * it hour by hour, with a paper sun that walks the route as the page scrolls (ADR 0040), and beside
- * it what happens when it rains. Before the owner confirms the hours there are only the parts of
- * the day. Without data there is no section at all.
+ * it what happens when it rains. Until the owner confirms the hours, the route has only the parts of
+ * the day, each with its thing from the clearing (lib/day-scene.ts), side by side on a wide window.
+ * Without data there is no section at all.
  */
 import cs from '../../i18n/cs.json';
 import type { PublishedLanding } from '../../lib/content';
+import { DAY_PICTURES } from '../../lib/day-scene';
 import DraftNote from '../DraftNote.astro';
 import Note from '../Note.astro';
 import Motif from '../props/Motif.astro';
@@ -16,31 +18,41 @@ interface Props {
 }
 
 const { den } = Astro.props;
-const stops = den?.hodiny ?? den?.polozky ?? [];
+const hours = den?.hodiny?.polozky;
+const stops = hours ?? den?.polozky ?? [];
+const dest = den?.dest;
 ---
 
 {den && stops.length > 0 && (
-  <section class="day" id="den">
-    {den.draft && <DraftNote />}
+  <section class:list={['day', { 'day--parts': !hours, 'day--dry': !dest }]} id="den">
+    {(den.draft || den.hodiny?.draft) && <DraftNote />}
     <h2 class="display-md day__head">{cs.day.nadpis}</h2>
     <div class="day__route">
-      <div class="day__walker" aria-hidden="true">
-        <Motif name="sun" size={3.5} seed={71} />
-      </div>
+      {hours && (
+        <div class="day__walker" aria-hidden="true">
+          <Motif name="sun" size={3.5} seed={71} />
+        </div>
+      )}
       <ol class="day__stops">
-        {stops.map(({ cas, text }) => (
+        {stops.map(({ cas, text }, i) => (
           <li class="day__stop">
+            {!hours && DAY_PICTURES[i] && (
+              <span class="day__picture">
+                <Motif name={DAY_PICTURES[i]} fit={[6, 5]} seed={72 + i * 9} />
+              </span>
+            )}
             <h3 class="display-sm flat-ink day__time">{cas}</h3>
             <p class="body">{text}</p>
           </li>
         ))}
       </ol>
     </div>
-    {den.dest.length > 0 && (
+    {dest && (
       <Note tone="sky" seed={21} tiltSign={1} class="day__rain">
+        {dest.draft && !den.hodiny?.draft && <DraftNote />}
         <Motif name="umbrella" size={6} seed={91} onLift={1} />
         <h3 class="display-sm">{cs.day.prsi}</h3>
-        {den.dest.map((paragraph) => (
+        {dest.text.map((paragraph) => (
           <p class="body">{paragraph}</p>
         ))}
       </Note>
@@ -98,8 +110,88 @@ const stops = den?.hodiny ?? den?.polozky ?? [];
       align-items: baseline;
     }
 
-    .day:not(:has(.day__stop:nth-child(6))) .day__stop {
-      grid-template-columns: 7.5rem minmax(0, 1fr);
+    /* nothing beside the route: it takes the whole column */
+    .day--dry {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* the parts of the day: a picture for each and the route from one to the next, which never runs
+       through them: a piece of it belongs to every part but the last */
+    .day--parts .day__route {
+      padding-inline-start: 0;
+    }
+
+    .day--parts .day__route::before {
+      content: none;
+    }
+
+    .day--parts .day__stops {
+      gap: var(--space-l);
+    }
+
+    .day--parts .day__stop {
+      position: relative;
+      grid-template-columns: 6rem minmax(0, 1fr);
+      gap: 0 var(--space-m);
+    }
+
+    .day--parts .day__stop:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(100% + 3px);
+      inset-inline-start: calc(3rem - 3px);
+      inline-size: 6px;
+      block-size: calc(var(--space-l) - 6px);
+      background-image: radial-gradient(circle, var(--color-text-muted) 2.2px, transparent 2.6px);
+      background-size: 6px 12px;
+    }
+
+    .day__picture {
+      grid-row: span 2;
+      display: grid;
+      place-self: center;
+      place-items: center;
+    }
+
+    .day--parts .day__time {
+      align-self: end;
+    }
+
+    .day--parts .day__stop > .body {
+      align-self: start;
+    }
+
+    @media (min-width: 62rem) {
+      .day--parts .day__stops {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .day--parts .day__stop {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 6rem auto auto;
+        gap: var(--space-xs);
+        align-content: start;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .day--parts .day__picture {
+        grid-row: auto;
+      }
+
+      /* the names of the parts in one line, however long the words under them are */
+      .day--parts .day__time {
+        align-self: start;
+      }
+
+      .day--parts .day__stop:not(:last-child)::after {
+        inset-block-start: calc(3rem - 3px);
+        inset-inline-start: calc(50% + 3.5rem);
+        inline-size: calc(100% + var(--space-l) - 7rem);
+        block-size: 6px;
+        background-size: 14px 6px;
+        background-repeat: round no-repeat;
+      }
     }
 
     @media (max-width: 48rem) {
@@ -107,11 +199,11 @@ const stops = den?.hodiny ?? den?.polozky ?? [];
         grid-template-columns: minmax(0, 1fr);
       }
 
-      .day__route {
+      .day:not(.day--parts) .day__route {
         padding-inline-start: 4rem;
       }
 
-      .day__stop {
+      .day:not(.day--parts) .day__stop {
         grid-template-columns: 4rem minmax(0, 1fr);
       }
     }
@@ -129,6 +221,34 @@ const stops = den?.hodiny ?? den?.polozky ?? [];
     @media (prefers-reduced-motion: no-preference) and (max-width: 48rem) {
       :global(html:not([data-motion='paused'])) .day__walker {
         margin-inline-start: -4rem;
+      }
+    }
+
+    /* the parts of the day under one another, the picture beside the words */
+    @media print {
+      .day--parts .day__stops {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-m);
+      }
+
+      .day--parts .day__stop {
+        grid-template-columns: 6rem minmax(0, 1fr);
+        grid-template-rows: auto;
+        gap: 0 var(--space-m);
+        justify-items: start;
+        text-align: start;
+      }
+
+      .day--parts .day__stop:not(:last-child)::after {
+        display: none;
+      }
+
+      .day--parts .day__picture {
+        grid-row: span 2;
+      }
+
+      .day--parts .day__time {
+        align-self: end;
       }
     }
   }

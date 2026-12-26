@@ -96,9 +96,22 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
       list-style: none;
     }
 
+    /* two and two, and all four in one row where they fit */
     .brand-kit__files {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--space-m);
+    }
+
+    @media (min-width: 40rem) {
+      .brand-kit__files {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 62rem) {
+      .brand-kit__files {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
     }
 
     .brand-kit__link {
@@ -130,6 +143,17 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
 
     .brand-kit__token {
       display: block;
+    }
+
+    /* a swatch without its colour is an empty box */
+    @media print {
+      .brand-kit__files {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .brand-kit__swatch {
+        print-color-adjust: exact;
+      }
     }
   }
 </style>

@@ -1,0 +1,255 @@
+{
+  "main": {
+    "uvod": [
+      "Kokosy jsou tábornické zkoušky, které prověří dovednosti správného zálesáka. Je jich deset a na táboře je trénujeme společně."
+    ],
+    "kokosy": [
+      {
+        "id": "obratnosti",
+        "nazev": "Kokos obratnosti"
+      },
+      {
+        "id": "presnosti",
+        "nazev": "Kokos přesnosti"
+      },
+      {
+        "id": "zalesactvi",
+        "nazev": "Kokos zálesáctví",
+        "trenink": "zalesactvi"
+      },
+      {
+        "id": "orientace",
+        "nazev": "Kokos orientace",
+        "trenink": "orientace"
+      },
+      {
+        "id": "mlceni",
+        "nazev": "Kokos mlčení"
+      },
+      {
+        "id": "prvni-pomoci",
+        "nazev": "Kokos první pomoci",
+        "trenink": "prvni-pomoc"
+      },
+      {
+        "id": "sifer",
+        "nazev": "Kokos šifer",
+        "trenink": "sifry"
+      },
+      {
+        "id": "uzlu",
+        "nazev": "Kokos uzlů",
+        "trenink": "uzly"
+      },
+      {
+        "id": "smyslu",
+        "nazev": "Kokos smyslů"
+      },
+      {
+        "id": "odvahy",
+        "nazev": "Kokos odvahy"
+      }
+    ],
+    "uzly": [
+      {
+        "id": "ambulak",
+        "nazev": "Ambulák",
+        "text": "Spojí dva stejně silné provázky. Je plochý, proto se hodí i na obvaz.",
+        "kroky": [
+          "Červený konec polož přes modrý, provlékni ho pod ním a utáhni.",
+          "Teď z druhé strany: červený zase přes modrý, provléknout a utáhnout."
+        ]
+      },
+      {
+        "id": "lodak",
+        "nazev": "Loďák",
+        "text": "Uváže provaz k tyči, ke stromu nebo ke karabině.",
+        "kroky": [
+          "Obtoč provaz kolem tyče a překřiž ho přes sebe.",
+          "Obtoč ho ještě jednou a konec provlékni pod křížem."
+        ]
+      },
+      {
+        "id": "dracak",
+        "nazev": "Dračí smyčka",
+        "text": "Oko, které se nestáhne, ani když za něj zatáhneš.",
+        "kroky": [
+          "Udělej malé očko. To je jezírko.",
+          "Drak vyleze z jezírka a obejde strom zezadu.",
+          "Skočí zpátky do jezírka. Utáhni."
+        ]
+      }
+    ],
+    "orientace": {
+      "mapa": [
+        {
+          "id": "zorientovani",
+          "nazev": "Zorientuj mapu",
+          "kroky": [
+            "Natoč kolečko buzoly tak, aby S stálo u šipky.",
+            "Přilož buzolu hranou k okraji mapy, šipkou nahoru.",
+            "Otáčej mapou i s buzolou, dokud střelka neukáže na S. Mapa teď leží stejně jako krajina."
+          ]
+        },
+        {
+          "id": "azimut",
+          "nazev": "Azimut na mapě",
+          "kroky": [
+            "Hranou buzoly spoj místo, kde stojíš, s cílem. Šipka míří k cíli.",
+            "Otáčej kolečkem, dokud S nemíří k hornímu okraji mapy.",
+            "Vezmi buzolu do ruky a otáčej se, dokud střelka neukáže na S. Šipka ti ukazuje cestu."
+          ]
+        }
+      ],
+      "sever": {
+        "nazev": "Sever v přírodě",
+        "text": "Nápověda pro chvíli, kdy není po ruce buzola. Nevěř jednomu znaku, hledej jich víc.",
+        "znaky": [
+          {
+            "id": "parez",
+            "text": "Letokruhy na pařezu bývají k severu hustší."
+          },
+          {
+            "id": "kostel",
+            "text": "Starý kostel mívá oltář na východ a věž na západ."
+          },
+          {
+            "id": "snih",
+            "text": "Sníh u stromu drží nejdéle na severní straně."
+          }
+        ]
+      }
+    },
+    "zalesactvi": {
+      "ohne": [
+        {
+          "id": "pagoda",
+          "nazev": "Pagoda",
+          "text": "Patra křížem přes sebe, každé o kousek menší. Zářezy v polenech je drží, aby nesjela."
+        },
+        {
+          "id": "strazni",
+          "nazev": "Strážní oheň",
+          "text": "Konce polen k sobě jako hvězda. Hlídka je přisouvá a oheň vydrží celou noc."
+        },
+        {
+          "id": "hranice",
+          "nazev": "Hranice",
+          "text": "Stejně dlouhá polena do čtverce, uvnitř suché klestí. Dává hodně světla k táboráku."
+        }
+      ],
+      "ohneRada": "Oheň vždycky jen s dospělým, mimo les a v kruhu z kamenů.",
+      "rostliny": [
+        {
+          "id": "borovice",
+          "nazev": "Borovice",
+          "text": "Dlouhé jehlice rostou po dvou. Kmen je nahoře rezavý."
+        },
+        {
+          "id": "sedmikraska",
+          "nazev": "Sedmikráska",
+          "text": "Listy má v růžici u země a na stonku jediný květ. Na noc se zavírá."
+        }
+      ],
+      "stopy": [
+        {
+          "id": "kanec",
+          "nazev": "Kanec",
+          "text": "Dvě velké spárky a za nimi otisky dvou malých."
+        },
+        {
+          "id": "zajic",
+          "nazev": "Zajíc",
+          "text": "Vepředu dvě dlouhé stopy zadních běhů, za nimi dvě malé předních."
+        }
+      ]
+    },
+    "sifry": {
+      "morseText": "Vymyslel ji Samuel Finley Breese Morse roku 1844. Každé písmeno má své slovo: dlouhá slabika je čárka, krátká tečka.",
+      "slova": {
+        "A": "A-kát",
+        "B": "Blýs-ka-vi-ce",
+        "C": "Cí-lov-ní-ci",
+        "D": "Dá-la-va",
+        "E": "Erb",
+        "F": "Fi-li-pí-ny",
+        "G": "Grón-ská zem",
+        "H": "Hra-cho-vi-na",
+        "CH": "Chléb nám schá-zí",
+        "I": "I-bis",
+        "J": "Jas-mín bí-lý",
+        "K": "Krá-ko-rá",
+        "L": "Lu-pí-ne-ček",
+        "M": "Má-vá",
+        "N": "Ná-rod",
+        "O": "Ó náš pán",
+        "P": "Pa-pír-ní-ci",
+        "Q": "Kví-lí or-kán",
+        "R": "Ra-rá-šek",
+        "S": "Se-ke-ra",
+        "T": "Trám",
+        "U": "U-če-ný",
+        "V": "Vy-u-če-ný",
+        "W": "Walt-rův vůz",
+        "X": "Xé-ni-e má",
+        "Y": "Ý se krá-tí",
+        "Z": "Zná-má že-na"
+      },
+      "krizText": "Písmena stojí po třech v devíti okénkách. Nakresli stěny okénka a tečku na místo, kde písmeno stojí."
+    },
+    "prvniPomoc": {
+      "cisla": [
+        {
+          "cislo": "155",
+          "kdo": "záchranná služba"
+        },
+        {
+          "cislo": "150",
+          "kdo": "hasiči"
+        },
+        {
+          "cislo": "158",
+          "kdo": "policie"
+        },
+        {
+          "cislo": "112",
+          "kdo": "tísňová linka"
+        }
+      ],
+      "zasahy": [
+        {
+          "id": "krvaceni",
+          "nazev": "Krvácení",
+          "kroky": [
+            "Raněného polož nebo posaď.",
+            "Přilož ruce na ránu a tlač. Můžeš si pomoct tričkem nebo hadrem."
+          ]
+        },
+        {
+          "id": "nos",
+          "nazev": "Krev z nosu",
+          "kroky": [
+            "Mírný předklon a stisknout nos, aspoň pět minut.",
+            "Na krk studený obklad. Krev nepolykat, vyplivnout.",
+            "Do třiceti minut nepřestala? Volej záchrannou službu."
+          ]
+        }
+      ],
+      "lekarnicka": [
+        "dezinfekce",
+        "teploměr",
+        "běžné léky",
+        "nůžky",
+        "pinzeta",
+        "vata",
+        "náplast",
+        "obinadla",
+        "obvazy",
+        "trojcípý šátek",
+        "sterilní gáza",
+        "plastová rouška",
+        "škrtidlo"
+      ]
+    }
+  }
+}

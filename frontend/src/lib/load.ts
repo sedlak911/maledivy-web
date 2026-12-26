@@ -13,6 +13,7 @@ import {
 } from './content';
 import type {
   ArticleData,
+  CoconutsData,
   DocumentData,
   EventData,
   FaqData,
@@ -46,6 +47,13 @@ export async function loadPacking(): Promise<PackingData | undefined> {
   const entry = await getEntry('packing', 'main');
   if (!entry) throw new Error('src/content/baleni.json needs its "main" entry');
   return published([entry.data])[0];
+}
+
+/** the ten tests of the camp and their training at home */
+export async function loadCoconuts(): Promise<CoconutsData> {
+  const entry = await getEntry('coconuts', 'main');
+  if (!entry) throw new Error('src/content/kokosy.json needs its "main" entry');
+  return entry.data;
 }
 
 /** in the order of `poradi`, with exactly one main leader (teamProblems) */

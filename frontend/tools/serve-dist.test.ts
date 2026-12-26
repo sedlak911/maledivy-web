@@ -3,7 +3,7 @@ import { request } from 'node:http';
 import type { IncomingHttpHeaders } from 'node:http';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -21,6 +21,8 @@ const files: Record<string, Buffer> = {
   'a.woff2': binary,
   'a.avif': binary,
   'small.css': small,
+  'a.pdf': binary,
+  'a.zip': binary,
 };
 
 let dir: string;
@@ -145,6 +147,23 @@ describe('tools/serve-dist.mjs', () => {
     expect((await raw('/%')).status).toBe(404);
     expect((await raw('/%E0%A4%A')).status).toBe(404);
     expect((await raw('/a.css')).status).toBe(200);
+  });
+
+  it('names the papers and the album for what they are, so the browser opens the first', async () => {
+    expect((await raw('/a.pdf')).headers['content-type']).toBe('application/pdf');
+    expect((await raw('/a.zip')).headers['content-type']).toBe('application/zip');
+  });
+
+  it('answers this computer alone: the lab build has drafts and the theme of the year', async () => {
+    const outside = Object.values(networkInterfaces())
+      .flatMap((nets) => nets ?? [])
+      .find(({ family, internal }) => family === 'IPv4' && !internal);
+    if (!outside) return; // offline there is nobody to keep out
+    const { port } = new URL(base);
+    const asked = new Promise((resolve, reject) => {
+      request(`http://${outside.address}:${port}/`, resolve).on('error', reject).end();
+    });
+    await expect(asked).rejects.toThrow(/ECONNREFUSED/);
   });
 
   it('without a port it would serve on 4396, never on the dev server', async () => {

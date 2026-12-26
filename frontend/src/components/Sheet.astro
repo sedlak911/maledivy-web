@@ -37,8 +37,9 @@ const { as: Tag = 'div', class: className } = Astro.props;
       align-content: start;
     }
 
-    /* DESIGN.md § Layout: a column of text is 65 characters at most */
-    .sheet :global(p) {
+    /* DESIGN.md § Layout: a column of text is 65 characters at most. It weighs as little as it can,
+       so a component that asks for another measure gets it by its own class */
+    :where(.sheet) :global(p) {
       max-inline-size: 65ch;
     }
   }

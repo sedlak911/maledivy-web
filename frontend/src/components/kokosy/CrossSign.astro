@@ -1,0 +1,35 @@
+---
+/** A letter in the great Polish cross: the walls of its cell and the dot in its place. */
+import { CROSS_BOX, crossDrawing, type Letter } from '../../lib/morse';
+
+interface Props {
+  letter: Letter;
+}
+
+const { walls, dot } = crossDrawing(Astro.props.letter);
+---
+
+<svg class="cross-sign" viewBox={`0 0 ${CROSS_BOX} ${CROSS_BOX}`} aria-hidden="true">
+  <path d={walls}></path>
+  <circle cx={dot.x} cy={dot.y} r="3.4"></circle>
+</svg>
+
+<style>
+  @layer components {
+    .cross-sign {
+      flex: none;
+      inline-size: 2.4rem;
+    }
+
+    .cross-sign path {
+      fill: none;
+      stroke: var(--color-heading);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    .cross-sign circle {
+      fill: var(--color-camp);
+    }
+  }
+</style>

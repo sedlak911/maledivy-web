@@ -45,7 +45,9 @@ export function initHero(): void {
     media.add('(prefers-reduced-motion: no-preference)', () => {
       root.classList.add('hero-anim');
 
-      const scrub = parseFloat(getComputedStyle(root).getPropertyValue('--hero-scrub'));
+      // without the token the layers follow the scroll with no smoothing: a number that is not one
+      // would leave the timeline to play by itself
+      const scrub = parseFloat(getComputedStyle(root).getPropertyValue('--hero-scrub')) || true;
       /** the top edge of the big sheet passes under the bars: from there the window shows no scene,
         and a jump to an anchor near that edge stops right there, at the page's own scroll padding
         (larger while the notice is open). Whole pixels, or a scroll position could never get there
@@ -89,7 +91,9 @@ export function initHero(): void {
       /** where the page is right now: ScrollTrigger measures later and updates on the next tick */
       const settle = () => {
         const progress = gsap.utils.clamp(0, 1, window.scrollY / trackEnd());
-        trigger.getTween()?.progress(1);
+        // no tween (GSAP says 0) where nothing is smoothed
+        const smoothing = trigger.getTween() as gsap.core.Tween | 0 | undefined;
+        if (smoothing) smoothing.progress(1);
         timeline.progress(progress);
         first.toggleAttribute('data-hero-done', progress >= 1);
       };

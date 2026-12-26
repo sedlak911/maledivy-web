@@ -11,8 +11,15 @@ import Steps from '../../components/sections/Steps.astro';
 import Sheet from '../../components/Sheet.astro';
 import cs from '../../i18n/cs.json';
 import Layout from '../../layouts/Layout.astro';
-import { applicationActions, campYear, mainEvent, withSample } from '../../lib/content';
-import { fill, formatKc } from '../../lib/format';
+import {
+  applicationActions,
+  campYear,
+  includedTitle,
+  lastCamp,
+  mainEvent,
+  withSample,
+} from '../../lib/content';
+import { fill, formatKc, formatMonth } from '../../lib/format';
 import { loadDocuments, loadEvents, loadLanding, loadPacking } from '../../lib/load';
 import { routes } from '../../lib/routes';
 import { pageTitle } from '../../lib/title';
@@ -26,13 +33,15 @@ import { pageTitle } from '../../lib/title';
  */
 const events = await loadEvents();
 const event = mainEvent(events);
+/** the month of the camp: of the one that is coming, or of the last one until the next is entered */
+const month = (event ?? lastCamp(events))?.od;
 const year = campYear(events);
 const state = event?.stav ?? 'pripravujeme';
 const actions = applicationActions(event, await loadDocuments());
 const t = cs.pages.prihlaska;
 const heading = fill(t.nadpis, { rok: year });
 const [landing, packing] = await Promise.all([loadLanding(), loadPacking()]);
-const { pripravit, kroky, rok } = landing.prihlaska;
+const { pripravit, kroky, rok, poznamky } = landing.prihlaska;
 const seed = pageSeed(Astro);
 /** the price of this year, or the last known one with its year (the card says the same) */
 const shown = event && withSample(event);
@@ -55,12 +64,12 @@ const starsi = event?.cena && event.cena.rok !== event.rok ? event.cena : undefi
         ))}
       </p>
       {event && (
-        <a class="tap-link body" href={routes.year(year)}>
-          {t.detail}
+        <a class="tap-link body" href={routes.camp}>
+          {state === 'pripravujeme' ? t.detail : t.udaje}
         </a>
       )}
     </PageHead>
-    <Steps {kroky} seed={seed + 20} />
+    <Steps {kroky} poznamka={poznamky.kroky} seed={seed + 20} />
     <div class="application__pair">
       {pripravit.length > 0 && (
         <Note as="section" tone="yellow" seed={seed} tiltSign={-1}>
@@ -87,7 +96,7 @@ const starsi = event?.cena && event.cena.rok !== event.rok ? event.cena : undefi
           )}
           {event.zahrnuje.length > 0 && (
             <>
-              <h3 class="body application__sub">{t.vCene}</h3>
+              <h3 class="body application__sub">{includedTitle(event)}</h3>
               <ul class="body application__included">
                 {event.zahrnuje.map((item) => (
                   <li>{item}</li>
@@ -108,7 +117,7 @@ const starsi = event?.cena && event.cena.rok !== event.rok ? event.cena : undefi
         {rok.some((month) => month.draft) && <DraftNote />}
         <h2 class="display-md">{t.rok}</h2>
         <ol class="application__months">
-          {rok.map(({ kdy, co }, i) => (
+          {rok.map(({ kdy, co, tabor }, i) => (
             <li>
               <Paper
                 color={i % 2 ? 'note-white' : 'note-sky'}
@@ -117,12 +126,14 @@ const starsi = event?.cena && event.cena.rok !== event.rok ? event.cena : undefi
                 tiltSign={i % 2 ? 1 : -1}
                 seed={seed + 60 + i}
               >
-                <h3 class="display-sm flat-ink">{kdy}</h3>
+                <h3 class="display-sm flat-ink">{tabor && month ? formatMonth(month) : kdy}</h3>
                 <p class="body">{co}</p>
               </Paper>
             </li>
           ))}
         </ol>
+        {/* the note sends to the card of the camp, which waits for the next one after the last */}
+        {event && poznamky.rok && <p class="body-sm">{poznamky.rok}</p>}
       </section>
     )}
     <NextSteps
@@ -246,6 +257,24 @@ const starsi = event?.cena && event.cena.rok !== event.rok ? event.cena : undefi
       block-size: 16px;
       border-radius: var(--rounded-pill);
       background-color: var(--color-camp);
+    }
+
+    /* the year in one row, without the string */
+    @media print {
+      .application__actions,
+      .application__months li::before,
+      .application__months li::after {
+        display: none;
+      }
+
+      .application__months {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--space-s);
+      }
+
+      .application__months li {
+        padding: 0;
+      }
     }
   }
 </style>

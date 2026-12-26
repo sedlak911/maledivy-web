@@ -138,5 +138,26 @@ const lean = (i: number) => (i % 2 ? 1 : -1);
         align-items: end;
       }
     }
+
+    @media print {
+      .team:not(.team--lead) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
+        gap: var(--space-m);
+      }
+
+      .team:not(.team--lead) > h2,
+      .team__instructors {
+        grid-column: 1 / -1;
+      }
+
+      .team__core {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: end;
+      }
+
+      .team__instructors {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+    }
   }
 </style>

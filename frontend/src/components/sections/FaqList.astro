@@ -34,7 +34,7 @@ const groups = FAQ_GROUPS.map((group) => ({
       {groups.map(({ group, questions }) => (
         <div class="faq-list__group">
           {groups.length > 1 && <h3 class="display-sm">{cs.faq.skupiny[group]}</h3>}
-          {questions.map(({ otazka, odpoved, draft }) => (
+          {questions.map(({ otazka, odpoved, odkaz, draft }) => (
             <Faq otazka={otazka}>
               {draft && <DraftNote />}
               {odpoved.map((paragraph) => (
@@ -42,6 +42,13 @@ const groups = FAQ_GROUPS.map((group) => ({
                   <TextWithPhone text={paragraph} {telefon} />
                 </p>
               ))}
+              {odkaz && (
+                <p class="body">
+                  <a class="tap-link" href={odkaz.href}>
+                    {odkaz.text}
+                  </a>
+                </p>
+              )}
             </Faq>
           ))}
         </div>
@@ -125,6 +132,33 @@ const groups = FAQ_GROUPS.map((group) => ({
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+
+    @media print {
+      .faq-list,
+      .faq-list__group {
+        display: block;
+      }
+
+      .faq-list {
+        break-before: page;
+      }
+
+      .faq-list__groups {
+        columns: auto;
+      }
+
+      .faq-list > :global(* + *) {
+        margin-block-start: var(--space-s);
+      }
+
+      .faq-list__group > :global(* + *) {
+        margin-block-start: var(--space-2xs);
+      }
+
+      .faq-list :global(.faq-list__ask) {
+        inline-size: fit-content;
+      }
     }
   }
 </style>
